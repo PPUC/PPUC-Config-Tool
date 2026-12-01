@@ -60,8 +60,24 @@ QString kindTitle(ComponentKind kind)
         return MainWindow::tr("Switch");
     case ComponentKind::Output:
         return MainWindow::tr("Output");
+    case ComponentKind::PwmEffect:
+        return MainWindow::tr("Effect");
     case ComponentKind::LedString:
         return MainWindow::tr("LED String");
+    case ComponentKind::Led:
+        return MainWindow::tr("LED");
+    case ComponentKind::LedEffect:
+        return MainWindow::tr("LED Effect");
+    case ComponentKind::SwitchMatrix:
+        return MainWindow::tr("Switch Matrix");
+    case ComponentKind::MatrixSwitch:
+        return MainWindow::tr("Matrix Switch");
+    case ComponentKind::LampMatrix:
+        return MainWindow::tr("Lamp Matrix");
+    case ComponentKind::MatrixLamp:
+        return MainWindow::tr("Matrix Lamp");
+    case ComponentKind::DipSwitch:
+        return MainWindow::tr("DIP Switch");
     case ComponentKind::Rule:
         return MainWindow::tr("Rule");
     }
@@ -179,9 +195,7 @@ void MainWindow::newProject()
     if (!maySwitchAway()) {
         return;
     }
-    model::Game game;
-    game.game().fields.set(runtime::kGameTitle, Value::string(toUtf8(tr("New Game"))));
-    setGame(std::move(game), std::nullopt);
+    setGame(runtime::newGame(toUtf8(tr("New Game"))), std::nullopt);
     setModified(true);
 }
 
@@ -335,42 +349,68 @@ void MainWindow::rebuildTree()
     auto* root = new QTreeWidgetItem(m_tree, {fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
 
-    // Boards with their devices; devices whose board is not in the project under their own
-    // heading, so that nothing disappears from view.
-    std::map<std::string, QTreeWidgetItem*> boards;
-    for (const Component* board : m_game->ofKind(ComponentKind::Board)) {
-        boards[board->id] = addItem(root, *board);
-    }
-    QTreeWidgetItem* unassigned = nullptr;
+    // Every component under what it belongs to (a switch under its board, an LED under its
+    // string), in the project's order. One whose parent is not in the project goes under a
+    // heading of its own, so that nothing disappears from view.
+    std::map<std::string, QTreeWidgetItem*> items;
+    std::vector<const Component*> pending;
     for (const Component& component : m_game->components()) {
-        if (component.kind != ComponentKind::Switch && component.kind != ComponentKind::Output &&
-            component.kind != ComponentKind::LedString) {
-            continue;
-        }
-        const Value* board = component.fields.find("board");
-        const auto it = board ? boards.find(board->text()) : boards.end();
-        QTreeWidgetItem* parent = it != boards.end() ? it->second : nullptr;
-        if (!parent) {
-            if (!unassigned) {
-                unassigned = new QTreeWidgetItem(root, {tr("Not on a board")});
-            }
-            parent = unassigned;
-        }
-        auto* item = addItem(parent, component);
-        // The connector it is on, as printed on the board.
-        if (it != boards.end() && component.fields.find("port")) {
-            const Component* boardComponent = m_game->find(board->text());
-            item->setToolTip(0, fromUtf8(model::portLabel(
-                                    model::textField(boardComponent->fields, "type"),
-                                    static_cast<int>(model::intField(component.fields, "port")))));
-        }
+        pending.push_back(&component);
     }
-    const std::vector<const Component*> rules = m_game->ofKind(ComponentKind::Rule);
-    if (!rules.empty()) {
-        auto* heading = new QTreeWidgetItem(root, {tr("Rules")});
-        for (const Component* rule : rules) {
-            addItem(heading, *rule);
+    QTreeWidgetItem* dipSwitches = nullptr;
+    QTreeWidgetItem* rules = nullptr;
+    QTreeWidgetItem* orphans = nullptr;
+    // Parents come before their children in a file the tool wrote, but not necessarily in one
+    // it imported; a few passes place them all.
+    for (int pass = 0; pass < 4 && !pending.empty(); ++pass) {
+        std::vector<const Component*> later;
+        for (const Component* component : pending) {
+            const std::string_view parentKey = model::kindInfo(component->kind).parentKey;
+            QTreeWidgetItem* parent = nullptr;
+            if (parentKey.empty()) {
+                if (component->kind == ComponentKind::DipSwitch) {
+                    if (!dipSwitches) {
+                        dipSwitches = new QTreeWidgetItem(root, {tr("DIP Switches")});
+                    }
+                    parent = dipSwitches;
+                } else if (component->kind == ComponentKind::Rule) {
+                    if (!rules) {
+                        rules = new QTreeWidgetItem(root, {tr("Rules")});
+                    }
+                    parent = rules;
+                } else {
+                    parent = root;
+                }
+            } else {
+                const Value* reference = component->fields.find(parentKey);
+                const auto it = reference ? items.find(reference->text()) : items.end();
+                if (it != items.end()) {
+                    parent = it->second;
+                } else if (reference && reference->isString() && m_game->find(reference->text()) &&
+                           pass < 3) {
+                    later.push_back(component);
+                    continue;
+                } else {
+                    if (!orphans) {
+                        orphans = new QTreeWidgetItem(root, {tr("Not placed")});
+                    }
+                    parent = orphans;
+                }
+            }
+            QTreeWidgetItem* item = addItem(parent, *component);
+            items[component->id] = item;
+            // The connector a device is on, as printed on the board.
+            const Value* board = component->fields.find("board");
+            const Component* boardComponent =
+                board && board->isString() ? m_game->find(board->text()) : nullptr;
+            if (boardComponent && component->fields.find("port")) {
+                item->setToolTip(
+                    0, fromUtf8(model::portLabel(
+                           model::textField(boardComponent->fields, "type"),
+                           static_cast<int>(model::intField(component->fields, "port")))));
+            }
         }
+        pending = std::move(later);
     }
     root->setExpanded(true);
     m_tree->setCurrentItem(root);
@@ -390,7 +430,7 @@ void MainWindow::showComponent(const std::string& id)
             key->setFlags(key->flags() & ~Qt::ItemIsEditable);
             QString text = fieldText(member.second);
             // A reference shows what it names; it is changed in the editors per kind.
-            const bool reference = model::isReferenceKey(component->kind, member.first);
+            const bool reference = model::referenceKey(component->kind, member.first) != nullptr;
             if (reference && member.second.isString()) {
                 if (const Component* target = m_game->find(member.second.text())) {
                     text = componentLabel(*target);

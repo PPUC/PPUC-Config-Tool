@@ -16,7 +16,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 ## What works
 
 - `core/`: the value tree, YAML/JSON/INI, zip with entries copied without unpacking them.
-- Components with UUIDs, revisions stamped on save by content hash, references by UUID.
+- Components with UUIDs, revisions stamped on save by content hash, references by UUID: boards,
+  switches, outputs and their effects, LED strings with their LEDs and effects, switch and lamp
+  matrices with their switches and lamps, DIP switches, rules. Switch groups, coil-GI mappings
+  and mechs stay fields of the game, as they were in config-tool.
+- game.yaml's blocks are kept as they are, with the switches and coils they name as references
+  (`runtime::gameBlockReferences()`); lamps stay numbers.
 - The runtime part: `io-boards.yaml` (unknown keys kept, disabled devices left out,
   `pollEvents` derived when not set), `game.yaml` and `ppuc.ini` as stored, `rules/*.lua`.
 - Import of a game folder, plain or zipped (config-tool's archive layout too).
@@ -29,11 +34,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Interim, to be replaced
 
-- **Kinds.** LEDs and effects are still part of their LED string or output, and the matrices, DIP
-  switches, switch groups, coil-GI mappings and mechs part of the game component (as the
-  runtime keys them). They become components of their own, as config-tool's nodes were.
-- **game.yaml and ppuc.ini** are stored as read. Roles on devices, the derivation of `game.yaml`
-  from them, and the table of INI keys with their defaults are MVP work (DESIGN §8).
+- **ppuc.ini** is stored as read. The table of INI keys with their defaults is MVP work
+  (DESIGN §8).
 - **Editing** is a field table without undo. Editors per kind, the core's edit commands with
   undo, and validation in the window follow.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when

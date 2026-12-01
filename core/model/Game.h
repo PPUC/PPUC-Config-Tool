@@ -13,16 +13,57 @@
 namespace ppucconfig::model {
 
 // What a component is. Each is what a node of config-tool was (docs/DESIGN.md, "Components"),
-// so the default_content_deploy importer can keep the Drupal UUIDs.
-//
-// Interim (docs/status.md): LEDs and effects are still part of their string or output, and the
-// matrices, DIP switches, switch groups, coil-GI mappings and mechs part of the game.
-enum class ComponentKind { Game, Board, Switch, Output, LedString, Rule };
+// so the default_content_deploy importer keeps the Drupal UUIDs. Switch groups, coil-GI mappings
+// and mechs, which were fields of the game there, are fields of the game here.
+enum class ComponentKind {
+    Game,
+    Board,
+    Switch,
+    Output,
+    PwmEffect,
+    LedString,
+    Led,
+    LedEffect,
+    SwitchMatrix,
+    MatrixSwitch,
+    LampMatrix,
+    MatrixLamp,
+    DipSwitch,
+    Rule,
+};
 
+// A field that holds the ID of another component, or a list of IDs.
+struct ReferenceKey {
+    std::string_view key;
+    ComponentKind target;
+    bool list = false;
+};
+
+// What the tool knows about a kind, for the project file, the generator and the importers.
+struct KindInfo {
+    ComponentKind kind;
+    // In the project file ("kind") and in messages.
+    std::string_view name;
+    // The folder of the project part its entries are in.
+    std::string_view folder;
+    // The reference to what it belongs to: a switch's board, an LED's string. Empty for a kind
+    // that belongs to the game. A component whose parent is disabled is left out with it.
+    std::string_view parentKey;
+    std::vector<ReferenceKey> references;
+    // Keys that are the editor's only and never reach the runtime files.
+    std::vector<std::string_view> authoringKeys;
+};
+
+[[nodiscard]] const std::vector<KindInfo>& kinds();
+[[nodiscard]] const KindInfo& kindInfo(ComponentKind kind);
 [[nodiscard]] std::string_view kindName(ComponentKind kind);
 [[nodiscard]] std::optional<ComponentKind> kindFromName(std::string_view name);
-// The folder of the project part its entries are in ("boards", "switches", ...).
 [[nodiscard]] std::string_view kindFolder(ComponentKind kind);
+
+// Keys of every kind that never reach the runtime files.
+[[nodiscard]] bool isAuthoringKey(ComponentKind kind, std::string_view key);
+// The reference of a kind under the key, if the key is one.
+[[nodiscard]] const ReferenceKey* referenceKey(ComponentKind kind, std::string_view key);
 
 // Who changed a component last, and when; as ColorizingDMD's META. The revision is a UUID that
 // changes whenever the content does (project/ProjectFile.h stamps it on save), which is what a
@@ -42,18 +83,14 @@ struct Component {
     std::string id;
     ChangeInfo change;
     // The content, keyed as the runtime files key it where it has a runtime form. References to
-    // other components are their IDs. Keys the tool does not know are kept as they are.
+    // other components are their IDs. A null field stands for what the generator writes there
+    // (runtime/RuntimePart.h): an LED string's "lamps", a matrix switch's "board". Keys the tool
+    // does not know are kept as they are.
     value::Value fields = value::Value::map();
     // Text that belongs to the component but is no field: a rule's Lua ("lua") and Blockly
     // workspace ("blockly.json"). Stored as entries of their own beside the component's.
     std::map<std::string, std::string> attachments;
 };
-
-// Keys of a device that are the editor's only and never reach the runtime files.
-[[nodiscard]] bool isAuthoringKey(std::string_view key);
-
-// A field that holds the ID of another component, or IDs in a list.
-[[nodiscard]] bool isReferenceKey(ComponentKind kind, std::string_view key);
 
 // A file of the runtime part the tool does not generate: ROMs, translites, music, packs. It is
 // copied as it is, from where it was found: an entry of a zip (the project file it came from),
@@ -82,9 +119,16 @@ public:
     [[nodiscard]] std::vector<Component>& components() { return m_components; }
     [[nodiscard]] const std::vector<Component>& components() const { return m_components; }
     [[nodiscard]] std::vector<const Component*> ofKind(ComponentKind kind) const;
+    // The components of a kind whose parent reference names the parent, in order.
+    [[nodiscard]] std::vector<const Component*> childrenOf(const std::string& parentId,
+                                                           ComponentKind kind) const;
     [[nodiscard]] const Component* find(std::string_view id) const;
     [[nodiscard]] Component* find(std::string_view id);
     Component& add(ComponentKind kind, value::Value fields, std::string id = {});
+
+    // Enabled, and so is everything it belongs to (a switch's board, an LED's string and that
+    // string's board).
+    [[nodiscard]] bool isActive(const Component& component) const;
 
     [[nodiscard]] std::vector<Asset>& assets() { return m_assets; }
     [[nodiscard]] const std::vector<Asset>& assets() const { return m_assets; }
@@ -109,7 +153,7 @@ private:
 [[nodiscard]] int64_t intField(const value::Value& fields, std::string_view key,
                                int64_t fallback = 0);
 [[nodiscard]] std::string textField(const value::Value& fields, std::string_view key);
-// Whether a device takes part: false only for an explicit "enabled: false".
+// Whether a component takes part itself: false only for an explicit "enabled: false".
 [[nodiscard]] bool isEnabled(const value::Value& fields);
 
 } // namespace ppucconfig::model

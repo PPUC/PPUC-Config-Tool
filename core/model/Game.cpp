@@ -1,6 +1,6 @@
 #include "model/Game.h"
 
-#include <array>
+#include <algorithm>
 #include <cstdio>
 #include <random>
 
@@ -11,21 +11,6 @@ namespace ppucconfig::model {
 using value::Value;
 
 namespace {
-
-struct KindInfo {
-    ComponentKind kind;
-    std::string_view name;
-    std::string_view folder;
-};
-
-constexpr std::array<KindInfo, 6> kKinds = {{
-    {ComponentKind::Game, "game", ""},
-    {ComponentKind::Board, "board", "boards"},
-    {ComponentKind::Switch, "switch", "switches"},
-    {ComponentKind::Output, "output", "outputs"},
-    {ComponentKind::LedString, "ledString", "ledstrings"},
-    {ComponentKind::Rule, "rule", "rules"},
-}};
 
 uint64_t fnv1a(uint64_t hash, std::string_view bytes)
 {
@@ -38,19 +23,56 @@ uint64_t fnv1a(uint64_t hash, std::string_view bytes)
 
 } // namespace
 
-std::string_view kindName(ComponentKind kind)
+const std::vector<KindInfo>& kinds()
 {
-    for (const KindInfo& info : kKinds) {
+    using K = ComponentKind;
+    // Every kind keeps a few keys for the editor: whether it takes part, notes, and for wired
+    // devices the cable colors and where it is on the playfield (fractions 0..1, as the wizard
+    // and config-tool's Playfield X/Y have them).
+    static const std::vector<KindInfo> table = {
+        {K::Game, "game", "", "", {}, {}},
+        {K::Board, "board", "boards", "", {}, {}},
+        {K::Switch, "switch", "switches", "board", {{"board", K::Board}}, {}},
+        {K::Output, "output", "outputs", "board",
+         {{"board", K::Board}, {"fastFlipSwitch", K::Switch}, {"stopSwitches", K::Switch, true}},
+         {}},
+        {K::PwmEffect, "pwmEffect", "pwmeffects", "output", {{"output", K::Output}}, {}},
+        {K::LedString, "ledString", "ledstrings", "board", {{"board", K::Board}}, {}},
+        // ledRole says which list of its string an LED is in: lamp, flasher, gi, or segment (an
+        // LED a segment of the string describes, kept for its kind and never written).
+        {K::Led, "led", "leds", "string", {{"string", K::LedString}}, {"ledRole", "ledKind"}},
+        {K::LedEffect, "ledEffect", "ledeffects", "string", {{"string", K::LedString}}, {}},
+        // pulseTime: config-tool's field, which its exporter never wrote.
+        {K::SwitchMatrix, "switchMatrix", "switchmatrices", "board", {{"board", K::Board}},
+         {"pulseTime"}},
+        {K::MatrixSwitch, "matrixSwitch", "matrixswitches", "matrix",
+         {{"matrix", K::SwitchMatrix}}, {}},
+        {K::LampMatrix, "lampMatrix", "lampmatrices", "board", {{"board", K::Board}}, {}},
+        {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
+        {K::DipSwitch, "dipSwitch", "dipswitches", "", {}, {}},
+        {K::Rule, "rule", "rules", "", {}, {}},
+    };
+    return table;
+}
+
+const KindInfo& kindInfo(ComponentKind kind)
+{
+    for (const KindInfo& info : kinds()) {
         if (info.kind == kind) {
-            return info.name;
+            return info;
         }
     }
-    return {};
+    return kinds().front();
+}
+
+std::string_view kindName(ComponentKind kind)
+{
+    return kindInfo(kind).name;
 }
 
 std::optional<ComponentKind> kindFromName(std::string_view name)
 {
-    for (const KindInfo& info : kKinds) {
+    for (const KindInfo& info : kinds()) {
         if (info.name == name) {
             return info.kind;
         }
@@ -60,31 +82,27 @@ std::optional<ComponentKind> kindFromName(std::string_view name)
 
 std::string_view kindFolder(ComponentKind kind)
 {
-    for (const KindInfo& info : kKinds) {
-        if (info.kind == kind) {
-            return info.folder;
+    return kindInfo(kind).folder;
+}
+
+bool isAuthoringKey(ComponentKind kind, std::string_view key)
+{
+    if (key == "enabled" || key == "notes" || key == "cableColors" || key == "playfield") {
+        return true;
+    }
+    const KindInfo& info = kindInfo(kind);
+    return std::find(info.authoringKeys.begin(), info.authoringKeys.end(), key) !=
+           info.authoringKeys.end();
+}
+
+const ReferenceKey* referenceKey(ComponentKind kind, std::string_view key)
+{
+    for (const ReferenceKey& reference : kindInfo(kind).references) {
+        if (reference.key == key) {
+            return &reference;
         }
     }
-    return {};
-}
-
-bool isAuthoringKey(std::string_view key)
-{
-    return key == "enabled" || key == "role" || key == "cableColors" || key == "playfield" ||
-           key == "notes";
-}
-
-bool isReferenceKey(ComponentKind kind, std::string_view key)
-{
-    switch (kind) {
-    case ComponentKind::Switch:
-    case ComponentKind::LedString:
-        return key == "board";
-    case ComponentKind::Output:
-        return key == "board" || key == "fastFlipSwitch" || key == "stopSwitches";
-    default:
-        return false;
-    }
+    return nullptr;
 }
 
 Game::Game()
@@ -121,6 +139,38 @@ const Component* Game::find(std::string_view id) const
 Component* Game::find(std::string_view id)
 {
     return const_cast<Component*>(static_cast<const Game*>(this)->find(id));
+}
+
+std::vector<const Component*> Game::childrenOf(const std::string& parentId,
+                                              ComponentKind kind) const
+{
+    std::vector<const Component*> result;
+    const std::string_view parentKey = kindInfo(kind).parentKey;
+    for (const Component& component : m_components) {
+        if (component.kind != kind) {
+            continue;
+        }
+        const Value* parent = component.fields.find(parentKey);
+        if (parent && parent->isString() && parent->text() == parentId) {
+            result.push_back(&component);
+        }
+    }
+    return result;
+}
+
+bool Game::isActive(const Component& component) const
+{
+    const Component* current = &component;
+    // Bounded: a project with a loop of parents is broken, not endless.
+    for (int depth = 0; current && depth < 8; ++depth) {
+        if (!isEnabled(current->fields)) {
+            return false;
+        }
+        const std::string_view parentKey = kindInfo(current->kind).parentKey;
+        const Value* parent = parentKey.empty() ? nullptr : current->fields.find(parentKey);
+        current = parent && parent->isString() ? find(parent->text()) : nullptr;
+    }
+    return true;
 }
 
 Component& Game::add(ComponentKind kind, Value fields, std::string id)

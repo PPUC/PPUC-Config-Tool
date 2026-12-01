@@ -18,18 +18,6 @@ using value::Value;
 
 namespace {
 
-// The runtime sections made of components, and the kind each is made of.
-struct ComponentSection {
-    const char* key;
-    ComponentKind kind;
-};
-constexpr ComponentSection kComponentSections[] = {
-    {"boards", ComponentKind::Board},
-    {"switches", ComponentKind::Switch},
-    {"ledStripes", ComponentKind::LedString},
-    {"pwmOutput", ComponentKind::Output},
-};
-
 // Keys written first, in this order, as config-tool's exporter writes them; the rest follow in
 // the order the component has them.
 const std::vector<std::string>& leadingKeys(ComponentKind kind)
@@ -38,19 +26,31 @@ const std::vector<std::string>& leadingKeys(ComponentKind kind)
     static const std::vector<std::string> device = {"description", "number", "board", "port"};
     static const std::vector<std::string> output = {"description", "type", "number", "board",
                                                     "port"};
+    static const std::vector<std::string> matrix = {"description", "board"};
     static const std::vector<std::string> none;
     switch (kind) {
     case ComponentKind::Board:
         return board;
     case ComponentKind::Switch:
     case ComponentKind::LedString:
+    case ComponentKind::MatrixSwitch:
         return device;
     case ComponentKind::Output:
         return output;
+    case ComponentKind::SwitchMatrix:
+    case ComponentKind::LampMatrix:
+        return matrix;
     default:
         return none;
     }
 }
+
+// The lists of an LED string made of its LEDs, by ledRole.
+struct LedList {
+    const char* key;
+    const char* role;
+};
+constexpr LedList kLedLists[] = {{"lamps", "lamp"}, {"flashers", "flasher"}, {"gi", "gi"}};
 
 std::string generatedHeader(const Game& game, const char* what)
 {
@@ -66,63 +66,95 @@ public:
         : m_game(game),
           m_issues(issues)
     {
-        for (const Component& component : game.components()) {
-            m_byId[component.id] = &component;
-        }
     }
 
-    Value document()
+    Value ioBoards()
     {
         Value document = Value::map();
         document.set("ppucVersion", Value::integer(1));
-        const Value* stored = m_game.game().fields.find(kGameIoBoards);
         std::set<std::string> written;
+        const Value* stored = m_game.game().fields.find(kGameIoBoards);
         if (stored && stored->isMap()) {
             for (const Value::Member& member : stored->members()) {
                 if (member.first == "ppucVersion" || isGameBlock(member.first)) {
                     continue;
                 }
-                if (const ComponentSection* section = componentSection(member.first)) {
-                    // Before the first section made of components, the header keys a new
-                    // project has not set yet.
+                if (member.second.isNull() && isComponentSection(member.first)) {
+                    // Before the first section made of components, the header keys a game
+                    // that does not set them gets.
                     addMissingHeader(document);
-                    document.set(section->key, sectionList(*section));
-                    written.insert(section->key);
+                    written.insert(member.first);
+                    if (std::optional<Value> section = componentSection(member.first, true)) {
+                        document.set(member.first, std::move(*section));
+                    }
                     continue;
                 }
                 document.set(member.first, member.second);
             }
         }
         addMissingHeader(document);
-        // A section the file read had no place for is written when it has entries; a new
-        // project writes them all, empty or not, as config-tool does.
-        const bool fromFile = stored && stored->isMap();
-        for (const ComponentSection& section : kComponentSections) {
-            if (written.count(section.key)) {
+        for (const std::string& key : componentSections()) {
+            if (written.count(key)) {
                 continue;
             }
-            Value list = sectionList(section);
-            if (!fromFile || !list.isEmpty()) {
-                document.set(section.key, std::move(list));
+            if (std::optional<Value> section = componentSection(key, false)) {
+                document.set(key, std::move(*section));
+            }
+        }
+        return document;
+    }
+
+    Value gameYaml()
+    {
+        const Value* stored = m_game.game().fields.find(kGameGameYaml);
+        Value document = stored && stored->isMap() ? *stored : Value::map();
+        for (const GameBlockReference& reference : gameBlockReferences()) {
+            Value* parent = &document;
+            for (std::size_t i = 0; parent && i + 1 < reference.path.size(); ++i) {
+                parent = parent->isMap() ? parent->find(reference.path[i]) : nullptr;
+            }
+            Value* field =
+                parent && parent->isMap() ? parent->find(reference.path.back()) : nullptr;
+            if (!field) {
+                continue;
+            }
+            const std::string where = joined(reference.path);
+            if (reference.list && field->isList()) {
+                Value numbers = Value::list();
+                for (const Value& item : field->items()) {
+                    if (std::optional<Value> number = resolved(item, where)) {
+                        numbers.push(*number);
+                    }
+                }
+                *field = std::move(numbers);
+            } else if (std::optional<Value> number = resolved(*field, where)) {
+                *field = *number;
+            } else {
+                parent->remove(reference.path.back());
             }
         }
         return document;
     }
 
 private:
-    static const ComponentSection* componentSection(const std::string& key)
+    static bool isComponentSection(const std::string& key)
     {
-        for (const ComponentSection& section : kComponentSections) {
-            if (key == section.key) {
-                return &section;
-            }
+        const std::vector<std::string>& sections = componentSections();
+        return std::find(sections.begin(), sections.end(), key) != sections.end();
+    }
+
+    static std::string joined(const std::vector<std::string>& path)
+    {
+        std::string text;
+        for (const std::string& part : path) {
+            text += (text.empty() ? "" : ".") + part;
         }
-        return nullptr;
+        return text;
     }
 
     // The keys libppuc requires (ValidatePpucConfiguration()), with the values config-tool
     // writes for a game that has none.
-    void addMissingHeader(Value& document) const
+    static void addMissingHeader(Value& document)
     {
         const std::pair<const char*, Value> required[] = {
             {"rom", Value::plain("dummy")},
@@ -139,103 +171,180 @@ private:
         }
     }
 
-    void issue(const Component& component, const std::string& message) const
+    void issue(const std::string& message) const
     {
         if (m_issues) {
-            std::string name = model::textField(component.fields, "description");
-            m_issues->push_back(std::string(model::kindName(component.kind)) + " " +
-                                std::to_string(model::intField(component.fields, "number")) +
-                                (name.empty() ? "" : " (" + name + ")") + ": " + message);
+            m_issues->push_back(message);
         }
     }
 
-    const Component* referenced(const Value& reference) const
+    static std::string describe(const Component& component)
     {
-        if (!reference.isString()) {
-            return nullptr;
+        std::string text(model::kindName(component.kind));
+        if (component.fields.find("number")) {
+            text += " " + std::to_string(model::intField(component.fields, "number"));
         }
-        const auto it = m_byId.find(reference.text());
-        return it == m_byId.end() ? nullptr : it->second;
+        const std::string name = model::textField(component.fields, "description");
+        return name.empty() ? text : text + " (" + name + ")";
     }
 
-    // A reference written as the number of what it names. A plain number stays as it is: an
-    // imported file can name a switch that is not configured, which the project keeps.
-    std::optional<Value> resolvedNumber(const Component& owner, const Value& reference) const
+    // A reference as the number of what it names. A plain number stays as it is: a file can
+    // name a switch the project does not configure, and the project keeps that.
+    std::optional<Value> resolved(const Value& reference, const std::string& where) const
     {
         if (!reference.isString()) {
             return reference;
         }
-        const Component* target = referenced(reference);
+        const Component* target = m_game.find(reference.text());
         if (!target) {
-            issue(owner, "refers to a component that is not in the project");
+            issue(where + " names a component that is not in the project");
+            return std::nullopt;
+        }
+        if (!m_game.isActive(*target)) {
+            issue(where + " names " + describe(*target) + ", which is disabled; left out");
             return std::nullopt;
         }
         if (const Value* number = target->fields.find("number")) {
             return *number;
         }
+        issue(where + " names " + describe(*target) + ", which has no number");
         return std::nullopt;
     }
 
-    bool boardIsEnabled(const Component& device) const
+    // A component's entry: its fields without the editor's keys and the reference to what it
+    // belongs to (except a board, which the runtime names too), references as numbers, and the
+    // generated parts (null fields) from `fill`.
+    template <typename Fill>
+    Value entry(const Component& component, Fill fill) const
     {
-        const Value* board = device.fields.find("board");
-        const Component* target = board ? referenced(*board) : nullptr;
-        return !target || model::isEnabled(target->fields);
-    }
-
-    Value runtimeEntry(const Component& component) const
-    {
-        Value entry = Value::map();
-        auto copyField = [&](const std::string& key, const Value& field) {
-            if (model::isAuthoringKey(key)) {
+        const model::KindInfo& info = model::kindInfo(component.kind);
+        Value result = Value::map();
+        auto copy = [&](const std::string& key, const Value& field) {
+            if (model::isAuthoringKey(component.kind, key) ||
+                (key == info.parentKey && key != "board")) {
                 return;
             }
-            if (!model::isReferenceKey(component.kind, key)) {
-                entry.set(key, field);
+            if (field.isNull()) {
+                if (std::optional<Value> generated = fill(key)) {
+                    result.set(key, std::move(*generated));
+                } else {
+                    result.set(key, field);
+                }
                 return;
             }
-            if (field.isList()) {
+            const model::ReferenceKey* reference = model::referenceKey(component.kind, key);
+            if (!reference) {
+                result.set(key, field);
+                return;
+            }
+            const std::string where = describe(component) + ": " + key;
+            if (reference->list && field.isList()) {
                 Value numbers = Value::list();
                 for (const Value& item : field.items()) {
-                    if (std::optional<Value> number = resolvedNumber(component, item)) {
+                    if (std::optional<Value> number = resolved(item, where)) {
                         numbers.push(*number);
                     }
                 }
-                entry.set(key, numbers);
-            } else if (std::optional<Value> number = resolvedNumber(component, field)) {
-                entry.set(key, *number);
+                result.set(key, std::move(numbers));
+            } else if (std::optional<Value> number = resolved(field, where)) {
+                result.set(key, std::move(*number));
             }
         };
         for (const std::string& key : leadingKeys(component.kind)) {
             if (const Value* field = component.fields.find(key)) {
-                copyField(key, *field);
+                copy(key, *field);
             }
         }
         for (const Value::Member& member : component.fields.members()) {
-            if (!entry.find(member.first)) {
-                copyField(member.first, member.second);
+            if (!result.find(member.first)) {
+                copy(member.first, member.second);
             }
         }
-        return entry;
+        return result;
     }
 
-    // A board with an enabled switch on it is polled; one that says so itself keeps its say
-    // (a host-owned virtual board carries a switch and is not polled).
-    bool boardHasSwitches(const Component& board) const
+    Value plainEntry(const Component& component) const
     {
-        for (const Component& device : m_game.components()) {
-            if (device.kind != ComponentKind::Switch || !model::isEnabled(device.fields)) {
+        return entry(component, [](const std::string&) { return std::optional<Value>(); });
+    }
+
+    // The entries of the active children of a component, of a kind.
+    Value childList(const Component& parent, ComponentKind kind, const char* ledRole = nullptr)
+    {
+        Value list = Value::list();
+        for (const Component* child : m_game.childrenOf(parent.id, kind)) {
+            if (!model::isEnabled(child->fields)) {
                 continue;
             }
-            const Value* reference = device.fields.find("board");
-            if (reference && reference->isString() && reference->text() == board.id) {
+            if (ledRole && model::textField(child->fields, "ledRole") != ledRole) {
+                continue;
+            }
+            list.push(entryWithChildren(*child, &parent));
+        }
+        return list;
+    }
+
+    // An entry together with what is generated into it: an output's effects, a string's LEDs
+    // and effects, a matrix's switches or lamps, a matrix switch's board. A generated list the
+    // component has no place for is added when it has entries.
+    Value entryWithChildren(const Component& component, const Component* parent = nullptr)
+    {
+        std::map<std::string, Value> children;
+        switch (component.kind) {
+        case ComponentKind::Output:
+            children["effects"] = childList(component, ComponentKind::PwmEffect);
+            break;
+        case ComponentKind::LedString:
+            for (const LedList& list : kLedLists) {
+                children[list.key] = childList(component, ComponentKind::Led, list.role);
+            }
+            children["effects"] = childList(component, ComponentKind::LedEffect);
+            break;
+        case ComponentKind::SwitchMatrix:
+            children["switches"] = childList(component, ComponentKind::MatrixSwitch);
+            break;
+        case ComponentKind::LampMatrix:
+            children["lamps"] = childList(component, ComponentKind::MatrixLamp);
+            break;
+        default:
+            break;
+        }
+        std::set<std::string> filled;
+        Value result = entry(component, [&](const std::string& key) -> std::optional<Value> {
+            if (key == "board" && parent) {
+                if (const Value* board = parent->fields.find("board")) {
+                    return resolved(*board, describe(component) + ": board");
+                }
+            }
+            const auto it = children.find(key);
+            if (it == children.end()) {
+                return std::nullopt;
+            }
+            filled.insert(key);
+            return it->second;
+        });
+        for (auto& [key, list] : children) {
+            if (!filled.count(key) && !list.isEmpty()) {
+                result.set(key, std::move(list));
+            }
+        }
+        return result;
+    }
+
+    // A board with an active switch on it is polled, directly or in a matrix with a switch; one
+    // that says so itself keeps its say (a host-owned virtual board carries a switch and is not
+    // polled).
+    bool boardHasSwitches(const Component& board) const
+    {
+        for (const Component* device : m_game.childrenOf(board.id, ComponentKind::Switch)) {
+            if (model::isEnabled(device->fields)) {
                 return true;
             }
         }
-        const int64_t number = model::intField(board.fields, "number", -1);
-        if (const Value* stored = m_game.game().fields.find(kGameIoBoards)) {
-            if (const Value* matrix = stored->find("switchMatrix")) {
-                if (model::intField(*matrix, "board", -2) == number) {
+        for (const Component* matrix : m_game.childrenOf(board.id, ComponentKind::SwitchMatrix)) {
+            for (const Component* device :
+                 m_game.childrenOf(matrix->id, ComponentKind::MatrixSwitch)) {
+                if (model::isEnabled(device->fields)) {
                     return true;
                 }
             }
@@ -243,38 +352,85 @@ private:
         return false;
     }
 
-    Value sectionList(const ComponentSection& section) const
+    Value boardEntry(const Component& board) const
     {
-        Value list = Value::list();
-        for (const Component& component : m_game.components()) {
-            if (component.kind != section.kind || !model::isEnabled(component.fields)) {
-                continue;
-            }
-            if (section.kind != ComponentKind::Board && !boardIsEnabled(component)) {
-                continue;
-            }
-            Value entry = runtimeEntry(component);
-            if (section.kind == ComponentKind::Board && !entry.find("pollEvents")) {
-                Value derived = Value::map();
-                for (const Value::Member& member : entry.members()) {
-                    derived.set(member.first, member.second);
-                    if (member.first == "number") {
-                        derived.set("pollEvents", Value::boolean(boardHasSwitches(component)));
-                    }
-                }
-                if (!derived.find("pollEvents")) {
-                    derived.set("pollEvents", Value::boolean(boardHasSwitches(component)));
-                }
-                entry = derived;
-            }
-            list.push(entry);
+        Value result = plainEntry(board);
+        if (result.find("pollEvents")) {
+            return result;
         }
-        return list;
+        Value derived = Value::map();
+        for (const Value::Member& member : result.members()) {
+            derived.set(member.first, member.second);
+            if (member.first == "number") {
+                derived.set("pollEvents", Value::boolean(boardHasSwitches(board)));
+            }
+        }
+        if (!derived.find("pollEvents")) {
+            derived.set("pollEvents", Value::boolean(boardHasSwitches(board)));
+        }
+        return derived;
+    }
+
+    // A section of io-boards.yaml made of components. A list is written when the file had its
+    // place (`placed`) or when it has entries; a matrix only when there is one.
+    std::optional<Value> componentSection(const std::string& key, bool placed)
+    {
+        auto listOf = [&](ComponentKind kind) -> std::optional<Value> {
+            Value list = Value::list();
+            for (const Component* component : m_game.ofKind(kind)) {
+                if (!m_game.isActive(*component)) {
+                    continue;
+                }
+                list.push(kind == ComponentKind::Board ? boardEntry(*component)
+                                                       : entryWithChildren(*component));
+            }
+            if (!placed && list.isEmpty()) {
+                return std::nullopt;
+            }
+            return list;
+        };
+        auto matrixOf = [&](ComponentKind kind) -> std::optional<Value> {
+            std::vector<const Component*> active;
+            for (const Component* component : m_game.ofKind(kind)) {
+                if (m_game.isActive(*component)) {
+                    active.push_back(component);
+                }
+            }
+            if (active.empty()) {
+                return std::nullopt;
+            }
+            if (active.size() > 1) {
+                issue(std::string("a game has one ") + std::string(model::kindName(kind)) +
+                      "; only the first is written");
+            }
+            return entryWithChildren(*active.front());
+        };
+        if (key == "boards") {
+            return listOf(ComponentKind::Board);
+        }
+        if (key == "switches") {
+            return listOf(ComponentKind::Switch);
+        }
+        if (key == "pwmOutput") {
+            return listOf(ComponentKind::Output);
+        }
+        if (key == "ledStripes") {
+            return listOf(ComponentKind::LedString);
+        }
+        if (key == "dipSwitches") {
+            return listOf(ComponentKind::DipSwitch);
+        }
+        if (key == "switchMatrix") {
+            return matrixOf(ComponentKind::SwitchMatrix);
+        }
+        if (key == "lampMatrix") {
+            return matrixOf(ComponentKind::LampMatrix);
+        }
+        return std::nullopt;
     }
 
     const Game& m_game;
     std::vector<std::string>* m_issues;
-    std::map<std::string, const Component*, std::less<>> m_byId;
 };
 
 std::string slug(const std::string& title)
@@ -303,9 +459,68 @@ bool isGameBlock(const std::string& key)
     return key == "tilt" || key == "ballSave" || key == "emGame" || key == "kit";
 }
 
+const std::vector<std::string>& componentSections()
+{
+    static const std::vector<std::string> sections = {
+        "boards", "dipSwitches", "switches", "ledStripes", "pwmOutput", "switchMatrix",
+        "lampMatrix"};
+    return sections;
+}
+
+const std::vector<GameBlockReference>& gameBlockReferences()
+{
+    using K = ComponentKind;
+    static const std::vector<GameBlockReference> references = {
+        {{"tilt", "switches"}, K::Switch, true},
+        {{"tilt", "slamSwitches"}, K::Switch, true},
+        {{"ballSave", "drainSwitches"}, K::Switch, true},
+        {{"ballSave", "shooterLaneSwitch"}, K::Switch},
+        {{"ballSave", "playfieldSwitches"}, K::Switch, true},
+        {{"ballSave", "kickCoil"}, K::Output},
+        {{"emGame", "startSwitch"}, K::Switch},
+        {{"emGame", "serviceCreditSwitch"}, K::Switch},
+        {{"emGame", "coinSwitches"}, K::Switch, true},
+        {{"emGame", "gameOnCoil"}, K::Output},
+        {{"emGame", "knockerCoil"}, K::Output},
+        {{"emGame", "trough", "switches"}, K::Switch, true},
+        {{"emGame", "trough", "kickCoil"}, K::Output},
+        {{"emGame", "shooterLane", "switch"}, K::Switch},
+        {{"emGame", "tilt", "inhibitSwitch"}, K::Switch},
+    };
+    return references;
+}
+
+Game newGame(const std::string& title)
+{
+    Game game;
+    Value& fields = game.game().fields;
+    fields.set(kGameTitle, Value::string(title));
+    // config-tool's order; the null members are the sections the generator writes.
+    Value ioBoards = Value::map();
+    ioBoards.set("rom", Value::plain("dummy"));
+    ioBoards.set("serialPort", Value::plain("dummy"));
+    ioBoards.set("platform", Value::plain("WPC"));
+    ioBoards.set("coinDoorClosedSwitch", Value::integer(0));
+    ioBoards.set("gameOnSolenoid", Value::integer(0));
+    ioBoards.set("debug", Value::boolean(false));
+    for (const char* section : {"boards", "dipSwitches", "switches", "ledStripes", "pwmOutput",
+                                "switchMatrix", "lampMatrix"}) {
+        ioBoards.set(section, Value());
+    }
+    fields.set(kGameIoBoards, std::move(ioBoards));
+    fields.set(kGameGameYaml, Value::map());
+    Value ini = Value::map();
+    Value section = Value::map();
+    section.set("Rom", Value::string(""));
+    section.set("Engine", Value::string("pinmame"));
+    ini.set("Game", std::move(section));
+    fields.set(kGameIni, std::move(ini));
+    return game;
+}
+
 Value ioBoardsDocument(const Game& game, std::vector<std::string>* issues)
 {
-    return Generator(game, issues).document();
+    return Generator(game, issues).ioBoards();
 }
 
 std::string ruleFileName(const Component& rule)
@@ -323,14 +538,14 @@ std::string ruleFileName(const Component& rule)
 RuntimePart generateRuntimePart(const Game& game)
 {
     RuntimePart part;
-    part.files.push_back(
-        {kIoBoardsFile, io::writeYaml(ioBoardsDocument(game, &part.issues),
-                                      generatedHeader(game, "The wiring"))});
+    Generator generator(game, &part.issues);
+    part.files.push_back({kIoBoardsFile, io::writeYaml(generator.ioBoards(),
+                                                       generatedHeader(game, "The wiring"))});
 
-    const Value* gameYaml = game.game().fields.find(kGameGameYaml);
-    if (gameYaml && !gameYaml->isEmpty()) {
+    const Value gameYaml = generator.gameYaml();
+    if (!gameYaml.isEmpty()) {
         part.files.push_back(
-            {kGameFile, io::writeYaml(*gameYaml, generatedHeader(game, "The game definition"))});
+            {kGameFile, io::writeYaml(gameYaml, generatedHeader(game, "The game definition"))});
     }
 
     const Value* ini = game.game().fields.find(kGameIni);

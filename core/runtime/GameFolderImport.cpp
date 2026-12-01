@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <set>
 
 #include "io/Ini.h"
-#include "io/Yaml.h"
 #include "io/Utf8Path.h"
+#include "io/Yaml.h"
 #include "io/Zip.h"
 #include "runtime/RuntimePart.h"
 
@@ -24,70 +25,296 @@ bool startsWith(const std::string& text, const std::string& prefix)
     return text.compare(0, prefix.size(), prefix) == 0;
 }
 
-// Numbers to IDs, one map per kind.
+// Numbers to IDs.
 using NumberMap = std::map<int64_t, std::string>;
 
-void importSection(Game& game, const Value& list, ComponentKind kind, const NumberMap* boards,
-                   NumberMap* numbers, std::vector<std::string>& messages, const char* section)
+std::optional<int64_t> numberOf(const Value& fields, const char* key = "number")
 {
-    if (!list.isList()) {
-        return;
-    }
-    for (const Value& item : list.items()) {
-        if (!item.isMap()) {
-            messages.push_back(std::string(section) + ": an entry that is not a map was left out");
-            continue;
-        }
-        Value fields = item;
-        if (boards) {
-            if (const Value* board = item.find("board")) {
-                const auto it = board->toInteger() ? boards->find(*board->toInteger())
-                                                   : boards->end();
-                if (it != boards->end()) {
-                    fields.set("board", Value::string(it->second));
-                }
-            }
-        }
-        Component& component = game.add(kind, std::move(fields));
-        if (numbers) {
-            if (const std::optional<int64_t> number =
-                    item.find("number") ? item.find("number")->toInteger() : std::nullopt) {
-                if (!numbers->emplace(*number, component.id).second) {
-                    messages.push_back(std::string(section) + ": number " +
-                                       std::to_string(*number) + " is used twice");
-                }
-            }
-        }
-    }
+    const Value* field = fields.find(key);
+    return field ? field->toInteger() : std::nullopt;
 }
 
-// An output's switch numbers as the IDs of the switches, where they are configured.
-void linkSwitches(Game& game, const NumberMap& switches)
-{
-    auto link = [&](Value& field) {
-        const std::optional<int64_t> number = field.toInteger();
-        if (!number) {
-            return;
+class WiringImport {
+public:
+    WiringImport(Game& game, std::vector<std::string>& messages)
+        : m_game(game),
+          m_messages(messages)
+    {
+    }
+
+    // io-boards.yaml into components; the game blocks it carries into `gameYaml`.
+    void run(const Value& document, Value& gameYaml)
+    {
+        Value ioBoards = Value::map();
+        for (const Value::Member& member : document.members()) {
+            if (isGameBlock(member.first)) {
+                gameYaml.set(member.first, member.second);
+                continue;
+            }
+            if (takesComponents(member.first, member.second)) {
+                ioBoards.set(member.first, Value());
+            } else {
+                ioBoards.set(member.first, member.second);
+            }
         }
-        const auto it = switches.find(*number);
-        if (it != switches.end()) {
-            field = Value::string(it->second);
+        if (!gameYaml.isEmpty()) {
+            m_messages.push_back(std::string("the game blocks in ") + kIoBoardsFile +
+                                 " (tilt, ballSave, emGame, kit) now go to " + kGameFile);
         }
-    };
-    for (Component& output : game.components()) {
-        if (output.kind != ComponentKind::Output) {
-            continue;
+        m_game.game().fields.set(kGameIoBoards, std::move(ioBoards));
+
+        // Boards first: everything else refers to them.
+        if (const Value* list = document.find("boards"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                addUnique(ComponentKind::Board, item, m_boards, "boards");
+            }
         }
-        if (Value* fastFlip = output.fields.find("fastFlipSwitch")) {
-            link(*fastFlip);
+        if (const Value* list = document.find("switches"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                addUnique(ComponentKind::Switch, withBoard(item), m_switches, "switches");
+            }
         }
-        if (Value* stops = output.fields.find("stopSwitches")) {
-            for (Value& item : stops->items()) {
-                link(item);
+        if (const Value* matrix = document.find("switchMatrix"); matrix && matrix->isMap()) {
+            importMatrix(*matrix, ComponentKind::SwitchMatrix, ComponentKind::MatrixSwitch,
+                         "switches", &m_switches);
+        }
+        if (const Value* matrix = document.find("lampMatrix"); matrix && matrix->isMap()) {
+            importMatrix(*matrix, ComponentKind::LampMatrix, ComponentKind::MatrixLamp, "lamps",
+                         nullptr);
+        }
+        if (const Value* list = document.find("dipSwitches"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                if (item.isMap()) {
+                    m_game.add(ComponentKind::DipSwitch, item);
+                }
+            }
+        }
+        if (const Value* list = document.find("ledStripes"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                importLedString(item);
+            }
+        }
+        if (const Value* list = document.find("pwmOutput"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                importOutput(item);
+            }
+        }
+        linkOutputSwitches();
+    }
+
+    // game.yaml's switch and coil numbers as references where the project has the device.
+    void linkGameBlocks(Value& gameYaml) const
+    {
+        // Coils by number, where exactly one output has it.
+        std::map<int64_t, std::vector<std::string>> outputs;
+        for (const Component* output : m_game.ofKind(ComponentKind::Output)) {
+            if (const std::optional<int64_t> number = numberOf(output->fields)) {
+                outputs[*number].push_back(output->id);
+            }
+        }
+        auto link = [&](Value& field, ComponentKind target) {
+            const std::optional<int64_t> number = field.toInteger();
+            if (!number || field.isString()) {
+                return;
+            }
+            if (target == ComponentKind::Output) {
+                const auto it = outputs.find(*number);
+                if (it != outputs.end() && it->second.size() == 1) {
+                    field = Value::string(it->second.front());
+                }
+                return;
+            }
+            const auto it = m_switches.find(*number);
+            if (it != m_switches.end()) {
+                field = Value::string(it->second);
+            }
+        };
+        for (const GameBlockReference& reference : gameBlockReferences()) {
+            Value* field = &gameYaml;
+            for (const std::string& part : reference.path) {
+                field = field && field->isMap() ? field->find(part) : nullptr;
+            }
+            if (!field) {
+                continue;
+            }
+            if (field->isList()) {
+                for (Value& item : field->items()) {
+                    link(item, reference.target);
+                }
+            } else {
+                link(*field, reference.target);
             }
         }
     }
-}
+
+private:
+    static bool takesComponents(const std::string& key, const Value& value)
+    {
+        if (key == "switchMatrix" || key == "lampMatrix") {
+            return value.isMap();
+        }
+        const std::vector<std::string>& sections = componentSections();
+        return value.isList() && std::find(sections.begin(), sections.end(), key) != sections.end();
+    }
+
+    // The entry with its board number as the board's ID, where the board is configured.
+    Value withBoard(const Value& item) const
+    {
+        Value fields = item;
+        if (const std::optional<int64_t> board = numberOf(item, "board")) {
+            const auto it = m_boards.find(*board);
+            if (it != m_boards.end()) {
+                fields.set("board", Value::string(it->second));
+            }
+        }
+        return fields;
+    }
+
+    Component* addUnique(ComponentKind kind, Value fields, NumberMap& numbers,
+                         const std::string& section)
+    {
+        if (!fields.isMap()) {
+            m_messages.push_back(section + ": an entry that is not a map was left out");
+            return nullptr;
+        }
+        const std::optional<int64_t> number = numberOf(fields);
+        Component& component = m_game.add(kind, std::move(fields));
+        if (number && !numbers.emplace(*number, component.id).second) {
+            m_messages.push_back(section + ": number " + std::to_string(*number) +
+                                 " is used twice");
+        }
+        return &component;
+    }
+
+    // Lists of an entry made of child components: the list becomes a null field in its place,
+    // and each item a child naming the parent under `parentKey`.
+    void importChildren(Value& parentFields, const std::string& parentId, const char* listKey,
+                        ComponentKind kind, const char* parentKey, const char* ledRole = nullptr)
+    {
+        Value* list = parentFields.find(listKey);
+        if (!list || !list->isList()) {
+            return;
+        }
+        for (const Value& item : list->items()) {
+            if (!item.isMap()) {
+                m_messages.push_back(std::string(listKey) +
+                                     ": an entry that is not a map was left out");
+                continue;
+            }
+            Value fields = Value::map();
+            fields.set(parentKey, Value::string(parentId));
+            if (ledRole) {
+                fields.set("ledRole", Value::string(ledRole));
+            }
+            for (const Value::Member& member : item.members()) {
+                fields.set(member.first, member.second);
+            }
+            m_game.add(kind, std::move(fields));
+        }
+        *list = Value();
+    }
+
+    void importMatrix(const Value& matrix, ComponentKind matrixKind, ComponentKind childKind,
+                      const char* listKey, NumberMap* numbers)
+    {
+        Value fields = withBoard(matrix);
+        const std::string id = model::newUuid();
+        const std::optional<int64_t> board = numberOf(matrix, "board");
+        if (Value* list = fields.find(listKey); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                if (!item.isMap()) {
+                    continue;
+                }
+                Value child = Value::map();
+                child.set("matrix", Value::string(id));
+                for (const Value::Member& member : item.members()) {
+                    // The matrix's own board, written by config-tool on every matrix switch, is
+                    // the matrix's to say.
+                    if (member.first == "board" && board && member.second.toInteger() == board) {
+                        child.set("board", Value());
+                    } else {
+                        child.set(member.first, member.second);
+                    }
+                }
+                const std::optional<int64_t> number = numberOf(child);
+                Component& component = m_game.add(childKind, std::move(child));
+                if (numbers && number && !numbers->emplace(*number, component.id).second) {
+                    m_messages.push_back(std::string(listKey) + " of the matrix: number " +
+                                         std::to_string(*number) + " is used twice");
+                }
+            }
+            *list = Value();
+        }
+        m_game.add(matrixKind, std::move(fields), id);
+    }
+
+    void importLedString(const Value& item)
+    {
+        if (!item.isMap()) {
+            m_messages.push_back("ledStripes: an entry that is not a map was left out");
+            return;
+        }
+        Value fields = withBoard(item);
+        const std::string id = model::newUuid();
+        importChildren(fields, id, "lamps", ComponentKind::Led, "string", "lamp");
+        importChildren(fields, id, "flashers", ComponentKind::Led, "string", "flasher");
+        importChildren(fields, id, "gi", ComponentKind::Led, "string", "gi");
+        importChildren(fields, id, "effects", ComponentKind::LedEffect, "string");
+        m_game.add(ComponentKind::LedString, std::move(fields), id);
+    }
+
+    void importOutput(const Value& item)
+    {
+        if (!item.isMap()) {
+            m_messages.push_back("pwmOutput: an entry that is not a map was left out");
+            return;
+        }
+        Value fields = withBoard(item);
+        const std::string id = model::newUuid();
+        importChildren(fields, id, "effects", ComponentKind::PwmEffect, "output");
+        // Outputs share numbers: two lamps may light together (Trinity's start and buy-in).
+        m_game.add(ComponentKind::Output, std::move(fields), id);
+    }
+
+    // An output's switch numbers as the IDs of the switches, where they are configured on a
+    // board (a matrix switch never reaches a board's fast flip).
+    void linkOutputSwitches()
+    {
+        std::set<std::string> direct;
+        for (const Component* device : m_game.ofKind(ComponentKind::Switch)) {
+            direct.insert(device->id);
+        }
+        auto link = [&](Value& field) {
+            const std::optional<int64_t> number = field.toInteger();
+            if (!number) {
+                return;
+            }
+            const auto it = m_switches.find(*number);
+            if (it != m_switches.end() && direct.count(it->second)) {
+                field = Value::string(it->second);
+            }
+        };
+        for (Component& output : m_game.components()) {
+            if (output.kind != ComponentKind::Output) {
+                continue;
+            }
+            if (Value* fastFlip = output.fields.find("fastFlipSwitch")) {
+                link(*fastFlip);
+            }
+            if (Value* stops = output.fields.find("stopSwitches")) {
+                for (Value& item : stops->items()) {
+                    link(item);
+                }
+            }
+        }
+    }
+
+    Game& m_game;
+    std::vector<std::string>& m_messages;
+    NumberMap m_boards;
+    // Direct and matrix switches, by number.
+    NumberMap m_switches;
+};
 
 std::string withoutLua(const std::string& name)
 {
@@ -143,46 +370,9 @@ ImportResult importGameFolder(const FolderSource& source)
 
     Game game;
     std::vector<std::string>& messages = result.messages;
-    const Value& document = parsed.document;
-
-    // The top level; the sections made of components keep their place as null members.
-    Value ioBoards = Value::map();
     Value gameYaml = Value::map();
-    for (const Value::Member& member : document.members()) {
-        if (member.first == "boards" || member.first == "switches" ||
-            member.first == "pwmOutput" || member.first == "ledStripes") {
-            ioBoards.set(member.first, Value());
-        } else if (isGameBlock(member.first)) {
-            gameYaml.set(member.first, member.second);
-        } else {
-            ioBoards.set(member.first, member.second);
-        }
-    }
-    if (!gameYaml.isEmpty()) {
-        messages.push_back(std::string("the game blocks in ") + kIoBoardsFile +
-                           " (tilt, ballSave, emGame, kit) now go to " + kGameFile);
-    }
-
-    // Boards and switches are referred to by number, so theirs are unique. Outputs are not: two
-    // lamps may share a lamp number (Trinity's start and buy-in buttons light together).
-    NumberMap boards;
-    NumberMap switches;
-    if (const Value* list = document.find("boards")) {
-        importSection(game, *list, ComponentKind::Board, nullptr, &boards, messages, "boards");
-    }
-    if (const Value* list = document.find("switches")) {
-        importSection(game, *list, ComponentKind::Switch, &boards, &switches, messages,
-                      "switches");
-    }
-    if (const Value* list = document.find("pwmOutput")) {
-        importSection(game, *list, ComponentKind::Output, &boards, nullptr, messages,
-                      "pwmOutput");
-    }
-    if (const Value* list = document.find("ledStripes")) {
-        importSection(game, *list, ComponentKind::LedString, &boards, nullptr, messages,
-                      "ledStripes");
-    }
-    linkSwitches(game, switches);
+    WiringImport wiringImport(game, messages);
+    wiringImport.run(parsed.document, gameYaml);
 
     if (const std::optional<std::string> text = source.read(kGameFile)) {
         io::YamlParseResult gameParsed = io::parseYaml(*text);
@@ -199,14 +389,13 @@ ImportResult importGameFolder(const FolderSource& source)
             }
         }
     }
+    wiringImport.linkGameBlocks(gameYaml);
 
     Value ini = Value::map();
     if (const std::optional<std::string> text = source.read(kIniFile)) {
         ini = io::parseIni(*text);
     }
-
     Value& fields = game.game().fields;
-    fields.set(kGameIoBoards, std::move(ioBoards));
     fields.set(kGameGameYaml, std::move(gameYaml));
     fields.set(kGameIni, std::move(ini));
 
@@ -218,7 +407,7 @@ ImportResult importGameFolder(const FolderSource& source)
             isMachineState(file)) {
             continue;
         }
-        const std::string ruleName = file.substr(rulesPrefix.size());
+        const std::string ruleName = file.substr(std::min(file.size(), rulesPrefix.size()));
         if (startsWith(file, rulesPrefix) && ruleName.find('/') == std::string::npos &&
             ruleName.size() > 4 && ruleName.substr(ruleName.size() - 4) == ".lua") {
             Value ruleFields = Value::map();
@@ -244,9 +433,8 @@ ImportResult importGameFolder(const std::filesystem::path& folder)
             break;
         }
         if (it->is_regular_file()) {
-            const std::u8string relative =
-                std::filesystem::relative(it->path(), folder).generic_u8string();
-            source.files.emplace_back(relative.begin(), relative.end());
+            source.files.push_back(
+                io::utf8FromPath(std::filesystem::relative(it->path(), folder)));
         }
     }
     source.read = [folder](const std::string& name) {
@@ -271,15 +459,15 @@ ImportResult importZippedGameFolder(const std::filesystem::path& zip)
     std::string prefix;
     std::size_t depth = std::string::npos;
     const std::vector<std::string> names = reader->entryNames();
+    const std::string suffix = std::string("/") + kIoBoardsFile;
     for (const std::string& name : names) {
-        const std::string suffix = std::string("/") + kIoBoardsFile;
         const bool atTop = name == kIoBoardsFile;
         const bool below = name.size() > suffix.size() &&
                            name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
         if (!atTop && !below) {
             continue;
         }
-        const std::size_t level = static_cast<std::size_t>(std::count(name.begin(), name.end(), '/'));
+        const auto level = static_cast<std::size_t>(std::count(name.begin(), name.end(), '/'));
         if (level < depth) {
             depth = level;
             prefix = atTop ? std::string() : name.substr(0, name.size() - suffix.size() + 1);

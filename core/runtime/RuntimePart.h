@@ -20,16 +20,34 @@ inline constexpr const char* kRulesFolder = "rules";
 
 // The keys of the game component (model::Game::game()).
 inline constexpr const char* kGameTitle = "title";
-// io-boards.yaml's top level as it was read, except for the sections made of components.
-// Those keep their place as null members ("boards", "switches", "pwmOutput", "ledStripes").
+// io-boards.yaml's top level, except for the sections made of components. Those keep their
+// place as null members (componentSections()); one that is not there is written after the others
+// when it has entries.
 inline constexpr const char* kGameIoBoards = "ioBoards";
-// game.yaml as it was read: tilt, ballSave, emGame, kit.
+// game.yaml's blocks (tilt, ballSave, emGame, kit, and any other), with the switches and coils
+// they name as references (gameBlockReferences()).
 inline constexpr const char* kGameGameYaml = "gameYaml";
 // ppuc.ini, by section.
 inline constexpr const char* kGameIni = "ini";
 
 // The blocks that belong in game.yaml, not in io-boards.yaml; ppuc refuses one in both.
 [[nodiscard]] bool isGameBlock(const std::string& key);
+
+// The sections of io-boards.yaml made of components, in the order config-tool writes them.
+[[nodiscard]] const std::vector<std::string>& componentSections();
+
+// Where game.yaml names a switch or a coil, as ppuc's src/game/GameConfigYaml.cpp reads it.
+// Stored as the ID of the switch or output; a number nothing in the project has stays a
+// number. Lamps stay numbers: one lamp number may light several LEDs.
+struct GameBlockReference {
+    std::vector<std::string> path;
+    model::ComponentKind target;
+    bool list = false;
+};
+[[nodiscard]] const std::vector<GameBlockReference>& gameBlockReferences();
+
+// A new game: the sections of io-boards.yaml in config-tool's order, all written even when empty.
+[[nodiscard]] model::Game newGame(const std::string& title);
 
 struct GeneratedFile {
     std::string path;

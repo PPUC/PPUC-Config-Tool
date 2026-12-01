@@ -14,10 +14,11 @@ namespace ppucconfig::runtime {
 // game.yaml, ppuc.ini and rules/*.lua when they are there. Every other file becomes an asset,
 // except what a machine writes while it runs (state/, PinMAME's nvram, cfg, snap and sta).
 //
-// Every device gets a new UUID, and references are made from numbers: an output's
-// fastFlipSwitch and stopSwitches name the switch's ID when the switch is configured, and keep
-// the number when it is not. game.yaml's blocks written into io-boards.yaml, as older folders do
-// (emdemo), go to game.yaml.
+// Every board, device, LED, effect and matrix gets a component with a new UUID, and references
+// are made from numbers: an output's fastFlipSwitch and stopSwitches, and the switches and coils
+// game.yaml names (gameBlockReferences()), become the device's ID where the project has it and
+// stay numbers where it does not. game.yaml's blocks written into io-boards.yaml, as older
+// folders do (emdemo), go to game.yaml.
 
 struct ImportResult {
     std::optional<model::Game> game;

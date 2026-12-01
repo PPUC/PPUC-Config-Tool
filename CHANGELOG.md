@@ -13,4 +13,6 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Export of the game folder alone, to a folder or a zip, without the project.
 - `ppuc-config`: `info`, `import`, `export`, and `check`, which runs libppuc's own validator on
   the generated `io-boards.yaml`.
+- LEDs, effects, switch and lamp matrices and DIP switches are components of their own; the
+  switches and coils `game.yaml` names follow when they are renumbered.
 - The editor window: the game's boards with their devices, and the rules; fields edited as text.
