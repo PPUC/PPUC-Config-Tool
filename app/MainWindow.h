@@ -16,12 +16,14 @@
 class QAction;
 class QCloseEvent;
 class QListWidget;
+class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 
 namespace ppucconfig::app {
 
 class ComponentEditor;
+class TableEditor;
 
 // The editor's window: the game's components as a tree on the left (boards with what is wired
 // to them, then the DIP switches and the rules), the selected one's fields on the right, and the
@@ -49,6 +51,12 @@ public:
     std::string addComponent(model::ComponentKind kind, const std::string& parentId);
     // Deletes a component with everything that belongs to it, after asking when `ask`.
     bool deleteComponent(const std::string& id, bool ask = true);
+    // Deletes several, one undo step.
+    bool deleteComponents(const std::vector<std::string>& ids, bool ask = true);
+    // Copies of the components; their IDs.
+    std::vector<std::string> duplicateComponents(const std::vector<std::string>& ids);
+    // Shows the table of all components of the kind.
+    void selectTable(model::ComponentKind kind);
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
@@ -56,6 +64,7 @@ public:
     // For the widget tests.
     [[nodiscard]] QTreeWidget* tree() const { return m_tree; }
     [[nodiscard]] ComponentEditor* editor() const { return m_editor; }
+    [[nodiscard]] TableEditor* tableEditor() const { return m_tableEditor; }
     [[nodiscard]] QListWidget* issueList() const { return m_issueList; }
     [[nodiscard]] const model::Game* game() const { return m_game ? &*m_game : nullptr; }
 
@@ -96,6 +105,10 @@ private:
     [[nodiscard]] std::string currentId() const;
     // The page of the game's settings the tree's current item is, or empty.
     [[nodiscard]] std::string currentPage() const;
+    // The kind whose table the tree's current item is, if it is one.
+    [[nodiscard]] std::optional<model::ComponentKind> currentTable() const;
+    // The game's LED colors for the color picker.
+    void updateGameColors();
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.
@@ -106,7 +119,9 @@ private:
     std::vector<std::filesystem::path> m_unpacked;
 
     QTreeWidget* m_tree = nullptr;
+    QStackedWidget* m_stack = nullptr;
     ComponentEditor* m_editor = nullptr;
+    TableEditor* m_tableEditor = nullptr;
     QListWidget* m_issueList = nullptr;
     QAction* m_undo = nullptr;
     QAction* m_redo = nullptr;

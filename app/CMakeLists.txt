@@ -3,12 +3,18 @@ set(CMAKE_AUTOMOC ON)
 # The window, as a library of its own so that widget tests can link it (as ColorizingDMD's
 # colorizing_qt_v2_widgets).
 add_library(ppuc_config_widgets STATIC
+    ColorEdit.cpp
+    ColorEdit.h
     ComponentEditor.cpp
     ComponentEditor.h
+    FieldWidgets.cpp
+    FieldWidgets.h
     LuaEditor.cpp
     LuaEditor.h
     MainWindow.cpp
     MainWindow.h
+    TableEditor.cpp
+    TableEditor.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)

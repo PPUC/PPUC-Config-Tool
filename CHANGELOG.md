@@ -29,6 +29,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- Tables of all parts of a kind (switches, outputs, LEDs, ...), sortable, to change many at
+  once: a field set in all selected rows, copies with the next free numbers and connectors,
+  renumbering, deleting; each one undo step.
+- A color picker for LED colors, offering the game's colors; color swatches in the form, the
+  tables and the tree.
 - The rules editor: Lua with colors and line numbers; completion of ppuc's functions and
   handlers, Lua's words and the game's switches, coils and lamps by name; handler skeletons; the
   signature of the function at the cursor. Rules are compiled with Lua 5.5 while they are edited:

@@ -48,6 +48,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- Tables per kind (`app/TableEditor`) with bulk edits (`edit::setFieldOfAll`, `renumber`,
+  `duplicateComponents`, several deletes as one step); the form's field widgets shared with
+  them (`app/FieldWidgets`); a color picker (`app/ColorEdit`).
 - The rules editor (`app/LuaEditor`): highlighting, completion, handler skeletons, hints, and the
   rule checks (`core/validate/LuaCheck`): compiled with Lua 5.5.1 (ppuc's `LUA_VERSION`, never
   run), unknown `ppuc.*` functions and handlers, literal device numbers the game lacks. ppuc's
@@ -60,7 +63,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   the importer keeps its own copy of the exporter's keys and defaults.
 - **Editing gaps.** LED string segments, effect colors and triggers, `game.yaml`'s `names` and
   keys ppuc may add later are shown under Other fields or kept unseen. Switch groups keep switch
-  numbers rather than references. No copy and paste of parts. Undo labels, the labels of
+  numbers rather than references. Parts are duplicated within a game (tables), not copied
+  between games; an output's effects are not duplicated with it. Undo labels, the labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through
   `tools/generate-ini-keys.py`. It lists every key ppuc reads (ppuc 025a7cb), so the

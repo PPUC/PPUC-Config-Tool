@@ -1,8 +1,11 @@
 // The window, headless (QT_QPA_PLATFORM=offscreen): it opens a game, edits fields through the
 // form, shows the issues, adds and deletes components, undoes, and saves what it edited.
 
+#include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QTimer>
+#include <QDialog>
 #include <QCompleter>
 #include <QKeyEvent>
 #include <QCheckBox>
@@ -18,10 +21,13 @@
 #include <filesystem>
 #include <set>
 
+#include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "MainWindow.h"
+#include "TableEditor.h"
 #include "TestSupport.h"
+#include "edit/History.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 
@@ -29,6 +35,7 @@ using namespace ppucconfig;
 using model::Component;
 using model::ComponentKind;
 using test::expect;
+using value::Value;
 
 namespace {
 
@@ -79,8 +86,8 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 5,
-           "the settings, three boards and the rules under the game");
+    expect(root && root->childCount() == 6,
+           "the settings, the tables, three boards and the rules under the game");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();
@@ -407,6 +414,159 @@ void testOpenDownload()
     expect(!std::filesystem::exists(unpackedFolder), "which goes with the window");
 }
 
+std::vector<std::string> idsOf(const model::Game& game, ComponentKind kind,
+                               std::initializer_list<int64_t> numbers)
+{
+    std::vector<std::string> ids;
+    for (const int64_t number : numbers) {
+        ids.push_back(idOf(game, kind, number));
+    }
+    return ids;
+}
+
+int rowOf(app::TableEditor& table, const std::string& id)
+{
+    for (int row = 0; row < table.table()->rowCount(); ++row) {
+        if (table.table()->item(row, 0)->data(Qt::UserRole + 1).toString().toStdString() == id) {
+            return row;
+        }
+    }
+    test::fail("no row for " + id);
+}
+
+void testTables()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.selectTable(ComponentKind::Switch);
+    settle();
+    app::TableEditor& table = *window.tableEditor();
+    expect(table.isVisibleTo(&window) && table.kind() == ComponentKind::Switch, "the switches' table");
+    expect(table.table()->rowCount() == 5, "five switches");
+
+    // A cell set in a selected row is set in all selected rows, as one step.
+    const std::vector<std::string> three =
+        idsOf(*window.game(), ComponentKind::Switch, {22, 13, 111});
+    table.selectIds(three);
+    const int debounce = table.columnOf("debounce");
+    expect(debounce >= 0, "a debounce column");
+    table.setField(rowOf(table, three[0]), debounce, Value::integer(7));
+    settle();
+    for (const std::string& id : three) {
+        expect(fieldOf(*window.game(), id, "debounce") == 7, "debounce of the three");
+    }
+    expect(fieldOf(*window.game(), idOf(*window.game(), ComponentKind::Switch, 112), "debounce") == 2,
+           "not of the others");
+    expect(table.selectedIds().size() == 3, "the selection stays after the edit");
+    window.undo();
+    settle();
+    expect(fieldOf(*window.game(), three[1], "debounce") == 10, "one undo for all three");
+
+    // The cell's editor is the form's widget; its value is set when it is done.
+    {
+        table.selectIds({three[2]});
+        const QModelIndex index =
+            table.table()->model()->index(rowOf(table, three[2]), debounce);
+        QAbstractItemDelegate* delegate = table.table()->itemDelegate();
+        QWidget* editor =
+            delegate->createEditor(table.table()->viewport(), QStyleOptionViewItem(), index);
+        auto* spin = qobject_cast<QSpinBox*>(editor);
+        expect(spin && spin->value() == 2, "a spin box with the switch's debounce");
+        spin->setValue(9);
+        expect(fieldOf(*window.game(), three[2], "debounce") == 2, "not set while editing");
+        delegate->setModelData(editor, table.table()->model(), index);
+        delete editor;
+        settle();
+        expect(fieldOf(*window.game(), three[2], "debounce") == 9, "set when done");
+        window.undo();
+        settle();
+    }
+
+    // The dialog sets what it shows in all selected rows.
+    table.selectIds(three);
+    QTimer::singleShot(0, [&] {
+        auto* dialog = table.findChild<QDialog*>(QStringLiteral("setFieldDialog"));
+        expect(dialog != nullptr, "the dialog opens");
+        auto* box = dialog->findChild<QSpinBox*>(QStringLiteral("value"));
+        expect(box && box->value() == 10, "it starts from the first selected row");
+        box->setValue(5);
+        dialog->accept();
+    });
+    table.setFieldOfSelected(debounce);
+    settle();
+    for (const std::string& id : three) {
+        expect(fieldOf(*window.game(), id, "debounce") == 5, "the dialog's debounce in all three");
+    }
+
+    // A check box of a selected row: all selected rows.
+    const int button = table.columnOf("button");
+    table.selectIds(three);
+    QTableWidgetItem* check = table.table()->item(rowOf(table, three[0]), button);
+    check->setCheckState(check->checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+    settle();
+    const bool coinButton = window.game()->find(three[0])->fields.find("button") != nullptr;
+    expect(coinButton && window.game()->find(three[2])->fields.find("button"),
+           "the button flag of all three");
+
+    // Copies, selected afterwards; deleted together, one undo step.
+    const std::vector<std::string> copies = window.duplicateComponents({three[0], three[1]});
+    settle();
+    expect(copies.size() == 2 && table.table()->rowCount() == 7, "two copies in the table");
+    expect(table.selectedIds().size() == 2, "the copies are selected");
+    expect(window.deleteComponents(copies, false), "the copies are deleted");
+    settle();
+    expect(table.table()->rowCount() == 5, "five again");
+    window.undo();
+    settle();
+    expect(table.table()->rowCount() == 7, "and back with one undo");
+
+    // Renumbering the selected rows in the table's order.
+    table.selectIds(copies);
+    window.applyEdit(edit::renumber(*window.game(), table.selectedIds(), 60));
+    settle();
+    expect(fieldOf(*window.game(), copies[0], "number") == 60 &&
+               fieldOf(*window.game(), copies[1], "number") == 61,
+           "renumbered");
+
+    // Colors: in the LEDs' table, in the form, in the tree, in the picker's offers.
+    window.selectTable(ComponentKind::Led);
+    settle();
+    expect(table.kind() == ComponentKind::Led && table.table()->rowCount() >= 1, "the LEDs");
+    expect(app::ColorEdit::gameColors().contains(QStringLiteral("FFFFFF")),
+           "the picker offers the game's white");
+    const std::string led = window.game()->ofKind(ComponentKind::Led).front()->id;
+    table.setField(rowOf(table, led), table.columnOf("color"), Value::string("FF0000"));
+    settle();
+    expect(model::textField(window.game()->find(led)->fields, "color") == "FF0000",
+           "a color set in the table");
+    window.selectComponent(led);
+    settle();
+    auto* color = field<app::ColorEdit>(window, "color");
+    expect(color->color() == QLatin1String("FF0000"), "the form shows it");
+    auto* text = color->findChild<QLineEdit*>(QStringLiteral("colorText"));
+    text->setText(QStringLiteral("00FF0"));
+    Q_EMIT text->textEdited(QStringLiteral("00FF0"));
+    settle();
+    expect(model::textField(window.game()->find(led)->fields, "color") == "FF0000",
+           "half a color is not set");
+    text->setText(QStringLiteral("00ff00"));
+    Q_EMIT text->textEdited(QStringLiteral("00ff00"));
+    settle();
+    expect(model::textField(window.game()->find(led)->fields, "color") == "00FF00",
+           "a typed color is set, upper case");
+    expect(app::ColorEdit::toText(QColor(Qt::blue), QStringLiteral("80FF0000")) ==
+               QLatin1String("800000FF"),
+           "a picked color keeps the white channel");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-led.png").string()));
+    window.selectTable(ComponentKind::Switch);
+    settle();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-table.png").string()));
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -419,6 +579,7 @@ int main(int argc, char** argv)
     testSettingsPages();
     testRuleEditor();
     testOpenDownload();
+    testTables();
     std::cout << "all widget tests passed\n";
     return 0;
 }

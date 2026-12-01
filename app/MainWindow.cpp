@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
@@ -22,7 +23,9 @@
 
 #include <map>
 
+#include "ColorEdit.h"
 #include "ComponentEditor.h"
+#include "TableEditor.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
 #include "io/TarGz.h"
@@ -47,6 +50,8 @@ constexpr int kLineRole = Qt::UserRole + 3;
 constexpr int kHeadingRole = Qt::UserRole + 1;
 // On a page of the game's settings ("Tilt"): the page.
 constexpr int kPageRole = Qt::UserRole + 2;
+// On an item of "Tables": the kind it shows.
+constexpr int kTableRole = Qt::UserRole + 4;
 
 QString fromUtf8(const std::string& text)
 {
@@ -101,7 +106,11 @@ MainWindow::MainWindow()
     m_tree = new QTreeWidget(splitter);
     m_tree->setHeaderHidden(true);
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_editor = new ComponentEditor(splitter);
+    m_stack = new QStackedWidget(splitter);
+    m_editor = new ComponentEditor(m_stack);
+    m_tableEditor = new TableEditor(m_stack);
+    m_stack->addWidget(m_editor);
+    m_stack->addWidget(m_tableEditor);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     setCentralWidget(splitter);
@@ -114,6 +123,14 @@ MainWindow::MainWindow()
     resizeDocks({issuesDock}, {140}, Qt::Vertical);
 
     m_editor->setEditHandler([this](edit::Command command) { applyEdit(std::move(command)); });
+    m_tableEditor->setEditHandler(
+        [this](edit::Command command) { applyEdit(std::move(command)); });
+    connect(m_tableEditor, &TableEditor::openRequested, this,
+            [this](const std::string& id) { selectComponent(id); });
+    connect(m_tableEditor, &TableEditor::duplicateRequested, this,
+            [this](const std::vector<std::string>& ids) { duplicateComponents(ids); });
+    connect(m_tableEditor, &TableEditor::deleteRequested, this,
+            [this](const std::vector<std::string>& ids) { deleteComponents(ids, true); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this,
             [this](QTreeWidgetItem*, QTreeWidgetItem*) {
                 refreshEditor();
@@ -258,6 +275,7 @@ void MainWindow::afterEdit(const std::string& changedKey)
         QTimer::singleShot(0, this, [this] { refreshEditor(); });
     } else {
         m_editor->setIssues(m_issues);
+        m_tableEditor->setIssues(m_issues);
     }
 }
 
@@ -298,6 +316,107 @@ bool MainWindow::deleteComponent(const std::string& id, bool ask)
     }
     applyEdit(std::move(command));
     return true;
+}
+
+bool MainWindow::deleteComponents(const std::vector<std::string>& ids, bool ask)
+{
+    if (!m_game || ids.empty()) {
+        return false;
+    }
+    if (ids.size() == 1) {
+        return deleteComponent(ids.front(), ask);
+    }
+    // Each removal from the game as the ones before it leave it.
+    model::Game scratch = *m_game;
+    std::vector<edit::Command> commands;
+    int erased = 0;
+    for (const std::string& id : ids) {
+        edit::Command command = edit::removeComponent(scratch, id);
+        if (command.isEmpty()) {
+            continue;
+        }
+        for (const edit::Change& change : command.changes) {
+            erased += change.type == edit::Change::Type::Erase ? 1 : 0;
+        }
+        edit::applyChanges(scratch, command, false);
+        commands.push_back(std::move(command));
+    }
+    if (commands.empty()) {
+        return false;
+    }
+    if (ask &&
+        QMessageBox::question(
+            this, tr("Delete"),
+            erased > static_cast<int>(commands.size())
+                ? tr("Delete %n part(s) and what belongs to them (%1 in all)?", nullptr,
+                     static_cast<int>(commands.size()))
+                      .arg(erased)
+                : tr("Delete %n part(s)?", nullptr, static_cast<int>(commands.size()))) !=
+            QMessageBox::Yes) {
+        return false;
+    }
+    applyEdit(edit::combine(tr("Delete %n", nullptr, static_cast<int>(commands.size()))
+                                .toStdString(),
+                            std::move(commands)));
+    return true;
+}
+
+std::vector<std::string> MainWindow::duplicateComponents(const std::vector<std::string>& ids)
+{
+    std::vector<std::string> copies;
+    if (!m_game) {
+        return copies;
+    }
+    applyEdit(edit::duplicateComponents(*m_game, ids, &copies));
+    // After the table was shown again.
+    QTimer::singleShot(0, this, [this, copies] { m_tableEditor->selectIds(copies); });
+    return copies;
+}
+
+void MainWindow::selectTable(ComponentKind kind)
+{
+    QTreeWidgetItemIterator it(m_tree);
+    while (*it) {
+        if ((*it)->data(0, kTableRole).isValid() &&
+            static_cast<ComponentKind>((*it)->data(0, kTableRole).toInt()) == kind) {
+            if ((*it)->parent()) {
+                (*it)->parent()->setExpanded(true);
+            }
+            m_tree->setCurrentItem(*it);
+            return;
+        }
+        ++it;
+    }
+}
+
+std::optional<ComponentKind> MainWindow::currentTable() const
+{
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    if (!item || !item->data(0, kTableRole).isValid()) {
+        return std::nullopt;
+    }
+    return static_cast<ComponentKind>(item->data(0, kTableRole).toInt());
+}
+
+void MainWindow::updateGameColors()
+{
+    std::map<QString, int> counts;
+    if (m_game) {
+        for (const Component* led : m_game->ofKind(ComponentKind::Led)) {
+            const QString color = fromUtf8(model::textField(led->fields, "color")).toUpper();
+            if (ColorEdit::toColor(color).isValid()) {
+                ++counts[color];
+            }
+        }
+    }
+    std::vector<std::pair<QString, int>> sorted(counts.begin(), counts.end());
+    std::stable_sort(sorted.begin(), sorted.end(),
+                     [](const auto& a, const auto& b) { return a.second > b.second; });
+    QStringList colors;
+    for (const auto& [color, count] : sorted) {
+        colors << color;
+    }
+    ColorEdit::setGameColors(colors);
 }
 
 void MainWindow::selectPage(const std::string& page)
@@ -671,6 +790,7 @@ void MainWindow::rebuildTree()
     const bool fresh = m_tree->topLevelItemCount() == 0;
     const std::string selected = currentId();
     const std::string selectedPage = currentPage();
+    const std::optional<ComponentKind> selectedTable = currentTable();
 
     const QSignalBlocker blocker(m_tree);
     m_tree->clear();
@@ -689,6 +809,10 @@ void MainWindow::rebuildTree()
     auto addItem = [&](QTreeWidgetItem* parent, const Component& component) {
         auto* item = new QTreeWidgetItem(parent, {ComponentEditor::componentLabel(component)});
         item->setData(0, kIdRole, fromUtf8(component.id));
+        if (component.kind == ComponentKind::Led) {
+            item->setIcon(0, ColorEdit::swatch(
+                                 fromUtf8(model::textField(component.fields, "color"))));
+        }
         if (withErrors.count(component.id)) {
             item->setForeground(0, QColor(0xb0, 0x20, 0x20));
         }
@@ -706,6 +830,20 @@ void MainWindow::rebuildTree()
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
         pages[std::string(page)] = item;
+    }
+
+    // All components of a kind as a table, for changing many at once.
+    auto* tables = new QTreeWidgetItem(root, {tr("Tables")});
+    std::map<ComponentKind, QTreeWidgetItem*> tableItems;
+    for (const ComponentKind kind : TableEditor::tableKinds()) {
+        const std::size_t count = m_game->ofKind(kind).size();
+        if (count == 0) {
+            continue;
+        }
+        auto* item = new QTreeWidgetItem(
+            tables, {tr("%1 (%2)").arg(TableEditor::tableTitle(kind)).arg(count)});
+        item->setData(0, kTableRole, static_cast<int>(kind));
+        tableItems[kind] = item;
     }
 
     // Every component under what it belongs to (a switch under its board, an LED under its
@@ -779,7 +917,9 @@ void MainWindow::rebuildTree()
         }
         ++again;
     }
-    if (!selectedPage.empty() && pages.count(selectedPage)) {
+    if (selectedTable && tableItems.count(*selectedTable)) {
+        m_tree->setCurrentItem(tableItems[*selectedTable]);
+    } else if (!selectedPage.empty() && pages.count(selectedPage)) {
         m_tree->setCurrentItem(pages[selectedPage]);
     } else if (!selected.empty()) {
         if (const auto found = items.find(selected); found != items.end()) {
@@ -821,6 +961,14 @@ void MainWindow::refreshIssues()
 
 void MainWindow::refreshEditor()
 {
+    updateGameColors();
+    if (const std::optional<ComponentKind> kind = currentTable(); kind && m_game) {
+        m_tableEditor->show(&*m_game, *kind);
+        m_tableEditor->setIssues(m_issues);
+        m_stack->setCurrentWidget(m_tableEditor);
+        return;
+    }
+    m_stack->setCurrentWidget(m_editor);
     const std::string id = currentId();
     m_editor->show(m_game ? &*m_game : nullptr, id, currentPage());
     m_editor->setIssues(m_issues);

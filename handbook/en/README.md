@@ -7,3 +7,4 @@ same change whenever a user-visible feature changes.
 - [Editing](02-editing.md)
 - [Game Settings](03-game-settings.md)
 - [Rules](04-rules.md)
+- [Tables and Colors](05-tables.md)
