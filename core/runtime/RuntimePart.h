@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -44,15 +45,28 @@ inline constexpr const char* kSlidesFile = "slides/slides.yaml";
 // The sections of io-boards.yaml made of components, in the order config-tool writes them.
 [[nodiscard]] const std::vector<std::string>& componentSections();
 
-// Where game.yaml names a switch or a coil, as ppuc's src/game/GameConfigYaml.cpp reads it.
-// Stored as the ID of the switch or output; a number nothing in the project has stays a
-// number. Lamps stay numbers: one lamp number may light several LEDs.
+// Where game.yaml names a switch or a coil, as ppuc's src/game/GameConfigYaml.cpp reads it, and
+// where io-boards.yaml's own settings do (the switch groups). Stored as the ID of the switch or
+// output, so that renumbering one follows; a number nothing in the project has stays a number.
+// Lamps stay numbers: one lamp number may light several LEDs. A "*" in the path is every
+// member of a map there (emGame.names.coils.<name>, switchGroups.<group>).
 struct GameBlockReference {
     std::vector<std::string> path;
     model::ComponentKind target;
     bool list = false;
+    // The game's field the path starts in: kGameGameYaml or kGameIoBoards.
+    const char* root = kGameGameYaml;
 };
 [[nodiscard]] const std::vector<GameBlockReference>& gameBlockReferences();
+
+// Calls `visit` with the map holding each field the reference names in `root`, its key, and the
+// field's path with the members "*" stands for ("switchGroups.lanes.switches").
+void forEachReference(value::Value& root, const GameBlockReference& reference,
+                      const std::function<void(value::Value& parent, const std::string& key,
+                                               const std::string& where)>& visit);
+// Numbers at the references' places as the IDs of what they name, where exactly one switch or
+// output of the game has the number. For importers: the files have numbers.
+void linkReferences(model::Game& game);
 
 // A new game: the sections of io-boards.yaml in config-tool's order, all written even when empty.
 [[nodiscard]] model::Game newGame(const std::string& title);

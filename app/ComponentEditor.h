@@ -69,6 +69,7 @@ private:
     void addOtherFields();
     void addRuleEditor();
     void addSwitchGroups();
+    void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
     void emitEdit(edit::Command command);

@@ -19,11 +19,19 @@ Switches and coils are chosen from lists, by number and name, and follow when th
 Lamps are numbers: one lamp number can light several LEDs. A field that is not set is not written,
 and ppuc uses its own default for it; a number field shows `(not set)` then.
 
+`Game Without ROM` also has the **Names** the rules call devices by, so that a rule survives a
+rewire: `ppuc.game.coil("knocker")`, `ppuc.game.switch("outhole")`, `ppuc.game.lamp("shootAgain")`.
+`Add Name`, choose coil, switch or lamp, and give the name and the device's number. A coil's or a
+switch's name follows it when it is renumbered and goes when it is deleted; a lamp's stays a
+number.
+
 ## Switch Groups
 
 Switches the Lua rules ask about together. `Add Group` adds a row: name it and list its switch
 numbers, separated by commas. A group without switches is not written. `buttons` is ppuc's own
-group of the cabinet buttons and is not listed.
+group of the cabinet buttons and is not listed. The switches follow when they are renumbered and
+leave the group when they are deleted; a disabled switch is left out of the group in the game
+folder, with an issue saying so.
 
 ## Coil-GI Mappings
 

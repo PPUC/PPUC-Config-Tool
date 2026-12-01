@@ -10,6 +10,7 @@
 
 #include "TestSupport.h"
 #include "import/ContentImport.h"
+#include "model/Schema.h"
 #include "io/Ini.h"
 #include "io/Yaml.h"
 #include "project/ProjectFile.h"
@@ -91,7 +92,11 @@ void testFixture()
     expect(reported, "a field of an older schema is reported");
 
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
-    expect(part.issues.empty(), "the imported game generates without issues");
+    // The one issue: a switch group names the disabled switch 24, which is left out of it.
+    expect(part.issues.size() == 1 &&
+               part.issues[0] ==
+                   "switchGroups.lanes.switches names switch 24 (Removed), which is disabled; left out",
+           "the imported game generates with the one expected issue");
     const io::YamlParseResult wiring =
         io::parseYaml(generatedFile(part, runtime::kIoBoardsFile)->bytes);
     const Value& document = wiring.document;
@@ -139,8 +144,14 @@ void testFixture()
 
     const Value* lanes = document.find("switchGroups") ? document.find("switchGroups")->find("lanes")
                                                        : nullptr;
-    expect(lanes && lanes->find("switches")->items().size() == 2,
+    // Switch 24 is disabled, so not in the generated group (the one issue above).
+    expect(lanes && lanes->find("switches")->items().size() == 1 &&
+               model::intField(lanes->find("switches")->items()[0], "") == 0 &&
+               lanes->find("switches")->items()[0].text() == "23",
            "the switch group from the free text, without 'buttons'");
+    const Value* stored = model::fieldAt(game.game().fields, "ioBoards.switchGroups.lanes.switches");
+    expect(stored && stored->items().size() == 2 && stored->items()[0].isString(),
+           "kept in the project as references to the switches");
     expect(document.find("switchGroups")->find("buttons") == nullptr,
            "'buttons' is ppuc's own group");
     expect(document.find("coilGiMappings")->items().size() == 2, "one mapping per GI string");

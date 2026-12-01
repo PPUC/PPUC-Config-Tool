@@ -453,6 +453,56 @@ void testEffects()
            "and the string's segments with their numbers");
 }
 
+void testReferencesFollowRenumbering()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string knocker = numbered(game, ComponentKind::Output, 7).id;
+    const std::string coin = numbered(game, ComponentKind::Switch, 22).id;
+    const std::string gameId = game.game().id;
+    history.apply(game, edit::setField(game, gameId, "gameYaml.emGame.names.coils.knocker",
+                                       Value::string(knocker)));
+    history.apply(game, edit::setField(game, gameId, "gameYaml.emGame.names.switches.coinDoor",
+                                       Value::string(coin)));
+    history.apply(game, edit::setField(game, gameId, "gameYaml.emGame.names.lamps.shootAgain",
+                                       Value::integer(11)));
+    Value lanes = Value::list();
+    lanes.push(Value::string(coin));
+    lanes.push(Value::integer(99));
+    history.apply(game, edit::setField(game, gameId, "ioBoards.switchGroups.lanes.switches", lanes));
+
+    history.apply(game, edit::setField(game, knocker, "number", Value::integer(8)));
+    history.apply(game, edit::setField(game, coin, "number", Value::integer(77)));
+    const runtime::RuntimePart part = runtime::generateRuntimePart(game);
+    auto document = [&part](const std::string& path) {
+        for (const runtime::GeneratedFile& file : part.files) {
+            if (file.path == path) {
+                return io::parseYaml(file.bytes).document;
+            }
+        }
+        test::fail("no " + path);
+    };
+    const Value gameYaml = document(runtime::kGameFile);
+    expect(model::intField(*model::fieldAt(gameYaml, "emGame.names.coils"), "knocker") == 8 &&
+               model::intField(*model::fieldAt(gameYaml, "emGame.names.switches"), "coinDoor") == 77 &&
+               model::intField(*model::fieldAt(gameYaml, "emGame.names.lamps"), "shootAgain") == 11,
+           "names follow their devices' numbers; a lamp stays a number");
+    const Value ioBoards = document(runtime::kIoBoardsFile);
+    const Value* group = model::fieldAt(ioBoards, "switchGroups.lanes.switches");
+    expect(group && group->items().size() == 2 && group->items()[0].text() == "77" &&
+               group->items()[1].text() == "99",
+           "a switch group follows its switch; a number nothing has stays");
+
+    // Deleting the switch takes it out of the group and its name away.
+    history.apply(game, edit::removeComponent(game, coin));
+    expect(model::fieldAt(game.game().fields, "ioBoards.switchGroups.lanes.switches")->items().size() == 1,
+           "out of the group");
+    expect(!model::fieldAt(game.game().fields, "gameYaml.emGame.names.switches.coinDoor"),
+           "its name is gone");
+    expect(model::fieldAt(game.game().fields, "gameYaml.emGame.names.coils.knocker") != nullptr,
+           "the others stay");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -464,4 +514,5 @@ void runEditTests()
     testBulkEdits();
     testAssets();
     testEffects();
+    testReferencesFollowRenumbering();
 }

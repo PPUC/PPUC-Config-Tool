@@ -101,6 +101,7 @@ public:
                 document.set(key, std::move(*section));
             }
         }
+        resolveReferences(document, kGameIoBoards);
         return document;
     }
 
@@ -108,32 +109,35 @@ public:
     {
         const Value* stored = m_game.game().fields.find(kGameGameYaml);
         Value document = stored && stored->isMap() ? *stored : Value::map();
+        resolveReferences(document, kGameGameYaml);
+        return document;
+    }
+
+    // The references of the root's file as the numbers of what they name.
+    void resolveReferences(Value& document, const char* root)
+    {
         for (const GameBlockReference& reference : gameBlockReferences()) {
-            Value* parent = &document;
-            for (std::size_t i = 0; parent && i + 1 < reference.path.size(); ++i) {
-                parent = parent->isMap() ? parent->find(reference.path[i]) : nullptr;
-            }
-            Value* field =
-                parent && parent->isMap() ? parent->find(reference.path.back()) : nullptr;
-            if (!field) {
+            if (std::string(reference.root) != root) {
                 continue;
             }
-            const std::string where = joined(reference.path);
-            if (reference.list && field->isList()) {
-                Value numbers = Value::list();
-                for (const Value& item : field->items()) {
-                    if (std::optional<Value> number = resolved(item, where)) {
-                        numbers.push(*number);
+            forEachReference(document, reference, [&](Value& parent, const std::string& key,
+                                                      const std::string& where) {
+                Value& field = *parent.find(key);
+                if (reference.list && field.isList()) {
+                    Value numbers = Value::list();
+                    for (const Value& item : field.items()) {
+                        if (std::optional<Value> number = resolved(item, where)) {
+                            numbers.push(*number);
+                        }
                     }
+                    field = std::move(numbers);
+                } else if (std::optional<Value> number = resolved(field, where)) {
+                    field = *number;
+                } else {
+                    parent.remove(key);
                 }
-                *field = std::move(numbers);
-            } else if (std::optional<Value> number = resolved(*field, where)) {
-                *field = *number;
-            } else {
-                parent->remove(reference.path.back());
-            }
+            });
         }
-        return document;
     }
 
 private:
@@ -492,8 +496,102 @@ const std::vector<GameBlockReference>& gameBlockReferences()
         {{"emGame", "trough", "kickCoil"}, K::Output},
         {{"emGame", "shooterLane", "switch"}, K::Switch},
         {{"emGame", "tilt", "inhibitSwitch"}, K::Switch},
+        {{"emGame", "names", "coils", "*"}, K::Output},
+        {{"emGame", "names", "switches", "*"}, K::Switch},
+        {{"switchGroups", "*", "switches"}, K::Switch, true, kGameIoBoards},
     };
     return references;
+}
+
+namespace {
+
+using ReferenceVisit =
+    std::function<void(Value& parent, const std::string& key, const std::string& where)>;
+
+void visitPath(Value& node, const std::vector<std::string>& path, std::size_t index,
+               const std::string& trail, const ReferenceVisit& visit)
+{
+    if (!node.isMap() || index >= path.size()) {
+        return;
+    }
+    const bool last = index + 1 == path.size();
+    auto step = [&](const std::string& key) {
+        const std::string where = trail.empty() ? key : trail + "." + key;
+        if (last) {
+            if (node.find(key)) {
+                visit(node, key, where);
+            }
+        } else if (Value* child = node.find(key)) {
+            visitPath(*child, path, index + 1, where, visit);
+        }
+    };
+    if (path[index] == "*") {
+        // Keys first: a visit may remove a member.
+        std::vector<std::string> keys;
+        for (const Value::Member& member : node.members()) {
+            keys.push_back(member.first);
+        }
+        for (const std::string& key : keys) {
+            step(key);
+        }
+    } else {
+        step(path[index]);
+    }
+}
+
+} // namespace
+
+void forEachReference(Value& root, const GameBlockReference& reference,
+                      const ReferenceVisit& visit)
+{
+    visitPath(root, reference.path, 0, {}, visit);
+}
+
+void linkReferences(Game& game)
+{
+    std::map<int64_t, std::vector<std::string>> switches;
+    std::map<int64_t, std::vector<std::string>> outputs;
+    for (const ComponentKind kind : {ComponentKind::Switch, ComponentKind::MatrixSwitch}) {
+        for (const Component* device : game.ofKind(kind)) {
+            if (const Value* number = device->fields.find("number"); number && number->toInteger()) {
+                switches[*number->toInteger()].push_back(device->id);
+            }
+        }
+    }
+    for (const Component* output : game.ofKind(ComponentKind::Output)) {
+        if (const Value* number = output->fields.find("number"); number && number->toInteger()) {
+            outputs[*number->toInteger()].push_back(output->id);
+        }
+    }
+    auto link = [&](Value& field, ComponentKind target) {
+        const std::optional<int64_t> number = field.toInteger();
+        if (!number || field.isString()) {
+            return;
+        }
+        const auto& byNumber = target == ComponentKind::Output ? outputs : switches;
+        const auto it = byNumber.find(*number);
+        if (it != byNumber.end() && it->second.size() == 1) {
+            field = Value::string(it->second.front());
+        }
+    };
+    Value& fields = game.game().fields;
+    for (const GameBlockReference& reference : gameBlockReferences()) {
+        Value* root = fields.find(reference.root);
+        if (!root) {
+            continue;
+        }
+        forEachReference(*root, reference,
+                         [&](Value& parent, const std::string& key, const std::string&) {
+            Value& field = *parent.find(key);
+            if (field.isList()) {
+                for (Value& item : field.items()) {
+                    link(item, reference.target);
+                }
+            } else {
+                link(field, reference.target);
+            }
+        });
+    }
 }
 
 Game newGame(const std::string& title)

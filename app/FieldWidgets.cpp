@@ -101,6 +101,35 @@ QString integerListText(const Value* value)
     return parts.join(QStringLiteral(", "));
 }
 
+QString referenceNumber(const model::Game& game, const Value& reference)
+{
+    if (reference.isString()) {
+        const Component* target = game.find(reference.text());
+        return target ? QString::number(model::intField(target->fields, "number"))
+                      : QStringLiteral("?");
+    }
+    return fromUtf8(reference.text());
+}
+
+Value referenceOf(const model::Game& game, int64_t number, ComponentKind target)
+{
+    std::vector<const Component*> candidates = game.ofKind(target);
+    if (target == ComponentKind::Switch) {
+        const std::vector<const Component*> matrix = game.ofKind(ComponentKind::MatrixSwitch);
+        candidates.insert(candidates.end(), matrix.begin(), matrix.end());
+    }
+    const Component* found = nullptr;
+    for (const Component* candidate : candidates) {
+        if (model::intField(candidate->fields, "number", -1) == number) {
+            if (found) {
+                return Value::integer(number);
+            }
+            found = candidate;
+        }
+    }
+    return found ? Value::string(found->id) : Value::integer(number);
+}
+
 QString fieldText(const model::Game& game, const FieldSpec& spec, const Component& component,
                   const Value* value)
 {

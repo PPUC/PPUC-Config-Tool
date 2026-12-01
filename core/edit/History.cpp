@@ -288,20 +288,22 @@ Command removeComponent(const Game& game, const std::string& id)
             command.changes.push_back({Change::Type::Replace, i, component, std::move(after)});
         }
     }
-    // game.yaml's lists of switches lose the removed ones too.
+    // game.yaml's lists of switches lose the removed ones too, as do the switch groups; a name
+    // for a removed device goes.
     Component game_after = game.game();
     bool gameChanged = false;
-    if (Value* blocks = game_after.fields.find(runtime::kGameGameYaml)) {
-        for (const runtime::GameBlockReference& reference : runtime::gameBlockReferences()) {
-            if (!reference.list) {
-                continue;
-            }
-            Value* field = blocks;
-            for (const std::string& part : reference.path) {
-                field = field && field->isMap() ? field->find(part) : nullptr;
-            }
-            if (field && field->isList()) {
-                auto& items = field->items();
+    for (const runtime::GameBlockReference& reference : runtime::gameBlockReferences()) {
+        Value* root = game_after.fields.find(reference.root);
+        const bool wildcard =
+            std::find(reference.path.begin(), reference.path.end(), "*") != reference.path.end();
+        if (!root || (!reference.list && !wildcard)) {
+            continue;
+        }
+        runtime::forEachReference(*root, reference, [&](Value& parent, const std::string& key,
+                                                        const std::string&) {
+            Value& field = *parent.find(key);
+            if (reference.list && field.isList()) {
+                auto& items = field.items();
                 const std::size_t size = items.size();
                 items.erase(std::remove_if(items.begin(), items.end(),
                                            [&](const Value& item) {
@@ -309,8 +311,11 @@ Command removeComponent(const Game& game, const std::string& id)
                                            }),
                             items.end());
                 gameChanged = gameChanged || items.size() != size;
+            } else if (field.isString() && removed.count(field.text())) {
+                parent.remove(key);
+                gameChanged = true;
             }
-        }
+        });
     }
     if (gameChanged) {
         command.changes.push_back({Change::Type::Replace, kGameIndex, game.game(), game_after});

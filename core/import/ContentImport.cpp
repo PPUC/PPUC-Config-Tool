@@ -883,6 +883,7 @@ public:
         importMedia();
         reportLeftOut();
         reportUnknownFields();
+        runtime::linkReferences(m_game);
         return std::move(m_game);
     }
 

@@ -83,9 +83,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
   the importer keeps its own copy of the exporter's keys and defaults.
-- **Editing gaps.** `game.yaml`'s `names` and
-  keys ppuc may add later are shown under Other fields or kept unseen. Switch groups keep switch
-  numbers rather than references. Parts are duplicated within a game (tables), not copied
+- **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. Parts are duplicated within a game (tables), not copied
   between games; an output's effects are not duplicated with it. Undo labels, the labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through

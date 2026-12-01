@@ -102,51 +102,6 @@ public:
         linkOutputSwitches();
     }
 
-    // game.yaml's switch and coil numbers as references where the project has the device.
-    void linkGameBlocks(Value& gameYaml) const
-    {
-        // Coils by number, where exactly one output has it.
-        std::map<int64_t, std::vector<std::string>> outputs;
-        for (const Component* output : m_game.ofKind(ComponentKind::Output)) {
-            if (const std::optional<int64_t> number = numberOf(output->fields)) {
-                outputs[*number].push_back(output->id);
-            }
-        }
-        auto link = [&](Value& field, ComponentKind target) {
-            const std::optional<int64_t> number = field.toInteger();
-            if (!number || field.isString()) {
-                return;
-            }
-            if (target == ComponentKind::Output) {
-                const auto it = outputs.find(*number);
-                if (it != outputs.end() && it->second.size() == 1) {
-                    field = Value::string(it->second.front());
-                }
-                return;
-            }
-            const auto it = m_switches.find(*number);
-            if (it != m_switches.end()) {
-                field = Value::string(it->second);
-            }
-        };
-        for (const GameBlockReference& reference : gameBlockReferences()) {
-            Value* field = &gameYaml;
-            for (const std::string& part : reference.path) {
-                field = field && field->isMap() ? field->find(part) : nullptr;
-            }
-            if (!field) {
-                continue;
-            }
-            if (field->isList()) {
-                for (Value& item : field->items()) {
-                    link(item, reference.target);
-                }
-            } else {
-                link(*field, reference.target);
-            }
-        }
-    }
-
 private:
     static bool takesComponents(const std::string& key, const Value& value)
     {
@@ -389,7 +344,6 @@ ImportResult importGameFolder(const FolderSource& source)
             }
         }
     }
-    wiringImport.linkGameBlocks(gameYaml);
 
     Value ini = Value::map();
     if (const std::optional<std::string> text = source.read(kIniFile)) {
@@ -479,6 +433,7 @@ ImportResult importGameFolder(const FolderSource& source)
         game.assets().push_back(source.asset(file));
     }
 
+    linkReferences(game);
     result.game = std::move(game);
     return result;
 }

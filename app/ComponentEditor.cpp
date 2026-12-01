@@ -543,6 +543,9 @@ void ComponentEditor::rebuild()
                 m_content);
             note->setWordWrap(true);
             m_layout->insertWidget(2, note);
+            if (m_page == "emGame") {
+                addEmNames();
+            }
         } else if (m_page == "switchGroups") {
             addSwitchGroups();
         } else if (m_page == "coilGiMappings") {
@@ -697,6 +700,120 @@ void ComponentEditor::showLuaLine(int line)
     }
 }
 
+void ComponentEditor::addEmNames()
+{
+    m_layout->addWidget(new QLabel(tr("<b>Names</b>"), m_content));
+    auto* note = new QLabel(tr("Names the rules use for devices, so that they survive a rewire: "
+                               "ppuc.game.coil(\"knocker\"), ppuc.game.switch(\"outhole\"), "
+                               "ppuc.game.lamp(\"shootAgain\"). A coil's or switch's name "
+                               "follows it when it is renumbered."),
+                            m_content);
+    note->setWordWrap(true);
+    m_layout->addWidget(note);
+
+    const std::string id = m_id;
+    const std::string path = std::string(runtime::kGameGameYaml) + ".emGame.names";
+    static const std::vector<std::pair<const char*, ComponentKind>> kinds = {
+        {"coils", ComponentKind::Output}, {"switches", ComponentKind::Switch}, {"lamps", ComponentKind::Game}};
+    auto* table = new QTableWidget(0, 3, m_content);
+    table->setObjectName(QStringLiteral("emNames"));
+    table->setHorizontalHeaderLabels({tr("Kind"), tr("Name"), tr("Number")});
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->hide();
+    table->setMinimumHeight(160);
+    auto addRow = [table](const QString& kind, const QString& name, const QString& number) {
+        const int row = table->rowCount();
+        table->insertRow(row);
+        auto* box = new QComboBox(table);
+        box->addItem(tr("coil"), QStringLiteral("coils"));
+        box->addItem(tr("switch"), QStringLiteral("switches"));
+        box->addItem(tr("lamp"), QStringLiteral("lamps"));
+        box->setCurrentIndex(std::max(0, box->findData(kind)));
+        table->setCellWidget(row, 0, box);
+        table->setItem(row, 1, new QTableWidgetItem(name));
+        table->setItem(row, 2, new QTableWidgetItem(number));
+        return box;
+    };
+    m_filling = true;
+    if (const Value* names = model::fieldAt(m_game->game().fields, path); names && names->isMap()) {
+        for (const auto& [kind, target] : kinds) {
+            const Value* map = names->find(kind);
+            if (!map || !map->isMap()) {
+                continue;
+            }
+            for (const Value::Member& member : map->members()) {
+                addRow(QString::fromLatin1(kind), fromUtf8(member.first),
+                       referenceNumber(*m_game, member.second));
+            }
+        }
+    }
+    m_filling = false;
+    // The table as the map: coils and switches as references, lamps as numbers; a row without
+    // a name or a number is not written.
+    auto commit = [this, table, id, path] {
+        const Value* old = model::fieldAt(m_game->game().fields, path);
+        Value names = old && old->isMap() ? *old : Value::map();
+        for (const auto& [kind, target] : kinds) {
+            names.remove(kind);
+        }
+        for (int row = 0; row < table->rowCount(); ++row) {
+            const auto* box = qobject_cast<QComboBox*>(table->cellWidget(row, 0));
+            const QTableWidgetItem* name = table->item(row, 1);
+            const QTableWidgetItem* number = table->item(row, 2);
+            bool ok = false;
+            const qlonglong value = number ? number->text().trimmed().toLongLong(&ok) : 0;
+            const std::string key = name ? toUtf8(name->text().trimmed()) : std::string();
+            if (!box || key.empty() || !ok) {
+                continue;
+            }
+            const std::string kind = toUtf8(box->currentData().toString());
+            Value* map = names.find(kind);
+            if (!map) {
+                map = &names.set(kind, Value::map());
+            }
+            map->set(key, kind == "lamps" ? Value::integer(value)
+                                          : referenceOf(*m_game, value,
+                                                        kind == "coils" ? ComponentKind::Output
+                                                                        : ComponentKind::Switch));
+        }
+        emitEdit(edit::setField(*m_game, id, path,
+                                names.isEmpty() ? std::nullopt : std::optional<Value>(names)));
+    };
+    connect(table, &QTableWidget::itemChanged, this, [this, commit](QTableWidgetItem*) {
+        if (!m_filling) {
+            commit();
+        }
+    });
+    for (int row = 0; row < table->rowCount(); ++row) {
+        connect(qobject_cast<QComboBox*>(table->cellWidget(row, 0)), &QComboBox::activated, this,
+                [commit](int) { commit(); });
+    }
+    m_layout->addWidget(table);
+
+    auto* buttons = new QWidget(m_content);
+    auto* row = new QHBoxLayout(buttons);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* add = new QPushButton(tr("Add Name"), buttons);
+    auto* remove = new QPushButton(tr("Remove Name"), buttons);
+    row->addWidget(add);
+    row->addWidget(remove);
+    row->addStretch(1);
+    connect(add, &QPushButton::clicked, this, [this, table, addRow, commit] {
+        m_filling = true;
+        QComboBox* box = addRow(QStringLiteral("coils"), QString(), QString());
+        m_filling = false;
+        connect(box, &QComboBox::activated, this, [commit](int) { commit(); });
+        table->editItem(table->item(table->rowCount() - 1, 1));
+    });
+    connect(remove, &QPushButton::clicked, this, [table, commit] {
+        if (table->currentRow() >= 0) {
+            table->removeRow(table->currentRow());
+            commit();
+        }
+    });
+    m_layout->addWidget(buttons);
+}
+
 void ComponentEditor::addSwitchGroups()
 {
     auto* note = new QLabel(tr("Switches the Lua rules ask about together "
@@ -719,8 +836,14 @@ void ComponentEditor::addSwitchGroups()
             const int row = table->rowCount();
             table->insertRow(row);
             table->setItem(row, 0, new QTableWidgetItem(fromUtf8(group.first)));
-            table->setItem(row, 1, new QTableWidgetItem(integerListText(group.second.find(
-                                       "switches"))));
+            // Switches are kept as references; shown and typed as their numbers.
+            QStringList numbers;
+            if (const Value* switches = group.second.find("switches"); switches && switches->isList()) {
+                for (const Value& item : switches->items()) {
+                    numbers << referenceNumber(*m_game, item);
+                }
+            }
+            table->setItem(row, 1, new QTableWidgetItem(numbers.join(QStringLiteral(", "))));
         }
     }
     // The table as the map, keeping what else a group has; a group without switches or name is
@@ -738,7 +861,12 @@ void ComponentEditor::addSwitchGroups()
             }
             Value entry = old && old->find(key) && old->find(key)->isMap() ? *old->find(key)
                                                                             : Value::map();
-            entry.set("switches", std::move(*list));
+            Value references = Value::list();
+            for (const Value& number : list->items()) {
+                references.push(referenceOf(*m_game, number.toInteger().value_or(0),
+                                            ComponentKind::Switch));
+            }
+            entry.set("switches", std::move(references));
             map.set(key, std::move(entry));
         }
         emitEdit(edit::setField(*m_game, id, path,
