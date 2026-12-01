@@ -1,6 +1,9 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QMimeData>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QActionGroup>
 #include <QSpinBox>
 #include <QLineEdit>
@@ -36,6 +39,7 @@
 
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
+#include "edit/Clipboard.h"
 #include "HandbookWindow.h"
 #include "TableEditor.h"
 #include "Translations.h"
@@ -68,6 +72,8 @@ constexpr int kHeadingRole = Qt::UserRole + 1;
 constexpr int kPageRole = Qt::UserRole + 2;
 // On an item of "Tables": the kind it shows.
 constexpr int kTableRole = Qt::UserRole + 4;
+// The clipboard's format for parts of a game (edit/Clipboard.h); its JSON is the text too.
+constexpr const char* kPartsMimeType = "application/x-ppuc-config-components";
 
 QString fromUtf8(const std::string& text)
 {
@@ -148,6 +154,9 @@ MainWindow::MainWindow()
             [this](const std::string& id) { selectComponent(id); });
     connect(m_tableEditor, &TableEditor::duplicateRequested, this,
             [this](const std::vector<std::string>& ids) { duplicateComponents(ids); });
+    connect(m_tableEditor, &TableEditor::copyRequested, this,
+            [this](const std::vector<std::string>& ids) { copyParts(ids); });
+    connect(m_tableEditor, &TableEditor::pasteRequested, this, [this] { pasteParts(); });
     connect(m_tableEditor, &TableEditor::deleteRequested, this,
             [this](const std::vector<std::string>& ids) { deleteComponents(ids, true); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this,
@@ -196,6 +205,13 @@ void MainWindow::createMenus()
     m_undo = editMenu->addAction(tr("&Undo"), QKeySequence::Undo, this, &MainWindow::undo);
     m_redo = editMenu->addAction(tr("&Redo"), QKeySequence::Redo, this, &MainWindow::redo);
     editMenu->addSeparator();
+    // Parts of the game through the clipboard, between windows too. In a text field the keys
+    // copy and paste text: the field takes them first.
+    m_copy = editMenu->addAction(tr("&Copy"), QKeySequence::Copy, this,
+                                 [this] { copyParts(selectedParts()); });
+    m_paste = editMenu->addAction(tr("&Paste"), QKeySequence::Paste, this, [this] { pasteParts(); });
+    m_duplicate = editMenu->addAction(tr("D&uplicate"), QKeySequence(Qt::CTRL | Qt::Key_D), this,
+                                      [this] { duplicateComponents(selectedParts()); });
     m_delete = editMenu->addAction(tr("&Delete"), this, [this] {
         const std::string id = currentId();
         if (!id.empty()) {
@@ -542,10 +558,19 @@ void MainWindow::showTreeMenu(const QPoint& position)
             menu.addAction(tr("Order..."), this, [this, kind] { showOrderDialog(kind); });
         }
     }
+    if (!menu.isEmpty()) {
+        menu.addSeparator();
+    }
     if (component && component->kind != ComponentKind::Game) {
-        if (!menu.isEmpty()) {
-            menu.addSeparator();
-        }
+        menu.addAction(tr("Copy"), this, [this, id] { copyParts({id}); });
+    }
+    menu.addAction(tr("Paste"), this, [this, item] {
+        m_tree->setCurrentItem(item);
+        pasteParts();
+    });
+    if (component && component->kind != ComponentKind::Game) {
+        menu.addAction(tr("Duplicate"), this, [this, id] { duplicateComponents({id}); });
+        menu.addSeparator();
         menu.addAction(tr("Delete"), this, [this, id] { deleteComponent(id); });
     }
     if (!menu.isEmpty()) {
@@ -1285,6 +1310,77 @@ void MainWindow::updateActions()
     const std::string id = currentId();
     const Component* component = m_game && !id.empty() ? m_game->find(id) : nullptr;
     m_delete->setEnabled(component && component->kind != ComponentKind::Game);
+    m_copy->setEnabled(m_game.has_value());
+    m_paste->setEnabled(m_game.has_value());
+    m_duplicate->setEnabled(m_game.has_value());
+}
+
+std::vector<std::string> MainWindow::selectedParts() const
+{
+    if (!m_game) {
+        return {};
+    }
+    if (m_stack->currentWidget() == m_tableEditor) {
+        return m_tableEditor->selectedIds();
+    }
+    const std::string id = currentId();
+    const Component* component = id.empty() ? nullptr : m_game->find(id);
+    if (!component || component->kind == ComponentKind::Game) {
+        return {};
+    }
+    return {id};
+}
+
+void MainWindow::copyParts(const std::vector<std::string>& ids)
+{
+    if (!m_game || ids.empty()) {
+        return;
+    }
+    const std::string copy = edit::copyComponents(*m_game, ids);
+    auto* data = new QMimeData;
+    data->setData(QString::fromLatin1(kPartsMimeType), QByteArray::fromStdString(copy));
+    data->setText(fromUtf8(copy));
+    QGuiApplication::clipboard()->setMimeData(data);
+    statusBar()->showMessage(tr("%n part(s) copied, with what belongs to them.", nullptr,
+                                static_cast<int>(ids.size())),
+                             5000);
+}
+
+std::vector<std::string> MainWindow::pasteParts()
+{
+    if (!m_game) {
+        return {};
+    }
+    const QMimeData* data = QGuiApplication::clipboard()->mimeData();
+    std::string text;
+    if (data && data->hasFormat(QString::fromLatin1(kPartsMimeType))) {
+        text = data->data(QString::fromLatin1(kPartsMimeType)).toStdString();
+    } else if (data && data->hasText()) {
+        text = toUtf8(data->text());
+    }
+    if (!edit::isCopiedComponents(text)) {
+        statusBar()->showMessage(tr("The clipboard holds no parts of a game."), 5000);
+        return {};
+    }
+    // Onto what is chosen: the table's first selected row, else the tree's part.
+    const std::vector<std::string> chosen = selectedParts();
+    const std::string target = chosen.empty() ? currentId() : chosen.front();
+    edit::PasteResult pasted = edit::pasteComponents(*m_game, text, target);
+    if (!pasted.error.empty()) {
+        showMessages(tr("Cannot Paste"), {pasted.error});
+        return {};
+    }
+    const std::vector<std::string> ids = pasted.newIds;
+    applyEdit(std::move(pasted.command));
+    if (!pasted.notes.empty()) {
+        showMessages(tr("Pasted"), pasted.notes);
+    }
+    if (m_stack->currentWidget() == m_tableEditor) {
+        QTimer::singleShot(0, this, [this, ids] { m_tableEditor->selectIds(ids); });
+    } else if (!ids.empty()) {
+        QTimer::singleShot(0, this, [this, id = ids.front()] { selectComponent(id); });
+    }
+    return ids;
 }
 
 void MainWindow::updateTitle()

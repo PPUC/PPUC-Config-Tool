@@ -1190,6 +1190,53 @@ void testGerman()
     QApplication::removeTranslator(&german);
 }
 
+void testClipboard()
+{
+    app::MainWindow from;
+    app::MainWindow to;
+    expect(from.openPath(QString::fromStdString(test::fixture("minimal-game").string())) &&
+               to.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "two windows with the minimal game");
+    settle();
+    // Board 2 with everything on it, into the other window, onto the game.
+    const std::string playfield = idOf(*from.game(), ComponentKind::Board, 2);
+    from.selectComponent(playfield);
+    settle();
+    from.copyParts(from.selectedParts());
+    const std::size_t before = to.game()->components().size();
+    to.selectComponent(to.game()->game().id);
+    settle();
+    const std::vector<std::string> pasted = to.pasteParts();
+    settle();
+    expect(pasted.size() == 1, "one board pasted");
+    const Component* board = to.game()->find(pasted.front());
+    expect(board && board->kind == ComponentKind::Board &&
+               model::intField(board->fields, "number") != 2,
+           "a new board, on a free number");
+    expect(to.game()->childrenOf(board->id, ComponentKind::Switch).size() == 2 &&
+               to.game()->childrenOf(board->id, ComponentKind::LedString).size() == 1,
+           "with its switches and its LED string");
+    expect(to.game()->components().size() > before + 4, "and what belongs to them");
+    to.undo();
+    settle();
+    expect(to.game()->components().size() == before, "one undo takes the paste back");
+
+    // A switch onto a chosen board, from the switches' table.
+    from.selectTable(ComponentKind::Switch);
+    settle();
+    from.tableEditor()->selectIds({idOf(*from.game(), ComponentKind::Switch, 22)});
+    from.copyParts(from.selectedParts());
+    const std::string cabinet = idOf(*to.game(), ComponentKind::Board, 1);
+    to.selectComponent(cabinet);
+    settle();
+    const std::vector<std::string> switches = to.pasteParts();
+    settle();
+    expect(switches.size() == 1 &&
+               model::textField(to.game()->find(switches.front())->fields, "board") == cabinet &&
+               fieldOf(*to.game(), switches.front(), "number") != 22,
+           "a copy of switch 22 on the cabinet board, on a free number");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1212,6 +1259,7 @@ int main(int argc, char** argv)
     testOldFeatures();
     testWizard();
     testGerman();
+    testClipboard();
     std::cout << "all widget tests passed\n";
     return 0;
 }

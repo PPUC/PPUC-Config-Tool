@@ -830,6 +830,18 @@
         <translation>&amp;Wiederholen</translation>
     </message>
     <message>
+        <source>&amp;Copy</source>
+        <translation>&amp;Kopieren</translation>
+    </message>
+    <message>
+        <source>&amp;Paste</source>
+        <translation>&amp;Einfügen</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate</source>
+        <translation>D&amp;uplizieren</translation>
+    </message>
+    <message>
         <source>&amp;Delete</source>
         <translation>&amp;Löschen</translation>
     </message>
@@ -920,6 +932,18 @@
     <message>
         <source>Order...</source>
         <translation>Reihenfolge...</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplizieren</translation>
     </message>
     <message>
         <source>Cannot Add</source>
@@ -1158,6 +1182,25 @@
     <message>
         <source>&amp;Redo %1</source>
         <translation>&amp;Wiederholen: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n part(s) copied, with what belongs to them.</source>
+        <translation>
+            <numerusform>%n Teil kopiert, mit allem, was dazugehört.</numerusform>
+            <numerusform>%n Teile kopiert, mit allem, was dazugehört.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The clipboard holds no parts of a game.</source>
+        <translation>Die Zwischenablage enthält keine Teile eines Spiels.</translation>
+    </message>
+    <message>
+        <source>Cannot Paste</source>
+        <translation>Einfügen nicht möglich</translation>
+    </message>
+    <message>
+        <source>Pasted</source>
+        <translation>Eingefügt</translation>
     </message>
     <message>
         <source>PPUC Config Tool</source>
@@ -1695,6 +1738,14 @@
     <message>
         <source>Open in Form</source>
         <translation>Im Formular öffnen</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Einfügen</translation>
     </message>
     <message>
         <source>Duplicate</source>

@@ -701,6 +701,8 @@ void TableEditor::showMenu(const QPoint& position)
         });
     }
     menu.addSeparator();
+    menu.addAction(tr("Copy"), this, [this, ids] { Q_EMIT copyRequested(ids); });
+    menu.addAction(tr("Paste"), this, [this] { Q_EMIT pasteRequested(); });
     if (edit::canDuplicate(m_kind)) {
         menu.addAction(tr("Duplicate"), this, [this, ids] { Q_EMIT duplicateRequested(ids); });
     }

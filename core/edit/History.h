@@ -108,9 +108,9 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 // The components numbered from `first` on in steps of `step`, in the order given.
 [[nodiscard]] Command renumber(const model::Game& game, const std::vector<std::string>& ids,
                                int64_t first, int64_t step = 1);
-// Copies of the components (not of what belongs to them: an output's effects stay), each after
-// the last of its kind, with the next free number and, on a board, the next free connector.
-// `newIds` receives their IDs in the order given. A board, a string or a matrix is not copied.
+// Copies of the components with what belongs to them (a board's devices, an output's effects),
+// where the originals are, with the next free numbers and, on a board, the next free
+// connectors (edit/Clipboard.h). `newIds` receives the copies' IDs in the order given.
 [[nodiscard]] Command duplicateComponents(const model::Game& game,
                                           const std::vector<std::string>& ids,
                                           std::vector<std::string>* newIds = nullptr);

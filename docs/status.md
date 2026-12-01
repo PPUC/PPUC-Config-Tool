@@ -59,6 +59,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   `withSegmentLeds` (the SegmentLeds hook; applied to every edit in the window and on import),
   `edit::shiftLedPositions` (ShiftAddressableLedStringPositionAction), `edit::reorder`
   (SlideOrderForm), the LED kind count (LedKindSummary).
+- Copy and paste (`edit/Clipboard`): parts with their descendants as JSON on the clipboard
+  (`application/x-ppuc-config-components`), pasted with new IDs, free numbers and places,
+  references among them remapped; duplicating is copy and paste in place.
 - German user interface (`translations/configtool_de.ts`, `app/Translations`, `Language` in the
   menu bar, the system's language by default). The core's texts (issues, undo labels, the
   wizard's notes, `ppuc.ini` descriptions) and the handbook are English.
@@ -97,8 +100,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
   the importer keeps its own copy of the exporter's keys and defaults.
-- **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. Parts are duplicated within a game (tables), not copied
-  between games; an output's effects are not duplicated with it. Undo labels, the labels of
+- **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. Undo labels, the labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through
   `tools/generate-ini-keys.py`. It lists every key ppuc reads (ppuc 025a7cb), so the

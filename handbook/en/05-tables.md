@@ -14,9 +14,9 @@ field. Click a column's header to sort by it; drag a header to move the column.
     first selected row's value; OK sets what it shows in all selected rows;
   - or edit a cell of one of the selected rows: what you set there is set in all of them.
     A check box of a selected row works the same way.
-- **Duplicate** (right-click): copies of the selected parts, each with the next free number
-  and, on a board, the next free connector; everything else as it was. An output's effects
-  are not copied with it. Boards, LED strings and matrices are not copied.
+- **Duplicate**, **Copy**, **Paste** (right-click): copies of the selected parts with what
+  belongs to them (an output's effects, a board's devices), each with the next free number and,
+  on a board, the next free connector; see [Editing](02-editing.md).
 - **Renumber...** (right-click): numbers the selected rows from a first number, in steps you
   choose, in the order the table shows them. Sort the table first to choose the order.
 - **Delete** (right-click, or the Delete key): the selected parts with what belongs to them.

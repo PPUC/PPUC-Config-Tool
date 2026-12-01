@@ -3,6 +3,7 @@
 #include "TestSupport.h"
 #include <algorithm>
 
+#include "edit/Clipboard.h"
 #include "edit/History.h"
 #include "io/Yaml.h"
 #include "model/Schema.h"
@@ -328,7 +329,17 @@ void testBulkEdits()
     history.undo(game);
     expect(game.components().size() == before, "the copies are undone");
     const std::string board = model::textField(game.find(coin)->fields, "board");
-    expect(edit::duplicateComponents(game, {board}).isEmpty(), "a board is not copied");
+    // A board comes with its devices, on a free board number.
+    std::vector<std::string> boardCopies;
+    history.apply(game, edit::duplicateComponents(game, {board}, &boardCopies));
+    expect(boardCopies.size() == 1, "a board is copied");
+    const Component& boardCopy = *game.find(boardCopies.front());
+    expect(model::intField(boardCopy.fields, "number") != model::intField(game.find(board)->fields, "number"),
+           "on a board number of its own");
+    expect(game.childrenOf(boardCopy.id, ComponentKind::Switch).size() ==
+               game.childrenOf(board, ComponentKind::Switch).size(),
+           "with its switches");
+    history.undo(game);
 }
 
 void testAssets()
@@ -584,6 +595,53 @@ void testLedHelpers()
            "reordered by weight");
 }
 
+void testCopyAndPaste()
+{
+    model::Game game = minimal();
+    edit::History history;
+    // An output comes with its effects.
+    const std::string flipper = numbered(game, ComponentKind::Output, 45).id;
+    std::string effect;
+    history.apply(game, edit::addComponent(game, ComponentKind::PwmEffect, flipper, &effect));
+    const std::string copy = edit::copyComponents(game, {flipper});
+    expect(edit::isCopiedComponents(copy) && !edit::isCopiedComponents("{}"), "a copy is recognised");
+
+    // Into another game, onto one of its boards: new IDs, free number and connector, the
+    // effect along, references to switches that game lacks dropped.
+    model::Game other = minimal();
+    edit::History otherHistory;
+    const std::string cabinet = numbered(other, ComponentKind::Board, 1).id;
+    edit::PasteResult pasted = edit::pasteComponents(other, copy, cabinet);
+    expect(pasted.error.empty() && pasted.newIds.size() == 1, "pasted: " + pasted.error);
+    otherHistory.apply(other, std::move(pasted.command));
+    const Component& output = *other.find(pasted.newIds.front());
+    expect(output.id != flipper && model::textField(output.fields, "board") == cabinet,
+           "a new output on the cabinet board");
+    expect(model::intField(output.fields, "number") != 45 || other.ofKind(ComponentKind::Output).size() == 1,
+           "on a free number");
+    expect(other.childrenOf(output.id, ComponentKind::PwmEffect).size() == 1, "with its effect");
+    const std::vector<validate::Issue> issues = validate::validate(other);
+    expect(std::none_of(issues.begin(), issues.end(),
+                        [&](const validate::Issue& issue) {
+                            return issue.componentId == output.id &&
+                                   issue.severity == validate::Severity::Error &&
+                                   issue.field == "port";
+                        }),
+           "on a connector nothing else uses");
+
+    // A switch pasted with nothing chosen goes back onto its own board, which this game has.
+    const std::string coin = numbered(game, ComponentKind::Switch, 22).id;
+    pasted = edit::pasteComponents(game, edit::copyComponents(game, {coin}), {});
+    expect(pasted.error.empty(), "onto its own board");
+    // A switch into a game without its board, with nothing chosen: refused, saying what to choose.
+    model::Game empty = runtime::newGame("Empty");
+    pasted = edit::pasteComponents(empty, edit::copyComponents(game, {coin}), {});
+    expect(!pasted.error.empty() && pasted.error.find("board") != std::string::npos,
+           "a switch needs a board: " + pasted.error);
+    // Not a copy at all.
+    expect(!edit::pasteComponents(game, "hello", {}).error.empty(), "text is not a copy");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -597,4 +655,5 @@ void runEditTests()
     testEffects();
     testReferencesFollowRenumbering();
     testLedHelpers();
+    testCopyAndPaste();
 }

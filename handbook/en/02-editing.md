@@ -39,6 +39,25 @@ The tool speaks the language of the operating system when it has it (English, Ge
 English. `Language` in the menu bar chooses another; it changes at the next start. This handbook,
 the checks' messages and the names of `ppuc.ini` settings are English.
 
+## Copy and paste
+
+`Edit -> Copy` (Ctrl/Cmd+C) copies the part chosen in the tree, or the rows selected in a table,
+with everything that belongs to it, as deleting it would take it along: a board with its
+switches, outputs (and their effects), LED strings (and their LEDs and effects) and matrices.
+`Edit -> Paste` (Ctrl/Cmd+V) pastes it into this game or into another one open in a second
+window:
+
+- A part that belongs to something goes onto what is chosen: switches onto the chosen board (or
+  the board of the chosen switch), LEDs onto the chosen LED string. With nothing fitting chosen,
+  it goes back onto what it belonged to, when this game has it.
+- Numbers, connectors and LED positions that are taken become the next free ones; a pasted board
+  gets a board number of its own.
+- References among the copied parts follow them (an output's fast-flip switch copied with it).
+  One to a part this game does not have is left out, and the tool says so.
+
+`Edit -> Duplicate` (Ctrl/Cmd+D) is copy and paste in one, where the original is. Each is one
+step for `Edit -> Undo`. In a text field, the keys copy and paste text as usual.
+
 ## Runs of LEDs and the order of rules and slides
 
 Right-click an LED string for `Add GI Run...`: a run of LEDs in one go, every position from the

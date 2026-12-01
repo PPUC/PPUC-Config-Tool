@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 
+#include "edit/Clipboard.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 
@@ -371,65 +372,37 @@ Command renumber(const Game& game, const std::vector<std::string>& ids, int64_t 
 
 bool canDuplicate(ComponentKind kind)
 {
-    switch (kind) {
-    case ComponentKind::Switch:
-    case ComponentKind::Output:
-    case ComponentKind::PwmEffect:
-    case ComponentKind::Led:
-    case ComponentKind::LedEffect:
-    case ComponentKind::MatrixSwitch:
-    case ComponentKind::MatrixLamp:
-    case ComponentKind::DipSwitch:
-    case ComponentKind::Rule:
-        return true;
-    default:
-        return false;
-    }
+    return kind != ComponentKind::Game;
 }
 
 Command duplicateComponents(const Game& game, const std::vector<std::string>& ids,
                             std::vector<std::string>* newIds)
 {
-    Command command;
-    // Each copy is made from the game with the copies before it, so that they take different
-    // numbers and connectors.
+    // A copy pasted where the original is: what belongs to it comes along, and numbers and
+    // places that are taken become free ones.
     Game scratch = game;
+    Command command;
     for (const std::string& id : ids) {
         const Component* original = scratch.find(id);
         if (!original || !canDuplicate(original->kind)) {
             continue;
         }
-        const Component copyOf = *original;
-        const std::string_view parentKey = model::kindInfo(copyOf.kind).parentKey;
-        const std::string parentId =
-            parentKey.empty() ? std::string() : model::textField(copyOf.fields, parentKey);
-        std::string newId;
-        Command added = addComponent(scratch, copyOf.kind, parentId, &newId);
-        if (added.changes.size() != 1) {
+        const std::string_view parentKey = model::kindInfo(original->kind).parentKey;
+        const std::string parent =
+            parentKey.empty() ? std::string() : model::textField(original->fields, parentKey);
+        PasteResult pasted = pasteComponents(scratch, copyComponents(scratch, {id}), parent);
+        if (!pasted.error.empty() || pasted.command.isEmpty()) {
             continue;
         }
-        Component& copy = added.changes.front().after;
-        const Value fresh = copy.fields;
-        copy.fields = copyOf.fields;
-        copy.attachments = copyOf.attachments;
-        // What has to differ: the number, the connector, a rule's place and file.
-        for (const char* key : {"number", "port", "ledNumber", "weight"}) {
-            if (const Value* value = fresh.find(key); value && copy.fields.find(key)) {
-                copy.fields.set(key, *value);
-            }
+        applyChanges(scratch, pasted.command, false);
+        for (Change& change : pasted.command.changes) {
+            command.changes.push_back(std::move(change));
         }
-        if (copy.kind == ComponentKind::Rule) {
-            copy.fields.remove("file");
-            const std::string title = model::textField(copy.fields, "title");
-            copy.fields.set("title", Value::string(title + " (copy)"));
-        }
-        applyChanges(scratch, added, false);
-        command.changes.push_back(std::move(added.changes.front()));
         if (newIds) {
-            newIds->push_back(newId);
+            newIds->insert(newIds->end(), pasted.newIds.begin(), pasted.newIds.end());
         }
     }
-    command.label = "Duplicate " + std::to_string(command.changes.size());
+    command.label = "Duplicate " + std::to_string(ids.size());
     return command;
 }
 

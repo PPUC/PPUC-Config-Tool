@@ -61,6 +61,8 @@ public:
 Q_SIGNALS:
     void openRequested(const std::string& id);
     void duplicateRequested(const std::vector<std::string>& ids);
+    void copyRequested(const std::vector<std::string>& ids);
+    void pasteRequested();
     void deleteRequested(const std::vector<std::string>& ids);
 
 private:

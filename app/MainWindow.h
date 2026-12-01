@@ -61,6 +61,12 @@ public:
     bool addLedRun(const std::string& stringId, const edit::LedRun& run);
     // Rules or slides in this order (Order...).
     void orderComponents(const std::vector<std::string>& ids);
+    // The parts chosen: the table's selected rows when a table is shown, else the tree's part.
+    [[nodiscard]] std::vector<std::string> selectedParts() const;
+    // Copies the parts, with what belongs to them, to the clipboard.
+    void copyParts(const std::vector<std::string>& ids);
+    // Pastes the clipboard's parts onto what is chosen; their IDs.
+    std::vector<std::string> pasteParts();
     // Shows the table of all components of the kind.
     void selectTable(model::ComponentKind kind);
     // Saves wiring.md of the game; false (with a message) when it fails.
@@ -144,6 +150,9 @@ private:
     QAction* m_undo = nullptr;
     QAction* m_redo = nullptr;
     QAction* m_delete = nullptr;
+    QAction* m_copy = nullptr;
+    QAction* m_paste = nullptr;
+    QAction* m_duplicate = nullptr;
 };
 
 } // namespace ppucconfig::app

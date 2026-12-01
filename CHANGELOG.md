@@ -29,6 +29,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- Copy and paste of parts with what belongs to them, within a game and between games
+  (`Edit -> Copy`, `Paste`, `Duplicate`); duplicating an output takes its effects along, and
+  boards, strings and matrices can be duplicated too.
 - The user interface in German, chosen in `Language` or by the system's language.
 - A project file runs as it is: `ppuc-pinmame --game flash.ppuc`, or the file in `ppuc-menu`'s
   games folder (needs ppuc 05971bf or later).
