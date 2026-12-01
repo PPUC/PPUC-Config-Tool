@@ -1,5 +1,8 @@
 #include <QApplication>
+#include <QIcon>
 #include <QStringList>
+
+#include <cstdio>
 
 #include "MainWindow.h"
 
@@ -10,6 +13,18 @@ int main(int argc, char** argv)
     QApplication::setOrganizationDomain(QStringLiteral("ppuc.org"));
     QApplication::setApplicationName(QStringLiteral("PPUC Config Tool"));
     QApplication::setApplicationVersion(QStringLiteral(PPUC_CONFIG_VERSION));
+    QIcon icon;
+    for (const char* size : {"64", "256", "512"}) {
+        icon.addFile(QStringLiteral(":/icons/configtool-%1.png").arg(QLatin1String(size)));
+    }
+    QApplication::setWindowIcon(icon);
+
+    // --version, for the packaging scripts and for support: the packaged app starts and says
+    // which it is.
+    if (QApplication::arguments().contains(QStringLiteral("--version"))) {
+        std::printf("PPUC Config Tool %s\n", PPUC_CONFIG_VERSION);
+        return 0;
+    }
 
     ppucconfig::app::MainWindow window;
     // A project file, zipped game folder or game folder given on the command line, or opened

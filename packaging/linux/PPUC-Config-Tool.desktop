@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PPUC Config Tool
+Comment=Configure PPUC pinball machines: boards, wiring, game settings and rules
+Exec=PPUC-Config-Tool %f
+Icon=configtool
+Categories=Development;Electronics;
+MimeType=application/x-ppuc-project;
+Terminal=false

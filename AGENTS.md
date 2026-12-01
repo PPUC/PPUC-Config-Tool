@@ -21,6 +21,11 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
 - `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
   executables with `run…Tests()` functions; `fixtures/` (its `README.md`).
 - `handbook/en/`: the user handbook, one Markdown file per chapter.
+- `packaging/`: `package-<macos|linux|windows>.sh`, the bundle and desktop metadata, the icon
+  (`packaging/icon/configtool-1024.png`, a placeholder; `app/icons/`, the `.icns` and `.ico` are
+  made from it). `.github/workflows/config-tool.yml` runs them in CI, after ColorizingDMD's.
+- `THIRD-PARTY-NOTICES.md`: what the packages contain of others. A new dependency in a package
+  is added there in the same change.
 - `docs/DESIGN.md`: the design under review. `docs/status.md`: decisions in force, state, gaps.
 
 ## Build and test

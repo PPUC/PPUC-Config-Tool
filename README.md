@@ -29,6 +29,18 @@ build/cli/ppuc-config export emdemo.ppuc /Volumes/USB/ppuc       # the game fold
 build/cli/ppuc-config check emdemo.ppuc                          # does libppuc accept the wiring?
 ```
 
+## Packages
+
+CI (`.github/workflows/config-tool.yml`) builds, tests and packages the tool for Windows (MinGW,
+a zip), Linux x86_64 and aarch64 (AppImages) and macOS arm64 (a zipped app bundle); a tag
+`v<version>` collects them into a draft release. Each package has the command line tool
+`ppuc-config` too. To make one locally, configure with `-DPPUC_CONFIG_PACKAGE=ON` and run the
+script of the platform:
+
+```sh
+MACDEPLOYQT="$(brew --prefix qt)/bin/macdeployqt" packaging/package-macos.sh build out.zip
+```
+
 ## License
 
 GPL-3.0, as the rest of PPUC.

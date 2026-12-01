@@ -17,14 +17,39 @@ add_executable(ppuc-config-tool main.cpp)
 target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)
 ppuc_config_enable_warnings(ppuc-config-tool)
 
-# On macOS an app bundle in every build, as ColorizingDMD's: the Dock and the menu bar name the
-# app after the bundle. Icons, translations and packaging follow (docs/status.md).
+# The application icon: in the window (:/icons, main.cpp), in the .exe on Windows, in the bundle
+# on macOS. Made from packaging/icon/configtool-1024.png.
+qt_add_resources(ppuc-config-tool "app_icons"
+    PREFIX "/"
+    FILES
+        icons/configtool-64.png
+        icons/configtool-256.png
+        icons/configtool-512.png
+)
+if(WIN32)
+    target_sources(ppuc-config-tool PRIVATE "${PROJECT_SOURCE_DIR}/packaging/windows/ConfigTool.rc")
+endif()
+
+# The target keeps its name; the file is called PPUC-Config-Tool. On macOS it is an app bundle
+# in every build, "PPUC Config Tool.app", as ColorizingDMD's: the Dock and the menu bar name the
+# app after the bundle.
+set_target_properties(ppuc-config-tool PROPERTIES OUTPUT_NAME PPUC-Config-Tool)
 if(APPLE)
     set_target_properties(ppuc-config-tool PROPERTIES
         OUTPUT_NAME "PPUC Config Tool"
         MACOSX_BUNDLE ON
+        MACOSX_BUNDLE_INFO_PLIST "${PROJECT_SOURCE_DIR}/packaging/macos/Info.plist.in"
         MACOSX_BUNDLE_BUNDLE_NAME "PPUC Config Tool"
         MACOSX_BUNDLE_GUI_IDENTIFIER org.ppuc.configtool
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_ICON_FILE ConfigTool.icns)
+    set(ppuc_config_icns "${PROJECT_SOURCE_DIR}/packaging/macos/ConfigTool.icns")
+    set_source_files_properties("${ppuc_config_icns}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(ppuc-config-tool PRIVATE "${ppuc_config_icns}")
+endif()
+
+if(PPUC_CONFIG_PACKAGE)
+    # No console window on Windows; Qt6::Core links its WinMain entry point for it.
+    set_target_properties(ppuc-config-tool PROPERTIES WIN32_EXECUTABLE ON)
 endif()

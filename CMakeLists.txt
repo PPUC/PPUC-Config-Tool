@@ -9,6 +9,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(PPUC_CONFIG_BUILD_TESTS "Build the tests" ON)
 option(PPUC_CONFIG_BUILD_APP "Build the editor (needs Qt 6 Widgets)" ON)
+# For the release packages (packaging/, .github/workflows/config-tool.yml): the editor as the
+# packages ship it (no console window on Windows).
+option(PPUC_CONFIG_PACKAGE "Build the editor the way the release packages ship it" OFF)
 
 # Only for the project's own targets, so the flags do not reach third-party code.
 function(ppuc_config_enable_warnings target)
