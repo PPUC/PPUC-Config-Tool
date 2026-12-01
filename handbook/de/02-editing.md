@@ -1,0 +1,105 @@
+# Bearbeiten
+
+`Hilfe -> Handbuch` (F1) öffnet dieses Handbuch neben dem Fenster, bei dem Kapitel zu dem, was
+gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es oben.
+
+Das Fenster zeigt links das Spiel: seine Boards, mit jedem Schalter, Ausgang, LED-String und jeder
+Matrix darauf, die DIP-Schalter und die Regeln. LEDs und Effekte stehen unter ihrem String oder
+Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix. Wähle einen Eintrag, und seine Felder stehen
+rechts.
+
+## Felder
+
+Zahlen änderst du in ihren Feldern, Optionen durch Ankreuzen, Auswahlen aus ihren Listen. Wo ein
+Feld einen anderen Teil des Spiels nennt, bietet die Liste diese nach Nummer und Name an:
+
+- `Board`: das Board, auf dem ein Gerät sitzt. Änderst du es, wandert das Gerät im Baum, und
+  `Anschluss` bietet dann die Anschlüsse dieses Boards an.
+- `Anschluss`: die Anschlüsse des Boards, die ein Gerät dieser Art nutzen kann, mit den
+  Beschriftungen, die auf dem Board aufgedruckt sind (`In_3 (GPIO 5)`). Ein Schalter bekommt die
+  Eingänge, ein Ausgang die Ausgänge (auf einem IO_16_8_1 auch die Eingänge, für wenig Leistung),
+  ein LED-String den LED-Anschluss, eine Lampe auf einem Out_8x10 die Lampentreiber. Ein Anschluss,
+  den ein Gerät nicht nutzen kann, wird als "hier nicht verwendbar" angezeigt.
+- `Fast-Flip-Schalter` und `Stopp-Schalter`: der Schalter, der einen Ausgang direkt auf dem Board
+  auslöst, und die Schalter, die ihn abschalten.
+
+Einen Schalter umzunummerieren ändert sonst nichts: Alles, was ihn nennt, die Fast-Flip- und
+Stopp-Schalter der Ausgänge und die Schalter, die `game.yaml` nennt, folgt von selbst.
+
+`Aktiv`, nicht angekreuzt, behält einen Teil im Projekt und lässt ihn im Spielordner weg, mit
+allem, was zu ihm gehört.
+
+Felder, für die das Tool kein eigenes Eingabefeld hat, stehen unter `Weitere Felder`, so wie sie
+in der Datei stehen. Sie bleiben erhalten, und einfache Werte kannst du dort ändern.
+
+Das Lua einer Regel bearbeitest du unter ihren Feldern, mit Farben, Vervollständigung und
+Prüfungen; siehe [Regeln](04-rules.md).
+
+## Sprache
+
+Das Tool spricht die Sprache des Betriebssystems, wenn es sie hat (Englisch, Deutsch), sonst
+Englisch. `Sprache` in der Menüleiste wählt eine andere; sie wechselt beim nächsten Start. Dieses
+Handbuch gibt es auf Englisch und Deutsch; die Meldungen der Prüfungen und die Beschreibungen der
+`ppuc.ini`-Einstellungen sind Englisch.
+
+## Kopieren und Einfügen
+
+`Bearbeiten -> Kopieren` (Ctrl/Cmd+C) kopiert den im Baum gewählten Teil oder die in einer Tabelle
+markierten Zeilen, mit allem, was dazugehört, so wie Löschen es mitnehmen würde: ein Board mit
+seinen Schaltern, Ausgängen (und deren Effekten), LED-Strings (und deren LEDs und Effekten) und
+Matrizen. `Bearbeiten -> Einfügen` (Ctrl/Cmd+V) fügt es in dieses Spiel ein oder in ein anderes,
+das in einem zweiten Fenster offen ist:
+
+- Ein Teil, der zu etwas gehört, kommt auf das, was gewählt ist: Schalter auf das gewählte Board
+  (oder das Board des gewählten Schalters), LEDs auf den gewählten LED-String. Ist nichts Passendes
+  gewählt, kommt er zurück auf das, zu dem er gehörte, wenn dieses Spiel es hat.
+- Nummern, Anschlüsse und LED-Positionen, die belegt sind, werden zu den nächsten freien; ein
+  eingefügtes Board bekommt eine eigene Board-Nummer.
+- Verweise zwischen den kopierten Teilen folgen ihnen (der Fast-Flip-Schalter eines Ausgangs, der
+  mit ihm kopiert wurde). Ein Verweis auf einen Teil, den dieses Spiel nicht hat, wird weggelassen,
+  und das Tool sagt es dir.
+
+`Bearbeiten -> Duplizieren` (Ctrl/Cmd+D) ist Kopieren und Einfügen in einem, dort, wo das Original
+ist. Jedes davon ist ein Schritt für `Bearbeiten -> Rückgängig`. In einem Textfeld kopieren und
+fügen die Tasten wie gewohnt Text ein.
+
+## Reihen von LEDs und die Reihenfolge von Regeln und Folien
+
+Rechtsklick auf einen LED-String für `GI-Reihe hinzufügen...`: eine Reihe von LEDs in einem
+Schritt, jede Position von der ersten bis zur letzten, jede nach ihrer Position benannt ("GI 12"),
+mit einer GI-String-Nummer, Farbe und Rolle. Eine Reihe über eine Position, die schon eine andere
+LED hat, wird abgelehnt; der String wächst, wenn die Reihe über sein Ende hinausgeht.
+
+Rechtsklick auf `Regeln` oder `Folien` für `Reihenfolge...`: Zieh sie in die Reihenfolge, in der
+sie geladen oder gezeigt werden.
+
+## Hinzufügen und Löschen
+
+Rechtsklick in den Baum: Ein Board bietet an, einen Schalter, einen Ausgang, einen LED-String oder
+eine Matrix hinzuzufügen; ein LED-String eine LED oder einen Effekt; das Spiel ein Board, einen
+DIP-Schalter oder eine Regel. Ein neuer Teil bekommt die nächste freie Nummer und den ersten freien
+Anschluss seiner Art, und eine neue Spule eine maximale Pulszeit, damit er von Anfang an gültig
+ist.
+
+`Löschen` (oder die Entf-Taste im Baum) entfernt einen Teil mit allem, was zu ihm gehört, nach
+einer Rückfrage: ein Board mit dem, was darauf ist, einen String mit seinen LEDs. Listen, die
+einen entfernten Schalter nannten, verlieren ihn.
+
+## Rückgängig
+
+`Bearbeiten -> Rückgängig` und `Wiederholen` nehmen jede Änderung zurück, auch Hinzufügen und
+Löschen. Tippen in ein Feld ist ein Schritt. Speichern beendet die Historie nicht; machst du über
+ein Speichern hinaus etwas rückgängig, ist das Spiel wieder als geändert markiert.
+
+## Meldungen
+
+Das Feld `Meldungen` listet auf, was mit dem Spiel nicht stimmt, sobald es so ist: ein Schalter
+auf einem Ausgang, zwei Teile an einem Anschluss, zwei Schalter mit einer Nummer, eine Spule, die
+durch nichts gestoppt wird, eine Flipper-Kraftwicklung ohne maximale Pulszeit von 1 bis 40 ms,
+eine Matrix mit Zeilen, die ihr Board nicht abfragen kann, eine LED hinter dem Ende ihres
+Strings. Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
+funktionieren, aber wahrscheinlich nicht wie gemeint. Ein Teil mit einem Fehler ist im Baum rot,
+und das Feld, das du dir ansehen solltest, ist in seinem Formular markiert. Doppelklick auf eine
+Meldung führt dorthin.
+
+Ein Spiel mit Fehlern zu exportieren fragt vorher nach.

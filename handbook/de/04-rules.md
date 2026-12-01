@@ -1,0 +1,59 @@
+# Regeln
+
+Eine Regel ist Lua, das `ppuc-pinmame` aus `rules/` im Spielordner lädt, in der Reihenfolge ihres
+Feldes `Reihenfolge`. Alle Regeln eines Spiels laufen in einem Lua-State: Was eine Regel auf die
+Tabelle `ppuc` legt, können die anderen aufrufen. Eine deaktivierte Regel oder eine ohne Lua wird
+nicht in den Spielordner geschrieben.
+
+Wähle eine Regel im Baum; ihr Lua bearbeitest du unter ihren Feldern.
+
+## Lua schreiben
+
+- **Farben** markieren Luas Schlüsselwörter, Strings, Kommentare, Zahlen und ppucs eigene
+  Funktionen und Handler. Eine Funktion auf der Tabelle `ppuc`, die nicht von ppuc ist, bleibt
+  ohne Farbe.
+- **Vervollständigung** öffnet sich, während du einen Namen mit drei oder mehr Buchstaben tippst,
+  oder `ppuc.`, und mit Ctrl+Space jederzeit. Sie bietet an
+  - ppucs Funktionen, mit dem, was sie erwarten: `ppuc.pulseCoil(number, durationMs)`;
+  - ppucs Handler, eingefügt als Gerüst: `function ppuc.onSwitchChanged(number, state)`
+    und sein `end`;
+  - Luas Schlüsselwörter und die Teile von Lua, die ppuc öffnet (`string`, `table`, `math`,
+    `pairs`, ...);
+  - die Schalter, Spulen, Lampen und LEDs des Spiels nach Namen: Tippe `sling` und wähle
+    `switch 12  Left Slingshot`, und `12` wird eingefügt.
+- **Handler hinzufügen** fügt das Gerüst eines Handlers am Ende der Regel ein, oder springt zu ihm,
+  wenn die Regel ihn schon hat.
+- Die Zeile **unter dem Text** sagt, was die Funktion am Cursor erwartet und tut, und was die
+  Prüfungen in der Zeile des Cursors gefunden haben.
+- Return behält die Einrückung bei und rückt nach `then`, `do`, `else`, `repeat` und den
+  Parametern einer Funktion ein; Tab fügt zwei Leerzeichen ein.
+
+`ppuc.game.*` und `ppuc.dmd.*` gibt es nur unter `engine: script` (ein Spiel ohne ROM). Eine Regel,
+die auch ein ROM-Spiel nutzt, prüft auf sie: `if ppuc.game then ... end`.
+
+## Prüfungen
+
+Jede Änderung wird sofort geprüft, mit dem Lua, das ppuc ausführt (5.5). Die Markierungen vor den
+Zeilennummern und das Feld Meldungen zeigen
+
+- **Fehler**: Lua, das sich nicht kompilieren lässt, in seiner Zeile. ppuc würde das Laden der
+  Regel ablehnen.
+- **Warnungen**:
+  - den Aufruf einer Funktion, die ppuc nicht hat (`ppuc.pulseColi`), es sei denn, eine andere
+    Regel des Spiels definiert sie;
+  - einen Handler, den ppuc nie aufruft (`function ppuc.onSwichChanged`);
+  - eine Schalter-, Spulen- oder Lampennummer, als Zahl geschrieben, die das Spiel nicht hat:
+    `ppuc.pulseCoil(98, 20)`, wenn kein Ausgang Spule 98 ist. Geprüft für `switchState`,
+    `suppressSwitch`, `sendSwitchToCpu`, `isButtonSwitch`, `excludeFromSwitchReport`,
+    `pulseCoil`, `setCoil`, `ppuc.game.fastFlip`, `blinkLamp`, `stopBlinkLamp` und
+    `setLampColor`. Eine Nummer in einer Variablen wird nicht geprüft.
+
+Doppelklick auf eine Meldung springt zu ihrer Zeile. Die Regel wird nicht ausgeführt: Was sie an
+der Maschine tut, probierst du weiterhin an der Maschine aus, oder mit `ppuc-pinmame --bench-play`.
+
+`ppuc-config info <game>` gibt dieselben Prüfungen aus.
+
+## Regeln aus dem Blockly von config-tool
+
+Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im Projekt, aber der
+Editor zeigt und bearbeitet nur ihr Lua. Eine Änderung am Lua erreicht die Blöcke nicht.

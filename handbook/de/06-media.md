@@ -1,0 +1,62 @@
+# Medien
+
+`Einstellungen -> Medien` enthält die Dateien des Spielordners, die das Tool nicht selbst
+schreibt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
+Speichern in die Projektdatei.
+
+## Translite
+
+Zwei Bilder nebeneinander, mit Vorschau:
+
+- **Im Spiel** ist `translite-on.<ext>`, angezeigt, während ein Spiel läuft.
+- **Attract-Modus** ist `translite-off.<ext>`, angezeigt zwischen den Spielen.
+
+`Auswählen...` (oder `Ersetzen...`) nimmt ein Bild (PNG, JPEG, BMP, WebP). Das Tool benennt es
+so, wie ppuc danach sucht; ein Translite unter einem anderen Namen, den ppuc stattdessen nehmen
+würde (`translite.png`, `translite-attract.png`), wird ersetzt. `Entfernen` nimmt es aus dem
+Spiel.
+
+## Musik
+
+Die Musik des Spiels, abgespielt von ppucs Musik-Player, und der **Titel** und der **Credit**,
+die seine Song-Auswahl anzeigt. Sie werden als `music/tracks.yaml` geschrieben.
+
+- `Hinzufügen...` fügt Audiodateien zu `music/` hinzu, betitelt nach ihren Dateinamen.
+- Bearbeite einen Titel in seiner Zelle. Doppelklicke einen Credit, um ihn zu bearbeiten: Er
+  darf über mehrere Zeilen gehen, wenn die Lizenz eines Tracks das verlangt ("Music track: ...
+  by ...", "Source: ...").
+- `Entfernen` nimmt die ausgewählten Tracks heraus, mit ihren Titeln.
+- `Anhören` (oder ein Doppelklick auf die Datei) öffnet den Track im Player des Systems.
+
+Ein Titel, dessen Datei fehlt, wird rot angezeigt: Entferne ihn oder füge die Datei erneut
+hinzu. Ein aus config-tool importiertes Spiel behält die Titel und Credits, die config-tool
+hatte.
+
+## Sound- und Video-Packs
+
+Ein **AltSound**-Pack (die Sounds des ROMs ersetzt) und ein **PUP**-Pack (Videos für PinUP
+Player) kommen als Zip-Archive. `AltSound-Pack hinzufügen...` und `PUP-Pack hinzufügen...`
+nehmen das Zip und legen seine Dateien dort ab, wo config-tool sie abgelegt hat:
+
+- ein AltSound-Pack nach `pinmame/altsound/<rom>/` (das ROM ist `[Game] Rom` aus `ppuc.ini`);
+  ein Pack, das alles in einen Ordner verpackt, wird ausgepackt;
+- ein PUP-Pack nach `pup/pupvideos/<sein Ordner>/`, dem Ordnernamen, den das Pack mitbringt (PUP
+  sucht das Pack darüber), oder nach `pup/pupvideos/<rom>/`, wenn es keinen mitbringt.
+
+Ein Pack ersetzt das in seinem Ordner. `__MACOSX` und `.DS_Store` von macOS werden ausgelassen,
+und ein Zip mit einem Eintrag, der aus seinem Ordner herauszeigt, wird ganz abgelehnt. Die
+Dateien werden erst beim Speichern des Projekts aus dem Zip gelesen, nicht vorher: Packs werden
+gigabytegroß. Behalte das Zip, bis du gespeichert hast. `Entfernen` nimmt das ausgewählte Pack
+heraus.
+
+Ein aus config-tool importiertes Spiel bringt seine Packs mit, auf dieselbe Weise ausgepackt.
+
+## Weitere Dateien
+
+Alles Weitere im Spielordner: das ROM (`pinmame/roms/`), Kolorierungen
+(`pinmame/altcolor/<rom>/`). `Hinzufügen...` fragt nach der Datei, dann nach dem
+Ordner, in den sie kommt. `Entfernen` nimmt die ausgewählten Dateien heraus, `Speichern unter...`
+speichert eine dort, wo du willst. Folienbilder werden bei ihren Folien gewählt (siehe
+[Folien](07-slides.md)). Die erzeugten Dateien (`io-boards.yaml`, `game.yaml`, `ppuc.ini`,
+`rules/`, `music/tracks.yaml`, `slides/slides.yaml`) sind hier keine Dateien: Sie werden aus dem
+Projekt geschrieben.

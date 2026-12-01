@@ -63,8 +63,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   (`application/x-ppuc-config-components`), pasted with new IDs, free numbers and places,
   references among them remapped; duplicating is copy and paste in place.
 - German user interface (`translations/configtool_de.ts`, `app/Translations`, `Language` in the
-  menu bar, the system's language by default). The core's texts (issues, undo labels, the
-  wizard's notes, `ppuc.ini` descriptions) and the handbook are English.
+  menu bar, the system's language by default) and German handbook (`handbook/de/`, shown in
+  the interface's language, English where a chapter is missing). The core's texts (issues, undo
+  labels, the wizard's notes, `ppuc.ini` descriptions) are English.
 - The handbook in the window (`app/HandbookWindow`, `Help -> Handbook`, F1 at the chapter of
   what is shown): `handbook/en/*.md` built in as resources, links between chapters, search.
 - Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project
@@ -114,7 +115,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 ## Not started
 
 - Teams. Blockly is left out for good (maintainer, 2026-12-01): rules are edited as Lua.
-- Further languages (English and German now), a German handbook, icons.
+- Further languages (English and German now), icons.
 - **CI has never run**: the repository is not on GitHub yet. The workflow
   (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted
   from ColorizingDMD's but untested; the macOS script was run locally against Homebrew's Qt.

@@ -1,0 +1,42 @@
+# Effekte
+
+Ein Effekt ist etwas, das ein Board von selbst abspielt: eine Spule oder Lampe an einem Ausgang,
+die in einem Muster pulst (der Effekt eines Ausgangs), oder ein Muster, das über einen
+LED-String läuft (ein LED-Effekt). Füge einen hinzu, indem du einen Ausgang oder einen
+LED-String im Baum rechtsklickst; `Tabellen -> Ausgangs-Effekte` und `Tabellen -> LED-Effekte`
+listen alle auf.
+
+## Was einen Effekt startet
+
+- **Regeln:** Jeder Effekt hat einen Maschinennamen; eine Regel startet ihn mit
+  `ppuc.effectTrigger("name", value)`.
+- **Das Board selbst**, ohne auf den Host zu warten: `Ausgelöst durch` einen Schalter oder eine
+  Lampe, `Auslöser-Nummer` (die Nummer des Schalters oder der Lampe) und
+  `Auslösen, wenn es wechselt auf` (1, wenn er schließt oder sie leuchtet, 0, wenn er öffnet oder
+  sie ausgeht). Alle drei oder keines: Ein Effekt mit nur einigen davon ist ein Fehler, weil
+  libppuc ihn ablehnt.
+
+## LED-Effekte
+
+- **Effekt:** das Muster, nach Namen (`comet`, `breath`, `fire_flicker`, ...), wie libppuc sie
+  kennt; geschrieben wird die Nummer dahinter. Der Effekt eines Ausgangs bietet `sine`,
+  `ramp_down_stop` und `impulse`.
+- **Farben:** eine bis drei, jede mit einer Farbauswahl; lass die anderen leer. Ein LED-Effekt
+  ohne Farbe ist ein Fehler.
+- **Segment:** die Nummer des Segments des Strings, auf dem er läuft (siehe unten); 0 auf einem
+  String ohne Segmente.
+- **Gamma-Korrektur**, **Ausblendrate** (0-7) und **Größe** (0-3) verfeinern manche Muster;
+  nicht gesetzt, gilt der eigene Wert des Musters.
+
+## Segmente eines LED-Strings
+
+Bei einem LED-String teilt `Segmente` ihn in Teile, auf denen ein Effekt allein läuft, jedes mit
+einer Nummer und seiner ersten und letzten LED-Position: `1: 0-9, 2: 10-19`. Ein Segment
+jenseits der LEDs des Strings oder eine doppelt verwendete Nummer ist ein Fehler; ein Effekt, der
+ein Segment nennt, das der String nicht hat, ist eine Warnung.
+
+Jede Position, die ein Segment abdeckt, bekommt eine **Segment-LED** unter dem String, wie
+config-tool sie angelegt hat, damit auf dem String keine Lücke ist und jede eine Art bekommen
+kann: "Playfield segment 1 LED 20". Sie kommen und gehen mit den Segmenten; eine eigene LED an
+einer Position (eine Lampe, eine GI-LED) nimmt dort den Platz der Segment-LED ein. Segment-LEDs
+werden nie in den Spielordner geschrieben: Die Segmente beschreiben sie dem Board.

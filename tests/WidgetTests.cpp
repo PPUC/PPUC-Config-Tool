@@ -976,6 +976,22 @@ void testHandbook()
         onDisk += entry.path().extension() == ".md" && entry.path().filename() != "README.md";
     }
     expect(chapters.size() == onDisk && onDisk >= 10, "every chapter is built in");
+    // Every language has the chapters English has, by the same file names, each with a title.
+    const std::filesystem::path handbookRoot =
+        std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / ".." / ".." / "handbook";
+    for (const auto& language : std::filesystem::directory_iterator(handbookRoot)) {
+        if (!language.is_directory() || language.path().filename() == "en") {
+            continue;
+        }
+        for (const QString& chapter : chapters) {
+            const std::filesystem::path file = language.path() / chapter.toStdString();
+            const std::optional<std::string> text = io::readTextFile(file);
+            expect(text && text->rfind("# ", 0) == 0,
+                   "the " + language.path().filename().string() + " handbook has " +
+                       chapter.toStdString() + ", with a title");
+        }
+    }
+
     expect(app::HandbookWindow::chapterTitle(QStringLiteral("04-rules.md")) == QLatin1String("Rules"),
            "titled by its heading");
 

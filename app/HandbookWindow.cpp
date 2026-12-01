@@ -13,19 +13,26 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include "Translations.h"
+
 namespace ppucconfig::app {
 
 namespace {
 
-const QString kFolder = QStringLiteral(":/handbook/en/");
+// English is the handbook's own language and complete.
+const QString kEnglish = QStringLiteral(":/handbook/en/");
 
+// A chapter in the language of the user interface, else in English.
 QString readChapter(const QString& file)
 {
-    QFile chapter(kFolder + file);
-    if (!chapter.open(QIODevice::ReadOnly)) {
-        return {};
+    for (const QString& folder :
+         {QStringLiteral(":/handbook/%1/").arg(currentLanguage()), kEnglish}) {
+        QFile chapter(folder + file);
+        if (chapter.open(QIODevice::ReadOnly)) {
+            return QString::fromUtf8(chapter.readAll());
+        }
     }
-    return QString::fromUtf8(chapter.readAll());
+    return {};
 }
 
 } // namespace
@@ -80,7 +87,7 @@ HandbookWindow::HandbookWindow(QWidget* parent)
 
 QStringList HandbookWindow::chapters()
 {
-    QStringList files = QDir(kFolder).entryList({QStringLiteral("*.md")}, QDir::Files, QDir::Name);
+    QStringList files = QDir(kEnglish).entryList({QStringLiteral("*.md")}, QDir::Files, QDir::Name);
     files.removeAll(QStringLiteral("README.md"));
     return files;
 }

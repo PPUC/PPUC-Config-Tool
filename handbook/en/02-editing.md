@@ -36,8 +36,9 @@ A rule's Lua is edited below its fields, with colors, completion and checks; see
 ## Language
 
 The tool speaks the language of the operating system when it has it (English, German), else
-English. `Language` in the menu bar chooses another; it changes at the next start. This handbook,
-the checks' messages and the names of `ppuc.ini` settings are English.
+English. `Language` in the menu bar chooses another; it changes at the next start. This handbook
+is in English and German; the checks' messages and the descriptions of `ppuc.ini` settings are
+English.
 
 ## Copy and paste
 

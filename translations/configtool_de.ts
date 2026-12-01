@@ -775,7 +775,7 @@
     </message>
     <message>
         <source>New Game From the &amp;Manual...</source>
-        <translation>Neues Spiel aus dem &amp;Handbuch...</translation>
+        <translation>Neues Spiel aus der &amp;Anleitung...</translation>
     </message>
     <message>
         <source>&amp;Open...</source>
@@ -1376,7 +1376,7 @@
     </message>
     <message>
         <source>The game&apos;s manual and other documents, for whoever works on the game. They are kept in the project, not in the game folder.</source>
-        <translation>Das Handbuch des Spiels und andere Dokumente, für alle, die am Spiel arbeiten. Sie bleiben im Projekt, nicht im Spielordner.</translation>
+        <translation>Die Anleitung des Spiels und andere Dokumente, für alle, die am Spiel arbeiten. Sie bleiben im Projekt, nicht im Spielordner.</translation>
     </message>
     <message>
         <source>Add Document</source>
@@ -1431,7 +1431,7 @@
     <name>ppucconfig::app::PlayfieldCanvas</name>
     <message>
         <source>No picture of the playfield yet: add one (a location page of the manual, a photograph). Positions are kept without one.</source>
-        <translation>Noch kein Bild des Spielfelds: Füge eines hinzu (einen Lageplan aus dem Handbuch, ein Foto). Positionen bleiben auch ohne Bild erhalten.</translation>
+        <translation>Noch kein Bild des Spielfelds: Füge eines hinzu (einen Lageplan aus der Anleitung, ein Foto). Positionen bleiben auch ohne Bild erhalten.</translation>
     </message>
     <message>
         <source>Open in Form</source>
@@ -1490,7 +1490,7 @@
     </message>
     <message>
         <source>Click the four corners of the playfield on the picture, so that positions are drawn where they are on a scan of a manual page.</source>
-        <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf einem Scan einer Handbuchseite an der richtigen Stelle erscheinen.</translation>
+        <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf dem Scan einer Seite der Anleitung an der richtigen Stelle erscheinen.</translation>
     </message>
     <message>
         <source>Not placed yet</source>
@@ -1518,7 +1518,7 @@
     </message>
     <message>
         <source>This picture has no playfield corners: it is taken for the playfield itself, flippers at the bottom. For a manual page with margins or a sideways scan, use Set Corners.</source>
-        <translation>Dieses Bild hat keine Spielfeld-Ecken: Es gilt selbst als Spielfeld, Flipper unten. Für eine Handbuchseite mit Rändern oder einen seitlichen Scan: Ecken setzen.</translation>
+        <translation>Dieses Bild hat keine Spielfeld-Ecken: Es gilt selbst als Spielfeld, Flipper unten. Für eine Seite der Anleitung mit Rändern oder einen seitlichen Scan: Ecken setzen.</translation>
     </message>
     <message>
         <source>Cannot Read</source>
@@ -1780,11 +1780,11 @@
     <name>ppucconfig::app::WizardDialog</name>
     <message>
         <source>New Game From the Manual</source>
-        <translation>Neues Spiel aus dem Handbuch</translation>
+        <translation>Neues Spiel aus der Anleitung</translation>
     </message>
     <message>
         <source>&lt;b&gt;1.&lt;/b&gt; Open an AI chat, attach the manual&apos;s %1 pages (and, if it has them, the %2 pages), and paste this prompt. &lt;b&gt;2.&lt;/b&gt; Paste the JSON it answers with below. &lt;b&gt;3.&lt;/b&gt; Add the location pages, to see the devices on them later. Check the numbers the chat read: they decide what is wired where.</source>
-        <translation>&lt;b&gt;1.&lt;/b&gt; Öffne einen AI-Chat, hänge die Handbuchseiten %1 an (und, falls vorhanden, die Seiten %2) und füge diesen Prompt ein. &lt;b&gt;2.&lt;/b&gt; Füge unten das JSON ein, mit dem er antwortet. &lt;b&gt;3.&lt;/b&gt; Füge die Lagepläne hinzu, um die Geräte später darauf zu sehen. Prüfe die Nummern, die der Chat gelesen hat: Sie entscheiden, was wo angeschlossen wird.</translation>
+        <translation>&lt;b&gt;1.&lt;/b&gt; Öffne einen AI-Chat, hänge die Seiten %1 der Anleitung an (und, falls vorhanden, die Seiten %2) und füge diesen Prompt ein. &lt;b&gt;2.&lt;/b&gt; Füge unten das JSON ein, mit dem er antwortet. &lt;b&gt;3.&lt;/b&gt; Füge die Lagepläne hinzu, um die Geräte später darauf zu sehen. Prüfe die Nummern, die der Chat gelesen hat: Sie entscheiden, was wo angeschlossen wird.</translation>
     </message>
     <message>
         <source>Platform</source>

@@ -71,16 +71,24 @@ else()
 endif()
 
 # The handbook, read in the window (Help -> Handbook) as it is in the repository: the chapters of
-# handbook/en/ at :/handbook/en/.
-file(GLOB ppuc_config_handbook CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/handbook/en/*.md")
-foreach(chapter ${ppuc_config_handbook})
-    get_filename_component(name "${chapter}" NAME)
-    set_source_files_properties("${chapter}" PROPERTIES QT_RESOURCE_ALIAS "${name}")
+# handbook/<language>/ at :/handbook/<language>/. English is complete; another language may lack a
+# chapter, which is then shown in English.
+file(GLOB ppuc_config_handbook_languages LIST_DIRECTORIES true "${PROJECT_SOURCE_DIR}/handbook/*")
+foreach(folder ${ppuc_config_handbook_languages})
+    if(NOT IS_DIRECTORY "${folder}")
+        continue()
+    endif()
+    get_filename_component(language "${folder}" NAME)
+    file(GLOB chapters CONFIGURE_DEPENDS "${folder}/*.md")
+    foreach(chapter ${chapters})
+        get_filename_component(name "${chapter}" NAME)
+        set_source_files_properties("${chapter}" PROPERTIES QT_RESOURCE_ALIAS "${name}")
+    endforeach()
+    qt_add_resources(ppuc_config_widgets "handbook_${language}"
+        PREFIX "/handbook/${language}"
+        FILES ${chapters}
+    )
 endforeach()
-qt_add_resources(ppuc_config_widgets "handbook"
-    PREFIX "/handbook/en"
-    FILES ${ppuc_config_handbook}
-)
 
 add_executable(ppuc-config-tool main.cpp)
 target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)
