@@ -30,6 +30,7 @@
 
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
+#include "HandbookWindow.h"
 #include "TableEditor.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
@@ -200,6 +201,8 @@ void MainWindow::createMenus()
     m_tree->addAction(deleteKey);
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
+    QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });
+    handbook->setShortcuts({QKeySequence::HelpContents, QKeySequence(Qt::Key_F1)});
     help->addAction(tr("&About"), this, &MainWindow::showAbout);
 }
 
@@ -802,6 +805,56 @@ void MainWindow::exportTo(const std::filesystem::path& target)
         showMessages(tr("Exported"), exported.issues);
     }
     statusBar()->showMessage(tr("Exported to %1").arg(fromUtf8(io::utf8FromPath(target))), 5000);
+}
+
+QString MainWindow::contextChapter() const
+{
+    if (currentTable()) {
+        return QStringLiteral("05-tables.md");
+    }
+    const std::string page = currentPage();
+    if (page == "media") {
+        return QStringLiteral("06-media.md");
+    }
+    if (page == "playfield") {
+        return QStringLiteral("10-playfield.md");
+    }
+    if (!page.empty()) {
+        return QStringLiteral("03-game-settings.md");
+    }
+    const std::string id = currentId();
+    const Component* component = m_game && !id.empty() ? m_game->find(id) : nullptr;
+    if (!component) {
+        return QStringLiteral("01-project-files.md");
+    }
+    switch (component->kind) {
+    case ComponentKind::Rule:
+        return QStringLiteral("04-rules.md");
+    case ComponentKind::Slide:
+        return QStringLiteral("07-slides.md");
+    case ComponentKind::PwmEffect:
+    case ComponentKind::LedEffect:
+        return QStringLiteral("09-effects.md");
+    default:
+        return QStringLiteral("02-editing.md");
+    }
+}
+
+HandbookWindow* MainWindow::handbook() const
+{
+    return m_handbook.data();
+}
+
+void MainWindow::showHandbook(const QString& chapter)
+{
+    if (!m_handbook) {
+        m_handbook = new HandbookWindow(this);
+        m_handbook->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_handbook->showChapter(chapter.isEmpty() ? contextChapter() : chapter);
+    m_handbook->show();
+    m_handbook->raise();
+    m_handbook->activateWindow();
 }
 
 void MainWindow::showAbout()

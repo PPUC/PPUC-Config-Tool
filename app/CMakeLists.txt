@@ -9,6 +9,8 @@ add_library(ppuc_config_widgets STATIC
     ComponentEditor.h
     FieldWidgets.cpp
     FieldWidgets.h
+    HandbookWindow.cpp
+    HandbookWindow.h
     LuaEditor.cpp
     LuaEditor.h
     MainWindow.cpp
@@ -26,6 +28,18 @@ target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
 ppuc_config_enable_warnings(ppuc_config_widgets)
+
+# The handbook, read in the window (Help -> Handbook) as it is in the repository: the chapters of
+# handbook/en/ at :/handbook/en/.
+file(GLOB ppuc_config_handbook CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/handbook/en/*.md")
+foreach(chapter ${ppuc_config_handbook})
+    get_filename_component(name "${chapter}" NAME)
+    set_source_files_properties("${chapter}" PROPERTIES QT_RESOURCE_ALIAS "${name}")
+endforeach()
+qt_add_resources(ppuc_config_widgets "handbook"
+    PREFIX "/handbook/en"
+    FILES ${ppuc_config_handbook}
+)
 
 add_executable(ppuc-config-tool main.cpp)
 target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)

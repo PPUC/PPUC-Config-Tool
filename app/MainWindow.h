@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPointer>
 #include <QString>
 
 #include <filesystem>
@@ -24,6 +25,7 @@ namespace ppucconfig::app {
 
 class ComponentEditor;
 class TableEditor;
+class HandbookWindow;
 
 // The editor's window: the game's components as a tree on the left (boards with what is wired
 // to them, then the DIP switches and the rules), the selected one's fields on the right, and the
@@ -59,6 +61,11 @@ public:
     void selectTable(model::ComponentKind kind);
     // Saves wiring.md of the game; false (with a message) when it fails.
     bool saveWiring(const std::filesystem::path& path);
+    // Opens the handbook at the chapter (the one about what is shown, when empty).
+    void showHandbook(const QString& chapter = {});
+    // The handbook's chapter about what the window shows now.
+    [[nodiscard]] QString contextChapter() const;
+    [[nodiscard]] HandbookWindow* handbook() const;
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
@@ -125,6 +132,7 @@ private:
     QStackedWidget* m_stack = nullptr;
     ComponentEditor* m_editor = nullptr;
     TableEditor* m_tableEditor = nullptr;
+    QPointer<HandbookWindow> m_handbook;
     QListWidget* m_issueList = nullptr;
     QAction* m_undo = nullptr;
     QAction* m_redo = nullptr;

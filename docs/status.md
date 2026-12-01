@@ -48,6 +48,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- The handbook in the window (`app/HandbookWindow`, `Help -> Handbook`, F1 at the chapter of
+  what is shown): `handbook/en/*.md` built in as resources, links between chapters, search.
 - Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project
   file and left out of every export; manuals and location pictures from config-tool. The
   playfield page (`app/PlayfieldPage`) places devices (`playfield` {x, y}, authoring).
@@ -99,7 +101,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
   wizard.
-- Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.
+- Translations (the texts go through `tr()`; the handbook is English), icons.
 - **CI has never run**: the repository is not on GitHub yet. The workflow
   (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted
   from ColorizingDMD's but untested; the macOS script was run locally against Homebrew's Qt.

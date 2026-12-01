@@ -30,6 +30,7 @@
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "MainWindow.h"
+#include "HandbookWindow.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
@@ -961,6 +962,60 @@ void testPlayfield()
            "as a project document");
 }
 
+void testHandbook()
+{
+    // Every chapter of handbook/en is in the window, by its heading.
+    const QStringList chapters = app::HandbookWindow::chapters();
+    int onDisk = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(
+             std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / ".." / ".." / "handbook" / "en")) {
+        onDisk += entry.path().extension() == ".md" && entry.path().filename() != "README.md";
+    }
+    expect(chapters.size() == onDisk && onDisk >= 10, "every chapter is built in");
+    expect(app::HandbookWindow::chapterTitle(QStringLiteral("04-rules.md")) == QLatin1String("Rules"),
+           "titled by its heading");
+
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    // F1 opens the chapter about what is shown.
+    window.selectTable(ComponentKind::Switch);
+    settle();
+    expect(window.contextChapter() == QLatin1String("05-tables.md"), "tables");
+    window.selectComponent(window.game()->ofKind(ComponentKind::Rule).front()->id);
+    settle();
+    expect(window.contextChapter() == QLatin1String("04-rules.md"), "rules");
+    window.selectPage("playfield");
+    settle();
+    expect(window.contextChapter() == QLatin1String("10-playfield.md"), "the playfield");
+    window.showHandbook();
+    settle();
+    app::HandbookWindow* handbook = window.handbook();
+    expect(handbook && handbook->isVisible() &&
+               handbook->shownChapter() == QLatin1String("10-playfield.md") &&
+               handbook->text()->toPlainText().contains(QLatin1String("Placing")),
+           "the handbook opens at it");
+
+    // A link to another chapter stays in the window.
+    handbook->showChapter(QStringLiteral("02-editing.md"));
+    Q_EMIT handbook->text()->anchorClicked(QUrl(QStringLiteral("04-rules.md")));
+    expect(handbook->shownChapter() == QLatin1String("04-rules.md"), "links between chapters");
+    handbook->grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-handbook.png").string()));
+
+    // The search keeps the chapters that have the words.
+    handbook->search(QStringLiteral("selector value"));
+    int shown = 0;
+    for (int i = 0; i < handbook->chapterList()->count(); ++i) {
+        shown += handbook->chapterList()->item(i)->isHidden() ? 0 : 1;
+    }
+    expect(shown == 1 && handbook->shownChapter() == QLatin1String("08-wiring.md"),
+           "the search finds the wiring chapter");
+    handbook->search(QString());
+    expect(!handbook->chapterList()->item(0)->isHidden(), "and shows all again");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -979,6 +1034,7 @@ int main(int argc, char** argv)
     testWiring();
     testEffectForm();
     testPlayfield();
+    testHandbook();
     std::cout << "all widget tests passed\n";
     return 0;
 }

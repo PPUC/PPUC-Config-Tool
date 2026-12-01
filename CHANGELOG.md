@@ -29,6 +29,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- The handbook in the window: `Help -> Handbook`, F1 at the chapter about what is shown, with
+  search and links between chapters.
 - The playfield: location pictures with the switches, lamps and coils placed on them by clicking
   and dragging (`Settings -> Playfield`); manuals and other documents of the project
   (`Settings -> Media`). Both are kept in the project file (`project/media/`), never in the

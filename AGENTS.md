@@ -23,7 +23,10 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
 - `tools/libppuc-check/`: libppuc's validator as an executable of its own (its `README.md`).
 - `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
   executables with `run…Tests()` functions; `fixtures/` (its `README.md`).
-- `handbook/en/`: the user handbook, one Markdown file per chapter.
+- `handbook/en/`: the user handbook, one Markdown file per chapter, built into the app
+  (`Help -> Handbook`): a new chapter is found by its file name (NN-name.md, in order), its
+  title is its first heading, and links between chapters are relative (`04-rules.md`).
+  `MainWindow::contextChapter()` says which chapter F1 opens for what is shown.
 - `packaging/`: `package-<macos|linux|windows>.sh`, the bundle and desktop metadata, the icon
   (`packaging/icon/configtool-1024.png`, a placeholder; `app/icons/`, the `.icns` and `.ico` are
   made from it). `.github/workflows/config-tool.yml` runs them in CI, after ColorizingDMD's.

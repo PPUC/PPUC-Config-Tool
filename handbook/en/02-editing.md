@@ -1,5 +1,8 @@
 # Editing
 
+`Help -> Handbook` (F1) opens this handbook beside the window, at the chapter about what is
+shown: a rule's, a table's, the playfield's. Search it at the top.
+
 The window shows the game on the left: its boards, with every switch, output, LED string and
 matrix on them, the DIP switches and the rules. LEDs and effects are under their string or output,
 matrix switches and lamps under their matrix. Choose one, and its fields are on the right.
