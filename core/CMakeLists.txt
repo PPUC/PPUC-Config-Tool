@@ -12,8 +12,12 @@ add_library(ppuc_config_core STATIC
     model/Game.cpp
     model/IniKeys.cpp
     model/Schema.cpp
+    model/TeamState.cpp
+    project/ComponentEntries.cpp
     project/ProjectFile.cpp
     runtime/GameFolderImport.cpp
+    team/Claims.cpp
+    team/Team.cpp
     runtime/RuntimePart.cpp
     validate/Validation.cpp
     value/Value.cpp

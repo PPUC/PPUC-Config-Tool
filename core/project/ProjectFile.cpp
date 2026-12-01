@@ -9,6 +9,7 @@
 #include <set>
 
 #include "io/Json.h"
+#include "project/ComponentEntries.h"
 #include "io/Yaml.h"
 #include "io/Utf8Path.h"
 #include "io/Zip.h"
@@ -29,7 +30,8 @@ constexpr const char* kTeamFolder = "team/";
 constexpr const char* kManifest = "project/manifest.json";
 constexpr const char* kGameEntry = "project/game.json";
 constexpr const char* kOrderEntry = "project/order.json";
-constexpr std::size_t kUuidLength = 36;
+constexpr const char* kTeamState = "team/state.json";
+constexpr const char* kTeamBase = "team/base/";
 
 bool startsWith(const std::string& text, const std::string& prefix)
 {
@@ -44,23 +46,6 @@ uint64_t bytesHash(const std::string& bytes)
         hash *= 0x100000001b3ull;
     }
     return hash;
-}
-
-std::string hex(uint64_t number)
-{
-    char text[20];
-    std::snprintf(text, sizeof(text), "%016llx", static_cast<unsigned long long>(number));
-    return text;
-}
-
-std::optional<uint64_t> fromHex(const std::string& text)
-{
-    if (text.empty() || text.size() > 16 ||
-        !std::all_of(text.begin(), text.end(),
-                     [](unsigned char c) { return std::isxdigit(c) != 0; })) {
-        return std::nullopt;
-    }
-    return std::stoull(text, nullptr, 16);
 }
 
 int64_t nowMs()
@@ -81,47 +66,6 @@ void stamp(Component& component, const SaveOptions& options, int64_t time, int& 
     component.change.modifiedMs = time;
     component.change.hash = hash;
     ++stamped;
-}
-
-Value componentDocument(const Component& component)
-{
-    Value document = Value::map();
-    document.set("id", Value::string(component.id));
-    document.set("kind", Value::string(std::string(model::kindName(component.kind))));
-    document.set("revision", Value::string(component.change.revision));
-    document.set("author", Value::string(component.change.author));
-    document.set("modified", Value::integer(component.change.modifiedMs));
-    document.set("hash", Value::string(hex(component.change.hash)));
-    document.set("fields", component.fields);
-    return document;
-}
-
-std::string entryFolder(const Component& component)
-{
-    return std::string(kProjectFolder) + std::string(model::kindFolder(component.kind)) + "/";
-}
-
-std::optional<Component> componentFromDocument(const Value& document, std::string* error)
-{
-    const Value* kindValue = document.find("kind");
-    const std::optional<ComponentKind> kind =
-        kindValue ? model::kindFromName(kindValue->text()) : std::nullopt;
-    const Value* id = document.find("id");
-    if (!kind || !id || id->text().empty()) {
-        *error = "a component without a kind or an ID";
-        return std::nullopt;
-    }
-    Component component;
-    component.kind = *kind;
-    component.id = id->text();
-    component.change.revision = model::textField(document, "revision");
-    component.change.author = model::textField(document, "author");
-    component.change.modifiedMs = model::intField(document, "modified");
-    component.change.hash = fromHex(model::textField(document, "hash")).value_or(0);
-    if (const Value* fields = document.find("fields"); fields && fields->isMap()) {
-        component.fields = *fields;
-    }
-    return component;
 }
 
 // Where the assets come from, each archive opened once.
@@ -182,46 +126,10 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
 
     // Components and their attachments, by ID.
     std::map<std::string, Component> components;
-    std::map<std::string, std::map<std::string, std::string>> attachments;
     const std::vector<std::string> names = reader.entryNames();
-    for (const std::string& name : names) {
-        if (!startsWith(name, kProjectFolder) || name == kManifest || name == kGameEntry ||
-            name == kOrderEntry) {
-            continue;
-        }
-        const std::size_t slash = name.rfind('/');
-        const std::string file = name.substr(slash + 1);
-        if (file.size() <= kUuidLength + 1 || file[kUuidLength] != '.') {
-            result.messages.push_back("an entry the tool does not know was left out: " + name);
-            continue;
-        }
-        const std::string id = file.substr(0, kUuidLength);
-        const std::string suffix = file.substr(kUuidLength + 1);
-        std::optional<std::string> bytes = reader.read(name);
-        if (!bytes) {
-            return fail(reader.error());
-        }
-        if (suffix != "json") {
-            attachments[id][suffix] = std::move(*bytes);
-            continue;
-        }
-        io::YamlParseResult parsed = io::parseJson(*bytes);
-        std::optional<Component> component =
-            parsed.error.empty() ? componentFromDocument(parsed.document, &error) : std::nullopt;
-        if (!component) {
-            return fail(name + " cannot be read: " +
-                        (parsed.error.empty() ? error : parsed.error));
-        }
-        components.emplace(component->id, std::move(*component));
-    }
-    for (auto& [id, files] : attachments) {
-        const auto it = components.find(id);
-        if (it == components.end()) {
-            result.messages.push_back("attachments of a component that is not there were left "
-                                      "out: " + id);
-            continue;
-        }
-        it->second.attachments = std::move(files);
+    if (!readComponentEntries(reader, kProjectFolder, {kManifest, kGameEntry, kOrderEntry},
+                              components, result.messages, &error)) {
+        return fail(error);
     }
 
     // In their order; any the order does not name follow, by ID.
@@ -268,8 +176,67 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         game.assets().push_back(std::move(asset));
     }
 
+    // A team project's state and the common versions of what changed since.
+    if (const std::optional<std::string> teamText = reader.read(kTeamState)) {
+        io::YamlParseResult team = io::parseJson(*teamText);
+        if (!team.error.empty()) {
+            return fail("team/state.json cannot be read: " + team.error);
+        }
+        game.team() = model::teamStateFromValue(team.document);
+        if (!readComponentEntries(reader, kTeamBase, {}, game.teamBase(), result.messages,
+                                  &error)) {
+            return fail(error);
+        }
+    }
+    game.saved()[game.game().id] = game.game();
+    for (const Component& component : game.components()) {
+        game.saved()[component.id] = component;
+    }
+
     result.game = std::move(game);
     return result;
+}
+
+// Keeps a team project's base copies in step: the common version of each component that
+// changed since it was common, taken from the saved state (the file this save replaces) the
+// first time it changes; dropped when the component is common again.
+void updateTeamBase(Game& game)
+{
+    if (!game.team()) {
+        return;
+    }
+    const std::map<std::string, std::string>& common = game.team()->common;
+    std::map<std::string, Component>& base = game.teamBase();
+    auto consider = [&](const Component& component) {
+        const auto revision = common.find(component.id);
+        if (revision == common.end() || revision->second == component.change.revision) {
+            base.erase(component.id);
+            return;
+        }
+        if (base.count(component.id)) {
+            return;
+        }
+        const auto saved = game.saved().find(component.id);
+        if (saved != game.saved().end() && saved->second.change.revision == revision->second) {
+            base[component.id] = saved->second;
+        }
+    };
+    consider(game.game());
+    for (const Component& component : game.components()) {
+        consider(component);
+    }
+    // A component deleted since it was common keeps its base; one no longer common loses it.
+    for (auto it = base.begin(); it != base.end();) {
+        it = common.count(it->first) ? std::next(it) : base.erase(it);
+    }
+    for (const auto& [id, revision] : common) {
+        if (!base.count(id) && !game.find(id)) {
+            const auto saved = game.saved().find(id);
+            if (saved != game.saved().end() && saved->second.change.revision == revision) {
+                base[id] = saved->second;
+            }
+        }
+    }
 }
 
 // Writes the runtime part into a zip: the generated files and the assets.
@@ -333,6 +300,7 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
     for (Component& component : game.components()) {
         stamp(component, options, time, result.stamped);
     }
+    updateTeamBase(game);
 
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
     result.issues = part.issues;
@@ -374,10 +342,12 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
             {kOrderEntry, io::writeJson(order)},
         };
         for (const Component& component : game.components()) {
-            const std::string base = entryFolder(component) + component.id;
-            entries.emplace_back(base + ".json", io::writeJson(componentDocument(component)));
-            for (const auto& [name, bytes] : component.attachments) {
-                entries.emplace_back(base + "." + name, bytes);
+            appendComponentEntries(entries, kProjectFolder, component);
+        }
+        if (game.team()) {
+            entries.emplace_back(kTeamState, io::writeJson(model::teamStateToValue(*game.team())));
+            for (const auto& [id, component] : game.teamBase()) {
+                appendComponentEntries(entries, kTeamBase, component);
             }
         }
         for (const auto& [name, bytes] : entries) {
@@ -405,6 +375,11 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
         asset.sourceEntry = asset.path;
         asset.sourceFile.clear();
         asset.bytes.reset();
+    }
+    game.saved().clear();
+    game.saved()[game.game().id] = game.game();
+    for (const Component& component : game.components()) {
+        game.saved()[component.id] = component;
     }
     result.ok = true;
     return result;
