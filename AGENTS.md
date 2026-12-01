@@ -1,0 +1,73 @@
+# AGENTS.md
+
+Guidance for coding agents working on the PPUC config tool, the Qt desktop application that
+replaces the Drupal `config-tool`. Its structure follows ColorizingDMD (PPUC's Serum editor):
+read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
+
+## Layout
+
+- `core/`: the game model and everything without a user interface. No Qt.
+  - `value/`: `Value`, the format-neutral tree every file is read into (ordered maps, scalars
+    with their text). Keys the tool does not know are kept in it.
+  - `io/`: YAML (yaml-cpp, private to the core), JSON, INI, zip (miniz), UTF-8 paths.
+  - `model/`: `Game` and its `Component`s (a UUID, change information, fields), board types.
+  - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and
+    the import of a game folder.
+  - `project/`: the project file (`.ppuc`), its save, open and the export for distribution.
+    `ProjectFile.h` documents the layout; change it there when the layout changes.
+- `app/`: the Qt widgets (`MainWindow`).
+- `cli/`: `ppuc-config` (`info`, `import`, `export`, `check`), the core without a window.
+- `tools/libppuc-check/`: libppuc's validator as an executable of its own (its `README.md`).
+- `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
+  executables with `run…Tests()` functions; `fixtures/` (its `README.md`).
+- `handbook/en/`: the user handbook, one Markdown file per chapter.
+- `docs/DESIGN.md`: the design under review. `docs/status.md`: decisions in force, state, gaps.
+
+## Build and test
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
+  -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"      # where Qt 6 is not found by itself
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+- C++20, CMake 3.20, Qt 6.4 or later with Qt Base only (Widgets). The core does not use Qt.
+- yaml-cpp is fetched at the commit libppuc pins, miniz at a release (`cmake/`); set
+  `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` to build offline.
+- `libppuc-check` and its tests are built when `../libppuc` (or `PPUC_CONFIG_LIBPPUC_DIR`) has its
+  dependencies staged. The workspace games (`../ppuc_games`, `../trinity`) are tested when they
+  are checked out beside this repository, and skipped otherwise.
+- Build with warnings as errors: a warning that only scrolls by locally fails CI.
+
+## Rules
+
+- **The runtime part is generated, never the truth.** Opening a `.ppuc` reads `project/`; the
+  game folder beside it is written from the components on every save. A game folder without
+  `project/` is imported.
+- **Generated files must be what the machine accepts.** Anything that changes what is generated
+  gets a test that runs `libppuc-check` on it, or a reason why libppuc does not see it.
+- **The three-way contract** (firmware config topics, libppuc's validator, the generator; see
+  `ppuc/docs/STACK.md`) includes this repository in place of config-tool's `GamesController.php`.
+  A key added to `io-boards.yaml` or `game.yaml` is added here too.
+- **Nothing is dropped silently.** Keys the tool does not know are kept; what an import cannot
+  carry over is reported.
+- Components keep their UUID for life; references between them are UUIDs, never numbers.
+- New project data is a field or an entry a reader can skip; raise `kProjectFormatVersion` only
+  when an older reader would get it wrong.
+
+## Every change
+
+- Tests for the behaviour, failing without the fix.
+- The handbook chapter in `handbook/en/` for every user-visible change.
+- A line in `CHANGELOG.md` under *Next version*.
+- `docs/status.md` when a decision, an open question or a known gap changes.
+- User-interface text through `tr()`.
+
+## Conventions
+
+- Match the surrounding code; comments say what and why, in full sentences; lines within 100
+  columns.
+- Commit in small steps with a message that says what changed and why. No AI co-author
+  trailers.
+- Keep repository text technical.

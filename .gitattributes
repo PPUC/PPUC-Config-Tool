@@ -1,0 +1,4 @@
+# Shell scripts run on the Windows CI runner (MSYS2 bash) as well.
+*.sh text eol=lf
+# Fixed test files: never converted, whatever a checkout does to line endings.
+tests/fixtures/** -text

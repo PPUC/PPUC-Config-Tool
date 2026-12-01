@@ -1,0 +1,88 @@
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "model/Game.h"
+
+namespace ppucconfig::project {
+
+// The project file ("<name>.ppuc"): one zip archive holding a game folder ppuc-pinmame can run
+// and, beside it, the project the editor reads (docs/DESIGN.md, "The project file").
+//
+// Entries:
+//   io-boards.yaml, game.yaml, ppuc.ini, rules/*.lua
+//                    the runtime part, generated from project/ on every save
+//                    (runtime/RuntimePart.h); never read back while project/ is there.
+//   everything else outside project/ and team/
+//                    assets: ROMs, translites, music, packs, copied as they are.
+//   project/manifest.json
+//                    format (kProjectFormatName), formatVersion (a reader refuses a newer
+//                    one), toolVersion, projectId, generated (per generated file its content
+//                    hash, by which an edit made outside the tool is noticed).
+//   project/game.json
+//                    the game component.
+//   project/order.json
+//                    components: the IDs of all other components, in their order.
+//   project/<folder>/<id>.json
+//                    one component each (model::kindFolder()): id, kind, revision, author,
+//                    modified (UTC ms), hash (16 hex digits), fields.
+//   project/<folder>/<id>.<name>
+//                    a component's attachments: a rule's "lua" and "blockly.json".
+//   team/            reserved for team projects.
+inline constexpr const char* kProjectFormatName = "PPUC config tool project";
+inline constexpr int64_t kProjectFormatVersion = 1;
+inline constexpr const char* kProjectExtension = ".ppuc";
+
+struct SaveOptions {
+    // Written into the manifest, for people and support.
+    std::string toolVersion;
+    // Who saves: written as the author of every component whose content changed.
+    std::string author;
+    // The time of the save in UTC milliseconds; 0 takes the clock.
+    int64_t nowMs = 0;
+};
+
+struct SaveResult {
+    bool ok = false;
+    std::string error;
+    // What the runtime part could not say as the project does (RuntimePart::issues).
+    std::vector<std::string> issues;
+    // How many components got a new revision.
+    int stamped = 0;
+};
+
+// Writes the project file through a temporary file beside it, then replaces the file. Gives
+// changed components a new revision, and the assets their new place in the written file.
+SaveResult saveProject(model::Game& game, const std::filesystem::path& path,
+                       const SaveOptions& options);
+
+struct OpenResult {
+    std::optional<model::Game> game;
+    // Why it was not opened, or what to know about what was opened.
+    std::vector<std::string> messages;
+    // True when there was no project part: a game folder (zipped or not) was imported.
+    bool imported = false;
+};
+
+// A project file, a zipped game folder or a game folder.
+[[nodiscard]] OpenResult openProject(const std::filesystem::path& path);
+
+struct ExportResult {
+    bool ok = false;
+    std::string error;
+    std::vector<std::string> issues;
+};
+
+// The runtime part alone, for distribution: no project/, no team/, no history. A target ending
+// in ".zip" is written as a zip, anything else as a folder (a USB stick's game folder). An
+// existing folder is updated: the generated files are replaced, rules/ holds the generated rules
+// only, and everything else in it (a machine's state/) is left alone.
+ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target);
+
+[[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
+
+} // namespace ppucconfig::project

@@ -1,0 +1,66 @@
+# A small, complete game folder for the tests: two boards and a host-owned virtual one, a
+# flipper with its button and EOS, an LED string, and the old place of a game block (tilt in
+# io-boards.yaml, as emdemo has it). Every port is one an IO_16_8_1 has, so libppuc accepts it.
+ppucVersion: 1
+rom: dummy
+serialPort: dummy
+platform: WPC
+coinDoorClosedSwitch: 22
+gameOnSolenoid: 31
+debug: false
+boards:
+  - { description: 'Cabinet', number: 1, pollEvents: true, type: IO_16_8_1 }
+  - { description: 'Playfield', number: 2, pollEvents: true, type: IO_16_8_1, firstInChain: true }
+  - { description: 'Host-owned virtual board', number: 6, pollEvents: false, virtual: true }
+dipSwitches: {  }
+switches:
+  - { description: 'Tilt Inhibit (host-owned)', number: 250, board: 6, port: 3, debounce: 0, debounceMode: standard }
+  - { description: 'Coin Door Closed', number: 22, board: 1, port: 3, debounce: 10, debounceMode: standard }
+  - { description: '1', number: 13, board: 1, port: 4, debounce: 10, debounceMode: standard, button: true }
+  - { description: 'Lower Right Flipper Button', number: 112, board: 2, port: 3, debounce: 2, debounceMode: fastFlip, button: true }
+  - { description: 'Lower Right Flipper EOS', number: 111, board: 2, port: 4, debounce: 2, debounceMode: standard }
+ledStripes:
+  - description: 'Playfield lamps'
+    board: 2
+    port: 29
+    ledType: GRB
+    brightness: 128
+    amount: 3
+    lightUp: 0
+    afterGlow: 0
+    segments: []
+    lamps:
+      - { description: 'Shoot Again', number: 11, ledNumber: 0, color: FFFFFF }
+    flashers: []
+    gi: []
+    effects: []
+pwmOutput:
+  - description: 'Lower Right Flipper Power'
+    type: coil
+    number: 45
+    board: 2
+    port: 19
+    power: 255
+    holdPower: 0
+    holdPowerActivationTime: 0
+    minPulseTime: 0
+    maxPulseTime: 40
+    fastFlipSwitch: 112
+    stopSwitches: [111]
+    effects: []
+  - description: 'Knocker'
+    type: coil
+    number: 7
+    board: 1
+    port: 19
+    power: 255
+    holdPower: 0
+    holdPowerActivationTime: 0
+    minPulseTime: 0
+    maxPulseTime: 30
+    fastFlipSwitch: 0
+    effects: []
+mechs: {  }
+tilt:
+  switches: [13]
+  warnings: 2

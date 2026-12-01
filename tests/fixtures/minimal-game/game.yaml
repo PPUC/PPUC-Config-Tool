@@ -1,0 +1,5 @@
+kit: true
+ballSave:
+  enabled: false
+  drainSwitches: [13]
+  kickCoil: 7

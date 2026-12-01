@@ -1,0 +1,6 @@
+# PPUC Config Tool Handbook
+
+The handbook of the PPUC config tool, one file per chapter, in the order below. Update it in the
+same change whenever a user-visible feature changes.
+
+- [Project Files](01-project-files.md)

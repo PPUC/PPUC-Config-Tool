@@ -1,0 +1,28 @@
+set(CMAKE_AUTOMOC ON)
+
+# The window, as a library of its own so that widget tests can link it (as ColorizingDMD's
+# colorizing_qt_v2_widgets).
+add_library(ppuc_config_widgets STATIC
+    MainWindow.cpp
+    MainWindow.h
+)
+target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
+target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
+ppuc_config_enable_warnings(ppuc_config_widgets)
+
+add_executable(ppuc-config-tool main.cpp)
+target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)
+ppuc_config_enable_warnings(ppuc-config-tool)
+
+# On macOS an app bundle in every build, as ColorizingDMD's: the Dock and the menu bar name the
+# app after the bundle. Icons, translations and packaging follow (docs/status.md).
+if(APPLE)
+    set_target_properties(ppuc-config-tool PROPERTIES
+        OUTPUT_NAME "PPUC Config Tool"
+        MACOSX_BUNDLE ON
+        MACOSX_BUNDLE_BUNDLE_NAME "PPUC Config Tool"
+        MACOSX_BUNDLE_GUI_IDENTIFIER org.ppuc.configtool
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+endif()
