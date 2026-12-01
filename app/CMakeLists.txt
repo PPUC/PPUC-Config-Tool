@@ -15,6 +15,8 @@ add_library(ppuc_config_widgets STATIC
     MainWindow.h
     MediaPage.cpp
     MediaPage.h
+    SlideEditor.cpp
+    SlideEditor.h
     TableEditor.cpp
     TableEditor.h
 )

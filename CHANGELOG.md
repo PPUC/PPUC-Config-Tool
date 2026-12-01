@@ -29,6 +29,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- Slides for attract mode: title, text, duration, a picture several slides may share, and
+  markers placed on it with the mouse (number, arrow start or side); generated as
+  `slides/slides.yaml` with the music credits at the end, imported from game folders and from
+  config-tool's content (published or not, pictures once each).
 - Media: the translites for the game and attract mode with a preview, the music with the titles
   and credits ppuc's song chooser shows (`music/tracks.yaml`, also from config-tool's content),
   and the other files of the game folder, to add, replace, remove and save.

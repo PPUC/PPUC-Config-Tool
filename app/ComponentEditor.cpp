@@ -25,6 +25,7 @@
 #include "FieldWidgets.h"
 #include "LuaEditor.h"
 #include "MediaPage.h"
+#include "SlideEditor.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
 #include "model/Schema.h"
@@ -279,6 +280,8 @@ QString ComponentEditor::kindTitle(ComponentKind kind)
         return tr("DIP Switch");
     case ComponentKind::Rule:
         return tr("Rule");
+    case ComponentKind::Slide:
+        return tr("Slide");
     }
     return {};
 }
@@ -289,11 +292,12 @@ QString ComponentEditor::componentLabel(const Component& component)
     QString number;
     if (fields.find("number")) {
         number = QString::number(model::intField(fields, "number"));
-    } else if (component.kind == ComponentKind::Rule) {
+    } else if (component.kind == ComponentKind::Rule || component.kind == ComponentKind::Slide) {
         number = QString::number(model::intField(fields, "weight"));
     }
-    const QString name = fromUtf8(model::textField(
-        fields, component.kind == ComponentKind::Rule ? "title" : "description"));
+    const bool titled =
+        component.kind == ComponentKind::Rule || component.kind == ComponentKind::Slide;
+    const QString name = fromUtf8(model::textField(fields, titled ? "title" : "description"));
     QString label = kindTitle(component.kind);
     if (!number.isEmpty()) {
         label += QLatin1Char(' ') + number;
@@ -343,6 +347,10 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"ledNumber", QT_TRANSLATE_NOOP("ComponentEditor", "Position in the string")},
         {"ledRole", QT_TRANSLATE_NOOP("ComponentEditor", "Role")},
         {"color", QT_TRANSLATE_NOOP("ComponentEditor", "Color")},
+        {"text", QT_TRANSLATE_NOOP("ComponentEditor", "Text")},
+        {"durationMs", QT_TRANSLATE_NOOP("ComponentEditor", "Shown for (ms)")},
+        {"image", QT_TRANSLATE_NOOP("ComponentEditor", "Picture")},
+        {"markers", QT_TRANSLATE_NOOP("ComponentEditor", "Markers")},
         {"ledKind", QT_TRANSLATE_NOOP("ComponentEditor", "LED kind")},
         {"name", QT_TRANSLATE_NOOP("ComponentEditor", "Machine name")},
         {"effect", QT_TRANSLATE_NOOP("ComponentEditor", "Effect")},
@@ -486,6 +494,9 @@ void ComponentEditor::rebuild()
     m_form = new QFormLayout(formWidget);
     m_layout->addWidget(formWidget);
     for (const FieldSpec& spec : model::fieldsOf(component->kind)) {
+        if (spec.custom) {
+            continue;
+        }
         if (component->kind == ComponentKind::Game && spec.page != m_page) {
             continue;
         }
@@ -514,6 +525,12 @@ void ComponentEditor::rebuild()
     addOtherFields();
     if (component->kind == ComponentKind::Rule) {
         addRuleEditor();
+    } else if (component->kind == ComponentKind::Slide) {
+        m_layout->addWidget(new SlideEditor(
+                                m_game, m_id,
+                                [this](edit::Command command) { emitEdit(std::move(command)); },
+                                m_content),
+                            1);
     } else {
         m_layout->addStretch(1);
     }

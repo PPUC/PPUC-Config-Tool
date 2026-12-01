@@ -31,7 +31,8 @@ imported from config-tool keeps the titles and credits config-tool had.
 ## Other files
 
 Everything else of the game folder: the ROM (`pinmame/roms/`), colorizations
-(`pinmame/altcolor/<rom>/`), AltSound packs, slides. `Add...` asks for the file, then for the
+(`pinmame/altcolor/<rom>/`), AltSound packs. `Add...` asks for the file, then for the
 folder it goes in. `Remove` takes the selected files out, `Save As...` saves one where you
-choose. The generated files (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`,
-`music/tracks.yaml`) are not files here: they are written from the project.
+choose. Slide pictures are chosen on their slides (see [Slides](07-slides.md)). The generated
+files (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, `music/tracks.yaml`,
+`slides/slides.yaml`) are not files here: they are written from the project.

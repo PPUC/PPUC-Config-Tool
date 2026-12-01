@@ -20,6 +20,7 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <set>
 
@@ -28,6 +29,7 @@
 #include "LuaEditor.h"
 #include "MainWindow.h"
 #include "MediaPage.h"
+#include "SlideEditor.h"
 #include "TableEditor.h"
 #include "TestSupport.h"
 #include "edit/History.h"
@@ -678,6 +680,98 @@ void testMedia()
            "tracks.yaml is generated, not a file of its own");
 }
 
+void testSlides()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string id = window.addComponent(ComponentKind::Slide, window.game()->game().id);
+    settle();
+    expect(!id.empty(), "a slide is added");
+    auto editor = [&window] {
+        app::SlideEditor* found = nullptr;
+        for (app::SlideEditor* candidate : window.editor()->findChildren<app::SlideEditor*>()) {
+            if (!candidate->isHidden()) {
+                found = candidate;
+            }
+        }
+        expect(found != nullptr, "the slide editor");
+        return found;
+    };
+    bool warned = false;
+    for (int i = 0; i < window.issueList()->count(); ++i) {
+        warned = warned || window.issueList()->item(i)->text().contains(QLatin1String("neither a picture"));
+    }
+    expect(warned, "a slide of nothing is a warning");
+
+    // A picture from a file: added to slides/, given to the slide, shown.
+    test::TemporaryFolder folder;
+    const std::filesystem::path png = folder.path() / "My Playfield.png";
+    QImage image(200, 100, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    expect(image.save(QString::fromStdString(png.string())), "a picture");
+    expect(editor()->usePictureFile(png), "the picture is added");
+    settle();
+    expect(hasAsset(*window.game(), "slides/my-playfield.png") &&
+               model::textField(window.game()->find(id)->fields, "image") == "my-playfield.png",
+           "as slides/my-playfield.png, the slide's picture");
+    expect(editor()->pictures()->currentData().toString() == QLatin1String("my-playfield.png"),
+           "chosen in the list");
+
+    // Markers: added, moved, an arrow start, a side, deleted.
+    app::SlideCanvas* canvas = editor()->canvas();
+    canvas->addMarker(0.25, 0.5);
+    canvas->addMarker(0.75, 0.125);
+    settle();
+    const Value* markers = window.game()->find(id)->fields.find("markers");
+    expect(markers && markers->items().size() == 2 &&
+               model::textField(markers->items()[0], "x") == "0.25" &&
+               model::intField(markers->items()[1], "number") == 2,
+           "two numbered markers");
+    canvas->moveMarker(0, 0.3, 0.6);
+    canvas->setArrowStart(0, QPointF(0.1, 0.9));
+    settle();
+    markers = window.game()->find(id)->fields.find("markers");
+    expect(model::textField(markers->items()[0], "x") == "0.3" &&
+               model::textField(markers->items()[0], "fromY") == "0.9",
+           "moved, with where its arrow starts");
+    canvas->setPointer(0, QStringLiteral("below-left"));
+    settle();
+    markers = window.game()->find(id)->fields.find("markers");
+    expect(model::textField(markers->items()[0], "pointer") == "below-left" &&
+               !markers->items()[0].find("fromX"),
+           "a side replaces the drawn start");
+    // The canvas maps clicks onto the picture: a point of the widget and back.
+    const QPointF middle = canvas->toWidget(0.5, 0.5);
+    const QPointF back = canvas->toPicture(middle);
+    expect(std::abs(back.x() - 0.5) < 1e-6 && std::abs(back.y() - 0.5) < 1e-6,
+           "widget and picture coordinates agree");
+    canvas->removeMarker(1);
+    settle();
+    expect(window.game()->find(id)->fields.find("markers")->items().size() == 1, "one deleted");
+
+    // What ppuc reads.
+    const Value document = runtime::slidesDocument(*window.game());
+    expect(document.find("slides") && document.find("slides")->items().size() == 1 &&
+               model::textField(document.find("slides")->items()[0], "image") == "my-playfield.png",
+           "slides.yaml has the slide");
+    window.selectComponent(id);
+    settle();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-slide.png").string()));
+
+    // The slides' table, and undo.
+    window.selectTable(ComponentKind::Slide);
+    settle();
+    expect(window.tableEditor()->table()->rowCount() == 1, "the slides' table");
+    while (window.game()->find(id) && window.game()->find(id)->fields.find("image")) {
+        window.undo();
+    }
+    settle();
+    expect(!hasAsset(*window.game(), "slides/my-playfield.png"), "the picture goes with undo");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -692,6 +786,7 @@ int main(int argc, char** argv)
     testOpenDownload();
     testTables();
     testMedia();
+    testSlides();
     std::cout << "all widget tests passed\n";
     return 0;
 }

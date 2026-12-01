@@ -31,6 +31,8 @@ enum class ComponentKind {
     MatrixLamp,
     DipSwitch,
     Rule,
+    // A how-to-play slide of attract mode (slides/slides.yaml).
+    Slide,
 };
 
 // A field that holds the ID of another component, or a list of IDs.

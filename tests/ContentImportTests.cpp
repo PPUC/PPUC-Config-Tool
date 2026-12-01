@@ -12,6 +12,8 @@
 #include "import/ContentImport.h"
 #include "io/Ini.h"
 #include "io/Yaml.h"
+#include "project/ProjectFile.h"
+#include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 
 using namespace ppucconfig;
@@ -196,6 +198,58 @@ void testFlashArchive()
                "the title of music/" + file + " names a file of the game");
     }
     expect(model::textField(music->items()[0], "title") == "Dramatic Sky", "with its title");
+
+    // Its slides: every one, its pictures once however many slides share them.
+    const std::vector<const model::Component*> slides =
+        imported.game->ofKind(model::ComponentKind::Slide);
+    expect(slides.size() == 26, "Flash's 26 slides, not " + std::to_string(slides.size()));
+    std::size_t pictures = 0;
+    for (const model::Asset& asset : imported.game->assets()) {
+        pictures += asset.path.rfind("slides/", 0) == 0 ? 1 : 0;
+    }
+    expect(pictures == 6, "six slide pictures, not " + std::to_string(pictures));
+    const auto topLanes = std::find_if(slides.begin(), slides.end(), [](const model::Component* c) {
+        return model::textField(c->fields, "title") == "Top lanes";
+    });
+    expect(topLanes != slides.end(), "the top lanes slide");
+    const value::Value* markers = (*topLanes)->fields.find("markers");
+    expect(markers && markers->items().size() == 4 &&
+               model::textField(markers->items()[0], "fromX") == "0.383" &&
+               model::textField((*topLanes)->fields, "image") == "playfield.jpg",
+           "its four markers with where their arrows start, on the playfield picture");
+    for (const model::Component* slide : slides) {
+        expect(model::textField(slide->fields, "text").find('<') == std::string::npos,
+               "slide text without markup");
+    }
+    const value::Value document = runtime::slidesDocument(*imported.game);
+    const std::vector<value::Value> credits = runtime::musicCreditSlides(*imported.game);
+    std::size_t shown = 0;
+    for (const model::Component* slide : slides) {
+        shown += model::isEnabled(slide->fields) ? 1 : 0;
+    }
+    expect(!credits.empty() && document.find("slides")->items().size() == shown + credits.size(),
+           "slides.yaml: the " + std::to_string(shown) + " published slides, then " +
+               std::to_string(credits.size()) + " of music credits, not " +
+               std::to_string(document.find("slides")->items().size()));
+    expect(model::textField(document.find("slides")->items().back(), "title").rfind("Music", 0) == 0,
+           "the credits come last");
+
+    // The game folder written and read again: the same slides, the credits not doubled.
+    {
+        test::TemporaryFolder folder;
+        const project::ExportResult exported =
+            project::exportForDistribution(*imported.game, folder.path() / "flash");
+        expect(exported.ok, "Flash exports: " + exported.error);
+        runtime::ImportResult again = runtime::importGameFolder(folder.path() / "flash");
+        expect(again.game.has_value(), "the exported folder imports");
+        // A game folder has the published slides only: drafts stay in the project.
+        expect(again.game->ofKind(model::ComponentKind::Slide).size() == shown,
+               "with its published slides, not " +
+                   std::to_string(again.game->ofKind(model::ComponentKind::Slide).size()));
+        std::string where;
+        expect(test::sameDocument(runtime::slidesDocument(*again.game), document, &where),
+               "and the same slides.yaml: " + where);
+    }
     const runtime::RuntimePart part = runtime::generateRuntimePart(*imported.game);
     expect(part.issues.empty(), "Flash generates without issues");
 

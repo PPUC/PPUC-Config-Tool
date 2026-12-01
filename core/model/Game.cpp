@@ -51,6 +51,7 @@ const std::vector<KindInfo>& kinds()
         {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
         {K::DipSwitch, "dipSwitch", "dipswitches", "", {}, {}},
         {K::Rule, "rule", "rules", "", {}, {}},
+        {K::Slide, "slide", "slides", "", {}, {}},
     };
     return table;
 }

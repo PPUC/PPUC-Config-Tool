@@ -74,7 +74,8 @@ std::vector<ComponentKind> childKinds(ComponentKind kind)
 {
     switch (kind) {
     case ComponentKind::Game:
-        return {ComponentKind::Board, ComponentKind::DipSwitch, ComponentKind::Rule};
+        return {ComponentKind::Board, ComponentKind::DipSwitch, ComponentKind::Rule,
+                ComponentKind::Slide};
     case ComponentKind::Board:
         return {ComponentKind::Switch, ComponentKind::Output, ComponentKind::LedString,
                 ComponentKind::SwitchMatrix, ComponentKind::LampMatrix};
@@ -95,7 +96,7 @@ std::vector<ComponentKind> childKinds(ComponentKind kind)
 bool changesStructure(const std::string& key)
 {
     return key == "board" || key == "type" || key == "ledRole" || key == "string" ||
-           key == "output" || key == "matrix";
+           key == "output" || key == "matrix" || key == "image";
 }
 
 } // namespace
@@ -874,6 +875,8 @@ void MainWindow::rebuildTree()
                     parent = heading(ComponentKind::DipSwitch, tr("DIP Switches"));
                 } else if (component->kind == ComponentKind::Rule) {
                     parent = heading(ComponentKind::Rule, tr("Rules"));
+                } else if (component->kind == ComponentKind::Slide) {
+                    parent = heading(ComponentKind::Slide, tr("Slides"));
                 } else {
                     parent = root;
                 }

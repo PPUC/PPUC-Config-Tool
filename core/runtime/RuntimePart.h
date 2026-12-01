@@ -34,6 +34,9 @@ inline constexpr const char* kGameIni = "ini";
 inline constexpr const char* kGameMusic = "music";
 inline constexpr const char* kMusicFolder = "music";
 inline constexpr const char* kMusicTracksFile = "music/tracks.yaml";
+// The slides of attract mode: their order and words, the pictures beside it.
+inline constexpr const char* kSlidesFolder = "slides";
+inline constexpr const char* kSlidesFile = "slides/slides.yaml";
 
 // The blocks that belong in game.yaml, not in io-boards.yaml; ppuc refuses one in both.
 [[nodiscard]] bool isGameBlock(const std::string& key);
@@ -75,5 +78,12 @@ struct RuntimePart {
 // The file name of a rule in rules/: the one it was imported with, or "<weight>-<title>.lua" as
 // config-tool names them (weight four digits, title in lower case with dashes).
 [[nodiscard]] std::string ruleFileName(const model::Component& rule);
+
+// The slides ppuc shows, in slides.yaml's form: the enabled slides in their order (weight, then
+// title), each with a picture or words, then the music's credits, two tracks to a slide, as
+// config-tool's musicAttributionSlides() made them. Empty when there are none.
+[[nodiscard]] value::Value slidesDocument(const model::Game& game);
+// The credit slides alone.
+[[nodiscard]] std::vector<value::Value> musicCreditSlides(const model::Game& game);
 
 } // namespace ppucconfig::runtime

@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdio>
 #include <map>
+#include <cstring>
 #include <memory>
 #include <regex>
 #include <set>
@@ -591,6 +592,9 @@ const std::map<std::string, std::set<std::string>>& knownFields()
         {"rule",
          {"field_game", "field_rules_lua", "field_rules_blocks", "field_rules_editor_mode",
           "field_weight", "field_enabled"}},
+        {"slide",
+         {"field_game", "field_image", "field_slide_text", "field_weight", "field_duration",
+          "field_slide_markers"}},
     };
     return fields;
 }
@@ -703,6 +707,134 @@ Value integers(const std::vector<int64_t>& numbers)
     return list;
 }
 
+// A slide's text as the machine draws it, as config-tool's slidePlainText(): line breaks for
+// <br> and </p>, no markup, entities decoded, trimmed.
+std::string slidePlainText(std::string text)
+{
+    for (const char* tag : {"<br />", "<br/>", "<br>", "</p>"}) {
+        for (std::size_t pos; (pos = text.find(tag)) != std::string::npos;) {
+            text.replace(pos, std::strlen(tag), "\n");
+        }
+    }
+    std::string plain;
+    bool inTag = false;
+    for (const char c : text) {
+        if (c == '<') {
+            inTag = true;
+        } else if (c == '>' && inTag) {
+            inTag = false;
+        } else if (!inTag) {
+            plain += c;
+        }
+    }
+    for (const auto& [entity, character] :
+         {std::pair{"&nbsp;", " "}, std::pair{"&lt;", "<"}, std::pair{"&gt;", ">"},
+          std::pair{"&quot;", "\""}, std::pair{"&#039;", "'"}, std::pair{"&#39;", "'"},
+          std::pair{"&amp;", "&"}}) {
+        for (std::size_t pos; (pos = plain.find(entity)) != std::string::npos;) {
+            plain.replace(pos, std::strlen(entity), character);
+        }
+    }
+    for (std::size_t pos; (pos = plain.find("\r\n")) != std::string::npos;) {
+        plain.replace(pos, 2, "\n");
+    }
+    return trimmed(plain);
+}
+
+// A coordinate as config-tool rounds it: four places, no trailing zeros.
+Value coordinate(double value)
+{
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.4f", value);
+    std::string result = text;
+    while (result.size() > 1 && result.back() == '0') {
+        result.pop_back();
+    }
+    if (result.back() == '.') {
+        result.pop_back();
+    }
+    return Value::plain(result);
+}
+
+// A slide's markers, validated as config-tool's parseSlideMarkers(): a position on the picture,
+// a number, one of the eight pointers, where the arrow starts.
+Value slideMarkers(const std::string& raw)
+{
+    Value markers = Value::list();
+    const io::YamlParseResult parsed = io::parseYaml(raw);
+    if (!parsed.error.empty() || !parsed.document.isList()) {
+        return markers;
+    }
+    static const std::set<std::string> pointers = {"left",       "right",      "above",
+                                                   "below",      "above-left", "above-right",
+                                                   "below-left", "below-right"};
+    const auto inside = [](const Value* value) -> std::optional<double> {
+        const std::optional<double> number = value ? value->toDouble() : std::nullopt;
+        return number && *number >= 0 && *number <= 1 ? number : std::nullopt;
+    };
+    for (const Value& entry : parsed.document.items()) {
+        if (!entry.isMap()) {
+            continue;
+        }
+        const std::optional<double> x = inside(entry.find("x"));
+        const std::optional<double> y = inside(entry.find("y"));
+        if (!x || !y) {
+            continue;
+        }
+        Value marker = Value::map();
+        marker.set("x", coordinate(*x));
+        marker.set("y", coordinate(*y));
+        if (const Value* number = entry.find("number"); number && number->toInteger()) {
+            marker.set("number", Value::integer(*number->toInteger()));
+        }
+        if (const Value* pointer = entry.find("pointer");
+            pointer && pointer->isScalar() && pointers.count(pointer->text())) {
+            marker.set("pointer", Value::string(pointer->text()));
+        }
+        const std::optional<double> fromX = inside(entry.find("fromX"));
+        const std::optional<double> fromY = inside(entry.find("fromY"));
+        if (fromX && fromY) {
+            marker.set("fromX", coordinate(*fromX));
+            marker.set("fromY", coordinate(*fromY));
+        }
+        markers.push(std::move(marker));
+    }
+    return markers;
+}
+
+// What a slide's picture is called in the game folder, as config-tool's slideImageFilename():
+// after the file, lower case, dashes; a number when the name is taken.
+std::string slideImageFileName(const std::string& filename, const std::set<std::string>& used)
+{
+    const std::size_t dot = filename.rfind('.');
+    std::string extension = dot == std::string::npos ? "png" : filename.substr(dot + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::string base;
+    for (const char c : dot == std::string::npos ? filename : filename.substr(0, dot)) {
+        const char lowered = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if ((lowered >= 'a' && lowered <= 'z') || (lowered >= '0' && lowered <= '9')) {
+            base += lowered;
+        } else if (base.empty() || base.back() != '-') {
+            base += '-';
+        }
+    }
+    while (!base.empty() && base.front() == '-') {
+        base.erase(0, 1);
+    }
+    while (!base.empty() && base.back() == '-') {
+        base.pop_back();
+    }
+    if (base.empty()) {
+        base = "slide";
+    }
+    std::string name = base + "." + extension;
+    for (int suffix = 2; used.count(name); ++suffix) {
+        name = base + "-" + std::to_string(suffix) + "." + extension;
+    }
+    return name;
+}
+
 std::string sanitizedFileName(std::string name)
 {
     // config-tool's sanitizeGeneratedFilename(): spaces become underscores.
@@ -742,6 +874,7 @@ public:
         importBoards();
         importDipSwitches();
         importRules();
+        importSlides();
         fields.set(runtime::kGameIoBoards, ioBoards());
         fields.set(runtime::kGameGameYaml, gameYaml());
         fields.set(runtime::kGameIni, ini());
@@ -1315,6 +1448,72 @@ private:
         }
     }
 
+    // Every slide of the game, published or not (an unpublished one is a disabled slide), its
+    // picture written once however many slides share it.
+    void importSlides()
+    {
+        std::vector<const Entity*> slides =
+            m_content.referencing("slide", "field_game", m_gameNode.uuid);
+        std::stable_sort(slides.begin(), slides.end(), [](const Entity* a, const Entity* b) {
+            const int64_t wa = intOf(a->data, "field_weight");
+            const int64_t wb = intOf(b->data, "field_weight");
+            return wa != wb ? wa < wb : titleOf(a->data) < titleOf(b->data);
+        });
+        std::map<std::string, std::string> written;
+        std::set<std::string> used;
+        for (const Entity* slide : slides) {
+            noteFields(*slide);
+            const Value& node = slide->data;
+            Value fields = Value::map();
+            fields.set("title", Value::string(titleOf(node)));
+            fields.set("weight", Value::integer(intOf(node, "field_weight")));
+            const Value* status = scalar(node, "status");
+            if (status && !status->toBool().value_or(true)) {
+                fields.set("enabled", Value::boolean(false));
+            }
+            if (const Value* text = scalar(node, "field_slide_text")) {
+                if (const std::string plain = slidePlainText(text->text()); !plain.empty()) {
+                    fields.set("text", Value::string(plain));
+                }
+            }
+            if (const Value* duration = scalar(node, "field_duration");
+                duration && duration->toInteger()) {
+                fields.set("durationMs", Value::integer(*duration->toInteger()));
+            }
+            if (const Value* markers = scalar(node, "field_slide_markers")) {
+                Value list = slideMarkers(slidePlainText(markers->text()));
+                if (!list.items().empty()) {
+                    fields.set("markers", std::move(list));
+                }
+            }
+            for (const std::string& fileUuid : refsOf(node, "field_image")) {
+                auto found = written.find(fileUuid);
+                if (found == written.end()) {
+                    const std::optional<Value> file = m_content.file(fileUuid);
+                    const Value* data = file ? scalar(*file, "data") : nullptr;
+                    std::optional<std::string> bytes = data ? base64Decode(data->text())
+                                                            : std::nullopt;
+                    if (!bytes) {
+                        m_messages.push_back("slide " + titleOf(node) +
+                                             ": its picture is not in the content folder");
+                        break;
+                    }
+                    const std::string name =
+                        slideImageFileName(textOf(*file, "filename"), used);
+                    used.insert(name);
+                    model::Asset asset;
+                    asset.path = std::string(runtime::kSlidesFolder) + "/" + name;
+                    asset.bytes = std::make_shared<const std::string>(std::move(*bytes));
+                    m_game.assets().push_back(std::move(asset));
+                    found = written.emplace(fileUuid, name).first;
+                }
+                fields.set("image", Value::string(found->second));
+                break;
+            }
+            m_game.add(ComponentKind::Slide, std::move(fields), slide->uuid);
+        }
+    }
+
     std::string iniValue(const char* field, const std::string& fallback = {}) const
     {
         const std::string value = iniFieldValue(m_settings ? &m_settings->data : nullptr, field);
@@ -1790,12 +1989,6 @@ private:
 
     void reportLeftOut()
     {
-        const std::size_t slides =
-            m_content.referencing("slide", "field_game", m_gameNode.uuid).size();
-        if (slides > 0) {
-            m_messages.push_back(std::to_string(slides) +
-                                 " slide(s): slides are not imported yet");
-        }
     }
 
     void reportUnknownFields()

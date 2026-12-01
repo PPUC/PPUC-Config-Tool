@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QSpinBox>
 
 #include <algorithm>
@@ -125,12 +126,20 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     }
     case FieldType::IntegerList:
         return integerListText(value);
+    case FieldType::LongText: {
+        const QString text = value->isScalar() ? fromUtf8(value->text()) : QString();
+        const qsizetype newline = text.indexOf(QLatin1Char('\n'));
+        return newline < 0 ? text : text.left(newline) + QStringLiteral(" ...");
+    }
     case FieldType::Port: {
         const Component* board = boardOf(game, component);
         return fromUtf8(model::portLabel(board ? model::textField(board->fields, "type") : std::string(),
                                          static_cast<int>(value->toInteger().value_or(-1))));
     }
     default:
+        if (value->isList()) {
+            return QString::number(value->items().size());
+        }
         return value->isScalar() ? fromUtf8(value->text()) : QString();
     }
 }
@@ -168,6 +177,18 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             set(Value::string(toUtf8(text)));
         });
         widget = edit;
+        break;
+    }
+    case FieldType::LongText: {
+        auto* text = new QPlainTextEdit(parent);
+        text->setPlainText(value && value->isScalar() ? fromUtf8(value->text()) : QString());
+        text->setTabChangesFocus(true);
+        text->setMaximumHeight(110);
+        QObject::connect(text, &QPlainTextEdit::textChanged, text, [set, text] {
+            const std::string bytes = toUtf8(text->toPlainText());
+            set(bytes.empty() ? std::nullopt : std::optional<Value>(Value::string(bytes)));
+        });
+        widget = text;
         break;
     }
     case FieldType::Decimal:

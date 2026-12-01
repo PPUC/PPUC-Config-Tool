@@ -413,12 +413,58 @@ ImportResult importGameFolder(const FolderSource& source)
         }
     }
 
+    // The slides, without the music credits the generator writes from the music again.
+    bool slidesRead = false;
+    if (const std::optional<std::string> text = source.read(kSlidesFile)) {
+        const io::YamlParseResult parsed = io::parseYaml(*text);
+        const Value* list = parsed.error.empty() && parsed.document.isMap()
+                                ? parsed.document.find("slides")
+                                : nullptr;
+        if (list && list->isList()) {
+            slidesRead = true;
+            const std::vector<Value> credits = musicCreditSlides(game);
+            int64_t weight = 0;
+            for (const Value& entry : list->items()) {
+                if (!entry.isMap()) {
+                    continue;
+                }
+                const bool isCredit = std::any_of(credits.begin(), credits.end(), [&](const Value& c) {
+                    return model::textField(c, "title") == model::textField(entry, "title") &&
+                           model::textField(c, "text") == model::textField(entry, "text");
+                });
+                if (isCredit) {
+                    continue;
+                }
+                weight += 100;
+                Value slideFields = Value::map();
+                slideFields.set("title", Value::string(model::textField(entry, "title")));
+                slideFields.set("weight", Value::integer(weight));
+                for (const char* key : {"image", "text"}) {
+                    if (const std::string value = model::textField(entry, key); !value.empty()) {
+                        slideFields.set(key, Value::string(value));
+                    }
+                }
+                if (const Value* duration = entry.find("durationMs");
+                    duration && duration->toInteger()) {
+                    slideFields.set("durationMs", Value::integer(*duration->toInteger()));
+                }
+                if (const Value* markers = entry.find("markers"); markers && markers->isList()) {
+                    slideFields.set("markers", *markers);
+                }
+                game.add(ComponentKind::Slide, std::move(slideFields));
+            }
+        } else {
+            messages.push_back(std::string(kSlidesFile) + " has no list of slides; kept as a file");
+        }
+    }
+
     std::vector<std::string> files = source.files;
     std::sort(files.begin(), files.end());
     const std::string rulesPrefix = std::string(kRulesFolder) + "/";
     for (const std::string& file : files) {
         if (file == kIoBoardsFile || file == kGameFile || file == kIniFile ||
-            (musicRead && file == kMusicTracksFile) || isMachineState(file)) {
+            (musicRead && file == kMusicTracksFile) || (slidesRead && file == kSlidesFile) ||
+            isMachineState(file)) {
             continue;
         }
         const std::string ruleName = file.substr(std::min(file.size(), rulesPrefix.size()));

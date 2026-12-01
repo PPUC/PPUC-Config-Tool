@@ -61,6 +61,24 @@ FieldSpec port(DeviceUse use)
     return spec;
 }
 
+FieldSpec longText(std::string_view key)
+{
+    return {key, T::LongText};
+}
+
+FieldSpec custom(FieldSpec spec)
+{
+    spec.custom = true;
+    return spec;
+}
+
+FieldSpec optionalInteger(std::string_view key, int64_t min, int64_t max)
+{
+    FieldSpec spec{key, T::Integer, min, max};
+    spec.optional = true;
+    return spec;
+}
+
 FieldSpec authoring(FieldSpec spec)
 {
     spec.authoring = true;
@@ -296,6 +314,13 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::DipSwitch:
         fields = {text("description"), integer("number", 0, 255), boolean("on")};
+        break;
+    case K::Slide:
+        fields = {
+            text("title"), integer("weight", 0, 9999), longText("text"),
+            optionalInteger("durationMs", 1000, 600000), custom(text("image")),
+            custom({"markers", T::Text}),
+        };
         break;
     case K::Rule:
         fields = {
@@ -607,6 +632,15 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
         fields.set("weight", Value::integer(weight));
         fields.set("enabled", Value::boolean(true));
         fields.set("editorMode", Value::string("lua"));
+        break;
+    }
+    case K::Slide: {
+        fields.set("title", Value::string("New Slide"));
+        int64_t weight = 0;
+        for (const Component* slide : game.ofKind(K::Slide)) {
+            weight = std::max(weight, intField(slide->fields, "weight") + 100);
+        }
+        fields.set("weight", Value::integer(weight));
         break;
     }
     }

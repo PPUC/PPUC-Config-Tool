@@ -9,3 +9,4 @@ same change whenever a user-visible feature changes.
 - [Rules](04-rules.md)
 - [Tables and Colors](05-tables.md)
 - [Media](06-media.md)
+- [Slides](07-slides.md)

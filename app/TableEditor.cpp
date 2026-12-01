@@ -243,7 +243,7 @@ const std::vector<ComponentKind>& TableEditor::tableKinds()
         ComponentKind::PwmEffect,    ComponentKind::LedString,   ComponentKind::Led,
         ComponentKind::LedEffect,    ComponentKind::SwitchMatrix, ComponentKind::MatrixSwitch,
         ComponentKind::LampMatrix,   ComponentKind::MatrixLamp,  ComponentKind::DipSwitch,
-        ComponentKind::Rule,
+        ComponentKind::Rule,         ComponentKind::Slide,
     };
     return kinds;
 }
@@ -277,6 +277,8 @@ QString TableEditor::tableTitle(ComponentKind kind)
         return tr("DIP Switches");
     case ComponentKind::Rule:
         return tr("Rules");
+    case ComponentKind::Slide:
+        return tr("Slides");
     case ComponentKind::Game:
         break;
     }
@@ -486,7 +488,7 @@ bool TableEditor::isEditable(int column) const
     }
     const FieldSpec* spec = m_columns[static_cast<std::size_t>(column)].spec;
     // A list of references is chosen from in the form, where they are listed.
-    return spec && spec->type != FieldType::ReferenceList;
+    return spec && spec->type != FieldType::ReferenceList && !spec->custom;
 }
 
 void TableEditor::setField(int row, int column, std::optional<Value> value)

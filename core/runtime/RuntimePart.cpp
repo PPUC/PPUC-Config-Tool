@@ -541,6 +541,87 @@ std::string ruleFileName(const Component& rule)
     return std::string(weight) + "-" + slug(model::textField(rule.fields, "title")) + ".lua";
 }
 
+std::vector<Value> musicCreditSlides(const Game& game)
+{
+    std::vector<std::string> credits;
+    const Value* music = game.game().fields.find(kGameMusic);
+    if (music && music->isList()) {
+        for (const Value& track : music->items()) {
+            std::string text = model::textField(track, "attribution");
+            for (std::size_t pos; (pos = text.find("\n\n")) != std::string::npos;) {
+                text.replace(pos, 2, "\n");
+            }
+            if (!text.empty()) {
+                credits.push_back(text);
+            }
+        }
+    }
+    // Two tracks to a slide: one wastes the screen, four is a wall of small text.
+    std::vector<Value> slides;
+    for (std::size_t i = 0; i < credits.size(); i += 2) {
+        Value slide = Value::map();
+        slide.set("title", Value::string(credits.size() <= 2
+                                             ? std::string("Music")
+                                             : "Music " + std::to_string(i / 2 + 1)));
+        slide.set("text", Value::string(i + 1 < credits.size()
+                                            ? credits[i] + "\n\n" + credits[i + 1]
+                                            : credits[i]));
+        slide.set("durationMs", Value::integer(12000));
+        slides.push_back(std::move(slide));
+    }
+    return slides;
+}
+
+Value slidesDocument(const Game& game)
+{
+    std::vector<const Component*> slides;
+    for (const Component* slide : game.ofKind(ComponentKind::Slide)) {
+        if (model::isEnabled(slide->fields)) {
+            slides.push_back(slide);
+        }
+    }
+    std::stable_sort(slides.begin(), slides.end(), [](const Component* a, const Component* b) {
+        const int64_t wa = model::intField(a->fields, "weight");
+        const int64_t wb = model::intField(b->fields, "weight");
+        return wa != wb ? wa < wb
+                        : model::textField(a->fields, "title") < model::textField(b->fields, "title");
+    });
+    Value list = Value::list();
+    for (const Component* slide : slides) {
+        Value entry = Value::map();
+        entry.set("title", Value::string(model::textField(slide->fields, "title")));
+        const std::string image = model::textField(slide->fields, "image");
+        const std::string text = model::textField(slide->fields, "text");
+        if (!image.empty()) {
+            entry.set("image", Value::string(image));
+        }
+        if (!text.empty()) {
+            entry.set("text", Value::string(text));
+        }
+        if (const Value* duration = slide->fields.find("durationMs");
+            duration && duration->toInteger()) {
+            entry.set("durationMs", Value::integer(*duration->toInteger()));
+        }
+        if (const Value* markers = slide->fields.find("markers");
+            markers && markers->isList() && !markers->items().empty()) {
+            entry.set("markers", *markers);
+        }
+        // A slide with neither a picture nor words would be a blank screen.
+        if (!image.empty() || !text.empty()) {
+            list.push(std::move(entry));
+        }
+    }
+    for (Value& credit : musicCreditSlides(game)) {
+        list.push(std::move(credit));
+    }
+    if (list.items().empty()) {
+        return Value();
+    }
+    Value document = Value::map();
+    document.set("slides", std::move(list));
+    return document;
+}
+
 RuntimePart generateRuntimePart(const Game& game)
 {
     RuntimePart part;
@@ -569,6 +650,12 @@ RuntimePart generateRuntimePart(const Game& game)
                                    "the PPUC config tool.\nThe machine reads it to name tracks in "
                                    "the song chooser; the audio itself is found by\nscanning the "
                                    "folder, so a missing entry costs a title rather than a track.")});
+    }
+
+    const Value slides = slidesDocument(game);
+    if (!slides.isNull()) {
+        part.files.push_back(
+            {kSlidesFile, io::writeYaml(slides, generatedHeader(game, "The attract mode slides"))});
     }
 
     std::set<std::string> ruleFiles;

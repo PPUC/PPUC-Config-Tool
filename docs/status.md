@@ -48,6 +48,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- Slides (`ComponentKind::Slide`, `app/SlideEditor`): fields, picture, markers on a canvas;
+  `runtime::slidesDocument()` writes `slides/slides.yaml` with the music credit slides as
+  config-tool's `musicAttributionSlides()`; imported from `slides.yaml` (credits recognised and
+  left to the generator) and from config-tool's slide nodes.
 - Media (`app/MediaPage`, `Settings -> Media`): translites with a preview, music with titles
   and credits (the game's field `music`, generated as `music/tracks.yaml`), other files; file
   changes are edit commands (`edit::setAsset`).
@@ -80,7 +84,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Not started
 
-- From config-tool's content: slides, AltSound and PUP
+- From config-tool's content: AltSound and PUP
   packs, manuals and location images (the project has no place for media outside the game
   folder yet). Each is reported on import.
 - `wiring.md`.

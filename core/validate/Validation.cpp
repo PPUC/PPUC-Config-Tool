@@ -35,6 +35,7 @@ public:
         checkMatrices();
         checkLeds();
         checkRules();
+        checkSlides();
         runtime::RuntimePart part = runtime::generateRuntimePart(m_game);
         for (const std::string& message : part.issues) {
             m_issues.push_back({Severity::Warning, {}, {}, message});
@@ -317,6 +318,30 @@ private:
                           "position " + std::to_string(position) + " of the string is taken by " +
                               model::textField(it->second->fields, "description"));
                 }
+            }
+        }
+    }
+
+    // What ppuc would skip or fail to show.
+    void checkSlides()
+    {
+        std::set<std::string> assets;
+        for (const model::Asset& asset : m_game.assets()) {
+            assets.insert(asset.path);
+        }
+        for (const Component* slide : active(ComponentKind::Slide)) {
+            const std::string image = model::textField(slide->fields, "image");
+            const std::string text = model::textField(slide->fields, "text");
+            if (image.empty() && text.empty()) {
+                warning(*slide, "text", "neither a picture nor words: the slide is left out");
+            }
+            if (!image.empty() &&
+                !assets.count(std::string(runtime::kSlidesFolder) + "/" + image)) {
+                warning(*slide, "image", "the picture " + image + " is not in the game");
+            }
+            const Value* markers = slide->fields.find("markers");
+            if (markers && markers->isList() && !markers->items().empty() && image.empty()) {
+                warning(*slide, "markers", "markers without a picture are not shown");
             }
         }
     }

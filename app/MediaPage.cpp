@@ -525,7 +525,7 @@ QWidget* MediaPage::createFiles()
     auto* box = new QGroupBox(tr("Other Files"), this);
     auto* layout = new QVBoxLayout(box);
     auto* note = new QLabel(tr("Everything else of the game folder: ROMs, colorizations, sound "
-                               "and video packs, slides."),
+                               "and video packs. Slide pictures are chosen on their slides."),
                             box);
     note->setWordWrap(true);
     note->setEnabled(false);
@@ -563,8 +563,10 @@ void MediaPage::fillFiles()
     m_files->clear();
     std::vector<std::string> paths;
     for (const Asset& asset : m_game->assets()) {
+        // Slide pictures are chosen on their slides.
         if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
-            !isMusicFile(asset.path)) {
+            !isMusicFile(asset.path) &&
+            !startsWith(asset.path, std::string(runtime::kSlidesFolder) + "/")) {
             paths.push_back(asset.path);
         }
     }
@@ -608,7 +610,7 @@ bool MediaPage::addFile(const std::filesystem::path& file, const std::string& pa
     std::optional<Asset> asset = assetFromFile(file);
     if (!asset || !io::zipEntryIsSafe(path) || path == runtime::kIoBoardsFile ||
         path == runtime::kGameFile || path == runtime::kIniFile ||
-        path == runtime::kMusicTracksFile || startsWith(path, std::string(runtime::kRulesFolder) + "/")) {
+        path == runtime::kMusicTracksFile || path == runtime::kSlidesFile || startsWith(path, std::string(runtime::kRulesFolder) + "/")) {
         warn(this, tr("Cannot Add"),
                              tr("%1 cannot be added as %2.")
                                  .arg(fromUtf8(io::utf8FromPath(file)), fromUtf8(path)));

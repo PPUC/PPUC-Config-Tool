@@ -37,6 +37,8 @@ enum class FieldType {
     Color,
     // Whole numbers, edited as "1, 2, 3": lamp numbers, GI strings, replay scores.
     IntegerList,
+    // Text over several lines.
+    LongText,
 };
 
 struct FieldSpec {
@@ -57,6 +59,8 @@ struct FieldSpec {
     // A switch reference that may name a matrix switch too (game.yaml's switches; an output's
     // fast-flip switch has to be a direct one).
     bool matrixSwitches = false;
+    // Edited by the kind's own editor (a slide's picture and markers), not as a form field.
+    bool custom = false;
 };
 
 // The pages of the game's settings, in the tree's order.
