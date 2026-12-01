@@ -1686,8 +1686,9 @@ private:
 
     // A media item's file as an asset at `path` (its own name when `path` ends in '/', or the
     // given base name with the file's extension when `baseName` is set).
-    void addMediaAsset(const std::string& mediaUuid, const std::string& folder,
-                       const std::string& baseName = {})
+    // Its path, or empty when it was left out.
+    std::string addMediaAsset(const std::string& mediaUuid, const std::string& folder,
+                              const std::string& baseName = {})
     {
         const Entity* media = m_content.media(mediaUuid);
         const std::string fileUuid = media ? mediaFileUuid(*media) : std::string();
@@ -1696,7 +1697,7 @@ private:
         if (!file) {
             m_messages.push_back("a media file of the game is not in the content folder (" +
                                  mediaUuid + "); left out");
-            return;
+            return {};
         }
         const std::string filename = textOf(*file, "filename");
         const Value* data = scalar(*file, "data");
@@ -1704,7 +1705,7 @@ private:
         if (!bytes) {
             m_messages.push_back(filename + ": the content export carries no data for it; "
                                             "left out");
-            return;
+            return {};
         }
         std::string name = filename;
         if (!baseName.empty()) {
@@ -1719,7 +1720,9 @@ private:
         assets.erase(std::remove_if(assets.begin(), assets.end(),
                                     [&](const model::Asset& a) { return a.path == asset.path; }),
                      assets.end());
+        const std::string path = asset.path;
         assets.push_back(std::move(asset));
+        return path;
     }
 
     // The files config-tool copied into a game folder (copyGameFolderAssets()).
@@ -1739,12 +1742,31 @@ private:
         for (const std::string& uuid : refsOf(node, "field_colorization")) {
             addMediaAsset(uuid, "pinmame/altcolor/" + rom + "/");
         }
+        // With their titles and credits, as config-tool's writeMusicTrackInfo() wrote them.
+        Value tracks = Value::list();
         for (const std::string& uuid : refsOf(node, "field_music")) {
-            addMediaAsset(uuid, "music/");
+            const std::string path = addMediaAsset(uuid, "music/");
+            const Entity* media = m_content.media(uuid);
+            if (path.empty() || !media) {
+                continue;
+            }
+            Value track = Value::map();
+            track.set("file", Value::string(path.substr(std::string("music/").size())));
+            track.set("title", Value::string(textOf(media->data, "name")));
+            std::string attribution = textOf(media->data, "field_attribution");
+            for (std::size_t pos; (pos = attribution.find("\r\n")) != std::string::npos;) {
+                attribution.replace(pos, 2, "\n");
+            }
+            for (std::size_t pos; (pos = attribution.find("\n\n")) != std::string::npos;) {
+                attribution.replace(pos, 2, "\n");
+            }
+            if (!attribution.empty()) {
+                track.set("attribution", Value::string(attribution));
+            }
+            tracks.push(std::move(track));
         }
-        if (!refsOf(node, "field_music").empty()) {
-            m_messages.push_back("music: the files are imported; their titles and credits "
-                                 "(music/tracks.yaml, the credit slides) are not yet");
+        if (!tracks.items().empty()) {
+            m_game.game().fields.set(runtime::kGameMusic, std::move(tracks));
         }
         for (const auto& [field, what] :
              {std::pair{"field_altsound", "the AltSound package"},

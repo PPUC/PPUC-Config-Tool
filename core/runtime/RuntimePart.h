@@ -29,6 +29,11 @@ inline constexpr const char* kGameIoBoards = "ioBoards";
 inline constexpr const char* kGameGameYaml = "gameYaml";
 // ppuc.ini, by section.
 inline constexpr const char* kGameIni = "ini";
+// The titles and credits of the music: a list of {file, title, attribution}, file relative to
+// music/. Written as music/tracks.yaml, which ppuc's song chooser reads.
+inline constexpr const char* kGameMusic = "music";
+inline constexpr const char* kMusicFolder = "music";
+inline constexpr const char* kMusicTracksFile = "music/tracks.yaml";
 
 // The blocks that belong in game.yaml, not in io-boards.yaml; ppuc refuses one in both.
 [[nodiscard]] bool isGameBlock(const std::string& key);

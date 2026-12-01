@@ -85,13 +85,31 @@ void applyChanges(Game& game, const Command& command, bool undo)
             break;
         }
     };
+    std::vector<model::Asset>& assets = game.assets();
+    auto applyAsset = [&](const AssetChange& change, bool backwards) {
+        assets.erase(std::remove_if(assets.begin(), assets.end(),
+                                    [&](const model::Asset& asset) {
+                                        return asset.path == change.path;
+                                    }),
+                     assets.end());
+        const std::optional<model::Asset>& now = backwards ? change.before : change.after;
+        if (now) {
+            assets.push_back(*now);
+        }
+    };
     if (undo) {
+        for (auto it = command.assets.rbegin(); it != command.assets.rend(); ++it) {
+            applyAsset(*it, true);
+        }
         for (auto it = command.changes.rbegin(); it != command.changes.rend(); ++it) {
             applyOne(*it, true);
         }
     } else {
         for (const Change& change : command.changes) {
             applyOne(change, false);
+        }
+        for (const AssetChange& change : command.assets) {
+            applyAsset(change, false);
         }
     }
 }
@@ -306,6 +324,142 @@ Command removeComponent(const Game& game, const std::string& id)
         }
     }
     return command;
+}
+
+Command setFieldOfAll(const Game& game, const std::vector<std::string>& ids, std::string_view path,
+                      std::optional<Value> value)
+{
+    const std::string key(path);
+    Command command;
+    for (const std::string& id : ids) {
+        Command one = replaceWith(game, id, {}, {}, [&](Component& component) {
+            model::setFieldAt(component.fields, key, value);
+        });
+        for (Change& change : one.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
+    command.label = command.changes.size() == 1
+                        ? "Change " + key
+                        : "Change " + key + " of " + std::to_string(command.changes.size());
+    return command;
+}
+
+Command renumber(const Game& game, const std::vector<std::string>& ids, int64_t first,
+                 int64_t step)
+{
+    Command command;
+    int64_t number = first;
+    for (const std::string& id : ids) {
+        Command one = replaceWith(game, id, {}, {}, [&](Component& component) {
+            component.fields.set("number", Value::integer(number));
+        });
+        number += step;
+        for (Change& change : one.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
+    command.label = "Renumber " + std::to_string(ids.size());
+    return command;
+}
+
+bool canDuplicate(ComponentKind kind)
+{
+    switch (kind) {
+    case ComponentKind::Switch:
+    case ComponentKind::Output:
+    case ComponentKind::PwmEffect:
+    case ComponentKind::Led:
+    case ComponentKind::LedEffect:
+    case ComponentKind::MatrixSwitch:
+    case ComponentKind::MatrixLamp:
+    case ComponentKind::DipSwitch:
+    case ComponentKind::Rule:
+        return true;
+    default:
+        return false;
+    }
+}
+
+Command duplicateComponents(const Game& game, const std::vector<std::string>& ids,
+                            std::vector<std::string>* newIds)
+{
+    Command command;
+    // Each copy is made from the game with the copies before it, so that they take different
+    // numbers and connectors.
+    Game scratch = game;
+    for (const std::string& id : ids) {
+        const Component* original = scratch.find(id);
+        if (!original || !canDuplicate(original->kind)) {
+            continue;
+        }
+        const Component copyOf = *original;
+        const std::string_view parentKey = model::kindInfo(copyOf.kind).parentKey;
+        const std::string parentId =
+            parentKey.empty() ? std::string() : model::textField(copyOf.fields, parentKey);
+        std::string newId;
+        Command added = addComponent(scratch, copyOf.kind, parentId, &newId);
+        if (added.changes.size() != 1) {
+            continue;
+        }
+        Component& copy = added.changes.front().after;
+        const Value fresh = copy.fields;
+        copy.fields = copyOf.fields;
+        copy.attachments = copyOf.attachments;
+        // What has to differ: the number, the connector, a rule's place and file.
+        for (const char* key : {"number", "port", "ledNumber", "weight"}) {
+            if (const Value* value = fresh.find(key); value && copy.fields.find(key)) {
+                copy.fields.set(key, *value);
+            }
+        }
+        if (copy.kind == ComponentKind::Rule) {
+            copy.fields.remove("file");
+            const std::string title = model::textField(copy.fields, "title");
+            copy.fields.set("title", Value::string(title + " (copy)"));
+        }
+        applyChanges(scratch, added, false);
+        command.changes.push_back(std::move(added.changes.front()));
+        if (newIds) {
+            newIds->push_back(newId);
+        }
+    }
+    command.label = "Duplicate " + std::to_string(command.changes.size());
+    return command;
+}
+
+Command setAsset(const Game& game, const std::string& path, std::optional<model::Asset> asset)
+{
+    Command command;
+    std::optional<model::Asset> before;
+    for (const model::Asset& existing : game.assets()) {
+        if (existing.path == path) {
+            before = existing;
+        }
+    }
+    if (!before && !asset) {
+        return command;
+    }
+    if (asset) {
+        asset->path = path;
+    }
+    command.label = (!asset ? "Remove " : before ? "Replace " : "Add ") + path;
+    command.assets.push_back({path, std::move(before), std::move(asset)});
+    return command;
+}
+
+Command combine(std::string label, std::vector<Command> commands)
+{
+    Command combined;
+    combined.label = std::move(label);
+    for (Command& command : commands) {
+        for (Change& change : command.changes) {
+            combined.changes.push_back(std::move(change));
+        }
+        for (AssetChange& change : command.assets) {
+            combined.assets.push_back(std::move(change));
+        }
+    }
+    return combined;
 }
 
 } // namespace ppucconfig::edit

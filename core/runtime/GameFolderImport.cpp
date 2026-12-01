@@ -398,13 +398,27 @@ ImportResult importGameFolder(const FolderSource& source)
     Value& fields = game.game().fields;
     fields.set(kGameGameYaml, std::move(gameYaml));
     fields.set(kGameIni, std::move(ini));
+    bool musicRead = false;
+    if (const std::optional<std::string> text = source.read(kMusicTracksFile)) {
+        const io::YamlParseResult tracks = io::parseYaml(*text);
+        const Value* list = tracks.error.empty() && tracks.document.isMap()
+                                ? tracks.document.find("tracks")
+                                : nullptr;
+        if (list && list->isList()) {
+            fields.set(kGameMusic, *list);
+            musicRead = true;
+        } else {
+            messages.push_back(std::string(kMusicTracksFile) +
+                               " is not a list of tracks; kept as a file");
+        }
+    }
 
     std::vector<std::string> files = source.files;
     std::sort(files.begin(), files.end());
     const std::string rulesPrefix = std::string(kRulesFolder) + "/";
     for (const std::string& file : files) {
         if (file == kIoBoardsFile || file == kGameFile || file == kIniFile ||
-            isMachineState(file)) {
+            (musicRead && file == kMusicTracksFile) || isMachineState(file)) {
             continue;
         }
         const std::string ruleName = file.substr(std::min(file.size(), rulesPrefix.size()));

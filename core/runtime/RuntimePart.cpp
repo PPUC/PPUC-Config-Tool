@@ -559,6 +559,18 @@ RuntimePart generateRuntimePart(const Game& game)
         part.files.push_back({kIniFile, io::writeIni(*ini)});
     }
 
+    const Value* music = game.game().fields.find(kGameMusic);
+    if (music && music->isList() && !music->items().empty()) {
+        Value tracks = Value::map();
+        tracks.set("tracks", *music);
+        part.files.push_back(
+            {kMusicTracksFile,
+             io::writeYaml(tracks, "Titles and credits for the files in this folder, written by "
+                                   "the PPUC config tool.\nThe machine reads it to name tracks in "
+                                   "the song chooser; the audio itself is found by\nscanning the "
+                                   "folder, so a missing entry costs a title rather than a track.")});
+    }
+
     std::set<std::string> ruleFiles;
     for (const Component* rule : game.ofKind(ComponentKind::Rule)) {
         if (!model::isEnabled(rule->fields)) {

@@ -6,6 +6,8 @@
 #include <fstream>
 #include <set>
 
+#include <algorithm>
+
 #include "TestSupport.h"
 #include "import/ContentImport.h"
 #include "io/Ini.h"
@@ -184,6 +186,16 @@ void testFlashArchive()
     const std::filesystem::path archive = PPUC_CONFIG_FLASH_ARCHIVE_DIR;
     dcd::ContentImportResult imported = dcd::importContent(archive / "content", "Flash");
     expect(imported.game.has_value(), "Flash imports from its archive");
+    // Its music with titles and credits, as config-tool wrote music/tracks.yaml.
+    const value::Value* music = imported.game->game().fields.find(runtime::kGameMusic);
+    expect(music && music->items().size() == 14, "Flash's 14 music titles");
+    for (const value::Value& track : music->items()) {
+        const std::string file = model::textField(track, "file");
+        expect(std::any_of(imported.game->assets().begin(), imported.game->assets().end(),
+                           [&](const model::Asset& a) { return a.path == "music/" + file; }),
+               "the title of music/" + file + " names a file of the game");
+    }
+    expect(model::textField(music->items()[0], "title") == "Dramatic Sky", "with its title");
     const runtime::RuntimePart part = runtime::generateRuntimePart(*imported.game);
     expect(part.issues.empty(), "Flash generates without issues");
 

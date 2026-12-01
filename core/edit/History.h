@@ -35,15 +35,25 @@ struct Change {
 
 inline constexpr std::size_t kGameIndex = static_cast<std::size_t>(-1);
 
+// A file of the runtime part the tool does not generate (model::Asset): added, replaced or
+// removed at its path.
+struct AssetChange {
+    std::string path;
+    std::optional<model::Asset> before;
+    std::optional<model::Asset> after;
+};
+
 struct Command {
     // What it does, for the Undo and Redo menu entries ("Change maxPulseTime").
     std::string label;
     std::vector<Change> changes;
+    // Applied after the changes of components.
+    std::vector<AssetChange> assets;
     // Commands with the same key that follow each other are one step: typing a number into a
     // field is one edit, not one per digit. Empty: never merged.
     std::string mergeKey;
 
-    [[nodiscard]] bool isEmpty() const { return changes.empty(); }
+    [[nodiscard]] bool isEmpty() const { return changes.empty() && assets.empty(); }
 };
 
 class History {
@@ -91,5 +101,26 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 // references to them in other components' lists. A single reference elsewhere (an output's
 // fast-flip switch) becomes none; one in game.yaml stays, and is reported as naming nothing.
 [[nodiscard]] Command removeComponent(const model::Game& game, const std::string& id);
+
+// One field set to the same value in several components, as one step ("Change debounce of 12").
+[[nodiscard]] Command setFieldOfAll(const model::Game& game, const std::vector<std::string>& ids,
+                                    std::string_view path, std::optional<value::Value> value);
+// The components numbered from `first` on in steps of `step`, in the order given.
+[[nodiscard]] Command renumber(const model::Game& game, const std::vector<std::string>& ids,
+                               int64_t first, int64_t step = 1);
+// Copies of the components (not of what belongs to them: an output's effects stay), each after
+// the last of its kind, with the next free number and, on a board, the next free connector.
+// `newIds` receives their IDs in the order given. A board, a string or a matrix is not copied.
+[[nodiscard]] Command duplicateComponents(const model::Game& game,
+                                          const std::vector<std::string>& ids,
+                                          std::vector<std::string>* newIds = nullptr);
+// Whether duplicateComponents() copies components of the kind.
+[[nodiscard]] bool canDuplicate(model::ComponentKind kind);
+// A file of the runtime part: added or replaced with `asset` (its path is `path`), or removed.
+[[nodiscard]] Command setAsset(const model::Game& game, const std::string& path,
+                               std::optional<model::Asset> asset);
+// The commands as one step. Each must have been made from the game as the ones before it leave
+// it, and no two may change the same component.
+[[nodiscard]] Command combine(std::string label, std::vector<Command> commands);
 
 } // namespace ppucconfig::edit

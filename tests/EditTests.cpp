@@ -1,7 +1,10 @@
 // Edit commands, undo and the checks, on the minimal game folder.
 
 #include "TestSupport.h"
+#include <algorithm>
+
 #include "edit/History.h"
+#include "io/Yaml.h"
 #include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
@@ -270,6 +273,116 @@ void testSchema()
 
 } // namespace
 
+void testBulkEdits()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string coin = numbered(game, ComponentKind::Switch, 22).id;
+    const std::string start = numbered(game, ComponentKind::Switch, 13).id;
+    const std::string eos = numbered(game, ComponentKind::Switch, 111).id;
+
+    // One field of several switches, one step.
+    history.apply(game, edit::setFieldOfAll(game, {coin, start, eos}, "debounce",
+                                            Value::integer(7)));
+    for (const std::string& id : {coin, start, eos}) {
+        expect(model::intField(game.find(id)->fields, "debounce") == 7, "debounce of all three");
+    }
+    expect(history.undoLabel() == "Change debounce of 3", "the label: " + history.undoLabel());
+    history.undo(game);
+    expect(model::intField(game.find(coin)->fields, "debounce") == 10 &&
+               model::intField(game.find(eos)->fields, "debounce") == 2,
+           "one undo takes all back");
+
+    // Renumbering, in the order given.
+    history.apply(game, edit::renumber(game, {eos, coin}, 40, 2));
+    expect(model::intField(game.find(eos)->fields, "number") == 40 &&
+               model::intField(game.find(coin)->fields, "number") == 42,
+           "renumbered from 40 in steps of 2");
+    history.undo(game);
+
+    // Copies: the next numbers, free connectors, the other fields as they were.
+    std::vector<std::string> copies;
+    const std::size_t before = game.components().size();
+    history.apply(game, edit::duplicateComponents(game, {coin, start}, &copies));
+    expect(copies.size() == 2 && game.components().size() == before + 2, "two copies");
+    const Component& first = *game.find(copies[0]);
+    const Component& second = *game.find(copies[1]);
+    expect(model::intField(first.fields, "number") == 251 &&
+               model::intField(second.fields, "number") == 252,
+           "the next free numbers");
+    expect(model::textField(first.fields, "description") == "Coin Door Closed" &&
+               model::intField(first.fields, "debounce") == 10,
+           "the other fields are copied");
+    expect(model::intField(first.fields, "port") != model::intField(second.fields, "port") &&
+               model::intField(first.fields, "port") != 3 &&
+               model::intField(first.fields, "port") != 4,
+           "on connectors nothing else uses");
+    expect(model::textField(first.fields, "board") ==
+               model::textField(game.find(coin)->fields, "board"),
+           "on the same board");
+    bool duplicateError = false;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        duplicateError = duplicateError || issue.severity == validate::Severity::Error;
+    }
+    expect(!duplicateError, "copies make no errors");
+    history.undo(game);
+    expect(game.components().size() == before, "the copies are undone");
+    const std::string board = model::textField(game.find(coin)->fields, "board");
+    expect(edit::duplicateComponents(game, {board}).isEmpty(), "a board is not copied");
+}
+
+void testAssets()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::size_t before = game.assets().size();
+    model::Asset image;
+    image.bytes = std::make_shared<const std::string>("png");
+    history.apply(game, edit::setAsset(game, "translite-off.png", image));
+    expect(game.assets().size() == before + 1 && history.undoLabel() == "Add translite-off.png",
+           "a file is added");
+    model::Asset other;
+    other.bytes = std::make_shared<const std::string>("other");
+    history.apply(game, edit::setAsset(game, "translite-off.png", other));
+    expect(game.assets().size() == before + 1, "and replaced");
+    history.apply(game, edit::setAsset(game, "translite-off.png", std::nullopt));
+    expect(game.assets().size() == before, "and removed");
+    history.undo(game);
+    history.undo(game);
+    const auto found = std::find_if(game.assets().begin(), game.assets().end(),
+                                    [](const model::Asset& a) { return a.path == "translite-off.png"; });
+    expect(found != game.assets().end() && *found->bytes == "png", "undone to the first file");
+    expect(edit::setAsset(game, "nothing.png", std::nullopt).isEmpty(),
+           "removing what is not there is nothing");
+
+    // Music titles become music/tracks.yaml.
+    Value track = Value::map();
+    track.set("file", Value::string("theme.ogg"));
+    track.set("title", Value::string("Theme"));
+    track.set("attribution", Value::string("by someone\nsomewhere"));
+    Value tracks = Value::list();
+    tracks.push(track);
+    history.apply(game, edit::combine("Add theme.ogg",
+                                      {edit::setAsset(game, "music/theme.ogg", image),
+                                       edit::setField(game, game.game().id, runtime::kGameMusic,
+                                                      tracks)}));
+    const runtime::RuntimePart part = runtime::generateRuntimePart(game);
+    const auto file = std::find_if(part.files.begin(), part.files.end(), [](const auto& f) {
+        return f.path == runtime::kMusicTracksFile;
+    });
+    expect(file != part.files.end(), "music/tracks.yaml is generated");
+    const io::YamlParseResult parsed = io::parseYaml(file->bytes);
+    const Value* list = parsed.document.find("tracks");
+    expect(list && list->items().size() == 1 &&
+               model::textField(list->items()[0], "attribution") == "by someone\nsomewhere",
+           "with the credit's lines");
+    history.undo(game);
+    expect(!game.game().fields.find(runtime::kGameMusic) &&
+               std::none_of(game.assets().begin(), game.assets().end(),
+                            [](const model::Asset& a) { return a.path == "music/theme.ogg"; }),
+           "file and title are one step");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -278,4 +391,6 @@ void runEditTests()
     testRemoveComponent();
     testChecks();
     testMatrixChecks();
+    testBulkEdits();
+    testAssets();
 }
