@@ -26,6 +26,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
 - `tools/libppuc-check/`: libppuc's validator as an executable of its own (its `README.md`).
 - `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
   executables with `run…Tests()` functions; `fixtures/` (its `README.md`).
+- `translations/`: the user interface's translations (Qt Linguist; its `README.md`). A text the
+  user sees goes through `tr()`; after changing texts, `cmake --build build --target
+  update_translations` and translate the new ones.
 - `handbook/en/`: the user handbook, one Markdown file per chapter, built into the app
   (`Help -> Handbook`): a new chapter is found by its file name (NN-name.md, in order), its
   title is its first heading, and links between chapters are relative (`04-rules.md`).

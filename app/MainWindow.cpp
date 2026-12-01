@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QSpinBox>
 #include <QLineEdit>
 #include <QLabel>
@@ -37,6 +38,7 @@
 #include "ComponentEditor.h"
 #include "HandbookWindow.h"
 #include "TableEditor.h"
+#include "Translations.h"
 #include "WizardDialog.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
@@ -206,6 +208,28 @@ void MainWindow::createMenus()
     deleteKey->setShortcutContext(Qt::WidgetShortcut);
     connect(deleteKey, &QAction::triggered, m_delete, &QAction::trigger);
     m_tree->addAction(deleteKey);
+
+    // The language of the user interface (Translations.h): from the next start.
+    QMenu* language = menuBar()->addMenu(tr("&Language"));
+    auto* languages = new QActionGroup(language);
+    auto addLanguage = [this, language, languages](const QString& code, const QString& label) {
+        QAction* action = language->addAction(label);
+        action->setCheckable(true);
+        action->setChecked(loadLanguage() == code);
+        languages->addAction(action);
+        connect(action, &QAction::triggered, this, [this, code] {
+            if (code == loadLanguage()) {
+                return;
+            }
+            saveLanguage(code);
+            QMessageBox::information(this, tr("Language"),
+                                     tr("The language changes when the tool is started again."));
+        });
+    };
+    addLanguage(QString(), tr("As the System"));
+    for (const QString& code : availableLanguages()) {
+        addLanguage(code, languageName(code));
+    }
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });

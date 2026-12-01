@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "MainWindow.h"
+#include "Translations.h"
 
 int main(int argc, char** argv)
 {
@@ -18,6 +19,7 @@ int main(int argc, char** argv)
         icon.addFile(QStringLiteral(":/icons/configtool-%1.png").arg(QLatin1String(size)));
     }
     QApplication::setWindowIcon(icon);
+    ppucconfig::app::installTranslations();
 
     // --version, for the packaging scripts and for support: the packaged app starts and says
     // which it is.

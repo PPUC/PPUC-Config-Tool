@@ -120,7 +120,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qt6-base-dev qt6-base-dev-tools libgl-dev ninja-build ccache
+            qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n \
+            libgl-dev ninja-build ccache
 
       - name: Install Qt (macOS)
         if: matrix.platform == 'macos'
@@ -130,8 +131,9 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          # Qt Base only (QtWidgets, QtNetwork and macdeployqt): the tool uses nothing else.
-          archives: qtbase
+          # Qt Base (QtWidgets and macdeployqt), Qt Linguist's lupdate/lrelease for the
+          # translations, and Qt's own translations: the tool uses nothing else.
+          archives: qtbase qttools qttranslations
           cache: true
 
       - name: Install tools (macOS)

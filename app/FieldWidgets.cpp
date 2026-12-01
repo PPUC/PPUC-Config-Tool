@@ -41,12 +41,6 @@ QString fromView(std::string_view text)
     return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
 }
 
-// The form's texts, translated in its context.
-QString fieldTr(const char* text)
-{
-    return QCoreApplication::translate("ComponentEditor", text);
-}
-
 const Component* boardOf(const model::Game& game, const Component& component)
 {
     const Value* board = component.fields.find("board");
@@ -143,7 +137,7 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
             return ComponentEditor::componentLabel(*target);
         }
         return value->toInteger().value_or(0) == 0 ? QString()
-                                                   : fieldTr("Number %1").arg(fromUtf8(value->text()));
+                                                   : ComponentEditor::tr("Number %1").arg(fromUtf8(value->text()));
     }
     case FieldType::ReferenceList: {
         QStringList names;
@@ -221,7 +215,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             // Offered by name, written as the number.
             auto* box = new QComboBox(parent);
             if (spec.optional || !value) {
-                box->addItem(fieldTr("(not set)"), QVariant());
+                box->addItem(ComponentEditor::tr("(not set)"), QVariant());
             }
             for (const auto& [number, name] : spec.named) {
                 box->addItem(QStringLiteral("%1 (%2)").arg(fromView(name)).arg(number),
@@ -245,7 +239,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         box->setRange(static_cast<int>(spec.min), static_cast<int>(spec.max));
         box->setValue(value ? static_cast<int>(value->toInteger().value_or(0)) : 0);
         if (!value) {
-            box->setSpecialValueText(fieldTr("(not set)"));
+            box->setSpecialValueText(ComponentEditor::tr("(not set)"));
             box->setMinimum(static_cast<int>(spec.min) - 1);
             box->setValue(box->minimum());
         }
@@ -309,7 +303,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             }
         }
         line->setText(ranges.join(QStringLiteral(", ")));
-        line->setPlaceholderText(fieldTr("number: first-last LED, as 1: 0-9, 2: 10-19"));
+        line->setPlaceholderText(ComponentEditor::tr("number: first-last LED, as 1: 0-9, 2: 10-19"));
         QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
             Value list = Value::list();
             int64_t number = 1;
@@ -352,7 +346,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             }
         }
         line->setText(words.join(QStringLiteral(", ")));
-        line->setPlaceholderText(fieldTr("Separated by commas"));
+        line->setPlaceholderText(ComponentEditor::tr("Separated by commas"));
         QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
             Value list = Value::list();
             for (const QString& word : text.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
@@ -412,7 +406,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
     case FieldType::Choice: {
         auto* box = new QComboBox(parent);
         if (spec.optional) {
-            box->addItem(key == "pollEvents" ? fieldTr("Automatic") : fieldTr("(none)"), QString());
+            box->addItem(key == "pollEvents" ? ComponentEditor::tr("Automatic") : ComponentEditor::tr("(none)"), QString());
         }
         const QString current = value && value->isScalar() ? fromUtf8(value->text()) : QString();
         for (const std::string_view choice : spec.choices) {
@@ -420,7 +414,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         }
         if (!current.isEmpty() && box->findData(current) < 0) {
             // A value the tool does not offer is kept, not replaced by the first offer.
-            box->addItem(fieldTr("%1 (not known to the tool)").arg(current), current);
+            box->addItem(ComponentEditor::tr("%1 (not known to the tool)").arg(current), current);
         }
         box->setCurrentIndex(std::max(0, box->findData(current)));
         const bool wasString = value && value->isString();
@@ -438,7 +432,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
     case FieldType::Reference: {
         auto* box = new QComboBox(parent);
         if (spec.optional) {
-            box->addItem(fieldTr("(none)"), QString());
+            box->addItem(ComponentEditor::tr("(none)"), QString());
         }
         const std::vector<const Component*> targets = targetsOf(game, spec);
         for (const Component* target : targets) {
@@ -448,12 +442,12 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         if (value && value->isString()) {
             current = fromUtf8(value->text());
             if (box->findData(current) < 0) {
-                box->addItem(fieldTr("(not in the project)"), current);
+                box->addItem(ComponentEditor::tr("(not in the project)"), current);
             }
         } else if (value && value->toInteger().value_or(0) != 0) {
             // A number from a hand-written file that names nothing the project has.
             current = QStringLiteral("#") + fromUtf8(value->text());
-            box->addItem(fieldTr("Number %1 (not in the project)").arg(fromUtf8(value->text())),
+            box->addItem(ComponentEditor::tr("Number %1 (not in the project)").arg(fromUtf8(value->text())),
                          current);
         }
         box->setCurrentIndex(std::max(0, box->findData(current)));
@@ -494,7 +488,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         }
         for (const std::string& data : selected) {
             if (data.rfind('#', 0) == 0) {
-                addRow(fieldTr("Number %1 (not in the project)").arg(fromUtf8(data.substr(1))), data);
+                addRow(ComponentEditor::tr("Number %1 (not in the project)").arg(fromUtf8(data.substr(1))), data);
             }
         }
         list->setMaximumHeight(140);
@@ -516,7 +510,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
     case FieldType::IntegerList: {
         auto* line = new QLineEdit(parent);
         line->setText(integerListText(value));
-        line->setPlaceholderText(fieldTr("Numbers, separated by commas"));
+        line->setPlaceholderText(ComponentEditor::tr("Numbers, separated by commas"));
         QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
             if (text.trimmed().isEmpty()) {
                 set(std::nullopt);
@@ -537,11 +531,11 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         }
         const int current = value ? static_cast<int>(value->toInteger().value_or(-1)) : -1;
         if (current >= 0 && box->findData(current) < 0) {
-            box->addItem(fieldTr("%1 (not usable here)").arg(fromUtf8(model::portLabel(type, current))),
+            box->addItem(ComponentEditor::tr("%1 (not usable here)").arg(fromUtf8(model::portLabel(type, current))),
                          current);
         }
         if (current < 0) {
-            box->insertItem(0, fieldTr("(none)"), -1);
+            box->insertItem(0, ComponentEditor::tr("(none)"), -1);
         }
         box->setCurrentIndex(std::max(0, box->findData(current)));
         QObject::connect(box, &QComboBox::currentIndexChanged, box, [set, box](int) {

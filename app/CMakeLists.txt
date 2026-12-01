@@ -23,6 +23,8 @@ add_library(ppuc_config_widgets STATIC
     SlideEditor.h
     TableEditor.cpp
     TableEditor.h
+    Translations.cpp
+    Translations.h
     WizardDialog.cpp
     WizardDialog.h
 )
@@ -30,6 +32,43 @@ target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
 ppuc_config_enable_warnings(ppuc_config_widgets)
+
+# The translations of the user interface (Translations.h), built in under :/i18n. Qt Linguist
+# edits translations/configtool_<language>.ts; the target update_translations runs lupdate over
+# the sources of the user interface to add new and changed texts to them (translations/README.md).
+if(PPUC_CONFIG_PACKAGE)
+    # A package has the translations.
+    find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+else()
+    find_package(Qt6 QUIET COMPONENTS LinguistTools)
+endif()
+if(Qt6LinguistTools_FOUND)
+    file(GLOB ppuc_config_ui_sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
+    qt_add_translations(ppuc_config_widgets
+        TS_FILES "${PROJECT_SOURCE_DIR}/translations/configtool_de.ts"
+        SOURCES ${ppuc_config_ui_sources}
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}"
+        RESOURCE_PREFIX "/i18n"
+        LUPDATE_OPTIONS -locations none)
+    # Qt's own translations of the same languages, built in as well when this Qt has them, so
+    # that no package has to ship them.
+    set(ppuc_config_qt_translations "")
+    foreach(language de)
+        set(file "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${language}.qm")
+        if(EXISTS "${file}")
+            list(APPEND ppuc_config_qt_translations "${file}")
+        endif()
+    endforeach()
+    if(ppuc_config_qt_translations)
+        qt_add_resources(ppuc_config_widgets "qt_translations"
+            PREFIX "/i18n"
+            BASE "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}"
+            FILES ${ppuc_config_qt_translations})
+    endif()
+else()
+    message(WARNING "Qt6 LinguistTools not found: the tool is built in English only")
+endif()
 
 # The handbook, read in the window (Help -> Handbook) as it is in the repository: the chapters of
 # handbook/en/ at :/handbook/en/.

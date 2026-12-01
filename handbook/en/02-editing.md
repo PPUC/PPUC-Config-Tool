@@ -33,6 +33,12 @@ kept, and plain values can be changed there.
 A rule's Lua is edited below its fields, with colors, completion and checks; see
 [Rules](04-rules.md).
 
+## Language
+
+The tool speaks the language of the operating system when it has it (English, German), else
+English. `Language` in the menu bar chooses another; it changes at the next start. This handbook,
+the checks' messages and the names of `ppuc.ini` settings are English.
+
 ## Runs of LEDs and the order of rules and slides
 
 Right-click an LED string for `Add GI Run...`: a run of LEDs in one go, every position from the

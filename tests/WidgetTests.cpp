@@ -4,6 +4,8 @@
 #include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QMenuBar>
+#include <QTranslator>
 #include <QTextBrowser>
 #include <QAction>
 #include <QImage>
@@ -1157,6 +1159,37 @@ void testWizard()
            "the corners clicked are stored");
 }
 
+void testGerman()
+{
+    // The German translation is built in, and covers the window, the form's labels and help.
+    QTranslator german;
+    expect(german.load(QStringLiteral("configtool_de"), QStringLiteral(":/i18n")),
+           "the German translation is built in");
+    expect(german.translate("ppucconfig::app::MainWindow", "&File") == QLatin1String("&Datei"),
+           "the menus");
+    expect(german.translate("ppucconfig::app::ComponentEditor", "Debounce (ms)") ==
+               QLatin1String("Entprellen (ms)"),
+           "the field labels, in the context they are looked up in");
+    expect(!german.translate("ppucconfig::app::ComponentEditor", "Pulsed by ppuc's ball search.")
+                .isEmpty(),
+           "the field help");
+    QApplication::installTranslator(&german);
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    bool menu = false;
+    for (QAction* action : window.menuBar()->actions()) {
+        menu = menu || action->text() == QLatin1String("&Datei");
+    }
+    expect(menu, "the window shows the German menu");
+    window.selectComponent(idOf(*window.game(), ComponentKind::Switch, 22));
+    settle();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-german.png").string()));
+    QApplication::removeTranslator(&german);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1178,6 +1211,7 @@ int main(int argc, char** argv)
     testHandbook();
     testOldFeatures();
     testWizard();
+    testGerman();
     std::cout << "all widget tests passed\n";
     return 0;
 }
