@@ -38,6 +38,7 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "io/Yaml.h"
+#include "io/Zip.h"
 #include "project/ProjectFile.h"
 
 using namespace ppucconfig;
@@ -669,10 +670,33 @@ void testMedia()
     window.grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-media.png").string()));
 
+    // A sound pack from a zip, listed apart from the other files, replaced and removed.
+    {
+        io::ZipWriter zip(folder.path() / "sounds.zip");
+        expect(zip.add("Minimal Sounds/altsound.csv", "csv") &&
+                   zip.add("Minimal Sounds/a.ogg", "ogg") && zip.finish(),
+               "a pack");
+    }
+    expect(page()->addPack(runtime::PackKind::AltSound, folder.path() / "sounds.zip"),
+           "the pack is added");
+    settle();
+    expect(hasAsset(*window.game(), "pinmame/altsound/minimal/a.ogg"),
+           "into pinmame/altsound/minimal/, unwrapped");
+    expect(page()->packList()->count() == 1 &&
+               page()->fileList()->findItems(QStringLiteral("altsound"), Qt::MatchContains).isEmpty(),
+           "listed as a pack, not as files");
+    page()->removePack("pinmame/altsound/minimal/");
+    settle();
+    expect(!hasAsset(*window.game(), "pinmame/altsound/minimal/a.ogg"), "removed");
+    window.undo();
+    settle();
+    expect(hasAsset(*window.game(), "pinmame/altsound/minimal/altsound.csv"), "and back");
+
     // Saved and opened again: all of it is in the project.
     expect(window.saveTo(folder.path() / "media.ppuc"), "saved");
     const project::OpenResult reopened = project::openProject(folder.path() / "media.ppuc");
     expect(reopened.game.has_value(), "reopened");
+    expect(hasAsset(*reopened.game, "pinmame/altsound/minimal/a.ogg"), "with the pack's files");
     expect(hasAsset(*reopened.game, "translite-off.png") && hasAsset(*reopened.game, "music/b.mp3") &&
                hasAsset(*reopened.game, "pinmame/altcolor/minimal/minimal.cRZ"),
            "with its files");

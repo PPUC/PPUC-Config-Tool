@@ -28,10 +28,28 @@ chooser shows. They are written as `music/tracks.yaml`.
 A title whose file is missing is shown in red: remove it, or add the file again. A game
 imported from config-tool keeps the titles and credits config-tool had.
 
+## Sound and video packs
+
+An **AltSound** pack (the ROM's sounds replaced) and a **PUP** pack (videos for PinUP Player)
+come as zip archives. `Add AltSound Pack...` and `Add PUP Pack...` take the zip and put its
+files where config-tool put them:
+
+- an AltSound pack into `pinmame/altsound/<rom>/` (the ROM is `[Game] Rom` of `ppuc.ini`); a
+  pack that wraps everything in one folder is unwrapped;
+- a PUP pack into `pup/pupvideos/<its folder>/`, the folder name the pack brings (PUP looks the
+  pack up by it), or `pup/pupvideos/<rom>/` when it brings none.
+
+A pack replaces the one in its folder. macOS's `__MACOSX` and `.DS_Store` are left out, and a
+zip with an entry pointing outside its folder is refused whole. The files are read from the zip
+when the project is saved, not before: packs run to gigabytes. Keep the zip until you have
+saved. `Remove` takes the selected pack out.
+
+A game imported from config-tool brings its packs along, unpacked the same way.
+
 ## Other files
 
 Everything else of the game folder: the ROM (`pinmame/roms/`), colorizations
-(`pinmame/altcolor/<rom>/`), AltSound packs. `Add...` asks for the file, then for the
+(`pinmame/altcolor/<rom>/`). `Add...` asks for the file, then for the
 folder it goes in. `Remove` takes the selected files out, `Save As...` saves one where you
 choose. Slide pictures are chosen on their slides (see [Slides](07-slides.md)). The generated
 files (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, `music/tracks.yaml`,

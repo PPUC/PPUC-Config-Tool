@@ -48,6 +48,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- AltSound and PUP packs (`runtime/Packs`, config-tool's extractReferencedArchives() rules):
+  from a zip on disk as assets read on save, from config-tool's content unpacked into memory;
+  `Settings -> Media`.
 - Effects: named modes (`FieldSpec::named`, libppuc's ResolveLedEffectMode and
   ResolvePwmEffectMode), LED effect colors (`FieldType::ColorList`), gamma, fade rate, size,
   `simpleTrigger` as dotted fields, string segments (`FieldType::RangeList`, by number, as the
@@ -91,8 +94,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Not started
 
-- From config-tool's content: AltSound and PUP
-  packs, manuals and location images (the project has no place for media outside the game
+- From config-tool's content: manuals and location images (the project has no place for media outside the game
   folder yet). Each is reported on import.
 - Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
   wizard.

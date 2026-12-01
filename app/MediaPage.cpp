@@ -129,6 +129,7 @@ MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)>
     slots->addWidget(createTransliteSlot(true));
     layout->addWidget(translites);
     layout->addWidget(createMusic(), 1);
+    layout->addWidget(createPacks());
     layout->addWidget(createFiles());
     fillMusic();
     fillFiles();
@@ -520,12 +521,98 @@ void MediaPage::listen(int row)
     }
 }
 
+QWidget* MediaPage::createPacks()
+{
+    auto* box = new QGroupBox(tr("Sound and Video Packs"), this);
+    auto* layout = new QVBoxLayout(box);
+    const std::string rom = runtime::gameRom(*m_game);
+    auto* note = new QLabel(
+        tr("An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ "
+           "under its own folder name. Choose the pack's zip; it is read from there when the "
+           "project is saved, so keep it until then.")
+            .arg(rom.empty() ? tr("<rom>") : fromUtf8(rom)),
+        box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    m_packs = new QListWidget(box);
+    m_packs->setObjectName(QStringLiteral("packs"));
+    m_packs->setMaximumHeight(90);
+    for (const runtime::PackFolder& pack : runtime::packFolders(*m_game)) {
+        auto* item = new QListWidgetItem(
+            tr("%1: %2 (%n file(s))", nullptr, static_cast<int>(pack.files))
+                .arg(pack.kind == runtime::PackKind::AltSound ? tr("AltSound") : tr("PUP"),
+                     fromUtf8(pack.folder)),
+            m_packs);
+        item->setData(kFileRole, fromUtf8(pack.folder));
+    }
+    layout->addWidget(m_packs);
+    auto* buttons = new QHBoxLayout;
+    for (const auto& [kind, label] :
+         {std::pair{runtime::PackKind::AltSound, tr("Add AltSound Pack...")},
+          std::pair{runtime::PackKind::Pup, tr("Add PUP Pack...")}}) {
+        auto* add = new QPushButton(label, box);
+        add->setEnabled(!rom.empty() || kind == runtime::PackKind::Pup);
+        connect(add, &QPushButton::clicked, this, [this, kind = kind] {
+            const QString zip = QFileDialog::getOpenFileName(this, tr("Add Pack"), QString(),
+                                                             tr("Zip archives (*.zip)"));
+            if (!zip.isEmpty()) {
+                addPack(kind, io::pathFromUtf8(toUtf8(zip)));
+            }
+        });
+        buttons->addWidget(add);
+    }
+    auto* remove = new QPushButton(tr("Remove"), box);
+    connect(remove, &QPushButton::clicked, this, [this] {
+        if (const QListWidgetItem* item = m_packs->currentItem()) {
+            removePack(toUtf8(item->data(kFileRole).toString()));
+        }
+    });
+    buttons->addWidget(remove);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    return box;
+}
+
+bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip)
+{
+    runtime::PackResult pack = runtime::packFromZip(kind, runtime::gameRom(*m_game), zip);
+    if (!pack.error.empty()) {
+        warn(this, tr("Cannot Add"), fromUtf8(pack.error));
+        return false;
+    }
+    // In place of what the folder had.
+    std::vector<edit::Command> commands;
+    for (const Asset& existing : m_game->assets()) {
+        if (startsWith(existing.path, pack.folder)) {
+            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+        }
+    }
+    for (Asset& asset : pack.assets) {
+        const std::string path = asset.path;
+        commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
+    }
+    emitEdit(edit::combine("Add pack " + pack.folder, std::move(commands)));
+    return true;
+}
+
+void MediaPage::removePack(const std::string& folder)
+{
+    std::vector<edit::Command> commands;
+    for (const Asset& existing : m_game->assets()) {
+        if (startsWith(existing.path, folder)) {
+            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+        }
+    }
+    emitEdit(edit::combine("Remove pack " + folder, std::move(commands)));
+}
+
 QWidget* MediaPage::createFiles()
 {
     auto* box = new QGroupBox(tr("Other Files"), this);
     auto* layout = new QVBoxLayout(box);
-    auto* note = new QLabel(tr("Everything else of the game folder: ROMs, colorizations, sound "
-                               "and video packs. Slide pictures are chosen on their slides."),
+    auto* note = new QLabel(tr("Everything else of the game folder: ROMs, colorizations. Slide "
+                               "pictures are chosen on their slides."),
                             box);
     note->setWordWrap(true);
     note->setEnabled(false);
@@ -565,7 +652,7 @@ void MediaPage::fillFiles()
     for (const Asset& asset : m_game->assets()) {
         // Slide pictures are chosen on their slides.
         if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
-            !isMusicFile(asset.path) &&
+            !isMusicFile(asset.path) && !runtime::isPackFile(asset.path) &&
             !startsWith(asset.path, std::string(runtime::kSlidesFolder) + "/")) {
             paths.push_back(asset.path);
         }
@@ -587,9 +674,7 @@ void MediaPage::chooseFileToAdd()
                                 ? fromUtf8(rom->text())
                                 : QStringLiteral("<rom>");
     const QStringList folders = {QStringLiteral("pinmame/roms/"),
-                                 QStringLiteral("pinmame/altcolor/%1/").arg(romName),
-                                 QStringLiteral("pinmame/altsound/%1/").arg(romName),
-                                 QStringLiteral("slides/"), QString()};
+                                 QStringLiteral("pinmame/altcolor/%1/").arg(romName), QString()};
     bool ok = false;
     const QString folder = QInputDialog::getItem(
         this, tr("Add File"), tr("The folder of the game folder it goes in:"), folders, 0, true,

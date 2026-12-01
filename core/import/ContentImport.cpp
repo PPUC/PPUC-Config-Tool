@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdio>
 #include <map>
+#include <tuple>
 #include <cstring>
 #include <memory>
 #include <regex>
@@ -14,6 +15,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/BoardTypes.h"
+#include "runtime/Packs.h"
 #include "runtime/RuntimePart.h"
 
 namespace ppucconfig::dcd {
@@ -1967,12 +1969,31 @@ private:
         if (!tracks.items().empty()) {
             m_game.game().fields.set(runtime::kGameMusic, std::move(tracks));
         }
-        for (const auto& [field, what] :
-             {std::pair{"field_altsound", "the AltSound package"},
-              std::pair{"field_pup_pack", "the PUP pack"}}) {
-            if (!refsOf(node, field).empty()) {
-                m_messages.push_back(std::string(what) +
-                                     " is not imported yet; add it to the game folder by hand");
+        // The packs, unpacked where config-tool's game folder had them.
+        for (const auto& [field, kind, what] :
+             {std::tuple{"field_altsound", runtime::PackKind::AltSound, "the AltSound pack"},
+              std::tuple{"field_pup_pack", runtime::PackKind::Pup, "the PUP pack"}}) {
+            for (const std::string& uuid : refsOf(node, field)) {
+                const Entity* media = m_content.media(uuid);
+                const std::string fileUuid = media ? mediaFileUuid(*media) : std::string();
+                const std::optional<Value> file =
+                    fileUuid.empty() ? std::nullopt : m_content.file(fileUuid);
+                const Value* data = file ? scalar(*file, "data") : nullptr;
+                const std::optional<std::string> bytes =
+                    data ? base64Decode(data->text()) : std::nullopt;
+                if (!bytes) {
+                    m_messages.push_back(std::string(what) +
+                                         ": the content export carries no data for it; left out");
+                    continue;
+                }
+                runtime::PackResult pack = runtime::packFromBytes(kind, rom, *bytes);
+                if (!pack.error.empty()) {
+                    m_messages.push_back(std::string(what) + ": " + pack.error);
+                    continue;
+                }
+                for (model::Asset& asset : pack.assets) {
+                    m_game.assets().push_back(std::move(asset));
+                }
             }
         }
         for (const auto& [field, what] :

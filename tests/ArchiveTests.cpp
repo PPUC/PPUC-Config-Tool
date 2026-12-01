@@ -11,6 +11,8 @@
 #include "io/TarGz.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
+#include "io/Zip.h"
+#include "runtime/Packs.h"
 #include "project/ProjectFile.h"
 
 using namespace ppucconfig;
@@ -183,6 +185,63 @@ void hostileAndDamaged()
            "an archive without a game says so");
 }
 
+std::filesystem::path makeZip(const std::filesystem::path& file,
+                              const std::vector<std::pair<std::string, std::string>>& entries)
+{
+    io::ZipWriter writer(file);
+    for (const auto& [name, bytes] : entries) {
+        expect(writer.add(name, bytes), "zip entry " + name);
+    }
+    expect(writer.finish(), "zip written");
+    return file;
+}
+
+void packs()
+{
+    using runtime::PackKind;
+    // AltSound: into pinmame/altsound/<rom>/, a wrapper folder unwrapped, macOS's files out.
+    runtime::PackPlan plan = runtime::planPack(
+        PackKind::AltSound, "flash_l1",
+        {"Flash Sounds/altsound.csv", "Flash Sounds/jingle/a.ogg", "__MACOSX/Flash Sounds/._a.ogg",
+         "Flash Sounds/.DS_Store", "Flash Sounds/"});
+    expect(plan.error.empty(), "an AltSound pack is planned: " + plan.error);
+    expect(plan.folder == "pinmame/altsound/flash_l1/" && plan.files.size() == 2 &&
+               plan.files[1].second == "pinmame/altsound/flash_l1/jingle/a.ogg",
+           "unwrapped into the ROM's folder");
+    plan = runtime::planPack(PackKind::AltSound, "flash_l1", {"altsound.csv", "jingle/a.ogg"});
+    expect(plan.files[0].second == "pinmame/altsound/flash_l1/altsound.csv", "or as it is");
+
+    // PUP: the pack's own folder name, else the ROM's.
+    plan = runtime::planPack(PackKind::Pup, "flash_l1", {"Flash/screens.pup", "Flash/1/a.mp4"});
+    expect(plan.folder == "pup/pupvideos/Flash/" &&
+               plan.files[1].second == "pup/pupvideos/Flash/1/a.mp4",
+           "a PUP pack keeps its folder's name");
+    plan = runtime::planPack(PackKind::Pup, "flash_l1", {"screens.pup", "1/a.mp4"});
+    expect(plan.folder == "pup/pupvideos/flash_l1/", "or takes the ROM's");
+
+    // Refused whole.
+    expect(!runtime::planPack(PackKind::Pup, "flash_l1", {"a.mp4", "../evil.sh"}).error.empty(),
+           "an entry leaving the folder refuses the archive");
+    expect(!runtime::planPack(PackKind::AltSound, "", {"a.ogg"}).error.empty(),
+           "no ROM, no AltSound folder");
+
+    // From a zip on disk: copied from it on save; from memory: unpacked.
+    test::TemporaryFolder folder;
+    const std::filesystem::path zip = makeZip(
+        folder.path() / "pack.zip", {{"pack/altsound.csv", "csv"}, {"pack/a.ogg", "ogg"}});
+    const runtime::PackResult fromZip = runtime::packFromZip(PackKind::AltSound, "minimal", zip);
+    expect(fromZip.error.empty() && fromZip.assets.size() == 2 &&
+               fromZip.assets[0].sourceZip == zip,
+           "assets read from the zip");
+    const std::optional<std::string> bytes = io::readTextFile(zip);
+    const runtime::PackResult fromBytes =
+        runtime::packFromBytes(PackKind::AltSound, "minimal", *bytes);
+    expect(fromBytes.error.empty() && fromBytes.assets.size() == 2 && fromBytes.assets[1].bytes &&
+               *fromBytes.assets[1].bytes == "ogg",
+           "assets unpacked from memory");
+    std::cout << "checked: packs\n";
+}
+
 } // namespace
 
 void runArchiveTests()
@@ -190,5 +249,6 @@ void runArchiveTests()
     gameFolderDownloads();
     contentDownload();
     hostileAndDamaged();
+    packs();
     std::cout << "checked: config-tool downloads (.tar.gz)\n";
 }

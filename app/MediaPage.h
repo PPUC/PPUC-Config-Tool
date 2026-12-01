@@ -10,6 +10,7 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "runtime/Packs.h"
 
 class QLabel;
 class QListWidget;
@@ -40,10 +41,14 @@ public:
     void setMusicTitle(const std::string& file, const QString& title);
     void setMusicAttribution(const std::string& file, const QString& attribution);
     bool addFile(const std::filesystem::path& file, const std::string& path);
+    // Adds an AltSound or PUP pack from a zip, replacing the one in its folder.
+    bool addPack(runtime::PackKind kind, const std::filesystem::path& zip);
+    void removePack(const std::string& folder);
     void removeFiles(const std::vector<std::string>& paths);
 
     [[nodiscard]] QTableWidget* musicTable() const { return m_music; }
     [[nodiscard]] QListWidget* fileList() const { return m_files; }
+    [[nodiscard]] QListWidget* packList() const { return m_packs; }
     [[nodiscard]] QLabel* translitePreview(bool attract) const
     {
         return attract ? m_attractPreview : m_gamePreview;
@@ -53,6 +58,7 @@ private:
     QWidget* createTransliteSlot(bool attract);
     QWidget* createMusic();
     QWidget* createFiles();
+    QWidget* createPacks();
     void fillMusic();
     void fillFiles();
     void editAttribution(int row);
@@ -71,6 +77,7 @@ private:
     QLabel* m_attractPreview = nullptr;
     QTableWidget* m_music = nullptr;
     QListWidget* m_files = nullptr;
+    QListWidget* m_packs = nullptr;
 };
 
 } // namespace ppucconfig::app
