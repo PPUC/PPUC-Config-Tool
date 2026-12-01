@@ -21,6 +21,10 @@ cmake --build build
 ctest --test-dir build
 ```
 
+Team projects on GitHub sign in through a GitHub OAuth app with the device flow on; give its
+client ID when configuring (`-DPPUC_CONFIG_GITHUB_CLIENT_ID=...`), or set the environment
+variable of that name when running. A client ID is no secret.
+
 The command line tool works without a window:
 
 ```sh

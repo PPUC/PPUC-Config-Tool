@@ -7,6 +7,8 @@ add_library(ppuc_config_widgets STATIC
     ComponentEditor.h
     MainWindow.cpp
     MainWindow.h
+    team/GitHub.cpp
+    team/GitHub.h
     team/TeamController.cpp
     team/TeamController.h
     team/TeamDialogs.cpp
@@ -15,7 +17,12 @@ add_library(ppuc_config_widgets STATIC
     team/TeamRemote.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
+target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets Qt6::Network)
+# The GitHub OAuth app (device flow on) the team features sign in through. A client ID is no
+# secret; the environment's PPUC_CONFIG_GITHUB_CLIENT_ID overrides it at run time.
+set(PPUC_CONFIG_GITHUB_CLIENT_ID "" CACHE STRING "Client ID of the GitHub OAuth app for teams")
+set_property(SOURCE team/GitHub.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    "PPUC_CONFIG_GITHUB_CLIENT_ID=\"${PPUC_CONFIG_GITHUB_CLIENT_ID}\"")
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
 ppuc_config_enable_warnings(ppuc_config_widgets)
 

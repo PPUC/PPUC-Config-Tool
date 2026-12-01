@@ -37,7 +37,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   the files; libppuc accepts what is generated for the fixture, emdemo and Time Warp.
 - Teams (`core/team/`, `app/team/`), after ColorizingDMD's: team state and base copies in the
   project file, change packages (`.ppucchanges`), merge plans with conflicts per component,
-  claims and reservations, the history; shared through a folder (`FolderRemote`).
+  claims and reservations, the history; shared through a GitHub repository (`GitHubRemote`,
+  device-flow sign-in, invitations) or a folder (`FolderRemote`). The steps wait for each answer
+  in a local event loop; the background claims sync waits for a running step.
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
@@ -61,11 +63,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Teams: what is still missing
 
-- **GitHub as the remote**, as ColorizingDMD has it (device-flow sign-in, a repository per team,
-  invitations, packages over 20 MB as files). Needs a GitHub OAuth app for the tool (open
-  question). `TeamController` calls the remote as if it answered at once, which a folder does; a
-  network remote needs those steps made asynchronous.
-- A member working on several computers, breaking a stuck lock, avatars, the team side panel.
+- **The GitHub OAuth app** the tool signs in through: the maintainer creates it (device flow
+  on); its client ID goes into the build as `PPUC_CONFIG_GITHUB_CLIENT_ID`. Until then sign-in
+  says it has none. GitHub is tested against `tests/FakeGitHub.h` only, not the real service.
+- The token is kept in the settings in the clear, as ColorizingDMD keeps it.
+- A member working on several computers, breaking a stuck lock, packages over 20 MB as files,
+  avatars, the team side panel.
 - Assets are not shared; a merge cannot be undone.
 - The code is adapted from ColorizingDMD's `core/team` and `app/team`, not shared with it
   (DESIGN open question 4).

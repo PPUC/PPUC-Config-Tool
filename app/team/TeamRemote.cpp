@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include "GitHub.h"
+
 namespace ppucconfig::app {
 
 namespace {
@@ -127,10 +129,76 @@ void FolderRemote::writePackage(const QString& name, const QByteArray& bytes,
     done(QString());
 }
 
-std::unique_ptr<TeamRemote> remoteFor(const QString& remote)
+GitHubRemote::GitHubRemote(GitHubClient& client, QString repository)
+    : m_client(client),
+      m_repository(std::move(repository))
+{
+}
+
+QString GitHubRemote::description() const
+{
+    return QObject::tr("the GitHub repository %1").arg(m_repository);
+}
+
+void GitHubRemote::readClaims(
+    std::function<void(std::optional<QByteArray>, QString, QString)> done)
+{
+    m_client.getFile(m_repository, kClaims,
+                     [done = std::move(done)](std::optional<GitHubClient::File> file,
+                                              QString error) {
+                         if (!file) {
+                             done(std::nullopt, QString(), error);
+                             return;
+                         }
+                         done(file->bytes, file->sha, QString());
+                     });
+}
+
+void GitHubRemote::writeClaims(const QByteArray& text, const QString& version,
+                               std::function<void(QString, bool)> done)
+{
+    m_client.putFile(m_repository, kClaims, text, QStringLiteral("Claims"), version,
+                     [done = std::move(done)](QString, QString error, bool conflict) {
+                         done(conflict ? QString() : error, conflict);
+                     });
+}
+
+void GitHubRemote::listPackages(std::function<void(std::vector<QString>, QString)> done)
+{
+    m_client.listFolder(m_repository, kPackages, std::move(done));
+}
+
+void GitHubRemote::readPackage(const QString& name,
+                               std::function<void(std::optional<QByteArray>, QString)> done)
+{
+    m_client.getFile(m_repository, kPackages + QLatin1Char('/') + name,
+                     [done = std::move(done)](std::optional<GitHubClient::File> file,
+                                              QString error) {
+                         if (!file) {
+                             done(std::nullopt, error.isEmpty()
+                                                    ? QObject::tr("The package is gone.")
+                                                    : error);
+                             return;
+                         }
+                         done(file->bytes, QString());
+                     });
+}
+
+void GitHubRemote::writePackage(const QString& name, const QByteArray& bytes,
+                                std::function<void(QString)> done)
+{
+    m_client.putFile(m_repository, kPackages + QLatin1Char('/') + name, bytes,
+                     QStringLiteral("Changes %1").arg(name), QString(),
+                     [done = std::move(done)](QString, QString error, bool) { done(error); });
+}
+
+std::unique_ptr<TeamRemote> remoteFor(const QString& remote, GitHubClient* client)
 {
     if (remote.startsWith(QLatin1String("folder:"))) {
         return std::make_unique<FolderRemote>(remote.mid(7));
+    }
+    if (remote.startsWith(QLatin1String("github:")) && client) {
+        return std::make_unique<GitHubRemote>(*client, remote.mid(7));
     }
     return nullptr;
 }

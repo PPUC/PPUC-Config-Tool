@@ -2,6 +2,9 @@
 
 #include <QObject>
 #include <QString>
+#include <QUrl>
+
+#include <functional>
 
 #include <memory>
 #include <optional>
@@ -19,6 +22,8 @@ class QTimer;
 
 namespace ppucconfig::app {
 
+class GitHubClient;
+class HttpTransport;
 class MainWindow;
 class TeamRemote;
 
@@ -45,12 +50,24 @@ public:
     // The steps, as the menu runs them. Without interaction (the tests), nothing is asked: the
     // comment is empty and conflicts are decided by automaticChoice.
     bool startTeamInFolder(const QString& folder, const QString& me, const QStringList& partners);
+    // A private repository for the team (owner empty: the signed-in user's own), the partners
+    // invited to it.
+    bool startTeamOnGitHub(const QString& owner, const QString& name, const QStringList& partners);
     bool shareChanges(const QString& comment);
     int mergeChanges();
     bool syncClaims();
     void reserveCurrent();
     void releaseReservations();
     void setInteractive(bool interactive) { m_interactive = interactive; }
+
+    // GitHub: signed in with a token from the device flow (signIn()), kept in the settings.
+    [[nodiscard]] bool signedIn() const { return !m_login.isEmpty(); }
+    [[nodiscard]] const QString& login() const { return m_login; }
+    // Signs in with a token: asks GitHub whose it is. False with a message when it is no good.
+    bool signInWithToken(const QString& token);
+    void signOut();
+    // For the tests: GitHub reached through another transport and address.
+    void useTransport(HttpTransport& transport, QUrl api, QUrl web);
     void setAutomaticChoice(team::MergeChoice choice) { m_automaticChoice = choice; }
 
     [[nodiscard]] const team::Claims& claims() const { return m_claims; }
@@ -58,6 +75,9 @@ public:
 
 private:
     void startTeam();
+    void signIn();
+    // Runs a remote's call and waits for its answer, the window still responding.
+    void await(const std::function<void(std::function<void()> finished)>& call);
     void share();
     void merge();
     void showHistory();
@@ -69,6 +89,11 @@ private:
     void countPending();
 
     MainWindow& m_window;
+    std::unique_ptr<HttpTransport> m_ownTransport;
+    std::unique_ptr<GitHubClient> m_client;
+    QString m_login;
+    // A step is waiting for an answer: the background sync waits for its turn.
+    bool m_busy = false;
     std::unique_ptr<TeamRemote> m_remote;
     team::Claims m_claims;
     std::vector<std::string> m_reserved;
@@ -85,6 +110,8 @@ private:
     QAction* m_release = nullptr;
     QAction* m_refresh = nullptr;
     QAction* m_workAs = nullptr;
+    QAction* m_signIn = nullptr;
+    QAction* m_signOut = nullptr;
     QTimer* m_syncTimer = nullptr;
     QTimer* m_soonTimer = nullptr;
 };

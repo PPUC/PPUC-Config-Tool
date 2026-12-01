@@ -1,6 +1,12 @@
 #include "TeamController.h"
 
+#include <QClipboard>
 #include <QDateTime>
+#include <QDesktopServices>
+#include <QEventLoop>
+#include <QGuiApplication>
+#include <QRadioButton>
+#include <QRegularExpression>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -25,6 +31,7 @@
 
 #include "../ComponentEditor.h"
 #include "../MainWindow.h"
+#include "GitHub.h"
 #include "TeamDialogs.h"
 #include "TeamRemote.h"
 #include "io/Utf8Path.h"
@@ -78,24 +85,187 @@ std::optional<team::ChangePackage> packageOf(const QByteArray& bytes, std::strin
 
 } // namespace
 
+namespace {
+
+const QString kTokenKey = QStringLiteral("github/token");
+const QString kLoginKey = QStringLiteral("github/login");
+
+} // namespace
+
 TeamController::TeamController(MainWindow& window)
     : QObject(&window),
       m_window(window)
 {
+    m_ownTransport = std::make_unique<NetworkTransport>();
+    m_client = std::make_unique<GitHubClient>(*m_ownTransport, gitHubClientId());
+    // Signed in in an earlier session: the token is in the settings, as in ColorizingDMD.
+    QSettings settings;
+    m_client->setToken(settings.value(kTokenKey).toString());
+    m_login = m_client->token().isEmpty() ? QString() : settings.value(kLoginKey).toString();
     m_syncTimer = new QTimer(this);
     m_syncTimer->setInterval(15000);
-    connect(m_syncTimer, &QTimer::timeout, this, [this] { syncClaims(); });
+    // In the background, not while a step waits for an answer.
+    connect(m_syncTimer, &QTimer::timeout, this, [this] {
+        if (!m_busy) {
+            syncClaims();
+        }
+    });
     m_soonTimer = new QTimer(this);
     m_soonTimer->setSingleShot(true);
     m_soonTimer->setInterval(2000);
-    connect(m_soonTimer, &QTimer::timeout, this, [this] { syncClaims(); });
+    connect(m_soonTimer, &QTimer::timeout, this, [this] {
+        if (m_busy) {
+            m_soonTimer->start();
+        } else {
+            syncClaims();
+        }
+    });
 }
 
 TeamController::~TeamController() = default;
 
+void TeamController::useTransport(HttpTransport& transport, QUrl api, QUrl web)
+{
+    m_client = std::make_unique<GitHubClient>(transport, QStringLiteral("test-client"));
+    m_client->setApiBase(std::move(api), std::move(web));
+    m_login.clear();
+}
+
+void TeamController::await(const std::function<void(std::function<void()> finished)>& call)
+{
+    bool done = false;
+    QEventLoop loop;
+    const bool wasBusy = m_busy;
+    m_busy = true;
+    call([&] {
+        done = true;
+        loop.quit();
+    });
+    if (!done) {
+        loop.exec();
+    }
+    m_busy = wasBusy;
+}
+
+bool TeamController::signInWithToken(const QString& token)
+{
+    m_client->setToken(token);
+    QString login;
+    QString failure;
+    await([&](std::function<void()> finished) {
+        m_client->currentUser([&, finished](QString user, QString error) {
+            login = std::move(user);
+            failure = std::move(error);
+            finished();
+        });
+    });
+    if (login.isEmpty()) {
+        m_client->setToken(QString());
+        message(tr("Sign In To GitHub"), failure);
+        return false;
+    }
+    m_login = login;
+    QSettings settings;
+    settings.setValue(kTokenKey, token);
+    settings.setValue(kLoginKey, login);
+    gameOpened();
+    return true;
+}
+
+void TeamController::signOut()
+{
+    m_client->setToken(QString());
+    m_login.clear();
+    QSettings settings;
+    settings.remove(kTokenKey);
+    settings.remove(kLoginKey);
+    gameOpened();
+}
+
+void TeamController::signIn()
+{
+    if (m_client->clientId().isEmpty()) {
+        message(tr("Sign In To GitHub"),
+                tr("This build of the config tool has no GitHub app to sign in through. Set "
+                   "PPUC_CONFIG_GITHUB_CLIENT_ID when building it, or in the environment."));
+        return;
+    }
+    std::optional<GitHubClient::DeviceCode> code;
+    QString failure;
+    await([&](std::function<void()> finished) {
+        m_client->requestDeviceCode([&, finished](std::optional<GitHubClient::DeviceCode> answer,
+                                                  QString error) {
+            code = std::move(answer);
+            failure = std::move(error);
+            finished();
+        });
+    });
+    if (!code) {
+        message(tr("Sign In To GitHub"), failure);
+        return;
+    }
+    QGuiApplication::clipboard()->setText(code->userCode);
+    QDesktopServices::openUrl(QUrl(code->verificationUri));
+
+    // Waits for the code to be entered in the browser, asking GitHub at its interval.
+    QDialog dialog(&m_window);
+    dialog.setWindowTitle(tr("Sign In To GitHub"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* text = new QLabel(
+        tr("Enter this code on GitHub's page, which opened in your browser (the code is on the "
+           "clipboard too), and allow the PPUC Config Tool access:<br><br><b>%1</b><br><br>%2")
+            .arg(code->userCode.toHtmlEscaped(), code->verificationUri.toHtmlEscaped()),
+        &dialog);
+    text->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    text->setOpenExternalLinks(true);
+    layout->addWidget(text);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    QTimer poll;
+    int interval = code->intervalSeconds;
+    poll.setSingleShot(true);
+    QString token;
+    connect(&poll, &QTimer::timeout, &dialog, [&] {
+        m_client->pollAccessToken(*code, [&](GitHubClient::TokenPoll state, QString error) {
+            switch (state) {
+            case GitHubClient::TokenPoll::Granted:
+                token = m_client->token();
+                dialog.accept();
+                return;
+            case GitHubClient::TokenPoll::SlowDown:
+                interval += 5;
+                [[fallthrough]];
+            case GitHubClient::TokenPoll::Pending:
+                poll.start(interval * 1000);
+                return;
+            case GitHubClient::TokenPoll::Denied:
+                failure = tr("Access was denied on GitHub.");
+                break;
+            case GitHubClient::TokenPoll::Expired:
+                failure = tr("The code expired. Sign in again.");
+                break;
+            case GitHubClient::TokenPoll::Failed:
+                failure = error;
+                break;
+            }
+            dialog.reject();
+        });
+    });
+    poll.start(interval * 1000);
+    if (dialog.exec() == QDialog::Accepted && !token.isEmpty()) {
+        signInWithToken(token);
+    } else if (!failure.isEmpty()) {
+        message(tr("Sign In To GitHub"), failure);
+    }
+}
+
 void TeamController::createMenu(QMenuBar* menuBar)
 {
     m_menu = menuBar->addMenu(tr("&Team"));
+    m_signIn = m_menu->addAction(tr("Sign In To GitHub..."), this, &TeamController::signIn);
+    m_signOut = m_menu->addAction(tr("Sign Out"), this, &TeamController::signOut);
+    m_menu->addSeparator();
     m_start = m_menu->addAction(tr("Start Team Project..."), this, &TeamController::startTeam);
     m_menu->addSeparator();
     m_share = m_menu->addAction(tr("Share My Changes..."), this, &TeamController::share);
@@ -135,6 +305,10 @@ void TeamController::updateMenu()
     }
     m_workAs->setEnabled(team);
     m_history->setEnabled(team);
+    m_signIn->setText(signedIn() ? tr("Signed In As %1").arg(m_login)
+                                 : tr("Sign In To GitHub..."));
+    m_signIn->setEnabled(!signedIn());
+    m_signOut->setEnabled(signedIn());
     m_merge->setText(m_pending > 0 ? tr("Merge Changes (%1)...").arg(m_pending)
                                    : tr("Merge Changes..."));
 }
@@ -155,19 +329,40 @@ void TeamController::gameOpened()
     m_reserved.clear();
     m_pending = 0;
     m_syncTimer->stop();
-    const model::Game* game = m_window.game();
+    model::Game* game = m_window.mutableGame();
     if (game && game->team()) {
-        m_remote = remoteFor(fromUtf8(game->team()->remote));
-        if (!m_remote) {
+        const QString remote = fromUtf8(game->team()->remote);
+        const bool gitHub = remote.startsWith(QLatin1String("github:"));
+        if (gitHub && !signedIn()) {
+            m_window.statusBar()->showMessage(
+                tr("Sign in to GitHub (Team menu) to share and merge in this team project."));
+        } else {
+            m_remote = remoteFor(remote, m_client.get());
+        }
+        if (!m_remote && !gitHub) {
             m_window.statusBar()->showMessage(
                 tr("This team project's remote (%1) cannot be reached by this build.")
-                    .arg(fromUtf8(game->team()->remote)));
-        } else {
+                    .arg(remote));
+        }
+        if (m_remote && gitHub && toUtf8(m_login) != game->team()->member) {
+            // On GitHub a member is who is signed in: the copy becomes theirs.
+            if (std::find(game->team()->members.begin(), game->team()->members.end(),
+                          toUtf8(m_login)) != game->team()->members.end()) {
+                team::joinTeam(*game, toUtf8(m_login));
+                m_window.saveProject();
+            } else {
+                m_window.statusBar()->showMessage(
+                    tr("%1 is not a member of this team project.").arg(m_login));
+                m_remote.reset();
+            }
+        } else if (m_remote && !gitHub) {
             // Opened as somebody else's copy: say who this copy is.
             const QString me = QSettings().value(QStringLiteral("team/name")).toString();
             if (m_interactive && !me.isEmpty() && toUtf8(me) != game->team()->member) {
                 workAs();
             }
+        }
+        if (m_remote) {
             syncClaims();
             m_syncTimer->start();
         }
@@ -211,42 +406,132 @@ void TeamController::startTeam()
     dialog.setWindowTitle(tr("Start Team Project"));
     auto* layout = new QVBoxLayout(&dialog);
     auto* intro = new QLabel(
-        tr("The team shares its changes and claims through a folder all of you can reach: a "
-           "network drive, a synced cloud folder. The project itself goes to the partners once: "
-           "give them the saved project file after this."),
+        tr("The team shares its changes and claims through a private GitHub repository, or "
+           "through a folder all of you can reach (a network drive, a synced cloud folder). The "
+           "project itself goes to the partners once: give them the saved project file after "
+           "this."),
         &dialog);
     intro->setWordWrap(true);
     layout->addWidget(intro);
-    layout->addWidget(new QLabel(tr("Your name in the team:"), &dialog));
+    auto* viaGitHub = new QRadioButton(
+        signedIn() ? tr("A GitHub repository, as %1").arg(m_login)
+                   : tr("A GitHub repository (sign in first, Team menu)"),
+        &dialog);
+    auto* viaFolder = new QRadioButton(tr("A shared folder"), &dialog);
+    viaGitHub->setEnabled(signedIn());
+    (signedIn() ? viaGitHub : viaFolder)->setChecked(true);
+    layout->addWidget(viaGitHub);
+    layout->addWidget(viaFolder);
+    layout->addWidget(new QLabel(tr("GitHub organization (empty: your own account):"), &dialog));
+    auto* owner = new QLineEdit(&dialog);
+    layout->addWidget(owner);
+    layout->addWidget(new QLabel(tr("Repository:"), &dialog));
+    auto* repository = new QLineEdit(
+        QStringLiteral("%1-ppuc-team").arg(fromUtf8(game->title()).toLower().replace(
+            QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"))),
+        &dialog);
+    layout->addWidget(repository);
+    layout->addWidget(new QLabel(tr("Your name in the team (on a shared folder):"), &dialog));
     auto* name = new QLineEdit(QSettings().value(QStringLiteral("team/name"),
                                                  qEnvironmentVariable("USER")).toString(),
                                &dialog);
     layout->addWidget(name);
-    layout->addWidget(new QLabel(tr("Partners' names, separated by commas:"), &dialog));
+    layout->addWidget(
+        new QLabel(tr("Partners, separated by commas (their GitHub logins on GitHub):"), &dialog));
     auto* partners = new QLineEdit(&dialog);
     layout->addWidget(partners);
+    auto updateFields = [=] {
+        owner->setEnabled(viaGitHub->isChecked());
+        repository->setEnabled(viaGitHub->isChecked());
+        name->setEnabled(viaFolder->isChecked());
+    };
+    connect(viaGitHub, &QRadioButton::toggled, &dialog, updateFields);
+    updateFields();
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText(tr("Choose Folder..."));
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
-    if (dialog.exec() != QDialog::Accepted || name->text().trimmed().isEmpty()) {
-        return;
-    }
-    const QString folder =
-        QFileDialog::getExistingDirectory(&m_window, tr("The Team's Shared Folder"));
-    if (folder.isEmpty()) {
+    if (dialog.exec() != QDialog::Accepted) {
         return;
     }
     QStringList others;
     for (const QString& partner : partners->text().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
         others << partner.trimmed();
     }
-    if (startTeamInFolder(folder, name->text().trimmed(), others)) {
+    bool started = false;
+    if (viaGitHub->isChecked()) {
+        started = startTeamOnGitHub(owner->text().trimmed(), repository->text().trimmed(), others);
+    } else {
+        if (name->text().trimmed().isEmpty()) {
+            return;
+        }
+        const QString folder =
+            QFileDialog::getExistingDirectory(&m_window, tr("The Team's Shared Folder"));
+        if (folder.isEmpty()) {
+            return;
+        }
+        started = startTeamInFolder(folder, name->text().trimmed(), others);
+    }
+    if (started) {
         message(tr("Team Project"),
                 tr("This is a team project now. Give your partners the project file once; they "
-                   "open it and choose Team -> Work As."));
+                   "open it and work in it as themselves."));
     }
+}
+
+bool TeamController::startTeamOnGitHub(const QString& owner, const QString& name,
+                                       const QStringList& partners)
+{
+    model::Game* game = m_window.mutableGame();
+    if (!game || game->team() || !signedIn() || name.isEmpty() || !m_window.saveProject()) {
+        return false;
+    }
+    QString repository;
+    QString failure;
+    await([&](std::function<void()> finished) {
+        m_client->createRepository(
+            owner, name, tr("PPUC team project %1").arg(fromUtf8(game->title())),
+            [&, finished](QString fullName, QString error) {
+                repository = std::move(fullName);
+                failure = std::move(error);
+                finished();
+            });
+    });
+    if (repository.isEmpty()) {
+        message(tr("Start Team Project"), failure);
+        return false;
+    }
+    std::vector<std::string> members = {toUtf8(m_login)};
+    QStringList notInvited;
+    for (const QString& partner : partners) {
+        if (partner.isEmpty() || partner == m_login) {
+            continue;
+        }
+        members.push_back(toUtf8(partner));
+        await([&](std::function<void()> finished) {
+            m_client->inviteCollaborator(repository, partner,
+                                         [&, finished, partner](QString error) {
+                                             if (!error.isEmpty()) {
+                                                 notInvited << QStringLiteral("%1 (%2)").arg(
+                                                     partner, error);
+                                             }
+                                             finished();
+                                         });
+        });
+    }
+    game->team() = team::startTeam(*game, "github:" + toUtf8(repository), toUtf8(m_login),
+                                   members, toUtf8(m_login));
+    if (!m_window.saveProject()) {
+        game->team().reset();
+        return false;
+    }
+    gameOpened();
+    if (!notInvited.isEmpty()) {
+        message(tr("Start Team Project"),
+                tr("These partners could not be invited to %1; invite them on GitHub: %2")
+                    .arg(repository, notInvited.join(QStringLiteral(", "))));
+    }
+    return true;
 }
 
 bool TeamController::startTeamInFolder(const QString& folder, const QString& me,
@@ -320,15 +605,21 @@ bool TeamController::shareChanges(const QString& comment)
         return false;
     }
     bool shared = false;
-    m_remote->writePackage(fromUtf8(team::packageFileName(package)), file.readAll(),
-                           [&](const QString& failure) {
-                               if (!failure.isEmpty()) {
-                                   message(tr("Share My Changes"), failure);
-                                   return;
-                               }
-                               team::recordShared(*game, package);
-                               shared = m_window.saveProject();
-                           });
+    QString failure;
+    const QByteArray bytes = file.readAll();
+    await([&](std::function<void()> finished) {
+        m_remote->writePackage(fromUtf8(team::packageFileName(package)), bytes,
+                               [&, finished](const QString& error) {
+                                   failure = error;
+                                   finished();
+                               });
+    });
+    if (!failure.isEmpty()) {
+        message(tr("Share My Changes"), failure);
+        return false;
+    }
+    team::recordShared(*game, package);
+    shared = m_window.saveProject();
     if (shared) {
         syncClaims();
         m_window.statusBar()->showMessage(
@@ -395,9 +686,12 @@ int TeamController::mergeChanges()
     }
     std::vector<QString> names;
     QString failure;
-    m_remote->listPackages([&](std::vector<QString> list, const QString& error) {
-        names = std::move(list);
-        failure = error;
+    await([&](std::function<void()> finished) {
+        m_remote->listPackages([&, finished](std::vector<QString> list, const QString& error) {
+            names = std::move(list);
+            failure = error;
+            finished();
+        });
     });
     if (!failure.isEmpty()) {
         message(tr("Merge Changes"), failure);
@@ -407,9 +701,13 @@ int TeamController::mergeChanges()
     // In the order they were shared: their names begin with the time.
     for (const QString& name : pendingPackages(names)) {
         std::optional<QByteArray> bytes;
-        m_remote->readPackage(name, [&](std::optional<QByteArray> read, const QString& error) {
-            bytes = std::move(read);
-            failure = error;
+        await([&](std::function<void()> finished) {
+            m_remote->readPackage(name, [&, finished](std::optional<QByteArray> read,
+                                                      const QString& error) {
+                bytes = std::move(read);
+                failure = error;
+                finished();
+            });
         });
         if (!bytes) {
             message(tr("Merge Changes"), failure);
@@ -525,11 +823,14 @@ bool TeamController::syncClaims()
         std::optional<QByteArray> text;
         QString version;
         QString failure;
-        m_remote->readClaims([&](std::optional<QByteArray> read, QString readVersion,
-                                 QString error) {
-            text = std::move(read);
-            version = std::move(readVersion);
-            failure = std::move(error);
+        await([&](std::function<void()> finished) {
+            m_remote->readClaims([&, finished](std::optional<QByteArray> read,
+                                               QString readVersion, QString error) {
+                text = std::move(read);
+                version = std::move(readVersion);
+                failure = std::move(error);
+                finished();
+            });
         });
         if (!failure.isEmpty()) {
             m_window.statusBar()->showMessage(failure, 5000);
@@ -550,11 +851,14 @@ bool TeamController::syncClaims()
             return true;
         }
         bool conflict = false;
-        m_remote->writeClaims(QByteArray::fromStdString(team::writeClaims(mine)), version,
-                              [&](const QString& writeError, bool changed) {
-                                  failure = writeError;
-                                  conflict = changed;
-                              });
+        await([&](std::function<void()> finished) {
+            m_remote->writeClaims(QByteArray::fromStdString(team::writeClaims(mine)), version,
+                                  [&, finished](const QString& writeError, bool changed) {
+                                      failure = writeError;
+                                      conflict = changed;
+                                      finished();
+                                  });
+        });
         if (!failure.isEmpty()) {
             m_window.statusBar()->showMessage(failure, 5000);
             return false;

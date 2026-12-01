@@ -10,9 +10,11 @@
 
 namespace ppucconfig::app {
 
+class GitHubClient;
+
 // Where a team's claims and change packages are: claims.json and the folder packages/, as in
 // ColorizingDMD. A shared folder (FolderRemote): a NAS, a synced cloud folder, a stick passed
-// around. A GitHub repository is to follow. Every call answers through its callback; an error is
+// around. Or a GitHub repository (GitHubRemote). Every call answers through its callback; an error is
 // a text for the user, empty on success. A folder answers at once; a network remote later.
 class TeamRemote {
 public:
@@ -55,7 +57,29 @@ private:
     QString m_folder;
 };
 
-// The remote a team state names ("folder:<path>"); nothing for one this build cannot reach.
-[[nodiscard]] std::unique_ptr<TeamRemote> remoteFor(const QString& remote);
+// A GitHub repository as the remote, through the signed-in client.
+class GitHubRemote final : public TeamRemote {
+public:
+    GitHubRemote(GitHubClient& client, QString repository);
+
+    void readClaims(std::function<void(std::optional<QByteArray>, QString, QString)> done)
+        override;
+    void writeClaims(const QByteArray& text, const QString& version,
+                     std::function<void(QString, bool)> done) override;
+    void listPackages(std::function<void(std::vector<QString>, QString)> done) override;
+    void readPackage(const QString& name,
+                     std::function<void(std::optional<QByteArray>, QString)> done) override;
+    void writePackage(const QString& name, const QByteArray& bytes,
+                      std::function<void(QString)> done) override;
+    [[nodiscard]] QString description() const override;
+
+private:
+    GitHubClient& m_client;
+    QString m_repository;
+};
+
+// The remote a team state names: "folder:<path>", or "github:<owner>/<name>" through the client.
+// Nothing for one this build cannot reach.
+[[nodiscard]] std::unique_ptr<TeamRemote> remoteFor(const QString& remote, GitHubClient* client);
 
 } // namespace ppucconfig::app

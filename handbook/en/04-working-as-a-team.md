@@ -2,18 +2,29 @@
 
 Several people can work on one game at the same time, each in a copy of the project. What one
 changes goes to the others as shared changes, which they merge into their copies. The team shares
-them, and its claims (who works on what), through a folder all of you can reach: a network drive,
-a synced cloud folder. The project itself goes to the partners once.
+them, and its claims (who works on what), through a private GitHub repository or through a folder
+all of you can reach: a network drive, a synced cloud folder. The project itself goes to the
+partners once. This follows the team projects of PPUC Colorizing DMD.
 
-This follows the team projects of PPUC Colorizing DMD. Sharing through a GitHub repository, as
-there, is to follow.
+## Signing in to GitHub
+
+`Team -> Sign In To GitHub...` shows a code and opens GitHub's page in the browser (the code is on
+the clipboard too). Enter it there and allow the PPUC Config Tool access. The tool never sees your
+password; it keeps the access GitHub gives it until `Team -> Sign Out`. The menu then says
+`Signed In As <login>`. A team on a shared folder needs no GitHub account.
 
 ## Starting a team project
 
-Open the game and choose `Team -> Start Team Project...`: your name in the team, your partners'
-names, then the shared folder. The project is saved as a team project. Give your partners the
-saved project file once: it is the state everyone starts from. Each opens it and chooses
-`Team -> Work As...` with their own name.
+Open the game and choose `Team -> Start Team Project...`:
+
+- `A GitHub repository`: the organization it goes to (empty for your own account), its name, and
+  your partners' GitHub logins. The tool creates a private repository and invites the partners.
+  It holds the claims and the shared changes, never the project.
+- `A shared folder`: your name in the team, your partners' names, then the folder.
+
+The project is saved as a team project. Give your partners the saved project file once: it is the
+state everyone starts from. On GitHub, a partner opens it signed in, and the copy is theirs; on a
+shared folder, they choose `Team -> Work As...` with their own name.
 
 ## Sharing and merging
 
