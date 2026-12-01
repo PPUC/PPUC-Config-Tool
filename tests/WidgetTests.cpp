@@ -15,6 +15,9 @@
 #include <QSpinBox>
 #include <QTreeWidget>
 
+#include <filesystem>
+#include <set>
+
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "MainWindow.h"
@@ -363,6 +366,47 @@ void testRuleEditor()
     expect(luaOf(*window.game(), id).find("if x then") == std::string::npos, "undone");
 }
 
+void testOpenDownload()
+{
+    const auto unpackFolders = [] {
+        std::set<std::filesystem::path> folders;
+        for (const auto& entry :
+             std::filesystem::directory_iterator(std::filesystem::temp_directory_path())) {
+            if (entry.path().filename().string().rfind("ppuc-config-archive-", 0) == 0) {
+                folders.insert(entry.path());
+            }
+        }
+        return folders;
+    };
+    const std::set<std::filesystem::path> before = unpackFolders();
+    std::filesystem::path unpackedFolder;
+    {
+        app::MainWindow window;
+        const std::filesystem::path download =
+            std::filesystem::path(PPUC_CONFIG_DOWNLOADS_DIR) / "minimal-gnutar.tar.gz";
+        expect(window.openPath(QString::fromStdString(download.string())),
+               "the window opens config-tool's game folder download");
+        settle();
+        expect(window.game() && window.game()->ofKind(ComponentKind::Rule).size() == 1,
+               "the download's game is shown");
+        expect(window.isModified(), "a download is not saved yet");
+        // Its assets are read from where it was unpacked, so that stays while the window is
+        // open: a project saved now carries them.
+        test::TemporaryFolder folder;
+        expect(window.saveTo(folder.path() / "download.ppuc"), "the download saves as a project");
+        const project::OpenResult reopened = project::openProject(folder.path() / "download.ppuc");
+        expect(reopened.game && reopened.game->assets().size() == window.game()->assets().size(),
+               "with its assets");
+        for (const std::filesystem::path& folder : unpackFolders()) {
+            if (!before.count(folder)) {
+                unpackedFolder = folder;
+            }
+        }
+        expect(!unpackedFolder.empty(), "the download is unpacked into a temporary folder");
+    }
+    expect(!std::filesystem::exists(unpackedFolder), "which goes with the window");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -374,6 +418,7 @@ int main(int argc, char** argv)
     testSaveAndReopen();
     testSettingsPages();
     testRuleEditor();
+    testOpenDownload();
     std::cout << "all widget tests passed\n";
     return 0;
 }

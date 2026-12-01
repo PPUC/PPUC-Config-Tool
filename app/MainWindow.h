@@ -32,8 +32,10 @@ class MainWindow : public QMainWindow {
 
 public:
     MainWindow();
+    ~MainWindow() override;
 
-    // Opens a project file, a zipped game folder or a game folder; false when it was not.
+    // Opens a project file, a zipped game folder, a game folder, a content folder or a
+    // config-tool download (.tar.gz); false when it was not.
     bool openPath(const QString& path);
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
@@ -66,6 +68,12 @@ private:
     void openProjectFile();
     void importGameFolder();
     void importContent();
+    void importDownload();
+    // config-tool's .tar.gz: a game folder archive or a content archive.
+    bool openDownload(const std::filesystem::path& archive);
+    // Asks which game when the export holds several; `messages` are shown with the import's.
+    bool importContentFolder(const std::filesystem::path& folder,
+                             std::vector<std::string> messages = {});
     bool save();
     bool saveAs();
     void exportToFolder();
@@ -94,6 +102,8 @@ private:
     std::optional<std::filesystem::path> m_path;
     edit::History m_history;
     std::vector<validate::Issue> m_issues;
+    // Where config-tool downloads were unpacked; removed with the window.
+    std::vector<std::filesystem::path> m_unpacked;
 
     QTreeWidget* m_tree = nullptr;
     ComponentEditor* m_editor = nullptr;

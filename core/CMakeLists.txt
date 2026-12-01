@@ -2,10 +2,12 @@
 # that the CLI and the tests use it headless (as ColorizingDMD's core).
 add_library(ppuc_config_core STATIC
     edit/History.cpp
+    import/Archive.cpp
     import/ContentImport.cpp
     import/DrupalTerms.cpp
     io/Ini.cpp
     io/Json.cpp
+    io/TarGz.cpp
     io/Yaml.cpp
     io/Zip.cpp
     model/BoardTypes.cpp

@@ -23,7 +23,9 @@
 #include <map>
 
 #include "ComponentEditor.h"
+#include "import/Archive.h"
 #include "import/ContentImport.h"
+#include "io/TarGz.h"
 #include "io/Utf8Path.h"
 #include "model/BoardTypes.h"
 #include "model/Schema.h"
@@ -139,7 +141,10 @@ void MainWindow::createMenus()
     file->addAction(tr("&New Project"), QKeySequence::New, this, &MainWindow::newProject);
     file->addAction(tr("&Open..."), QKeySequence::Open, this, &MainWindow::openProjectFile);
     file->addAction(tr("&Import Game Folder..."), this, &MainWindow::importGameFolder);
-    file->addAction(tr("Import From config-tool &Content..."), this, &MainWindow::importContent);
+    file->addAction(tr("Import config-tool &Download (.tar.gz)..."), this,
+                    &MainWindow::importDownload);
+    file->addAction(tr("Import From config-tool &Content Folder..."), this,
+                    &MainWindow::importContent);
     file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, [this] { save(); });
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, [this] { saveAs(); });
@@ -170,8 +175,22 @@ void MainWindow::createMenus()
     help->addAction(tr("&About"), this, &MainWindow::showAbout);
 }
 
+MainWindow::~MainWindow()
+{
+    for (const std::filesystem::path& folder : m_unpacked) {
+        std::error_code code;
+        std::filesystem::remove_all(folder, code);
+    }
+}
+
 bool MainWindow::openPath(const QString& path)
 {
+    if (io::isTarGz(toPath(path))) {
+        return openDownload(toPath(path));
+    }
+    if (dcd::isContentFolder(toPath(path))) {
+        return importContentFolder(toPath(path));
+    }
     project::OpenResult opened = project::openProject(toPath(path));
     if (!opened.game) {
         showMessages(tr("Cannot Open"), opened.messages);
@@ -374,7 +393,9 @@ void MainWindow::openProjectFile()
     }
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Open Project"), QString(),
-        tr("PPUC projects (*.ppuc);;Zipped game folders (*.zip);;All files (*)"));
+        tr("Projects and games (*.ppuc *.zip *.tar.gz *.tgz *.gz);;PPUC projects (*.ppuc);;"
+           "Zipped game folders (*.zip);;config-tool downloads (*.tar.gz *.tgz *.gz);;"
+           "All files (*)"));
     if (!path.isEmpty()) {
         openPath(path);
     }
@@ -392,6 +413,50 @@ void MainWindow::importGameFolder()
     }
 }
 
+void MainWindow::importDownload()
+{
+    if (!maySwitchAway()) {
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Import config-tool Download"), QString(),
+        tr("config-tool downloads (*.tar.gz *.tgz *.gz);;All files (*)"));
+    if (!path.isEmpty()) {
+        openDownload(toPath(path));
+    }
+}
+
+bool MainWindow::openDownload(const std::filesystem::path& archive)
+{
+    // Unpacked for as long as the window is open: a game folder's assets are read from there
+    // when the project is saved.
+    m_unpacked.push_back(archive::newUnpackFolder());
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const archive::Unpacked unpacked = archive::unpack(archive, m_unpacked.back());
+    QApplication::restoreOverrideCursor();
+    switch (unpacked.holds) {
+    case archive::Holds::Nothing:
+        showMessages(tr("Cannot Import"), unpacked.messages);
+        return false;
+    case archive::Holds::Content:
+        return importContentFolder(unpacked.folder, unpacked.messages);
+    case archive::Holds::GameFolder:
+        break;
+    }
+    project::OpenResult opened = project::openProject(unpacked.folder);
+    if (!opened.game) {
+        showMessages(tr("Cannot Import"), opened.messages);
+        return false;
+    }
+    setGame(std::move(*opened.game), std::nullopt, true);
+    std::vector<std::string> messages = unpacked.messages;
+    messages.insert(messages.end(), opened.messages.begin(), opened.messages.end());
+    if (!messages.empty()) {
+        showMessages(tr("Imported"), messages);
+    }
+    return true;
+}
+
 void MainWindow::importContent()
 {
     if (!maySwitchAway()) {
@@ -399,24 +464,31 @@ void MainWindow::importContent()
     }
     const QString path = QFileDialog::getExistingDirectory(
         this, tr("Import From config-tool Content (the folder with node/, media/ and file/)"));
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        importContentFolder(toPath(path));
     }
-    const std::filesystem::path folder = toPath(path);
+}
+
+bool MainWindow::importContentFolder(const std::filesystem::path& folder,
+                                     std::vector<std::string> messages)
+{
+    const QString path = fromUtf8(io::utf8FromPath(folder));
     if (!dcd::isContentFolder(folder)) {
         QMessageBox::warning(this, tr("Cannot Import"),
                              tr("%1 is not a content export of config-tool: it has no node "
                                 "folder with JSON files.")
                                  .arg(path));
-        return;
+        return false;
     }
     std::string error;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
     const std::vector<dcd::ContentGame> games = dcd::listContentGames(folder, &error);
+    QApplication::restoreOverrideCursor();
     if (games.empty()) {
         QMessageBox::warning(this, tr("Cannot Import"),
                              error.empty() ? tr("There is no game in %1.").arg(path)
                                            : fromUtf8(error));
-        return;
+        return false;
     }
     // A content export can hold games it did not mean to (config-tool's exports leaked entities
     // of earlier ones), so the user picks the one to import.
@@ -429,23 +501,25 @@ void MainWindow::importContent()
         bool ok = false;
         const QString title = QInputDialog::getItem(
             this, tr("Import From config-tool Content"),
-            tr("The folder holds more than one game. Import:"), titles, 0, false, &ok);
+            tr("The export holds more than one game. Import:"), titles, 0, false, &ok);
         if (!ok) {
-            return;
+            return false;
         }
         chosen = games[static_cast<std::size_t>(titles.indexOf(title))].uuid;
     }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     dcd::ContentImportResult imported = dcd::importContent(folder, chosen);
     QApplication::restoreOverrideCursor();
+    messages.insert(messages.end(), imported.messages.begin(), imported.messages.end());
     if (!imported.game) {
-        showMessages(tr("Cannot Import"), imported.messages);
-        return;
+        showMessages(tr("Cannot Import"), messages);
+        return false;
     }
     setGame(std::move(*imported.game), std::nullopt, true);
-    if (!imported.messages.empty()) {
-        showMessages(tr("Imported"), imported.messages);
+    if (!messages.empty()) {
+        showMessages(tr("Imported"), messages);
     }
+    return true;
 }
 
 bool MainWindow::save()

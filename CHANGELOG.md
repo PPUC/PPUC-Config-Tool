@@ -12,12 +12,15 @@ tagged; the changes since the last tag are listed under *Next version*.
   a revision).
 - Import of a game folder (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, assets), plain or
   zipped.
+- Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
+  export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
+  `ppuc-config`.
 - Export of the game folder alone, to a folder or a zip, without the project.
 - `ppuc-config`: `info`, `import`, `export`, and `check`, which runs libppuc's own validator on
   the generated `io-boards.yaml`.
 - LEDs, effects, switch and lamp matrices and DIP switches are components of their own; the
   switches and coils `game.yaml` names follow when they are renumbered.
-- Import from config-tool's content export (`File -> Import From config-tool Content...`,
+- Import from config-tool's content export (`File -> Import From config-tool Content Folder...`,
   `ppuc-config import <content folder> <new.ppuc> --game <title>`): boards, devices, LEDs,
   effects, matrices, DIP switches, rules, ppuc settings and the ROM, translites, colorization and
   music; what is not carried over is listed.

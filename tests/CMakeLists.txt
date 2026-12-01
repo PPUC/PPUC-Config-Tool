@@ -1,5 +1,6 @@
 add_executable(ppuc_config_tests
     main.cpp
+    ArchiveTests.cpp
     ContentImportTests.cpp
     EditTests.cpp
     GameFolderImportTests.cpp
@@ -29,6 +30,30 @@ if(EXISTS "${ppuc_config_flash_archive}")
     target_compile_definitions(ppuc_config_tests PRIVATE
         PPUC_CONFIG_FLASH_ARCHIVE_DIR="${ppuc_config_flash_dir}")
 endif()
+# config-tool's game folder download, "PPUC_Game_Folder_<game>_<uuid>/ppuc/...", made from the
+# minimal game in each tar format a download may come in.
+set(ppuc_config_download_dir "${CMAKE_CURRENT_BINARY_DIR}/downloads")
+set(ppuc_config_download_root "${ppuc_config_download_dir}/staging/PPUC_Game_Folder_Minimal_0000")
+file(REMOVE_RECURSE "${ppuc_config_download_dir}/staging")
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/minimal-game/"
+    DESTINATION "${ppuc_config_download_root}/ppuc")
+foreach(format paxr gnutar pax)
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E tar czf "${ppuc_config_download_dir}/minimal-${format}.tar.gz"
+            --format=${format} PPUC_Game_Folder_Minimal_0000
+        WORKING_DIRECTORY "${ppuc_config_download_dir}/staging"
+        RESULT_VARIABLE ppuc_config_tar_result)
+    if(NOT ppuc_config_tar_result EQUAL 0)
+        message(FATAL_ERROR "cannot make the ${format} test download")
+    endif()
+endforeach()
+target_compile_definitions(ppuc_config_tests PRIVATE
+    PPUC_CONFIG_DOWNLOADS_DIR="${ppuc_config_download_dir}")
+if(EXISTS "${ppuc_config_flash_archive}")
+    target_compile_definitions(ppuc_config_tests PRIVATE
+        PPUC_CONFIG_FLASH_ARCHIVE="${ppuc_config_flash_archive}")
+endif()
+
 if(TARGET libppuc-check)
     target_compile_definitions(ppuc_config_tests PRIVATE
         PPUC_CONFIG_LIBPPUC_CHECK="$<TARGET_FILE:libppuc-check>")
@@ -41,7 +66,8 @@ if(TARGET ppuc_config_widgets)
     add_executable(ppuc_config_widget_tests WidgetTests.cpp)
     target_link_libraries(ppuc_config_widget_tests PRIVATE ppuc_config_widgets)
     target_compile_definitions(ppuc_config_widget_tests PRIVATE
-        PPUC_CONFIG_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+        PPUC_CONFIG_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+        PPUC_CONFIG_DOWNLOADS_DIR="${ppuc_config_download_dir}")
     ppuc_config_enable_warnings(ppuc_config_widget_tests)
     add_test(NAME ppuc_config_widget_tests COMMAND ppuc_config_widget_tests)
 endif()

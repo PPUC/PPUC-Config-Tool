@@ -1,0 +1,194 @@
+// config-tool's downloads (.tar.gz): unpacking them in each tar format, telling a game folder
+// from a content export, and what a hostile or damaged archive cannot do.
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+
+#include "TestSupport.h"
+#include "import/Archive.h"
+#include "io/TarGz.h"
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "project/ProjectFile.h"
+
+using namespace ppucconfig;
+using test::expect;
+
+namespace {
+
+uint32_t crc32(const std::string& data)
+{
+    uint32_t crc = 0xffffffffu;
+    for (const unsigned char c : data) {
+        crc ^= c;
+        for (int bit = 0; bit < 8; ++bit) {
+            crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+        }
+    }
+    return ~crc;
+}
+
+void appendLittle(std::string& out, uint32_t value, int bytes)
+{
+    for (int i = 0; i < bytes; ++i) {
+        out += static_cast<char>((value >> (8 * i)) & 0xff);
+    }
+}
+
+// gzip of stored (uncompressed) deflate blocks: no compressor needed to write one.
+std::string gzipStored(const std::string& data)
+{
+    std::string out = {'\x1f', '\x8b', '\x08', '\0', '\0', '\0', '\0', '\0', '\0', '\x03'};
+    std::size_t pos = 0;
+    do {
+        const std::size_t length = std::min<std::size_t>(65535, data.size() - pos);
+        out += static_cast<char>(pos + length == data.size() ? 1 : 0);
+        appendLittle(out, static_cast<uint32_t>(length), 2);
+        appendLittle(out, static_cast<uint32_t>(~length & 0xffff), 2);
+        out.append(data, pos, length);
+        pos += length;
+    } while (pos < data.size());
+    appendLittle(out, crc32(data), 4);
+    appendLittle(out, static_cast<uint32_t>(data.size()), 4);
+    return out;
+}
+
+// One tar entry: a ustar header with the checksum, the data padded to blocks.
+std::string tarEntry(const std::string& name, const std::string& data, char type = '0')
+{
+    std::array<char, 512> header{};
+    std::copy(name.begin(), name.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(name.size(), 100)),
+              header.begin());
+    const auto octal = [&header](std::size_t offset, std::size_t width, uint64_t value) {
+        std::string text(width - 1, '0');
+        for (std::size_t i = width - 1; i-- > 0 && value > 0; value /= 8) {
+            text[i] = static_cast<char>('0' + value % 8);
+        }
+        std::copy(text.begin(), text.end(), header.begin() + static_cast<std::ptrdiff_t>(offset));
+    };
+    octal(100, 8, 0644);
+    octal(124, 12, data.size());
+    octal(136, 12, 0);
+    header[156] = type;
+    const std::string magic = "ustar";
+    std::copy(magic.begin(), magic.end(), header.begin() + 257);
+    header[263] = '0';
+    header[264] = '0';
+    std::fill(header.begin() + 148, header.begin() + 156, ' ');
+    uint32_t sum = 0;
+    for (const char c : header) {
+        sum += static_cast<unsigned char>(c);
+    }
+    octal(148, 7, sum);
+    std::string out(header.begin(), header.end());
+    out += data;
+    out.append((512 - data.size() % 512) % 512, '\0');
+    return out;
+}
+
+void writeFile(const std::filesystem::path& path, const std::string& bytes)
+{
+    expect(io::writeTextFile(path, bytes), "writes " + path.string());
+}
+
+void gameFolderDownloads()
+{
+    const std::filesystem::path downloads = PPUC_CONFIG_DOWNLOADS_DIR;
+    const project::OpenResult reference = project::openProject(test::fixture("minimal-game"));
+    expect(reference.game.has_value(), "the minimal game opens");
+    for (const char* format : {"paxr", "gnutar", "pax"}) {
+        const std::filesystem::path archive =
+            downloads / (std::string("minimal-") + format + ".tar.gz");
+        expect(io::isTarGz(archive), "a .tar.gz is a download");
+        test::TemporaryFolder target;
+        const archive::Unpacked unpacked = archive::unpack(archive, target.path());
+        expect(unpacked.holds == archive::Holds::GameFolder,
+               std::string("the ") + format + " download holds a game folder");
+        expect(unpacked.folder ==
+                   target.path() / "PPUC_Game_Folder_Minimal_0000" / "ppuc",
+               "the game folder is the archive's ppuc folder");
+        const project::OpenResult opened = project::openProject(unpacked.folder);
+        expect(opened.game.has_value(), "the unpacked game folder imports");
+        expect(opened.game->components().size() == reference.game->components().size(),
+               std::string("the ") + format + " download has the minimal game's components");
+        expect(opened.game->assets().size() == reference.game->assets().size(),
+               "and its assets");
+    }
+}
+
+void contentDownload()
+{
+#ifdef PPUC_CONFIG_FLASH_ARCHIVE
+    test::TemporaryFolder target;
+    const archive::Unpacked unpacked = archive::unpack(PPUC_CONFIG_FLASH_ARCHIVE, target.path());
+    expect(unpacked.holds == archive::Holds::Content, "Flash's download is a content export");
+    expect(unpacked.folder == target.path() / "content", "in its content folder");
+    std::cout << "checked: Flash's download\n";
+#else
+    std::cout << "skipped: Flash's download (no ppuc_games/flash)\n";
+#endif
+}
+
+void hostileAndDamaged()
+{
+    test::TemporaryFolder folder;
+    const std::string longName =
+        "game/ppuc/pinmame/altsound/a_folder_name_long_enough_that_the_whole_path_does_not_fit/"
+        "into_the_hundred_characters_of_a_header.txt";
+    const std::string tar = tarEntry("../escaped.txt", "out") +
+                            tarEntry("game/../../escaped2.txt", "out") +
+                            tarEntry("/absolute.txt", "out") +
+                            tarEntry("game/link", "", '2') +
+                            tarEntry("././@LongLink", longName + '\0', 'L') +
+                            tarEntry("ignored-short-name", "long") +
+                            tarEntry("game/._io-boards.yaml", "mac") +
+                            tarEntry("game/ppuc/io-boards.yaml", "boards: []\n") +
+                            std::string(1024, '\0');
+    const std::filesystem::path archive = folder.path() / "download.tar.gz";
+    writeFile(archive, gzipStored(tar));
+    const std::filesystem::path target = folder.path() / "out" / "inside";
+    const io::TarGzResult result = io::extractTarGz(archive, target);
+    expect(result.ok, "the archive unpacks: " + result.error);
+    expect(!std::filesystem::exists(folder.path() / "out" / "escaped.txt") &&
+               !std::filesystem::exists(folder.path() / "escaped2.txt") &&
+               !std::filesystem::exists(target / "absolute.txt"),
+           "no entry leaves the target");
+    expect(result.skipped.size() == 4, "the three escapes and the link are reported, not " +
+                                           std::to_string(result.skipped.size()));
+    expect(io::readTextFile(target / io::pathFromUtf8(longName)) == std::string("long"),
+           "a GNU long name names the entry after it");
+    expect(!std::filesystem::exists(target / "game" / "._io-boards.yaml"),
+           "macOS's ._ entries are left out");
+    expect(std::filesystem::exists(target / "game" / "ppuc" / "io-boards.yaml"), "the game");
+
+    // A changed byte fails the CRC; a cut archive is incomplete.
+    std::string damaged = gzipStored(tar);
+    damaged[200] = static_cast<char>(damaged[200] ^ 0x55);
+    writeFile(archive, damaged);
+    expect(!io::extractTarGz(archive, folder.path() / "damaged").ok, "a damaged archive fails");
+    writeFile(archive, gzipStored(tar).substr(0, 900));
+    expect(!io::extractTarGz(archive, folder.path() / "cut").ok, "a cut archive fails");
+    writeFile(archive, tar);
+    const io::TarGzResult plain = io::extractTarGz(archive, folder.path() / "plain");
+    expect(!plain.ok && plain.error.find("not a gzip") != std::string::npos,
+           "an uncompressed tar is named for what it is not");
+
+    const archive::Unpacked nothing = [&] {
+        writeFile(archive, gzipStored(tarEntry("readme.txt", "hello") + std::string(1024, '\0')));
+        return archive::unpack(archive, folder.path() / "nothing");
+    }();
+    expect(nothing.holds == archive::Holds::Nothing && !nothing.messages.empty(),
+           "an archive without a game says so");
+}
+
+} // namespace
+
+void runArchiveTests()
+{
+    gameFolderDownloads();
+    contentDownload();
+    hostileAndDamaged();
+    std::cout << "checked: config-tool downloads (.tar.gz)\n";
+}

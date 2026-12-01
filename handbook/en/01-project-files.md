@@ -26,10 +26,19 @@ import changed is listed after opening.
 
 ## Importing from config-tool
 
-`File -> Import From config-tool Content...` imports a game from config-tool's content export:
-the `content` folder with `node`, `media` and `file` in it (as in the game folders of
-`ppuc_games`). When the folder holds more than one game, choose the one to import: config-tool's
-exports sometimes carried another game along.
+`File -> Import config-tool Download (.tar.gz)...` imports either of config-tool's two
+downloads as it was downloaded, without unpacking it first:
+
+- the game folder (`PPUC_Game_Folder_<game>_<uuid>.tar.gz`), imported as a game folder;
+- the game's content (`<Game>_<uuid>.tar.gz`), imported as below.
+
+`File -> Open...` opens them too. The download is unpacked into a temporary folder that is
+removed when the window closes; save the project before.
+
+`File -> Import From config-tool Content Folder...` imports a game from config-tool's content
+export already unpacked: the `content` folder with `node`, `media` and `file` in it (as in the
+game folders of `ppuc_games`). When the export holds more than one game, choose the one to
+import: config-tool's exports sometimes carried another game along.
 
 The import does what config-tool's export did: connector pins become GPIOs, the game's ppuc
 settings become `ppuc.ini` (every key, with config-tool's defaults), and the ROM, translites,

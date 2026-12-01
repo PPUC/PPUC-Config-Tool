@@ -9,6 +9,7 @@ void runStackGameTests();
 void runContentImportTests();
 void runEditTests();
 void runLuaTests();
+void runArchiveTests();
 
 namespace ppucconfig::test {
 
@@ -85,6 +86,7 @@ int main()
     runContentImportTests();
     runEditTests();
     runLuaTests();
+    runArchiveTests();
     std::cout << "all tests passed\n";
     return 0;
 }

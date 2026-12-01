@@ -1,12 +1,13 @@
 // ppuc-config: the config tool without its window, for scripts and CI.
 //
 //   ppuc-config info <project>
-//   ppuc-config import <game folder | zipped game folder | content folder> <new.ppuc>
+//   ppuc-config import <game folder | zipped game folder | content folder | .tar.gz> <new.ppuc>
 //                      [--author NAME] [--game TITLE|UUID]
 //   ppuc-config export <project> <folder | file.zip>
 //   ppuc-config check <project> [--libppuc-check PATH]
 //
-// <project> is anything the editor opens: a .ppuc file, a zipped game folder, a game folder.
+// <project> is anything the editor opens: a .ppuc file, a zipped game folder, a game folder, or
+// config-tool's game folder archive (.tar.gz).
 
 #include <cstdio>
 #include <cstdlib>
@@ -15,7 +16,9 @@
 #include <string>
 #include <vector>
 
+#include "import/Archive.h"
 #include "import/ContentImport.h"
+#include "io/TarGz.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/Game.h"
@@ -31,7 +34,7 @@ int usage()
 {
     std::cerr << "usage:\n"
                  "  ppuc-config info <project>\n"
-                 "  ppuc-config import <game folder | zip | content folder> <new.ppuc>\n"
+                 "  ppuc-config import <game folder | zip | content folder | tar.gz> <new.ppuc>\n"
                  "                     [--author NAME] [--game TITLE|UUID]\n"
                  "  ppuc-config export <project> <folder | file.zip>\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n";
@@ -45,8 +48,55 @@ void printAll(const char* label, const std::vector<std::string>& lines)
     }
 }
 
-std::optional<model::Game> open(const std::filesystem::path& path)
+// The folders config-tool's archives were unpacked into, removed when the command is done.
+class UnpackFolders {
+public:
+    ~UnpackFolders()
+    {
+        for (const std::filesystem::path& folder : m_folders) {
+            std::error_code code;
+            std::filesystem::remove_all(folder, code);
+        }
+    }
+    std::filesystem::path add()
+    {
+        m_folders.push_back(archive::newUnpackFolder());
+        return m_folders.back();
+    }
+
+private:
+    std::vector<std::filesystem::path> m_folders;
+};
+
+UnpackFolders unpackFolders;
+
+std::optional<model::Game> importContentFolder(const std::filesystem::path& folder,
+                                               const std::string& contentGame)
 {
+    // config-tool's default_content_deploy export.
+    dcd::ContentImportResult imported = dcd::importContent(folder, contentGame);
+    printAll(imported.game ? "note: " : "error: ", imported.messages);
+    return std::move(imported.game);
+}
+
+std::optional<model::Game> open(const std::filesystem::path& path,
+                                const std::string& contentGame = {})
+{
+    if (io::isTarGz(path)) {
+        const archive::Unpacked unpacked = archive::unpack(path, unpackFolders.add());
+        printAll(unpacked.holds == archive::Holds::Nothing ? "error: " : "note: ",
+                 unpacked.messages);
+        if (unpacked.holds == archive::Holds::Content) {
+            return importContentFolder(unpacked.folder, contentGame);
+        }
+        if (unpacked.holds == archive::Holds::Nothing) {
+            return std::nullopt;
+        }
+        return open(unpacked.folder);
+    }
+    if (dcd::isContentFolder(path)) {
+        return importContentFolder(path, contentGame);
+    }
     project::OpenResult opened = project::openProject(path);
     printAll(opened.game ? "note: " : "error: ", opened.messages);
     return std::move(opened.game);
@@ -117,15 +167,7 @@ int importGame(const std::filesystem::path& source, const std::filesystem::path&
                   << '\n';
         return 2;
     }
-    std::optional<model::Game> game;
-    if (dcd::isContentFolder(source)) {
-        // config-tool's default_content_deploy export.
-        dcd::ContentImportResult imported = dcd::importContent(source, contentGame);
-        printAll(imported.game ? "note: " : "error: ", imported.messages);
-        game = std::move(imported.game);
-    } else {
-        game = open(source);
-    }
+    std::optional<model::Game> game = open(source, contentGame);
     if (!game) {
         return 1;
     }

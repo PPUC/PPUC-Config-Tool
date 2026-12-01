@@ -32,7 +32,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   (`runtime::gameBlockReferences()`); lamps stay numbers.
 - The runtime part: `io-boards.yaml` (unknown keys kept, disabled devices left out,
   `pollEvents` derived when not set), `game.yaml` and `ppuc.ini` as stored, `rules/*.lua`.
-- Import of a game folder, plain or zipped (config-tool's archive layout too).
+- Import of a game folder, plain or zipped (config-tool's archive layout too), and of
+  config-tool's downloads as they are (`.tar.gz`: the game folder or the content), unpacked
+  streaming into a temporary folder (`io/TarGz`, `import/Archive`).
 - Import of config-tool's default_content_deploy export (`core/import/`): the game is chosen,
   references are followed from it, Drupal UUIDs are kept, the 120 site terms are built in,
   roles become `game.yaml` references, ppuc settings become `ppuc.ini` with the exporter's
@@ -73,7 +75,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - From config-tool's content: slides, music titles and credits (`tracks.yaml`), AltSound and PUP
   packs, manuals and location images (the project has no place for media outside the game
-  folder yet), its archive (`.tar.gz`) without unpacking it first. Each is reported on import.
+  folder yet). Each is reported on import.
 - `wiring.md`.
 - Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
   wizard.
