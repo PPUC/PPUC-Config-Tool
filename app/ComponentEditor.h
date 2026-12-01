@@ -1,0 +1,74 @@
+#pragma once
+
+#include <QWidget>
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "edit/History.h"
+#include "model/Game.h"
+#include "validate/Validation.h"
+
+class QFormLayout;
+class QLabel;
+class QPlainTextEdit;
+class QTableWidget;
+class QVBoxLayout;
+
+namespace ppucconfig::app {
+
+// The fields of one component as a form, built from its kind's schema (model/Schema.h): numbers
+// in spin boxes, flags as check boxes, choices and references as lists, a device's port as the
+// board's connectors. Fields the schema does not know are shown in a table below, as text. A
+// rule's Lua is edited beside its fields.
+//
+// Every change becomes an edit command handed to the window, which applies it to the game and
+// keeps it for undo; the form shows the value already and is not rebuilt for it.
+class ComponentEditor : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit ComponentEditor(QWidget* parent = nullptr);
+
+    // Where the edits go.
+    void setEditHandler(std::function<void(edit::Command)> handler);
+
+    // Shows a component of the game (nothing for an empty or unknown ID). Call again after the
+    // game changed other than through this form (undo, an import).
+    void show(const model::Game* game, const std::string& id);
+    // The issues of the shown component, marked on its fields.
+    void setIssues(const std::vector<validate::Issue>& issues);
+
+    [[nodiscard]] const std::string& shownId() const { return m_id; }
+    // The widget editing a field, for the widget tests; its object name is the field's key.
+    [[nodiscard]] QWidget* fieldWidget(const QString& key) const;
+
+    // The label of a field, translated.
+    [[nodiscard]] static QString fieldLabel(model::ComponentKind kind, const std::string& key);
+    // A component as the tree and the lists show it: "Switch 23 Left Outlane".
+    [[nodiscard]] static QString componentLabel(const model::Component& component);
+    [[nodiscard]] static QString kindTitle(model::ComponentKind kind);
+
+private:
+    void rebuild();
+    void addField(const struct FieldContext& context);
+    void addOtherFields();
+    void addRuleEditor();
+    void emitEdit(edit::Command command);
+
+    const model::Game* m_game = nullptr;
+    std::string m_id;
+    std::function<void(edit::Command)> m_handler;
+    // True while the form is filled, so that filling it is not taken for an edit.
+    bool m_filling = false;
+
+    QVBoxLayout* m_layout = nullptr;
+    QWidget* m_content = nullptr;
+    QLabel* m_issues = nullptr;
+    QFormLayout* m_form = nullptr;
+    QTableWidget* m_others = nullptr;
+    QPlainTextEdit* m_lua = nullptr;
+};
+
+} // namespace ppucconfig::app

@@ -3,21 +3,26 @@
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDockWidget>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QInputDialog>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QKeySequence>
+#include <QListWidget>
+#include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
-#include <QTableWidget>
+#include <QStyle>
+#include <QTimer>
 #include <QTreeWidget>
 
 #include <map>
 
+#include "ComponentEditor.h"
 #include "import/ContentImport.h"
 #include "io/Utf8Path.h"
 #include "model/BoardTypes.h"
@@ -33,7 +38,8 @@ using value::Value;
 namespace {
 
 constexpr int kIdRole = Qt::UserRole;
-constexpr int kKeyRole = Qt::UserRole + 1;
+// On a heading ("Rules"): the kind it lists, for its menu.
+constexpr int kHeadingRole = Qt::UserRole + 1;
 
 QString fromUtf8(const std::string& text)
 {
@@ -51,79 +57,33 @@ std::filesystem::path toPath(const QString& path)
     return io::pathFromUtf8(toUtf8(path));
 }
 
-QString kindTitle(ComponentKind kind)
+// What can be added under a component of the kind.
+std::vector<ComponentKind> childKinds(ComponentKind kind)
 {
     switch (kind) {
     case ComponentKind::Game:
-        return MainWindow::tr("Game");
+        return {ComponentKind::Board, ComponentKind::DipSwitch, ComponentKind::Rule};
     case ComponentKind::Board:
-        return MainWindow::tr("Board");
-    case ComponentKind::Switch:
-        return MainWindow::tr("Switch");
+        return {ComponentKind::Switch, ComponentKind::Output, ComponentKind::LedString,
+                ComponentKind::SwitchMatrix, ComponentKind::LampMatrix};
     case ComponentKind::Output:
-        return MainWindow::tr("Output");
-    case ComponentKind::PwmEffect:
-        return MainWindow::tr("Effect");
+        return {ComponentKind::PwmEffect};
     case ComponentKind::LedString:
-        return MainWindow::tr("LED String");
-    case ComponentKind::Led:
-        return MainWindow::tr("LED");
-    case ComponentKind::LedEffect:
-        return MainWindow::tr("LED Effect");
+        return {ComponentKind::Led, ComponentKind::LedEffect};
     case ComponentKind::SwitchMatrix:
-        return MainWindow::tr("Switch Matrix");
-    case ComponentKind::MatrixSwitch:
-        return MainWindow::tr("Matrix Switch");
+        return {ComponentKind::MatrixSwitch};
     case ComponentKind::LampMatrix:
-        return MainWindow::tr("Lamp Matrix");
-    case ComponentKind::MatrixLamp:
-        return MainWindow::tr("Matrix Lamp");
-    case ComponentKind::DipSwitch:
-        return MainWindow::tr("DIP Switch");
-    case ComponentKind::Rule:
-        return MainWindow::tr("Rule");
-    }
-    return {};
-}
-
-// "Switch 23 Left Outlane", "Rule 10 attract".
-QString componentLabel(const Component& component)
-{
-    const Value& fields = component.fields;
-    const QString number = fields.find("number")
-                               ? QString::number(model::intField(fields, "number"))
-                               : (component.kind == ComponentKind::Rule
-                                      ? QString::number(model::intField(fields, "weight"))
-                                      : QString());
-    const QString name = fromUtf8(model::textField(
-        fields, component.kind == ComponentKind::Rule ? "title" : "description"));
-    QString label = kindTitle(component.kind);
-    if (!number.isEmpty()) {
-        label += QLatin1Char(' ') + number;
-    }
-    if (!name.isEmpty()) {
-        label += QLatin1Char(' ') + name;
-    }
-    if (!model::isEnabled(fields)) {
-        label += QLatin1Char(' ') + MainWindow::tr("(disabled)");
-    }
-    return label;
-}
-
-// A field as text for the table: a scalar as it is, anything else in short.
-QString fieldText(const Value& value)
-{
-    switch (value.type()) {
-    case Value::Type::Null:
+        return {ComponentKind::MatrixLamp};
+    default:
         return {};
-    case Value::Type::Scalar:
-        return fromUtf8(value.text());
-    case Value::Type::List:
-        return MainWindow::tr("(%n item(s))", nullptr, static_cast<int>(value.items().size()));
-    case Value::Type::Map:
-        return MainWindow::tr("(%n entries)", nullptr, static_cast<int>(value.members().size()));
     }
-    return {};
+}
+
+// Keys whose change moves a component in the tree or changes what the form offers.
+bool changesStructure(const std::string& key)
+{
+    return key == "board" || key == "type" || key == "ledRole" || key == "string" ||
+           key == "output" || key == "matrix";
 }
 
 } // namespace
@@ -133,23 +93,37 @@ MainWindow::MainWindow()
     auto* splitter = new QSplitter(this);
     m_tree = new QTreeWidget(splitter);
     m_tree->setHeaderHidden(true);
-    m_fields = new QTableWidget(0, 2, splitter);
-    m_fields->setHorizontalHeaderLabels({tr("Field"), tr("Value")});
-    m_fields->horizontalHeader()->setStretchLastSection(true);
-    m_fields->verticalHeader()->hide();
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_editor = new ComponentEditor(splitter);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     setCentralWidget(splitter);
 
+    auto* issuesDock = new QDockWidget(tr("Issues"), this);
+    issuesDock->setObjectName(QStringLiteral("issues"));
+    m_issueList = new QListWidget(issuesDock);
+    issuesDock->setWidget(m_issueList);
+    addDockWidget(Qt::BottomDockWidgetArea, issuesDock);
+    resizeDocks({issuesDock}, {140}, Qt::Vertical);
+
+    m_editor->setEditHandler([this](edit::Command command) { applyEdit(std::move(command)); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this,
-            [this](QTreeWidgetItem* item, QTreeWidgetItem*) {
-                showComponent(item ? toUtf8(item->data(0, kIdRole).toString()) : std::string());
+            [this](QTreeWidgetItem*, QTreeWidgetItem*) {
+                refreshEditor();
+                updateActions();
             });
-    connect(m_fields, &QTableWidget::itemChanged, this, &MainWindow::fieldEdited);
+    connect(m_tree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::showTreeMenu);
+    connect(m_issueList, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
+        const std::string id = toUtf8(item->data(kIdRole).toString());
+        if (!id.empty()) {
+            selectComponent(id);
+        }
+    });
 
     createMenus();
-    resize(1100, 700);
+    resize(1200, 800);
     updateTitle();
+    updateActions();
     statusBar()->showMessage(tr("Open a project, or import a game folder."));
 }
 
@@ -169,6 +143,23 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
+    QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
+    m_undo = editMenu->addAction(tr("&Undo"), QKeySequence::Undo, this, &MainWindow::undo);
+    m_redo = editMenu->addAction(tr("&Redo"), QKeySequence::Redo, this, &MainWindow::redo);
+    editMenu->addSeparator();
+    m_delete = editMenu->addAction(tr("&Delete"), this, [this] {
+        const std::string id = currentId();
+        if (!id.empty()) {
+            deleteComponent(id);
+        }
+    });
+    // In the tree only: in a form field the key deletes text.
+    auto* deleteKey = new QAction(m_tree);
+    deleteKey->setShortcuts({QKeySequence::Delete, QKeySequence(Qt::Key_Backspace)});
+    deleteKey->setShortcutContext(Qt::WidgetShortcut);
+    connect(deleteKey, &QAction::triggered, m_delete, &QAction::trigger);
+    m_tree->addAction(deleteKey);
+
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("&About"), this, &MainWindow::showAbout);
 }
@@ -185,12 +176,158 @@ bool MainWindow::openPath(const QString& path)
     if (!opened.imported) {
         projectPath = toPath(path);
     }
-    setGame(std::move(*opened.game), projectPath);
-    setModified(opened.imported);
+    setGame(std::move(*opened.game), projectPath, opened.imported);
     if (!opened.messages.empty()) {
         showMessages(opened.imported ? tr("Imported") : tr("Opened"), opened.messages);
     }
     return true;
+}
+
+bool MainWindow::isModified() const
+{
+    return m_game && m_history.isModified();
+}
+
+void MainWindow::applyEdit(edit::Command command)
+{
+    if (!m_game || command.isEmpty()) {
+        return;
+    }
+    // The key a form edit changed is in its merge key, "<id>/<key>".
+    std::string key;
+    const std::size_t slash = command.mergeKey.find('/');
+    if (slash != std::string::npos) {
+        key = command.mergeKey.substr(slash + 1);
+    }
+    const bool structural = command.mergeKey.empty() || changesStructure(key);
+    m_history.apply(*m_game, std::move(command));
+    afterEdit(structural ? std::string("*") : key);
+}
+
+void MainWindow::undo()
+{
+    if (m_game && m_history.canUndo()) {
+        m_history.undo(*m_game);
+        afterEdit("*");
+    }
+}
+
+void MainWindow::redo()
+{
+    if (m_game && m_history.canRedo()) {
+        m_history.redo(*m_game);
+        afterEdit("*");
+    }
+}
+
+void MainWindow::afterEdit(const std::string& changedKey)
+{
+    rebuildTree();
+    refreshIssues();
+    updateTitle();
+    updateActions();
+    // The form is rebuilt for an edit it did not make itself (undo, the tree's menu), or one
+    // that changes what it offers (another board has other connectors). Later, not from inside
+    // the signal of the widget that made the edit.
+    if (changedKey == "*") {
+        QTimer::singleShot(0, this, [this] { refreshEditor(); });
+    } else {
+        m_editor->setIssues(m_issues);
+    }
+}
+
+std::string MainWindow::addComponent(ComponentKind kind, const std::string& parentId)
+{
+    if (!m_game) {
+        return {};
+    }
+    std::string id;
+    applyEdit(edit::addComponent(*m_game, kind, parentId, &id));
+    selectComponent(id);
+    return id;
+}
+
+bool MainWindow::deleteComponent(const std::string& id, bool ask)
+{
+    if (!m_game) {
+        return false;
+    }
+    edit::Command command = edit::removeComponent(*m_game, id);
+    if (command.isEmpty()) {
+        return false;
+    }
+    if (ask) {
+        int erased = 0;
+        for (const edit::Change& change : command.changes) {
+            erased += change.type == edit::Change::Type::Erase ? 1 : 0;
+        }
+        const Component* component = m_game->find(id);
+        const QString what = ComponentEditor::componentLabel(*component);
+        const QString question =
+            erased > 1 ? tr("Delete %1 and the %n thing(s) that belong to it?", nullptr, erased - 1)
+                             .arg(what)
+                       : tr("Delete %1?").arg(what);
+        if (QMessageBox::question(this, tr("Delete"), question) != QMessageBox::Yes) {
+            return false;
+        }
+    }
+    applyEdit(std::move(command));
+    return true;
+}
+
+void MainWindow::selectComponent(const std::string& id)
+{
+    QTreeWidgetItemIterator it(m_tree);
+    while (*it) {
+        if (toUtf8((*it)->data(0, kIdRole).toString()) == id) {
+            m_tree->setCurrentItem(*it);
+            m_tree->scrollToItem(*it);
+            return;
+        }
+        ++it;
+    }
+}
+
+std::string MainWindow::currentId() const
+{
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    return item ? toUtf8(item->data(0, kIdRole).toString()) : std::string();
+}
+
+void MainWindow::showTreeMenu(const QPoint& position)
+{
+    if (!m_game) {
+        return;
+    }
+    QTreeWidgetItem* item = m_tree->itemAt(position);
+    if (!item) {
+        return;
+    }
+    const std::string id = toUtf8(item->data(0, kIdRole).toString());
+    const Component* component = id.empty() ? nullptr : m_game->find(id);
+    std::vector<ComponentKind> kinds;
+    std::string parent = id;
+    if (component) {
+        kinds = childKinds(component->kind);
+    } else if (item->data(0, kHeadingRole).isValid()) {
+        // A heading ("Rules") adds what it lists, to the game.
+        kinds = {static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt())};
+        parent = m_game->game().id;
+    }
+    QMenu menu(this);
+    for (const ComponentKind kind : kinds) {
+        menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
+                       [this, kind, parent] { addComponent(kind, parent); });
+    }
+    if (component && component->kind != ComponentKind::Game) {
+        if (!menu.isEmpty()) {
+            menu.addSeparator();
+        }
+        menu.addAction(tr("Delete"), this, [this, id] { deleteComponent(id); });
+    }
+    if (!menu.isEmpty()) {
+        menu.exec(m_tree->viewport()->mapToGlobal(position));
+    }
 }
 
 void MainWindow::newProject()
@@ -198,8 +335,7 @@ void MainWindow::newProject()
     if (!maySwitchAway()) {
         return;
     }
-    setGame(runtime::newGame(toUtf8(tr("New Game"))), std::nullopt);
-    setModified(true);
+    setGame(runtime::newGame(toUtf8(tr("New Game"))), std::nullopt, true);
 }
 
 void MainWindow::openProjectFile()
@@ -277,8 +413,7 @@ void MainWindow::importContent()
         showMessages(tr("Cannot Import"), imported.messages);
         return;
     }
-    setGame(std::move(*imported.game), std::nullopt);
-    setModified(true);
+    setGame(std::move(*imported.game), std::nullopt, true);
     if (!imported.messages.empty()) {
         showMessages(tr("Imported"), imported.messages);
     }
@@ -315,6 +450,9 @@ bool MainWindow::saveAs()
 
 bool MainWindow::saveTo(const std::filesystem::path& path)
 {
+    if (!m_game) {
+        return false;
+    }
     project::SaveOptions options;
     options.toolVersion = PPUC_CONFIG_VERSION;
     options.author = toUtf8(authorName());
@@ -326,7 +464,8 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
         return false;
     }
     m_path = path;
-    setModified(false);
+    m_history.markSaved();
+    updateTitle();
     statusBar()->showMessage(tr("Saved; %n component(s) changed.", nullptr, saved.stamped), 5000);
     return true;
 }
@@ -362,6 +501,19 @@ void MainWindow::exportToZip()
 
 void MainWindow::exportTo(const std::filesystem::path& target)
 {
+    int errors = 0;
+    for (const validate::Issue& issue : m_issues) {
+        errors += issue.severity == validate::Severity::Error ? 1 : 0;
+    }
+    if (errors > 0 &&
+        QMessageBox::warning(this, tr("Export"),
+                             tr("The game has %n error(s) (see Issues). A machine may refuse it, "
+                                "or a coil may burn. Export anyway?",
+                                nullptr, errors),
+                             QMessageBox::Yes | QMessageBox::Cancel,
+                             QMessageBox::Cancel) != QMessageBox::Yes) {
+        return;
+    }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const project::ExportResult exported = project::exportForDistribution(*m_game, target);
     QApplication::restoreOverrideCursor();
@@ -384,25 +536,58 @@ void MainWindow::showAbout()
                            .arg(QStringLiteral(PPUC_CONFIG_VERSION)));
 }
 
-void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> path)
+void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> path,
+                         bool modified)
 {
     m_game = std::move(game);
     m_path = std::move(path);
-    m_shownId.clear();
+    m_history.clear(modified);
+    m_tree->clear();
     rebuildTree();
+    refreshIssues();
+    if (QTreeWidgetItem* root = m_tree->topLevelItem(0)) {
+        m_tree->setCurrentItem(root);
+    }
+    refreshEditor();
     updateTitle();
-    updateStatus();
+    updateActions();
 }
 
 void MainWindow::rebuildTree()
 {
+    // What was open and selected stays so: the tree is rebuilt after every edit.
+    std::set<std::string> expanded;
+    QTreeWidgetItemIterator it(m_tree);
+    while (*it) {
+        if ((*it)->isExpanded()) {
+            expanded.insert(toUtf8((*it)->data(0, kIdRole).toString()) + "|" +
+                            toUtf8((*it)->text(0)));
+        }
+        ++it;
+    }
+    const bool fresh = m_tree->topLevelItemCount() == 0;
+    const std::string selected = currentId();
+
+    const QSignalBlocker blocker(m_tree);
     m_tree->clear();
     if (!m_game) {
         return;
     }
-    auto addItem = [](QTreeWidgetItem* parent, const Component& component) {
-        auto* item = new QTreeWidgetItem(parent, {componentLabel(component)});
+    std::set<std::string> withErrors;
+    for (const validate::Issue& issue : m_issues) {
+        if (issue.severity == validate::Severity::Error) {
+            withErrors.insert(issue.componentId);
+        }
+    }
+    auto keyOf = [](const QTreeWidgetItem* item) {
+        return toUtf8(item->data(0, kIdRole).toString()) + "|" + toUtf8(item->text(0));
+    };
+    auto addItem = [&](QTreeWidgetItem* parent, const Component& component) {
+        auto* item = new QTreeWidgetItem(parent, {ComponentEditor::componentLabel(component)});
         item->setData(0, kIdRole, fromUtf8(component.id));
+        if (withErrors.count(component.id)) {
+            item->setForeground(0, QColor(0xb0, 0x20, 0x20));
+        }
         return item;
     };
 
@@ -413,15 +598,20 @@ void MainWindow::rebuildTree()
     // string), in the project's order. One whose parent is not in the project goes under a
     // heading of its own, so that nothing disappears from view.
     std::map<std::string, QTreeWidgetItem*> items;
+    std::map<ComponentKind, QTreeWidgetItem*> headings;
+    auto heading = [&](ComponentKind kind, const QString& title) {
+        QTreeWidgetItem*& item = headings[kind];
+        if (!item) {
+            item = new QTreeWidgetItem(root, {title});
+            item->setData(0, kHeadingRole, static_cast<int>(kind));
+        }
+        return item;
+    };
+    QTreeWidgetItem* orphans = nullptr;
     std::vector<const Component*> pending;
     for (const Component& component : m_game->components()) {
         pending.push_back(&component);
     }
-    QTreeWidgetItem* dipSwitches = nullptr;
-    QTreeWidgetItem* rules = nullptr;
-    QTreeWidgetItem* orphans = nullptr;
-    // Parents come before their children in a file the tool wrote, but not necessarily in one
-    // it imported; a few passes place them all.
     for (int pass = 0; pass < 4 && !pending.empty(); ++pass) {
         std::vector<const Component*> later;
         for (const Component* component : pending) {
@@ -429,25 +619,19 @@ void MainWindow::rebuildTree()
             QTreeWidgetItem* parent = nullptr;
             if (parentKey.empty()) {
                 if (component->kind == ComponentKind::DipSwitch) {
-                    if (!dipSwitches) {
-                        dipSwitches = new QTreeWidgetItem(root, {tr("DIP Switches")});
-                    }
-                    parent = dipSwitches;
+                    parent = heading(ComponentKind::DipSwitch, tr("DIP Switches"));
                 } else if (component->kind == ComponentKind::Rule) {
-                    if (!rules) {
-                        rules = new QTreeWidgetItem(root, {tr("Rules")});
-                    }
-                    parent = rules;
+                    parent = heading(ComponentKind::Rule, tr("Rules"));
                 } else {
                     parent = root;
                 }
             } else {
                 const Value* reference = component->fields.find(parentKey);
-                const auto it = reference ? items.find(reference->text()) : items.end();
-                if (it != items.end()) {
-                    parent = it->second;
-                } else if (reference && reference->isString() && m_game->find(reference->text()) &&
-                           pass < 3) {
+                const auto found = reference ? items.find(reference->text()) : items.end();
+                if (found != items.end()) {
+                    parent = found->second;
+                } else if (reference && reference->isString() &&
+                           m_game->find(reference->text()) && pass < 3) {
                     later.push_back(component);
                     continue;
                 } else {
@@ -472,73 +656,72 @@ void MainWindow::rebuildTree()
         }
         pending = std::move(later);
     }
-    root->setExpanded(true);
-    m_tree->setCurrentItem(root);
-}
 
-void MainWindow::showComponent(const std::string& id)
-{
-    m_shownId = id;
-    m_filling = true;
-    m_fields->setRowCount(0);
-    const Component* component = m_game ? m_game->find(id) : nullptr;
-    if (component) {
-        for (const Value::Member& member : component->fields.members()) {
-            const int row = m_fields->rowCount();
-            m_fields->insertRow(row);
-            auto* key = new QTableWidgetItem(fromUtf8(member.first));
-            key->setFlags(key->flags() & ~Qt::ItemIsEditable);
-            QString text = fieldText(member.second);
-            // A reference shows what it names; it is changed in the editors per kind.
-            const bool reference = model::referenceKey(component->kind, member.first) != nullptr;
-            if (reference && member.second.isString()) {
-                if (const Component* target = m_game->find(member.second.text())) {
-                    text = componentLabel(*target);
-                }
-            }
-            auto* value = new QTableWidgetItem(text);
-            value->setData(kKeyRole, fromUtf8(member.first));
-            if (!member.second.isScalar() || reference) {
-                value->setFlags(value->flags() & ~Qt::ItemIsEditable);
-            }
-            m_fields->setItem(row, 0, key);
-            m_fields->setItem(row, 1, value);
+    root->setExpanded(true);
+    QTreeWidgetItemIterator again(m_tree);
+    while (*again) {
+        if (!fresh && expanded.count(keyOf(*again))) {
+            (*again)->setExpanded(true);
+        }
+        ++again;
+    }
+    if (!selected.empty()) {
+        if (const auto found = items.find(selected); found != items.end()) {
+            m_tree->setCurrentItem(found->second);
+        } else if (selected == m_game->game().id) {
+            m_tree->setCurrentItem(root);
         }
     }
-    m_fields->resizeColumnToContents(0);
-    m_filling = false;
 }
 
-void MainWindow::fieldEdited(QTableWidgetItem* item)
+void MainWindow::refreshIssues()
 {
-    if (m_filling || !m_game || item->column() != 1) {
-        return;
+    m_issues = m_game ? validate::validate(*m_game) : std::vector<validate::Issue>();
+    m_issueList->clear();
+    int errors = 0;
+    for (const validate::Issue& issue : m_issues) {
+        const bool error = issue.severity == validate::Severity::Error;
+        errors += error ? 1 : 0;
+        const Component* component = m_game->find(issue.componentId);
+        const QString where = component && component->kind != ComponentKind::Game
+                                  ? ComponentEditor::componentLabel(*component) + QStringLiteral(": ")
+                                  : QString();
+        auto* item = new QListWidgetItem(
+            style()->standardIcon(error ? QStyle::SP_MessageBoxCritical
+                                        : QStyle::SP_MessageBoxWarning),
+            where + fromUtf8(issue.message), m_issueList);
+        item->setData(kIdRole, fromUtf8(issue.componentId));
     }
-    Component* component = m_game->find(m_shownId);
-    const std::string key = toUtf8(item->data(kKeyRole).toString());
-    Value* field = component ? component->fields.find(key) : nullptr;
-    if (!field || !field->isScalar()) {
-        return;
-    }
-    const std::string text = toUtf8(item->text());
-    if (text == field->text()) {
-        return;
-    }
-    // A number stays a number and a string a string; what the field was decides.
-    *field = field->isString() ? Value::string(text) : Value::plain(text);
-    setModified(true);
-    // The label in the tree may show what changed.
-    if (QTreeWidgetItem* current = m_tree->currentItem()) {
-        current->setText(0, component->kind == ComponentKind::Game ? fromUtf8(m_game->title())
-                                                                   : componentLabel(*component));
-    }
-    updateStatus();
+    // Rebuilt for the marks of components with errors.
+    rebuildTree();
+    const int warnings = static_cast<int>(m_issues.size()) - errors;
+    statusBar()->showMessage(m_issues.empty()
+                                 ? tr("No issues.")
+                                 : tr("%1 error(s), %2 warning(s); see Issues.")
+                                       .arg(errors)
+                                       .arg(warnings));
 }
 
-void MainWindow::setModified(bool modified)
+void MainWindow::refreshEditor()
 {
-    m_modified = modified;
-    updateTitle();
+    const std::string id = currentId();
+    m_editor->show(m_game ? &*m_game : nullptr, id);
+    m_editor->setIssues(m_issues);
+}
+
+void MainWindow::updateActions()
+{
+    m_undo->setEnabled(m_history.canUndo());
+    m_redo->setEnabled(m_history.canRedo());
+    m_undo->setText(m_history.canUndo()
+                        ? tr("&Undo %1").arg(fromUtf8(m_history.undoLabel()))
+                        : tr("&Undo"));
+    m_redo->setText(m_history.canRedo()
+                        ? tr("&Redo %1").arg(fromUtf8(m_history.redoLabel()))
+                        : tr("&Redo"));
+    const std::string id = currentId();
+    const Component* component = m_game && !id.empty() ? m_game->find(id) : nullptr;
+    m_delete->setEnabled(component && component->kind != ComponentKind::Game);
 }
 
 void MainWindow::updateTitle()
@@ -550,27 +733,12 @@ void MainWindow::updateTitle()
         title = name + QStringLiteral("[*] - ") + title;
     }
     setWindowTitle(title);
-    setWindowModified(m_modified);
-}
-
-void MainWindow::updateStatus()
-{
-    if (!m_game) {
-        return;
-    }
-    const runtime::RuntimePart part = runtime::generateRuntimePart(*m_game);
-    if (part.issues.empty()) {
-        statusBar()->showMessage(tr("The game folder is complete."));
-    } else {
-        statusBar()->showMessage(
-            tr("%n issue(s): %1", nullptr, static_cast<int>(part.issues.size()))
-                .arg(fromUtf8(part.issues.front())));
-    }
+    setWindowModified(isModified());
 }
 
 bool MainWindow::maySwitchAway()
 {
-    if (!m_game || !m_modified) {
+    if (!isModified()) {
         return true;
     }
     const QMessageBox::StandardButton answer = QMessageBox::warning(
@@ -610,8 +778,7 @@ QString MainWindow::authorName() const
     if (!name.isEmpty()) {
         return name;
     }
-    const QString user = qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
-    return user;
+    return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
 }
 
 } // namespace ppucconfig::app

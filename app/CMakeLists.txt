@@ -3,6 +3,8 @@ set(CMAKE_AUTOMOC ON)
 # The window, as a library of its own so that widget tests can link it (as ColorizingDMD's
 # colorizing_qt_v2_widgets).
 add_library(ppuc_config_widgets STATIC
+    ComponentEditor.cpp
+    ComponentEditor.h
     MainWindow.cpp
     MainWindow.h
 )

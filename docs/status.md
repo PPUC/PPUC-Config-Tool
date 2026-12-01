@@ -35,7 +35,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - `ppuc-config` (`info`, `import`, `export`, `check`) and `libppuc-check`.
 - Round trips of emdemo, Time Warp's exported `io-boards.yaml` and Trinity's `config/` agree with
   the files; libppuc accepts what is generated for the fixture, emdemo and Time Warp.
-- A window that opens, imports, edits scalar fields as text, saves and exports.
+- Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
+  checks (`core/validate/`), and a window with a form per component, add and delete from the
+  tree, undo and redo, and an Issues panel.
 
 ## Interim, to be replaced
 
@@ -43,8 +45,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   The table of INI keys for the editor, with descriptions, is MVP work (DESIGN §8); the
   importer's copy of the exporter's keys and defaults (`core/import/ContentImport.cpp`) is where
   it starts.
-- **Editing** is a field table without undo. Editors per kind, the core's edit commands with
-  undo, and validation in the window follow.
+- **Editing gaps.** No form yet for the game's `game.yaml` blocks (tilt, ball save, emGame: they
+  are kept and generated, but edited only by reimporting), the `ppuc.ini` settings beyond ROM and
+  engine, switch groups and coil-GI mappings, LED string segments and effect colors and
+  triggers (shown under Other fields). No copy and paste of parts. Undo labels are English.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when
   saved; copying them as they are needs the entry renamed in miniz.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
@@ -57,5 +61,5 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   folder yet), its archive (`.tar.gz`) without unpacking it first. Each is reported on import.
 - `wiring.md`.
 - Teams, Blockly, the wizard.
-- Translations, the handbook in the app (`Help -> Handbook`), icons.
+- Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.
 - CI (`.github/workflows`) and the packaging scripts; nothing has been built on Windows or Linux.
