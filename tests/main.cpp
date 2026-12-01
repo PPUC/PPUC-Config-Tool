@@ -6,6 +6,7 @@ void runValueTests();
 void runGameFolderImportTests();
 void runProjectFileTests();
 void runStackGameTests();
+void runContentImportTests();
 
 namespace ppucconfig::test {
 
@@ -19,6 +20,11 @@ bool sameDocument(const value::Value& a, const value::Value& b, std::string* whe
         }
         return false;
     };
+    // PHP writes an empty array as {}, so config-tool's exports have empty lists that read as
+    // empty maps.
+    if (a.isEmpty() && b.isEmpty() && !a.isNull() && !b.isNull()) {
+        return true;
+    }
     if (a.type() != b.type()) {
         return differ("different types");
     }
@@ -74,6 +80,7 @@ int main()
     runGameFolderImportTests();
     runProjectFileTests();
     runStackGameTests();
+    runContentImportTests();
     std::cout << "all tests passed\n";
     return 0;
 }

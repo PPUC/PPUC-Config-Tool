@@ -1,0 +1,27 @@
+{
+    "_links": {
+        "type": {
+            "href": "file/file"
+        }
+    },
+    "fid": [
+        {
+            "value": 1
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000012"
+        }
+    ],
+    "filename": [
+        {
+            "value": "test_l1.zip"
+        }
+    ],
+    "data": [
+        {
+            "value": "cm9tIGJ5dGVzCg=="
+        }
+    ]
+}

@@ -221,14 +221,15 @@ one and **keeps the Drupal UUIDs**:
 
 | Component | Holds | References (by UUID) |
 |---|---|---|
-| game (`game.json`, one) | title, platform, engine, ROM name, coin door switch, game-on solenoid, board flippers, tilt/ball save/emGame settings, switch groups, coil-GI mappings, DIP switches, `ppuc.ini` settings that differ from the default | – |
+| game (`game.json`, one) | title, the top level of `io-boards.yaml` (platform, coin door switch, game-on solenoid, board flippers, switch groups, coil-GI mappings, mechs), `game.yaml`'s blocks (tilt, ball save, emGame, kit), `ppuc.ini` | the switches and coils `game.yaml` names |
 | board | number, description, type, slow switches, first in chain, virtual, enabled | – |
-| switch | number, description, port, debounce, debounce mode, button, role, cable colors, playfield position, enabled; or a matrix position | board |
-| output | number, description, type, port, power, hold power and time, min/max pulse, flags, role, cable colors, position, enabled | board, fast-flip switch, stop switches |
+| switch | number, description, port, debounce, debounce mode, button, cable colors, playfield position, enabled | board |
+| output | number, description, type, port, power, hold power and time, min/max pulse, flags, cable colors, position, enabled | board, fast-flip switch, stop switches |
 | LED string | description, port, LED type, brightness, amount, light up, after glow, segments, enabled | board |
-| LED | number, string position, role, color, white, kind, position, enabled | LED string |
+| LED | number, string position, which list of its string (lamp, flasher, GI, segment), color, kind, position, enabled | LED string |
 | effect | a PWM or LED effect with its trigger | output or LED string |
-| switch matrix, lamp matrix, lamp | as in config-tool | board, matrix |
+| switch matrix, matrix switch, lamp matrix, matrix lamp | as in config-tool | board, matrix |
+| DIP switch | number, description, on | – |
 | rule | title, weight, enabled, editor mode; Lua and Blockly workspace beside it | – |
 | slide | title, text, duration, weight, markers, enabled | image (media) |
 | media (`media.json`) | which file of the runtime part is the ROM, translites, colorization, music (with attribution), manuals, location images | – |
@@ -248,6 +249,21 @@ References are UUIDs, never numbers. Renumbering a switch changes one entry;
 an output's `fastFlipSwitch` follows by itself. Numbers are resolved when the
 runtime part is generated.
 
+**Game roles become references (decided in the implementation, 2026-12-01).**
+config-tool put a role on a device (`trough`, `tilt`, `troughKick`) and built
+`game.yaml`'s numbers from the roles. The tool instead keeps `game.yaml`'s
+blocks as they are and stores the switches and coils they name as references,
+at the places ppuc's `src/game/GameConfigYaml.cpp` reads a switch or a coil
+(`runtime::gameBlockReferences()`). That is one source of truth instead of two,
+keeps the keys config-tool never had (Trinity's `kit`, emdemo's extras), and a
+renumbered switch still follows. A reference to a removed or disabled device is
+reported when the runtime part is generated, which covers what the role design
+guarded against. Lamps stay numbers: one lamp number may light several LEDs.
+The editor can still show a device's part in the game ("tilt switch") by
+looking the other way. config-tool collected switch, coil and lamp roles in one
+list, so a lamp with the role `tilt` would have become a tilt switch; the
+importer takes switch roles from switches and lamp and coil roles from outputs.
+
 ### 4.5 Importers
 
 1. **default_content_deploy** (a `content/` folder or config-tool's
@@ -260,15 +276,25 @@ runtime part is generated.
    reported, not dropped silently.
 2. **A runtime game folder** (`io-boards.yaml` [+ `game.yaml`] [+ `ppuc.ini`]
    [+ `rules/`, `slides/`, `music/`]), also zipped: the inverse of generating
-   it. Numbers in `game.yaml` become roles on devices; INI keys equal to the
-   default are dropped; old files with `emGame:`/`tilt:` in `io-boards.yaml`
+   it. Switch and coil numbers in `game.yaml` become references; old files with `emGame:`/`tilt:` in `io-boards.yaml`
    (emdemo) are read as well. This covers emdemo, Trinity and any game folder
    on a USB stick.
 
 **Acceptance test:** import → generate → compare the parsed YAML trees (not
-the bytes) with config-tool's exports of `flash`, `t2` and `tmwrp`, and with
-the hand-written files of emdemo and Trinity. Every difference is either
-explained in the test or a bug.
+the bytes) with what config-tool exported from the same content, and with the
+hand-written files of emdemo and Trinity. Every difference is either explained
+in the test or a bug.
+
+As implemented: Flash's archive export (`ppuc_games/flash/Flash_….tar.gz`)
+holds the content and what the exporter wrote from it at the same moment; the
+import generates the same wiring and game blocks, the same `ppuc.ini` keys and
+values, and byte-identical rules. The only differences are what the exporter
+gained after the archive was made (board types, five INI keys). `t2` and
+`tmwrp` have no export from the same moment as their content: `tmwrp/content`
+is older than `tmwrp/io-boards.yaml` (a switch moved from pin 17, an output
+connector, to pin 15 in between), so the import reproduces the fault the later
+export had fixed, and libppuc refuses it. Import Time Warp from its
+`io-boards.yaml`, or export it from config-tool again.
 
 ## 5. Teams
 

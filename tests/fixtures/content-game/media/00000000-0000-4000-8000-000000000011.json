@@ -1,0 +1,43 @@
+{
+    "_links": {
+        "type": {
+            "href": "media/rom"
+        }
+    },
+    "mid": [
+        {
+            "value": 1
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000011"
+        }
+    ],
+    "bundle": [
+        {
+            "target_id": "rom"
+        }
+    ],
+    "name": [
+        {
+            "value": "test_l1.zip"
+        }
+    ],
+    "_embedded": {
+        "relation/media/rom/field_media_file_1": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "file/file"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000012"
+                    }
+                ]
+            }
+        ]
+    }
+}

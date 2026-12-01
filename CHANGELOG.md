@@ -15,4 +15,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   the generated `io-boards.yaml`.
 - LEDs, effects, switch and lamp matrices and DIP switches are components of their own; the
   switches and coils `game.yaml` names follow when they are renumbered.
+- Import from config-tool's content export (`File -> Import From config-tool Content...`,
+  `ppuc-config import <content folder> <new.ppuc> --game <title>`): boards, devices, LEDs,
+  effects, matrices, DIP switches, rules, ppuc settings and the ROM, translites, colorization and
+  music; what is not carried over is listed.
 - The editor window: the game's boards with their devices, and the rules; fields edited as text.

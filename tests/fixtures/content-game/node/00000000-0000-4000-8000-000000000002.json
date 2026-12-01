@@ -1,0 +1,77 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/i_o_board"
+        },
+        "self": {
+            "href": "_dcd/node/2"
+        }
+    },
+    "nid": [
+        {
+            "value": 2
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000002"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "i_o_board"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Playfield",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/i_o_board/field_game": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/game"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000001"
+                    }
+                ]
+            }
+        ],
+        "relation/node/i_o_board/field_io_board_type": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "b37a3f58-688e-47b8-804c-cd6a9252dae4"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 2
+        }
+    ],
+    "field_first_in_chain": [
+        {
+            "value": true
+        }
+    ]
+}

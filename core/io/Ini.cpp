@@ -55,17 +55,22 @@ Value parseIni(const std::string& text)
 std::string writeIni(const Value& sections)
 {
     std::ostringstream out;
+    bool first = true;
     for (const Value::Member& section : sections.members()) {
         if (section.second.isEmpty()) {
             continue;
         }
+        // A blank line between sections, none after the last, as config-tool writes it.
+        if (!first) {
+            out << '\n';
+        }
+        first = false;
         if (!section.first.empty()) {
             out << '[' << section.first << "]\n";
         }
         for (const Value::Member& key : section.second.members()) {
             out << key.first << '=' << (key.second.isScalar() ? key.second.text() : "") << '\n';
         }
-        out << '\n';
     }
     return out.str();
 }

@@ -1,0 +1,87 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch"
+        },
+        "self": {
+            "href": "_dcd/node/6"
+        }
+    },
+    "nid": [
+        {
+            "value": 6
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000006"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Flipper Button",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ],
+        "relation/node/switch/field_debounce_mode": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/switch_debounce_mode"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "a95ab8d7-fd1d-4bd1-94df-d00eee01ec62"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 112
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 3
+        }
+    ],
+    "field_debounce": [
+        {
+            "value": 2
+        }
+    ],
+    "field_button": [
+        {
+            "value": true
+        }
+    ]
+}

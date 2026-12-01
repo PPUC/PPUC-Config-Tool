@@ -358,15 +358,21 @@ private:
         if (result.find("pollEvents")) {
             return result;
         }
+        const bool polled = boardHasSwitches(board);
         Value derived = Value::map();
         for (const Value::Member& member : result.members()) {
+            // Both say how a board is polled; on a board nothing polls they would suggest
+            // otherwise, so config-tool left them out there, and so does the generator.
+            if (!polled && (member.first == "slowSwitches" || member.first == "firstInChain")) {
+                continue;
+            }
             derived.set(member.first, member.second);
             if (member.first == "number") {
-                derived.set("pollEvents", Value::boolean(boardHasSwitches(board)));
+                derived.set("pollEvents", Value::boolean(polled));
             }
         }
         if (!derived.find("pollEvents")) {
-            derived.set("pollEvents", Value::boolean(boardHasSwitches(board)));
+            derived.set("pollEvents", Value::boolean(polled));
         }
         return derived;
     }

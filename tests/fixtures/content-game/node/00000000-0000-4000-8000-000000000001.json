@@ -1,0 +1,107 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/game"
+        },
+        "self": {
+            "href": "_dcd/node/1"
+        }
+    },
+    "nid": [
+        {
+            "value": 1
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000001"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "game"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Test Game",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/game/field_platform": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/platform"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "5bf7e04c-41d5-4073-8f55-32c0d357a9de"
+                    }
+                ]
+            }
+        ],
+        "relation/node/game/field_rom": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "media/rom"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000011"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_coin_door_closed_switch": [
+        {
+            "value": 22
+        }
+    ],
+    "field_game_on_solenoid": [
+        {
+            "value": 31
+        }
+    ],
+    "field_ball_save_enabled": [
+        {
+            "value": true
+        }
+    ],
+    "field_ball_save_seconds": [
+        {
+            "value": 10
+        }
+    ],
+    "field_tilt_warnings": [
+        {
+            "value": 1
+        }
+    ],
+    "field_switch_groups": [
+        {
+            "value": "lanes\n# a comment\nbuttons"
+        }
+    ],
+    "field_switch_group_memberships": [
+        {
+            "value": "lanes: 23, 24\nbuttons: 1"
+        }
+    ],
+    "field_coil_gi_mappings": [
+        {
+            "value": "12: 1, 2 = 8 / 2"
+        }
+    ]
+}

@@ -1,7 +1,8 @@
 // ppuc-config: the config tool without its window, for scripts and CI.
 //
 //   ppuc-config info <project>
-//   ppuc-config import <game folder | zipped game folder> <new.ppuc> [--author NAME]
+//   ppuc-config import <game folder | zipped game folder | content folder> <new.ppuc>
+//                      [--author NAME] [--game TITLE|UUID]
 //   ppuc-config export <project> <folder | file.zip>
 //   ppuc-config check <project> [--libppuc-check PATH]
 //
@@ -14,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "import/ContentImport.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/Game.h"
@@ -28,7 +30,8 @@ int usage()
 {
     std::cerr << "usage:\n"
                  "  ppuc-config info <project>\n"
-                 "  ppuc-config import <game folder | zip> <new.ppuc> [--author NAME]\n"
+                 "  ppuc-config import <game folder | zip | content folder> <new.ppuc>\n"
+                 "                     [--author NAME] [--game TITLE|UUID]\n"
                  "  ppuc-config export <project> <folder | file.zip>\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n";
     return 2;
@@ -95,14 +98,22 @@ int info(const std::filesystem::path& path)
 }
 
 int importGame(const std::filesystem::path& source, const std::filesystem::path& target,
-               const std::string& author)
+               const std::string& author, const std::string& contentGame)
 {
     if (!project::hasProjectExtension(target)) {
         std::cerr << "error: the project file has to end in " << project::kProjectExtension
                   << '\n';
         return 2;
     }
-    std::optional<model::Game> game = open(source);
+    std::optional<model::Game> game;
+    if (dcd::isContentFolder(source)) {
+        // config-tool's default_content_deploy export.
+        dcd::ContentImportResult imported = dcd::importContent(source, contentGame);
+        printAll(imported.game ? "note: " : "error: ", imported.messages);
+        game = std::move(imported.game);
+    } else {
+        game = open(source);
+    }
     if (!game) {
         return 1;
     }
@@ -170,11 +181,14 @@ int main(int argc, char** argv)
 {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::string author;
+    std::string contentGame;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--author" && i + 1 < args.size()) {
             author = args[++i];
+        } else if (args[i] == "--game" && i + 1 < args.size()) {
+            contentGame = args[++i];
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
             checker = args[++i];
         } else {
@@ -190,7 +204,7 @@ int main(int argc, char** argv)
         return info(path(1));
     }
     if (command == "import" && positional.size() == 3) {
-        return importGame(path(1), path(2), author);
+        return importGame(path(1), path(2), author, contentGame);
     }
     if (command == "export" && positional.size() == 3) {
         return exportGame(path(1), path(2));

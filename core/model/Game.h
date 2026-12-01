@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -101,8 +102,10 @@ struct Asset {
     // Either a zip and the entry in it (which may lie below a folder of the zip)...
     std::filesystem::path sourceZip;
     std::string sourceEntry;
-    // ... or a file.
+    // ... or a file ...
     std::filesystem::path sourceFile;
+    // ... or bytes in memory (a file config-tool inlined into its content export).
+    std::shared_ptr<const std::string> bytes;
 };
 
 class Game {

@@ -1,0 +1,38 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/game"
+        },
+        "self": {
+            "href": "_dcd/node/16"
+        }
+    },
+    "nid": [
+        {
+            "value": 16
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000013"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "game"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Other Game",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {}
+}

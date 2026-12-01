@@ -1,0 +1,98 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/addressable_leds"
+        },
+        "self": {
+            "href": "_dcd/node/12"
+        }
+    },
+    "nid": [
+        {
+            "value": 12
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000c"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "addressable_leds"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Inserts",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/addressable_leds/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ],
+        "relation/node/addressable_leds/field_led_type": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/led_type"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "369342d8-05f3-489d-89f4-0dbbea9a6e53"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_pin": [
+        {
+            "value": 25
+        }
+    ],
+    "field_brightness": [
+        {
+            "value": 100
+        }
+    ],
+    "field_amount_leds": [
+        {
+            "value": 2
+        }
+    ],
+    "field_light_up": [
+        {
+            "value": 0
+        }
+    ],
+    "field_after_glow": [
+        {
+            "value": 0
+        }
+    ],
+    "field_segments": [
+        {
+            "from": 0,
+            "to": 1
+        }
+    ]
+}

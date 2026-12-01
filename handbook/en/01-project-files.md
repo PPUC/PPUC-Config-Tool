@@ -24,6 +24,23 @@ runs (`state/`, and PinMAME's `nvram`, `cfg`, `snap` and `sta`). Older game fold
 tilt, ball save and `emGame` settings in `io-boards.yaml`; they move to `game.yaml`. What the
 import changed is listed after opening.
 
+## Importing from config-tool
+
+`File -> Import From config-tool Content...` imports a game from config-tool's content export:
+the `content` folder with `node`, `media` and `file` in it (as in the game folders of
+`ppuc_games`). When the folder holds more than one game, choose the one to import: config-tool's
+exports sometimes carried another game along.
+
+The import does what config-tool's export did: connector pins become GPIOs, the game's ppuc
+settings become `ppuc.ini` (every key, with config-tool's defaults), and the ROM, translites,
+colorization and music go where config-tool put them in a game folder. The roles config-tool
+gave devices (trough, tilt, trough kick, ...) become the switches and coils `game.yaml` names.
+Every board, switch and LED keeps the ID it had in config-tool.
+
+What the project cannot hold yet is listed after the import: slides, music titles and credits,
+AltSound and PUP packs, manuals and location images, and any field the import does not know
+(from an older config-tool, for example). Check that list before you rely on the game.
+
 ## Exporting a game
 
 `File -> Export Game To Folder...` writes the game folder alone, for example into the `ppuc`

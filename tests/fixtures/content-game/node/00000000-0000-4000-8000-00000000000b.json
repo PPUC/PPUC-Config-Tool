@@ -1,0 +1,68 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch_matrix_switch"
+        },
+        "self": {
+            "href": "_dcd/node/11"
+        }
+    },
+    "nid": [
+        {
+            "value": 11
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000b"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch_matrix_switch"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Plumb Bob",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch_matrix_switch/field_switch_matrix": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/switch_matrix"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-00000000000a"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 14
+        }
+    ],
+    "field_position": [
+        {
+            "value": 5
+        }
+    ],
+    "field_game_role": [
+        {
+            "value": "tilt"
+        }
+    ]
+}

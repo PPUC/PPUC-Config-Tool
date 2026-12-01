@@ -1,0 +1,73 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/ppuc_settings"
+        },
+        "self": {
+            "href": "_dcd/node/15"
+        }
+    },
+    "nid": [
+        {
+            "value": 15
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000f"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "ppuc_settings"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Test Game settings",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/ppuc_settings/field_game": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/game"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000001"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_ini_ball_search": [
+        {
+            "value": true
+        }
+    ],
+    "field_ini_serial": [
+        {
+            "value": "/dev/ttyAMA0"
+        }
+    ],
+    "field_ini_zedmd_enabled": [
+        {
+            "value": false
+        }
+    ],
+    "field_ini_game_rom": [
+        {
+            "value": "test_l1"
+        }
+    ]
+}

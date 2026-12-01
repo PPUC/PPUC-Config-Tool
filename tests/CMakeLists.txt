@@ -1,5 +1,6 @@
 add_executable(ppuc_config_tests
     main.cpp
+    ContentImportTests.cpp
     GameFolderImportTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
@@ -12,6 +13,25 @@ target_compile_definitions(ppuc_config_tests PRIVATE
     PPUC_CONFIG_STACK_DIR="${PROJECT_SOURCE_DIR}/..")
 ppuc_config_enable_warnings(ppuc_config_tests)
 add_test(NAME ppuc_config_tests COMMAND ppuc_config_tests)
+
+# Flash's archive export from config-tool (content and, beside it, what the exporter wrote from
+# it), unpacked once at configure time for ContentImportTests.cpp.
+set(ppuc_config_flash_archive
+    "${PROJECT_SOURCE_DIR}/../ppuc_games/flash/Flash_877888bc-06a9-428a-91ab-6d821e104107.tar.gz")
+if(EXISTS "${ppuc_config_flash_archive}")
+    set(ppuc_config_flash_dir "${CMAKE_CURRENT_BINARY_DIR}/flash-archive")
+    if(NOT EXISTS "${ppuc_config_flash_dir}/content/ppuc/game.yml")
+        file(ARCHIVE_EXTRACT INPUT "${ppuc_config_flash_archive}"
+            DESTINATION "${ppuc_config_flash_dir}")
+    endif()
+    target_compile_definitions(ppuc_config_tests PRIVATE
+        PPUC_CONFIG_FLASH_ARCHIVE_DIR="${ppuc_config_flash_dir}")
+endif()
+if(TARGET libppuc-check)
+    target_compile_definitions(ppuc_config_tests PRIVATE
+        PPUC_CONFIG_LIBPPUC_CHECK="$<TARGET_FILE:libppuc-check>")
+    add_dependencies(ppuc_config_tests libppuc-check)
+endif()
 
 if(TARGET ppuc_config_widgets)
     # sameDocument() and the fixtures from main.cpp's support are not needed here; the widget

@@ -261,7 +261,7 @@ model::Game importNested()
         }
         return std::nullopt;
     };
-    source.asset = [](const std::string& name) { return model::Asset{name, {}, {}, {}}; };
+    source.asset = [](const std::string& name) { return model::Asset{name, {}, {}, {}, {}}; };
     runtime::ImportResult imported = runtime::importGameFolder(source);
     expect(imported.game.has_value(), "the nested wiring imports");
     return std::move(*imported.game);

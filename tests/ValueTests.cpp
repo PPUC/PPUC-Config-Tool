@@ -72,7 +72,7 @@ void testIni()
         io::parseIni("; comment\n[Game]\nRom = tmwrp_l2\nEngine=pinmame\n\n[Runtime]\nX=\n");
     expect(model::textField(*sections.find("Game"), "Rom") == "tmwrp_l2", "keys are trimmed");
     expect(sections.find("Runtime")->find("X")->text().empty(), "an empty value is kept");
-    expect(io::writeIni(sections) == "[Game]\nRom=tmwrp_l2\nEngine=pinmame\n\n[Runtime]\nX=\n\n",
+    expect(io::writeIni(sections) == "[Game]\nRom=tmwrp_l2\nEngine=pinmame\n\n[Runtime]\nX=\n",
            "the INI is written as config-tool writes it");
 }
 

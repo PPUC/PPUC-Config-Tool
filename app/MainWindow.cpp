@@ -5,6 +5,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QInputDialog>
 #include <QHeaderView>
 #include <QKeySequence>
 #include <QMenuBar>
@@ -17,6 +18,7 @@
 
 #include <map>
 
+#include "import/ContentImport.h"
 #include "io/Utf8Path.h"
 #include "model/BoardTypes.h"
 #include "project/ProjectFile.h"
@@ -157,6 +159,7 @@ void MainWindow::createMenus()
     file->addAction(tr("&New Project"), QKeySequence::New, this, &MainWindow::newProject);
     file->addAction(tr("&Open..."), QKeySequence::Open, this, &MainWindow::openProjectFile);
     file->addAction(tr("&Import Game Folder..."), this, &MainWindow::importGameFolder);
+    file->addAction(tr("Import From config-tool &Content..."), this, &MainWindow::importContent);
     file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, [this] { save(); });
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, [this] { saveAs(); });
@@ -221,6 +224,63 @@ void MainWindow::importGameFolder()
         this, tr("Import Game Folder (the folder with io-boards.yaml)"));
     if (!path.isEmpty()) {
         openPath(path);
+    }
+}
+
+void MainWindow::importContent()
+{
+    if (!maySwitchAway()) {
+        return;
+    }
+    const QString path = QFileDialog::getExistingDirectory(
+        this, tr("Import From config-tool Content (the folder with node/, media/ and file/)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    const std::filesystem::path folder = toPath(path);
+    if (!dcd::isContentFolder(folder)) {
+        QMessageBox::warning(this, tr("Cannot Import"),
+                             tr("%1 is not a content export of config-tool: it has no node "
+                                "folder with JSON files.")
+                                 .arg(path));
+        return;
+    }
+    std::string error;
+    const std::vector<dcd::ContentGame> games = dcd::listContentGames(folder, &error);
+    if (games.empty()) {
+        QMessageBox::warning(this, tr("Cannot Import"),
+                             error.empty() ? tr("There is no game in %1.").arg(path)
+                                           : fromUtf8(error));
+        return;
+    }
+    // A content export can hold games it did not mean to (config-tool's exports leaked entities
+    // of earlier ones), so the user picks the one to import.
+    std::string chosen = games.front().uuid;
+    if (games.size() > 1) {
+        QStringList titles;
+        for (const dcd::ContentGame& game : games) {
+            titles << tr("%1 (%2)").arg(fromUtf8(game.title), fromUtf8(game.uuid));
+        }
+        bool ok = false;
+        const QString title = QInputDialog::getItem(
+            this, tr("Import From config-tool Content"),
+            tr("The folder holds more than one game. Import:"), titles, 0, false, &ok);
+        if (!ok) {
+            return;
+        }
+        chosen = games[static_cast<std::size_t>(titles.indexOf(title))].uuid;
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    dcd::ContentImportResult imported = dcd::importContent(folder, chosen);
+    QApplication::restoreOverrideCursor();
+    if (!imported.game) {
+        showMessages(tr("Cannot Import"), imported.messages);
+        return;
+    }
+    setGame(std::move(*imported.game), std::nullopt);
+    setModified(true);
+    if (!imported.messages.empty()) {
+        showMessages(tr("Imported"), imported.messages);
     }
 }
 

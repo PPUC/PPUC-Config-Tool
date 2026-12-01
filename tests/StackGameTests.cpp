@@ -25,7 +25,7 @@ void roundTrip(const std::string& name, const std::filesystem::path& folder)
     runtime::FolderSource source;
     source.files = {runtime::kIoBoardsFile, runtime::kGameFile};
     source.read = [folder](const std::string& file) { return io::readTextFile(folder / file); };
-    source.asset = [](const std::string& file) { return model::Asset{file, {}, {}, {}}; };
+    source.asset = [](const std::string& file) { return model::Asset{file, {}, {}, {}, {}}; };
 
     const runtime::ImportResult imported = runtime::importGameFolder(source);
     expect(imported.game.has_value(), name + " imports");

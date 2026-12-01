@@ -10,7 +10,7 @@ namespace ppucconfig::io {
 // and blank lines are not kept. Keys before the first section go to the section "".
 [[nodiscard]] value::Value parseIni(const std::string& text);
 
-// Writes the sections as "[Section]" and "Key=value" lines, a blank line after each section, the
+// Writes the sections as "[Section]" and "Key=value" lines, a blank line between sections, the
 // way config-tool writes ppuc.ini. An empty section is left out.
 [[nodiscard]] std::string writeIni(const value::Value& sections);
 

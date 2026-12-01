@@ -47,6 +47,7 @@ private:
     void newProject();
     void openProjectFile();
     void importGameFolder();
+    void importContent();
     bool save();
     bool saveAs();
     void exportToFolder();

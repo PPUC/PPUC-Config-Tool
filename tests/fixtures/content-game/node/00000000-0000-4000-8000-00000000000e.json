@@ -1,0 +1,73 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/rule"
+        },
+        "self": {
+            "href": "_dcd/node/14"
+        }
+    },
+    "nid": [
+        {
+            "value": 14
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000e"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "rule"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Ball Save",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/rule/field_game": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/game"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000001"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_weight": [
+        {
+            "value": 10
+        }
+    ],
+    "field_enabled": [
+        {
+            "value": true
+        }
+    ],
+    "field_rules_editor_mode": [
+        {
+            "value": "lua"
+        }
+    ],
+    "field_rules_lua": [
+        {
+            "value": "-- save the ball\n"
+        }
+    ]
+}

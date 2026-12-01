@@ -299,7 +299,9 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
             continue;
         }
         bool ok = false;
-        if (!asset->sourceZip.empty()) {
+        if (asset->bytes) {
+            ok = writer.add(asset->path, *asset->bytes);
+        } else if (!asset->sourceZip.empty()) {
             io::ZipReader* source = sources.zip(asset->sourceZip);
             ok = source && writer.copyFrom(*source, asset->sourceEntry, asset->path);
         } else {
@@ -402,6 +404,7 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
         asset.sourceZip = path;
         asset.sourceEntry = asset.path;
         asset.sourceFile.clear();
+        asset.bytes.reset();
     }
     result.ok = true;
     return result;
@@ -501,7 +504,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
             continue;
         }
         bool ok = false;
-        if (!asset.sourceZip.empty()) {
+        if (asset.bytes) {
+            ok = io::writeTextFile(*file, *asset.bytes);
+        } else if (!asset.sourceZip.empty()) {
             io::ZipReader* source = sources.zip(asset.sourceZip);
             ok = source && source->extractTo(asset.sourceEntry, *file);
         } else {

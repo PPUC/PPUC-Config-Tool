@@ -1,0 +1,92 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/pwm_device"
+        },
+        "self": {
+            "href": "_dcd/node/8"
+        }
+    },
+    "nid": [
+        {
+            "value": 8
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000008"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "pwm_device"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Trough Eject",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/pwm_device/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ],
+        "relation/node/pwm_device/field_pwm_type": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/pwm_device"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "f72c503f-19af-488e-8eb1-64f234854ea7"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 1
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 17
+        }
+    ],
+    "field_power": [
+        {
+            "value": 255
+        }
+    ],
+    "field_max_pulse_time": [
+        {
+            "value": 30
+        }
+    ],
+    "field_game_role": [
+        {
+            "value": "troughKick"
+        }
+    ]
+}

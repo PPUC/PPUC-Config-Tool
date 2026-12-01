@@ -1,0 +1,63 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch"
+        },
+        "self": {
+            "href": "_dcd/node/5"
+        }
+    },
+    "nid": [
+        {
+            "value": 5
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000005"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch"
+        }
+    ],
+    "status": [
+        {
+            "value": false,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Removed",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 24
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 2
+        }
+    ]
+}

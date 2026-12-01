@@ -1,0 +1,63 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch_matrix"
+        },
+        "self": {
+            "href": "_dcd/node/10"
+        }
+    },
+    "nid": [
+        {
+            "value": 10
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000a"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch_matrix"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Playfield Matrix",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch_matrix/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000010"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_rows": [
+        {
+            "value": 8
+        }
+    ],
+    "field_active_low": [
+        {
+            "value": false
+        }
+    ]
+}

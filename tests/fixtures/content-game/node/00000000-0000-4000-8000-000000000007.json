@@ -1,0 +1,68 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch"
+        },
+        "self": {
+            "href": "_dcd/node/7"
+        }
+    },
+    "nid": [
+        {
+            "value": 7
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000007"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Flipper EOS",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 111
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 4
+        }
+    ],
+    "field_trigger": [
+        {
+            "value": "S6 ON"
+        }
+    ]
+}

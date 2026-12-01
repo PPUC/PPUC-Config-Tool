@@ -1,0 +1,254 @@
+// config-tool's default_content_deploy export: the hand-made fixture (fixtures/content-game) for
+// what the importer does with each kind of node, and Flash's archive export from ppuc_games for
+// what config-tool's exporter wrote from the same content.
+
+#include <cstdlib>
+#include <fstream>
+#include <set>
+
+#include "TestSupport.h"
+#include "import/ContentImport.h"
+#include "io/Ini.h"
+#include "io/Yaml.h"
+#include "runtime/RuntimePart.h"
+
+using namespace ppucconfig;
+using model::Component;
+using model::ComponentKind;
+using test::expect;
+using value::Value;
+
+namespace {
+
+const runtime::GeneratedFile* generatedFile(const runtime::RuntimePart& part,
+                                            const std::string& path)
+{
+    for (const runtime::GeneratedFile& file : part.files) {
+        if (file.path == path) {
+            return &file;
+        }
+    }
+    return nullptr;
+}
+
+const Value& entryNumbered(const Value& list, int64_t number)
+{
+    for (const Value& entry : list.items()) {
+        if (model::intField(entry, "number") == number) {
+            return entry;
+        }
+    }
+    test::fail("no entry " + std::to_string(number));
+}
+
+// libppuc's own validator on a generated io-boards.yaml, when it is built.
+void expectLibppucAccepts(const std::string& yaml, const std::string& what)
+{
+#ifdef PPUC_CONFIG_LIBPPUC_CHECK
+    test::TemporaryFolder folder;
+    const std::filesystem::path file = folder.path() / "io-boards.yaml";
+    std::ofstream(file) << yaml;
+    const std::filesystem::path log = folder.path() / "libppuc.log";
+    const std::string command = std::string("\"") + PPUC_CONFIG_LIBPPUC_CHECK + "\" \"" +
+                                file.string() + "\" > \"" + log.string() + "\" 2>&1";
+    const int status = std::system(command.c_str());
+    expect(status == 0, "libppuc accepts " + what + ":\n" +
+                            io::readTextFile(log).value_or(std::string()));
+#else
+    (void)yaml;
+    std::cout << "skipped: libppuc's check of " << what << " (no libppuc-check)\n";
+#endif
+}
+
+void testFixture()
+{
+    const std::filesystem::path folder = test::fixture("content-game");
+    expect(dcd::isContentFolder(folder), "the fixture is a content folder");
+    expect(dcd::listContentGames(folder).size() == 2, "it holds two games");
+
+    const dcd::ContentImportResult ambiguous = dcd::importContent(folder);
+    expect(!ambiguous.game && !ambiguous.messages.empty() &&
+               ambiguous.messages.front().find("Test Game") != std::string::npos,
+           "without a choice the import lists the games");
+
+    dcd::ContentImportResult imported = dcd::importContent(folder, "Test Game");
+    expect(imported.game.has_value(), "the test game imports");
+    const model::Game& game = *imported.game;
+    expect(game.game().id == "00000000-0000-4000-8000-000000000001",
+           "the game keeps its Drupal UUID");
+    expect(game.find("00000000-0000-4000-8000-000000000003") != nullptr,
+           "a switch keeps its Drupal UUID");
+    expect(game.ofKind(ComponentKind::Board).size() == 2,
+           "only this game's boards, not the one leaked from another game");
+    bool reported = false;
+    for (const std::string& message : imported.messages) {
+        reported = reported || message.find("switch.field_trigger") != std::string::npos;
+    }
+    expect(reported, "a field of an older schema is reported");
+
+    const runtime::RuntimePart part = runtime::generateRuntimePart(game);
+    expect(part.issues.empty(), "the imported game generates without issues");
+    const io::YamlParseResult wiring =
+        io::parseYaml(generatedFile(part, runtime::kIoBoardsFile)->bytes);
+    const Value& document = wiring.document;
+
+    expect(model::textField(document, "platform") == "WPC", "the platform is the term's name");
+    expect(model::textField(document, "serialPort") == "/dev/ttyAMA0",
+           "the serial port comes from the settings");
+    const Value& boards = *document.find("boards");
+    expect(model::textField(boards.items()[0], "type") == "IO_16_8_1", "the board's type");
+    expect(boards.items()[0].find("firstInChain") != nullptr, "first in chain on a polled board");
+    expect(boards.items()[1].find("pollEvents")->text() == "true",
+           "a board with a matrix switch is polled");
+
+    const Value& switches = *document.find("switches");
+    expect(switches.items().size() == 3, "the unpublished switch is left out");
+    expect(model::intField(switches.items()[0], "number") == 23 &&
+               model::intField(switches.items()[2], "number") == 112,
+           "switches by number");
+    expect(model::intField(entryNumbered(switches, 23), "port") == 3,
+           "pin 1 of an IO_16_8_1 is GPIO 3");
+    expect(model::intField(entryNumbered(switches, 23), "debounce") == 20, "the debounce");
+    expect(model::textField(entryNumbered(switches, 112), "debounceMode") == "fastFlip",
+           "the debounce mode term");
+    expect(entryNumbered(switches, 23).find("cableColors") == nullptr,
+           "cable colors stay in the project");
+
+    const Value& outputs = *document.find("pwmOutput");
+    const Value& flipper = entryNumbered(outputs, 45);
+    expect(model::intField(flipper, "port") == 20, "pin 18 of an IO_16_8_1 is GPIO 20");
+    expect(model::intField(flipper, "fastFlipSwitch") == 112, "the fast-flip switch's number");
+    expect(flipper.find("stopSwitches")->items()[0].text() == "111", "the stop switch's number");
+    expect(model::intField(entryNumbered(outputs, 1), "fastFlipSwitch") == 0,
+           "no fast-flip switch is 0");
+
+    const Value& led = document.find("ledStripes")->items()[0].find("lamps")->items()[0];
+    expect(model::textField(led, "color") == "10FF8000",
+           "an RGBW string's LED color carries its white first");
+    expect(document.find("ledStripes")->items()[0].find("segments")->items().size() == 1,
+           "the string's segment");
+
+    const Value& matrix = *document.find("switchMatrix");
+    expect(model::intField(matrix.find("switches")->items()[0], "board") == 3 &&
+               model::intField(matrix.find("switches")->items()[0], "port") == 5,
+           "the matrix switch on its matrix's board, at its position");
+
+    const Value* lanes = document.find("switchGroups") ? document.find("switchGroups")->find("lanes")
+                                                       : nullptr;
+    expect(lanes && lanes->find("switches")->items().size() == 2,
+           "the switch group from the free text, without 'buttons'");
+    expect(document.find("switchGroups")->find("buttons") == nullptr,
+           "'buttons' is ppuc's own group");
+    expect(document.find("coilGiMappings")->items().size() == 2, "one mapping per GI string");
+
+    const io::YamlParseResult gameYaml =
+        io::parseYaml(generatedFile(part, runtime::kGameFile)->bytes);
+    const Value& tilt = *gameYaml.document.find("tilt");
+    expect(tilt.find("switches")->items()[0].text() == "14" &&
+               model::intField(tilt, "warnings") == 1,
+           "tilt from the matrix switch with the role, and the game's warnings");
+    const Value& save = *gameYaml.document.find("ballSave");
+    expect(save.find("drainSwitches")->items()[0].text() == "23" &&
+               model::intField(save, "kickCoil") == 1 && model::intField(save, "seconds") == 10,
+           "ball save from the roles 'trough' and 'troughKick'");
+    // Stored as references, so they follow a renumbered device.
+    expect(game.game().fields.find(runtime::kGameGameYaml)->find("ballSave")->find("kickCoil")
+                   ->text() == "00000000-0000-4000-8000-000000000008",
+           "the kick coil is stored as the output's ID");
+
+    const Value ini = io::parseIni(generatedFile(part, runtime::kIniFile)->bytes);
+    expect(model::textField(*ini.find("Game"), "Rom") == "test_l1", "the ROM from the settings");
+    expect(model::textField(*ini.find("Runtime"), "BallSearch") == "true", "a settings flag");
+    expect(model::textField(*ini.find("ZeDMD"), "Enabled") == "0", "a 0/1 settings flag");
+    expect(model::textField(*ini.find("Runtime"), "NvramSave") == "true",
+           "a key the settings do not set has config-tool's default");
+
+    expect(generatedFile(part, "rules/0010-ball-save.lua") != nullptr,
+           "the rule, named as config-tool names it");
+    bool rom = false;
+    for (const model::Asset& asset : game.assets()) {
+        rom = rom || (asset.path == "pinmame/roms/test_l1.zip" && asset.bytes &&
+                      *asset.bytes == "rom bytes\n");
+    }
+    expect(rom, "the ROM's inlined bytes are an asset at the place config-tool copied it to");
+
+    expectLibppucAccepts(generatedFile(part, runtime::kIoBoardsFile)->bytes,
+                         "the imported test game");
+}
+
+// Flash's archive export holds the content and, beside it, what config-tool's exporter wrote
+// from it at the same moment: game.yml (io-boards.yaml and game.yaml in one), ppuc.ini, rules.
+void testFlashArchive()
+{
+#ifdef PPUC_CONFIG_FLASH_ARCHIVE_DIR
+    const std::filesystem::path archive = PPUC_CONFIG_FLASH_ARCHIVE_DIR;
+    dcd::ContentImportResult imported = dcd::importContent(archive / "content", "Flash");
+    expect(imported.game.has_value(), "Flash imports from its archive");
+    const runtime::RuntimePart part = runtime::generateRuntimePart(*imported.game);
+    expect(part.issues.empty(), "Flash generates without issues");
+
+    Value generated = io::parseYaml(generatedFile(part, runtime::kIoBoardsFile)->bytes).document;
+    if (const runtime::GeneratedFile* gameFile = generatedFile(part, runtime::kGameFile)) {
+        for (const Value::Member& member : io::parseYaml(gameFile->bytes).document.members()) {
+            generated.set(member.first, member.second);
+        }
+    }
+    // The archive is older than config-tool's board types, which the exporter writes since.
+    for (Value& board : generated.find("boards")->items()) {
+        board.remove("type");
+    }
+    const io::YamlParseResult exported =
+        io::readYamlFile(archive / "content" / "ppuc" / "game.yml");
+    std::string where;
+    expect(test::sameDocument(exported.document, generated, &where),
+           "Flash's wiring is what config-tool exported: " + where);
+
+    // ppuc.ini: every key the archive has, with its value; keys beyond it are those config-tool
+    // added to its exporter after the archive was made.
+    const Value exportedIni =
+        io::parseIni(io::readTextFile(archive / "content" / "ppuc" / "ppuc.ini").value_or(""));
+    const Value generatedIni = io::parseIni(generatedFile(part, runtime::kIniFile)->bytes);
+    for (const Value::Member& section : exportedIni.members()) {
+        for (const Value::Member& key : section.second.members()) {
+            const Value* ours = generatedIni.find(section.first)
+                                    ? generatedIni.find(section.first)->find(key.first)
+                                    : nullptr;
+            expect(ours && ours->text() == key.second.text(),
+                   "ppuc.ini [" + section.first + "] " + key.first + " as exported");
+        }
+    }
+    const std::set<std::string> later = {"Runtime.NoTimeFence", "Runtime.SwitchIdleRefreshPolls",
+                                         "Runtime.SwitchMinHoldMs", "Runtime.NvramSave",
+                                         "PinDMD3.Enabled"};
+    for (const Value::Member& section : generatedIni.members()) {
+        for (const Value::Member& key : section.second.members()) {
+            const Value* theirs = exportedIni.find(section.first)
+                                      ? exportedIni.find(section.first)->find(key.first)
+                                      : nullptr;
+            expect(theirs || later.count(section.first + "." + key.first),
+                   "ppuc.ini [" + section.first + "] " + key.first +
+                       " is neither exported nor a key config-tool added later");
+        }
+    }
+
+    for (const auto& entry :
+         std::filesystem::directory_iterator(archive / "content" / "ppuc" / "rules")) {
+        const std::string name = "rules/" + entry.path().filename().string();
+        const runtime::GeneratedFile* rule = generatedFile(part, name);
+        expect(rule && rule->bytes == io::readTextFile(entry.path()).value_or(""),
+               name + " is the exported rule, byte for byte");
+    }
+    expectLibppucAccepts(generatedFile(part, runtime::kIoBoardsFile)->bytes, "Flash");
+    std::cout << "checked: Flash against its archive export\n";
+#else
+    std::cout << "skipped: Flash's archive export (ppuc_games is not beside this repository)\n";
+#endif
+}
+
+} // namespace
+
+void runContentImportTests()
+{
+    testFixture();
+    testFlashArchive();
+}

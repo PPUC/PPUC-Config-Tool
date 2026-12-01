@@ -1,0 +1,115 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/pwm_device"
+        },
+        "self": {
+            "href": "_dcd/node/9"
+        }
+    },
+    "nid": [
+        {
+            "value": 9
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000009"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "pwm_device"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Flipper Power",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/pwm_device/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ],
+        "relation/node/pwm_device/field_pwm_type": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/pwm_device"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "f72c503f-19af-488e-8eb1-64f234854ea7"
+                    }
+                ]
+            }
+        ],
+        "relation/node/pwm_device/field_fast_activation_switch": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/switch"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000006"
+                    }
+                ]
+            }
+        ],
+        "relation/node/pwm_device/field_stop_switches": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/switch"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000007"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 45
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 18
+        }
+    ],
+    "field_power": [
+        {
+            "value": 255
+        }
+    ],
+    "field_max_pulse_time": [
+        {
+            "value": 40
+        }
+    ]
+}

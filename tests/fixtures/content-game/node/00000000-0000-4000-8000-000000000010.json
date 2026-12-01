@@ -1,0 +1,72 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/i_o_board"
+        },
+        "self": {
+            "href": "_dcd/node/3"
+        }
+    },
+    "nid": [
+        {
+            "value": 3
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000010"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "i_o_board"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Matrix",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/i_o_board/field_game": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/game"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000001"
+                    }
+                ]
+            }
+        ],
+        "relation/node/i_o_board/field_io_board_type": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "4956761c-7e66-401e-9385-7bef42686b21"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 3
+        }
+    ]
+}

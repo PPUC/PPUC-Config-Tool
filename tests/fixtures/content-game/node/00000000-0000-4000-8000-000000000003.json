@@ -1,0 +1,88 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/switch"
+        },
+        "self": {
+            "href": "_dcd/node/4"
+        }
+    },
+    "nid": [
+        {
+            "value": 4
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000003"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "switch"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Outhole",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/switch/field_i_o_board": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/i_o_board"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000002"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 23
+        }
+    ],
+    "field_pin": [
+        {
+            "value": 1
+        }
+    ],
+    "field_debounce": [
+        {
+            "value": 20
+        }
+    ],
+    "field_game_role": [
+        {
+            "value": "trough"
+        }
+    ],
+    "field_cable_color_1": [
+        {
+            "value": "white"
+        }
+    ],
+    "field_playfield_x": [
+        {
+            "value": "0.5"
+        }
+    ],
+    "field_playfield_y": [
+        {
+            "value": "0.02"
+        }
+    ]
+}

@@ -1,0 +1,58 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/i_o_board"
+        },
+        "self": {
+            "href": "_dcd/node/17"
+        }
+    },
+    "nid": [
+        {
+            "value": 17
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-000000000014"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "i_o_board"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Other board",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/i_o_board/field_game": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/game"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-000000000013"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 1
+        }
+    ]
+}

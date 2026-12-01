@@ -1,0 +1,88 @@
+{
+    "_links": {
+        "type": {
+            "href": "node/addressable_led"
+        },
+        "self": {
+            "href": "_dcd/node/13"
+        }
+    },
+    "nid": [
+        {
+            "value": 13
+        }
+    ],
+    "uuid": [
+        {
+            "value": "00000000-0000-4000-8000-00000000000d"
+        }
+    ],
+    "type": [
+        {
+            "target_id": "addressable_led"
+        }
+    ],
+    "status": [
+        {
+            "value": true,
+            "lang": "en"
+        }
+    ],
+    "title": [
+        {
+            "value": "Shoot Again",
+            "lang": "en"
+        }
+    ],
+    "_embedded": {
+        "relation/node/addressable_led/field_string": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "node/addressable_leds"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "00000000-0000-4000-8000-00000000000c"
+                    }
+                ]
+            }
+        ],
+        "relation/node/addressable_led/field_role": [
+            {
+                "_links": {
+                    "type": {
+                        "href": "taxonomy_term/led_role"
+                    }
+                },
+                "uuid": [
+                    {
+                        "value": "380dd744-eef0-4bb8-9b62-d6d4ac2af2c6"
+                    }
+                ]
+            }
+        ]
+    },
+    "field_number": [
+        {
+            "value": 11
+        }
+    ],
+    "field_string_position": [
+        {
+            "value": 1
+        }
+    ],
+    "field_color": [
+        {
+            "color": "FF8000",
+            "opacity": null
+        }
+    ],
+    "field_white": [
+        {
+            "value": 16
+        }
+    ]
+}
