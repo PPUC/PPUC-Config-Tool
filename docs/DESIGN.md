@@ -298,6 +298,10 @@ export had fixed, and libppuc refuses it. Import Time Warp from its
 
 ## 5. Teams
 
+> **Paused (maintainer, 2026-12-01).** Whether team projects fit this tool is
+> open again. An implementation of what follows is on the branch
+> `team-feature`, not in `main`.
+
 ColorizingDMD's team projects carry over almost unchanged, because the project
 file has the same shape: components with lifelong UUIDs and revisions.
 
@@ -328,14 +332,6 @@ What is specific to a game:
 The GitHub code (`app/team/`) and the merge logic (`core/team/`) are the
 candidates for sharing with ColorizingDMD rather than copying (open question
 4).
-
-**As implemented (2026-12-01):** adapted from ColorizingDMD's design, not
-shared with it. Components are compared whole by revision; the game component
-carries the game's settings, so they merge as one part. Besides a GitHub
-repository, a team can share through a folder (a network drive, a synced cloud
-folder), which is what works so far and what the tests use. Merges judge saved
-revisions: the window saves before and after. Assets are not part of a change
-package.
 
 ## 6. Architecture
 

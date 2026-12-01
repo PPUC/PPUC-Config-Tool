@@ -33,7 +33,7 @@ add_subdirectory(cli)
 add_subdirectory(tools/libppuc-check)
 
 if(PPUC_CONFIG_BUILD_APP)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
     add_subdirectory(app)
 endif()
 

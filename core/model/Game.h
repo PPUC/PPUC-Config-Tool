@@ -9,7 +9,6 @@
 #include <string_view>
 #include <vector>
 
-#include "model/TeamState.h"
 #include "value/Value.h"
 
 namespace ppucconfig::model {
@@ -140,26 +139,11 @@ public:
     // The title the editor shows: the game's title, or its ROM name.
     [[nodiscard]] std::string title() const;
 
-    // A team project's state; nothing for a solo project.
-    [[nodiscard]] std::optional<TeamState>& team() { return m_team; }
-    [[nodiscard]] const std::optional<TeamState>& team() const { return m_team; }
-    // A team project's common version of each component that changed since, by ID (team/base/
-    // in the project file): what a conflict is judged against.
-    [[nodiscard]] std::map<std::string, Component>& teamBase() { return m_teamBase; }
-    [[nodiscard]] const std::map<std::string, Component>& teamBase() const { return m_teamBase; }
-    // The components as the project file has them, as of the last open or save: where a save
-    // takes the common version of a component it is the first to change.
-    [[nodiscard]] std::map<std::string, Component>& saved() { return m_saved; }
-    [[nodiscard]] const std::map<std::string, Component>& saved() const { return m_saved; }
-
 private:
     std::string m_projectId;
     Component m_game;
     std::vector<Component> m_components;
     std::vector<Asset> m_assets;
-    std::optional<TeamState> m_team;
-    std::map<std::string, Component> m_teamBase;
-    std::map<std::string, Component> m_saved;
 };
 
 // A new random UUID (version 4), lower case.

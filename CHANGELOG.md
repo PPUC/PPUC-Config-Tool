@@ -24,9 +24,6 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
-- Team projects, as in PPUC Colorizing DMD: share and merge changes through a private GitHub
-  repository (sign in with a code in the browser; partners invited) or a shared folder, with
-  conflicts decided per part, claims of what a partner works on, reservations, and the history.
 - The checks of config-tool and libppuc while editing, in an Issues panel: connectors a device
   cannot use, shared connectors, duplicate numbers, coil protection, matrix rows and positions,
   LED positions, fast-flip switches on another board.

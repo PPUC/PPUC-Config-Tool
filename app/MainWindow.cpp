@@ -23,7 +23,6 @@
 #include <map>
 
 #include "ComponentEditor.h"
-#include "team/TeamController.h"
 #include "import/ContentImport.h"
 #include "io/Utf8Path.h"
 #include "model/BoardTypes.h"
@@ -164,9 +163,6 @@ void MainWindow::createMenus()
     connect(deleteKey, &QAction::triggered, m_delete, &QAction::trigger);
     m_tree->addAction(deleteKey);
 
-    m_team = new TeamController(*this);
-    m_team->createMenu(menuBar());
-
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("&About"), this, &MainWindow::showAbout);
 }
@@ -206,18 +202,9 @@ void MainWindow::applyEdit(edit::Command command)
     if (slash != std::string::npos) {
         key = command.mergeKey.substr(slash + 1);
     }
-    // A partner's claim keeps this copy from changing what they work on.
-    if (const QString refusal = m_team ? m_team->refusal(command) : QString();
-        !refusal.isEmpty()) {
-        statusBar()->showMessage(refusal, 8000);
-        // The form shows the value it was not given: back to the game's.
-        QTimer::singleShot(0, this, [this] { refreshEditor(); });
-        return;
-    }
     const bool structural = command.mergeKey.empty() || changesStructure(key);
     m_history.apply(*m_game, std::move(command));
     afterEdit(structural ? std::string("*") : key);
-    m_team->edited();
 }
 
 void MainWindow::undo()
@@ -458,24 +445,6 @@ void MainWindow::importContent()
     }
 }
 
-bool MainWindow::saveProject()
-{
-    if (!m_game) {
-        return false;
-    }
-    return m_path ? saveTo(*m_path) : saveAs();
-}
-
-void MainWindow::reloadAfterMerge()
-{
-    m_history.clear(false);
-    rebuildTree();
-    refreshIssues();
-    refreshEditor();
-    updateTitle();
-    updateActions();
-}
-
 bool MainWindow::save()
 {
     if (!m_game) {
@@ -608,9 +577,6 @@ void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> 
     refreshEditor();
     updateTitle();
     updateActions();
-    if (m_team) {
-        m_team->gameOpened();
-    }
 }
 
 void MainWindow::rebuildTree()
