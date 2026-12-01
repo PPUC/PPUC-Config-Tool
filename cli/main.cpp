@@ -21,6 +21,7 @@
 #include "model/Game.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
+#include "validate/Validation.h"
 
 namespace {
 
@@ -92,8 +93,16 @@ int info(const std::filesystem::path& path)
               << "LED strings: " << game->ofKind(model::ComponentKind::LedString).size() << '\n'
               << "rules:     " << game->ofKind(model::ComponentKind::Rule).size() << '\n'
               << "assets:    " << game->assets().size() << '\n';
-    const runtime::RuntimePart part = runtime::generateRuntimePart(*game);
-    printAll("issue: ", part.issues);
+    for (const validate::Issue& issue : validate::validate(*game)) {
+        const model::Component* component = game->find(issue.componentId);
+        std::string where;
+        if (component && component->kind != model::ComponentKind::Game) {
+            where = std::string(model::kindName(component->kind)) + " " +
+                    model::textField(component->fields, "description") + ": ";
+        }
+        std::cerr << (issue.severity == validate::Severity::Error ? "error: " : "warning: ")
+                  << where << issue.message << '\n';
+    }
     return 0;
 }
 

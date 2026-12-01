@@ -1,0 +1,507 @@
+#include "model/Schema.h"
+
+#include <algorithm>
+
+namespace ppucconfig::model {
+
+using value::Value;
+
+namespace {
+
+using K = ComponentKind;
+using T = FieldType;
+
+FieldSpec integer(std::string_view key, int64_t min, int64_t max)
+{
+    return {key, T::Integer, min, max};
+}
+
+FieldSpec text(std::string_view key)
+{
+    return {key, T::Text};
+}
+
+FieldSpec flag(std::string_view key)
+{
+    return {key, T::Flag};
+}
+
+FieldSpec boolean(std::string_view key)
+{
+    return {key, T::Boolean};
+}
+
+FieldSpec choice(std::string_view key, std::vector<std::string_view> choices, bool optional = false)
+{
+    FieldSpec spec{key, T::Choice};
+    spec.choices = std::move(choices);
+    spec.optional = optional;
+    return spec;
+}
+
+FieldSpec reference(std::string_view key, ComponentKind target, bool optional = false)
+{
+    FieldSpec spec{key, T::Reference};
+    spec.target = target;
+    spec.optional = optional;
+    return spec;
+}
+
+FieldSpec references(std::string_view key, ComponentKind target)
+{
+    FieldSpec spec{key, T::ReferenceList};
+    spec.target = target;
+    return spec;
+}
+
+FieldSpec port(DeviceUse use)
+{
+    FieldSpec spec{"port", T::Port};
+    spec.use = use;
+    return spec;
+}
+
+FieldSpec authoring(FieldSpec spec)
+{
+    spec.authoring = true;
+    return spec;
+}
+
+// Common to everything: whether it takes part, and notes.
+void common(std::vector<FieldSpec>& fields)
+{
+    fields.push_back(authoring(boolean("enabled")));
+    fields.push_back(authoring(text("notes")));
+}
+
+std::vector<FieldSpec> build(ComponentKind kind)
+{
+    std::vector<FieldSpec> fields;
+    const int64_t byte = 255;
+    const int64_t number = 65535;
+    switch (kind) {
+    case K::Game:
+        fields = {
+            text("title"),
+            choice("ioBoards.platform", platforms()),
+            text("ini.Game.Rom"),
+            choice("ini.Game.Engine", {"pinmame", "script"}),
+            integer("ioBoards.coinDoorClosedSwitch", 0, number),
+            integer("ioBoards.gameOnSolenoid", 0, number),
+            flag("ioBoards.boardFlippers"),
+            text("ioBoards.serialPort"),
+            authoring(text("notes")),
+        };
+        return fields;
+    case K::Board:
+        fields = {
+            text("description"),
+            integer("number", 0, 255),
+            choice("type", {"IO_16_8_1", "IO_16x8_matrix", "Out_8x10", "Opto_16"}, true),
+            // Derived from the switches on the board when not set (runtime/RuntimePart.h).
+            choice("pollEvents", {"true", "false"}, true),
+            flag("slowSwitches"),
+            flag("firstInChain"),
+            flag("virtual"),
+        };
+        break;
+    case K::Switch:
+        fields = {
+            text("description"),
+            integer("number", 0, number),
+            reference("board", K::Board),
+            port(DeviceUse::Switch),
+            integer("debounce", 0, byte),
+            choice("debounceMode", {"standard", "fastFlip"}),
+            flag("button"),
+        };
+        break;
+    case K::Output:
+        fields = {
+            text("description"),
+            choice("type", {"coil", "flasher", "lamp", "motor", "shaker"}),
+            integer("number", 0, number),
+            reference("board", K::Board),
+            port(DeviceUse::Output),
+            integer("power", 0, byte),
+            integer("minPulseTime", 0, number),
+            integer("maxPulseTime", 0, number),
+            integer("holdPower", 0, byte),
+            integer("holdPowerActivationTime", 0, number),
+            reference("fastFlipSwitch", K::Switch, true),
+            references("stopSwitches", K::Switch),
+            flag("ballSearch"),
+            flag("dualWinding"),
+            flag("holdWinding"),
+            flag("ignoreGameOn"),
+            flag("romSpeed"),
+        };
+        break;
+    case K::PwmEffect:
+        fields = {
+            text("description"), text("name"), integer("effect", 0, byte),
+            integer("duration", 0, number), integer("frequency", 0, number),
+            integer("minIntensity", 0, byte), integer("maxIntensity", 0, byte),
+            integer("mode", 0, byte), integer("priority", 0, byte),
+            integer("repeat", -1, 32767),
+        };
+        break;
+    case K::LedString:
+        fields = {
+            text("description"),
+            reference("board", K::Board),
+            port(DeviceUse::LedString),
+            choice("ledType", ledTypes()),
+            integer("brightness", 0, byte),
+            integer("amount", 0, 1024),
+            integer("lightUp", 0, number),
+            integer("afterGlow", 0, number),
+        };
+        break;
+    case K::Led:
+        fields = {
+            text("description"),
+            integer("number", 0, number),
+            integer("ledNumber", 0, 1023),
+            authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
+            {"color", T::Color},
+            authoring(text("ledKind")),
+        };
+        break;
+    case K::LedEffect:
+        fields = {
+            text("description"), text("name"), integer("effect", 0, byte),
+            integer("duration", 0, number), integer("speed", 0, number),
+            integer("segment", 0, 9), integer("reverse", 0, 1), integer("mode", 0, byte),
+            integer("priority", 0, byte), integer("repeat", -1, 32767),
+        };
+        break;
+    case K::SwitchMatrix:
+        fields = {
+            text("description"), reference("board", K::Board), boolean("activeLow"),
+            integer("rows", 1, 16),
+        };
+        break;
+    case K::MatrixSwitch:
+        fields = {
+            text("description"), integer("number", 0, number), integer("port", 0, 255),
+            flag("button"),
+        };
+        break;
+    case K::LampMatrix:
+        fields = {text("description"), reference("board", K::Board), integer("rows", 1, 10)};
+        break;
+    case K::MatrixLamp:
+        fields = {text("description"), integer("number", 0, number), integer("port", 0, 255)};
+        break;
+    case K::DipSwitch:
+        fields = {text("description"), integer("number", 0, 255), boolean("on")};
+        break;
+    case K::Rule:
+        fields = {
+            text("title"), integer("weight", 0, 9999), choice("editorMode", {"lua", "blockly"}),
+        };
+        break;
+    }
+    common(fields);
+    return fields;
+}
+
+int64_t nextNumber(const Game& game, ComponentKind kind, int64_t first)
+{
+    int64_t highest = first - 1;
+    for (const Component* component : game.ofKind(kind)) {
+        highest = std::max(highest, intField(component->fields, "number", first - 1));
+    }
+    return highest + 1;
+}
+
+// The board a new device goes on: its parent, or the board of its parent (a matrix's).
+const Component* boardOf(const Game& game, const std::string& parentId)
+{
+    const Component* parent = game.find(parentId);
+    if (parent && parent->kind == K::Board) {
+        return parent;
+    }
+    const Value* board = parent ? parent->fields.find("board") : nullptr;
+    return board && board->isString() ? game.find(board->text()) : nullptr;
+}
+
+// The first pin of the use on the board that nothing uses yet.
+std::optional<int64_t> freePort(const Game& game, const std::string& boardId, DeviceUse use)
+{
+    const Component* board = game.find(boardId);
+    if (!board) {
+        return std::nullopt;
+    }
+    // A new coil goes on an output connector first: an IO_16_8_1's inputs drive low power only.
+    std::vector<int> candidates = usablePins(textField(board->fields, "type"), use);
+    if (const BoardType* type = boardType(textField(board->fields, "type"));
+        type && use == DeviceUse::Output) {
+        std::stable_partition(candidates.begin(), candidates.end(), [&](int gpio) {
+            return std::any_of(type->pins.begin(), type->pins.end(), [&](const BoardPin& pin) {
+                return pin.gpio == gpio && pin.role == PinRole::Output;
+            });
+        });
+    }
+    for (const int gpio : candidates) {
+        bool taken = false;
+        for (const Component& component : game.components()) {
+            const Value* parent = component.fields.find("board");
+            if ((component.kind == K::Switch || component.kind == K::Output ||
+                 component.kind == K::LedString) &&
+                parent && parent->text() == boardId &&
+                intField(component.fields, "port", -1) == gpio) {
+                taken = true;
+                break;
+            }
+        }
+        if (!taken) {
+            return gpio;
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+const std::vector<std::string_view>& platforms()
+{
+    static const std::vector<std::string_view> names = {
+        "WPC", "DE", "SYS3", "SYS4", "SYS6", "SYS7", "SYS11", "BALLY35", "WHITESTAR", "SAM",
+        "CAPCOM"};
+    return names;
+}
+
+const std::vector<std::string_view>& ledTypes()
+{
+    // In the order of io-boards' NeoPixel types (config-tool's field_ppuc_type).
+    static const std::vector<std::string_view> names = {
+        "RGB",  "RBG",  "GRB",  "GBR",  "BRG",  "BGR",  "RGBW", "RBGW", "GRBW", "GBRW",
+        "BRGW", "BGRW", "WRGB", "WRBG", "WGRB", "WGBR", "WBRG", "WBGR", "RWGB", "RWBG",
+        "GWRB", "GWBR", "BWRG", "BWGR", "RGWB", "RBWG", "GRWB", "GBWR", "BRWG", "BGWR"};
+    return names;
+}
+
+const std::vector<FieldSpec>& fieldsOf(ComponentKind kind)
+{
+    static const std::vector<std::vector<FieldSpec>> table = [] {
+        std::vector<std::vector<FieldSpec>> all;
+        for (const KindInfo& info : kinds()) {
+            if (static_cast<std::size_t>(info.kind) >= all.size()) {
+                all.resize(static_cast<std::size_t>(info.kind) + 1);
+            }
+            all[static_cast<std::size_t>(info.kind)] = build(info.kind);
+        }
+        return all;
+    }();
+    return table[static_cast<std::size_t>(kind)];
+}
+
+const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key)
+{
+    for (const FieldSpec& spec : fieldsOf(kind)) {
+        if (spec.key == key) {
+            return &spec;
+        }
+    }
+    return nullptr;
+}
+
+const Value* fieldAt(const Value& fields, std::string_view path)
+{
+    const Value* current = &fields;
+    while (current) {
+        const std::size_t dot = path.find('.');
+        const std::string_view part = path.substr(0, dot);
+        current = current->isMap() ? current->find(part) : nullptr;
+        if (dot == std::string_view::npos) {
+            return current;
+        }
+        path = path.substr(dot + 1);
+    }
+    return nullptr;
+}
+
+void setFieldAt(Value& fields, std::string_view path, std::optional<Value> value)
+{
+    Value* current = &fields;
+    while (true) {
+        const std::size_t dot = path.find('.');
+        const std::string_view part = path.substr(0, dot);
+        if (dot == std::string_view::npos) {
+            if (value) {
+                current->set(part, std::move(*value));
+            } else {
+                current->remove(part);
+            }
+            return;
+        }
+        Value* next = current->find(part);
+        if (!next || !next->isMap()) {
+            if (!value) {
+                return;
+            }
+            next = &current->set(part, Value::map());
+        }
+        current = next;
+        path = path.substr(dot + 1);
+    }
+}
+
+Value newFields(const Game& game, ComponentKind kind, const std::string& parentId)
+{
+    Value fields = Value::map();
+    const std::string_view parentKey = kindInfo(kind).parentKey;
+    auto parent = [&] {
+        if (!parentKey.empty()) {
+            fields.set(parentKey, Value::string(parentId));
+        }
+    };
+    const Component* board = boardOf(game, parentId);
+    auto withPort = [&](DeviceUse use) {
+        if (const std::optional<int64_t> gpio =
+                board ? freePort(game, board->id, use) : std::nullopt) {
+            fields.set("port", Value::integer(*gpio));
+        }
+    };
+    switch (kind) {
+    case K::Game:
+        break;
+    case K::Board:
+        fields.set("description", Value::string("Board"));
+        fields.set("number", Value::integer(nextNumber(game, kind, 1)));
+        fields.set("type", Value::plain("IO_16_8_1"));
+        break;
+    case K::Switch:
+        fields.set("description", Value::string("Switch"));
+        fields.set("number", Value::integer(nextNumber(game, kind, 1)));
+        parent();
+        withPort(DeviceUse::Switch);
+        fields.set("debounce", Value::integer(10));
+        fields.set("debounceMode", Value::plain("standard"));
+        break;
+    case K::Output:
+        // A coil as the wizard makes one: full power, and bounded (DeviceDefaults.php).
+        fields.set("description", Value::string("Coil"));
+        fields.set("type", Value::plain("coil"));
+        fields.set("number", Value::integer(nextNumber(game, kind, 1)));
+        parent();
+        withPort(DeviceUse::Output);
+        fields.set("power", Value::integer(255));
+        fields.set("holdPower", Value::integer(0));
+        fields.set("holdPowerActivationTime", Value::integer(0));
+        fields.set("minPulseTime", Value::integer(0));
+        fields.set("maxPulseTime", Value::integer(150));
+        fields.set("fastFlipSwitch", Value::integer(0));
+        fields.set("effects", Value());
+        break;
+    case K::PwmEffect:
+        parent();
+        fields.set("name", Value::string("effect"));
+        fields.set("description", Value::string("Effect"));
+        for (const char* key : {"duration", "effect", "frequency", "maxIntensity",
+                                "minIntensity", "mode", "priority", "repeat"}) {
+            fields.set(key, Value::integer(0));
+        }
+        fields.set("maxIntensity", Value::integer(255));
+        break;
+    case K::LedString:
+        fields.set("description", Value::string("LED String"));
+        parent();
+        withPort(DeviceUse::LedString);
+        fields.set("ledType", Value::plain("GRB"));
+        fields.set("brightness", Value::integer(128));
+        fields.set("amount", Value::integer(0));
+        fields.set("lightUp", Value::integer(0));
+        fields.set("afterGlow", Value::integer(0));
+        fields.set("segments", Value::list());
+        for (const char* list : {"lamps", "flashers", "gi", "effects"}) {
+            fields.set(list, Value());
+        }
+        break;
+    case K::Led: {
+        parent();
+        fields.set("ledRole", Value::string("lamp"));
+        fields.set("description", Value::string("LED"));
+        fields.set("number", Value::integer(nextNumber(game, kind, 1)));
+        int64_t position = 0;
+        for (const Component* led : game.childrenOf(parentId, K::Led)) {
+            position = std::max(position, intField(led->fields, "ledNumber", -1) + 1);
+        }
+        fields.set("ledNumber", Value::integer(position));
+        fields.set("color", Value::string("FFFFFF"));
+        break;
+    }
+    case K::LedEffect:
+        parent();
+        fields.set("name", Value::string("effect"));
+        fields.set("description", Value::string("LED Effect"));
+        {
+            Value colors = Value::list();
+            colors.push(Value::string("FFFFFF"));
+            fields.set("colors", std::move(colors));
+        }
+        for (const char* key :
+             {"duration", "effect", "reverse", "segment", "speed", "mode", "priority", "repeat"}) {
+            fields.set(key, Value::integer(0));
+        }
+        fields.set("speed", Value::integer(1000));
+        break;
+    case K::SwitchMatrix:
+        fields.set("description", Value::string("Switch Matrix"));
+        parent();
+        fields.set("activeLow", Value::boolean(false));
+        fields.set("rows", Value::integer(8));
+        fields.set("switches", Value());
+        break;
+    case K::MatrixSwitch: {
+        parent();
+        fields.set("description", Value::string("Matrix Switch"));
+        fields.set("number", Value::integer(nextNumber(game, K::MatrixSwitch, 11)));
+        fields.set("board", Value());
+        int64_t position = 0;
+        for (const Component* sibling : game.childrenOf(parentId, K::MatrixSwitch)) {
+            position = std::max(position, intField(sibling->fields, "port", -1) + 1);
+        }
+        fields.set("port", Value::integer(position));
+        break;
+    }
+    case K::LampMatrix:
+        fields.set("description", Value::string("Lamp Matrix"));
+        parent();
+        fields.set("rows", Value::integer(8));
+        fields.set("lamps", Value());
+        break;
+    case K::MatrixLamp: {
+        parent();
+        fields.set("description", Value::string("Lamp"));
+        fields.set("number", Value::integer(nextNumber(game, K::MatrixLamp, 11)));
+        int64_t position = 0;
+        for (const Component* sibling : game.childrenOf(parentId, K::MatrixLamp)) {
+            position = std::max(position, intField(sibling->fields, "port", -1) + 1);
+        }
+        fields.set("port", Value::integer(position));
+        break;
+    }
+    case K::DipSwitch:
+        fields.set("description", Value::string("DIP Switch"));
+        fields.set("number", Value::integer(nextNumber(game, kind, 1)));
+        fields.set("on", Value::boolean(false));
+        break;
+    case K::Rule: {
+        fields.set("title", Value::string("New Rule"));
+        int64_t weight = 0;
+        for (const Component* rule : game.ofKind(K::Rule)) {
+            weight = std::max(weight, intField(rule->fields, "weight") + 100);
+        }
+        fields.set("weight", Value::integer(weight));
+        fields.set("enabled", Value::boolean(true));
+        fields.set("editorMode", Value::string("lua"));
+        break;
+    }
+    }
+    return fields;
+}
+
+} // namespace ppucconfig::model

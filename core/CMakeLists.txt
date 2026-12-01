@@ -1,6 +1,7 @@
 # The core: the game model, its files and everything else without a user interface. No Qt, so
 # that the CLI and the tests use it headless (as ColorizingDMD's core).
 add_library(ppuc_config_core STATIC
+    edit/History.cpp
     import/ContentImport.cpp
     import/DrupalTerms.cpp
     io/Ini.cpp
@@ -9,9 +10,11 @@ add_library(ppuc_config_core STATIC
     io/Zip.cpp
     model/BoardTypes.cpp
     model/Game.cpp
+    model/Schema.cpp
     project/ProjectFile.cpp
     runtime/GameFolderImport.cpp
     runtime/RuntimePart.cpp
+    validate/Validation.cpp
     value/Value.cpp
 )
 

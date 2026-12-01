@@ -1,0 +1,38 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "model/Game.h"
+
+namespace ppucconfig::validate {
+
+// What is wrong with a game, said where it can still be fixed: config-tool's form checks
+// (BoardCapacity, CoilProtection, the matrix checks) and the ones libppuc and the firmware make
+// when the machine starts. libppuc-check stays the last word on the generated files; these name
+// the component and the field.
+
+enum class Severity {
+    // libppuc refuses the game, or the machine would misbehave (a coil nothing stops).
+    Error,
+    // Works, but probably not as meant.
+    Warning,
+};
+
+struct Issue {
+    Severity severity = Severity::Error;
+    // The component it is about; empty for the game as a whole.
+    std::string componentId;
+    // The field to look at, or empty.
+    std::string field;
+    std::string message;
+};
+
+// Every check, for the components that take part (disabled ones are not judged), and what the
+// generator reports (a reference to something that is gone).
+[[nodiscard]] std::vector<Issue> validate(const model::Game& game);
+
+// The flipper power winding's limit: WPC's 30 to 40 ms (config-tool's DeviceDefaults).
+inline constexpr int64_t kFlipperPowerMaxPulseMs = 40;
+
+} // namespace ppucconfig::validate

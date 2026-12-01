@@ -1,0 +1,71 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "model/BoardTypes.h"
+#include "model/Game.h"
+#include "value/Value.h"
+
+namespace ppucconfig::model {
+
+// The fields the editor knows of each kind: what they hold and what they accept. Labels and help
+// texts are the window's (they are translated there); this is what the field means. Fields a
+// component has that are not listed here are kept and shown as they are.
+
+enum class FieldType {
+    // A whole number in [min, max].
+    Integer,
+    Decimal,
+    Text,
+    // A flag written only when set: unset removes the key, as config-tool writes them.
+    Flag,
+    // A flag always written, true or false.
+    Boolean,
+    // One of `choices`; with `optional`, none (the key is removed).
+    Choice,
+    // The ID of a component of `target` (or of a matrix switch, for a switch); with `optional`,
+    // none.
+    Reference,
+    ReferenceList,
+    // A GPIO of the component's board, for a device of `use`.
+    Port,
+    // An LED color: RRGGBB, or WWRRGGBB on a string with white.
+    Color,
+};
+
+struct FieldSpec {
+    // The key; a path with dots for the game's nested settings ("ioBoards.platform").
+    std::string_view key;
+    FieldType type = FieldType::Text;
+    int64_t min = 0;
+    int64_t max = 0;
+    std::vector<std::string_view> choices = {};
+    bool optional = false;
+    ComponentKind target = ComponentKind::Switch;
+    DeviceUse use = DeviceUse::Switch;
+    // Not written to the runtime files.
+    bool authoring = false;
+};
+
+[[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
+[[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);
+
+// The platforms libppuc knows (src/PPUC.cpp), and the LED types it accepts.
+[[nodiscard]] const std::vector<std::string_view>& platforms();
+[[nodiscard]] const std::vector<std::string_view>& ledTypes();
+
+// A field at a dotted path; nothing when a part of the path is missing.
+[[nodiscard]] const value::Value* fieldAt(const value::Value& fields, std::string_view path);
+// Sets the field at a dotted path, creating maps on the way; nothing removes it.
+void setFieldAt(value::Value& fields, std::string_view path, std::optional<value::Value> value);
+
+// The fields a new component of the kind starts with: what config-tool's forms and the wizard's
+// defaults give a new device, a number one past the highest of its kind, and its parent.
+[[nodiscard]] value::Value newFields(const Game& game, ComponentKind kind,
+                                     const std::string& parentId);
+
+} // namespace ppucconfig::model
