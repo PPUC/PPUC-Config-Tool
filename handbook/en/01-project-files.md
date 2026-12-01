@@ -42,11 +42,12 @@ import: config-tool's exports sometimes carried another game along.
 
 The import does what config-tool's export did: connector pins become GPIOs, the game's ppuc
 settings become `ppuc.ini` (every key, with config-tool's defaults), and the ROM, translites,
-colorization and music go where config-tool put them in a game folder. The roles config-tool
+colorization and music go where config-tool put them in a game folder, the music with its
+titles and credits (see [Media](06-media.md)). The roles config-tool
 gave devices (trough, tilt, trough kick, ...) become the switches and coils `game.yaml` names.
 Every board, switch and LED keeps the ID it had in config-tool.
 
-What the project cannot hold yet is listed after the import: slides, music titles and credits,
+What the project cannot hold yet is listed after the import: slides,
 AltSound and PUP packs, manuals and location images, and any field the import does not know
 (from an older config-tool, for example). Check that list before you rely on the game.
 

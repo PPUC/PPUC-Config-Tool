@@ -4,6 +4,7 @@
 #include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QImage>
 #include <QTimer>
 #include <QDialog>
 #include <QCompleter>
@@ -18,6 +19,7 @@
 #include <QSpinBox>
 #include <QTreeWidget>
 
+#include <algorithm>
 #include <filesystem>
 #include <set>
 
@@ -25,10 +27,13 @@
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "MainWindow.h"
+#include "MediaPage.h"
 #include "TableEditor.h"
 #include "TestSupport.h"
 #include "edit/History.h"
 #include "model/Schema.h"
+#include "runtime/RuntimePart.h"
+#include "io/Yaml.h"
 #include "project/ProjectFile.h"
 
 using namespace ppucconfig;
@@ -567,6 +572,112 @@ void testTables()
         (std::filesystem::temp_directory_path() / "ppuc-config-table.png").string()));
 }
 
+bool hasAsset(const model::Game& game, const std::string& path)
+{
+    return std::any_of(game.assets().begin(), game.assets().end(),
+                       [&](const model::Asset& asset) { return asset.path == path; });
+}
+
+void testMedia()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.selectPage("media");
+    settle();
+    // The page shown now: the form hides the one it replaced and deletes it later.
+    auto page = [&window] {
+        app::MediaPage* found = nullptr;
+        for (app::MediaPage* candidate : window.editor()->findChildren<app::MediaPage*>()) {
+            if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+                found = candidate;
+            }
+        }
+        expect(found != nullptr, "the media page");
+        return found;
+    };
+    // The fixture's translite-on.png is a placeholder, not an image.
+    expect(page()->translitePreview(false)->text().contains(QLatin1String("translite-on.png")),
+           "the translite is named where it cannot be previewed");
+    expect(page()->translitePreview(true)->pixmap().isNull(), "no attract translite yet");
+
+    test::TemporaryFolder folder;
+    const std::filesystem::path png = folder.path() / "attract.png";
+    QImage image(64, 32, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    expect(image.save(QString::fromStdString(png.string())), "an image to choose");
+    const std::filesystem::path jpg = folder.path() / "game.jpg";
+    expect(image.save(QString::fromStdString(jpg.string())), "and another");
+
+    expect(page()->setTranslite(true, png), "the attract translite is set");
+    settle();
+    expect(hasAsset(*window.game(), "translite-off.png"), "as translite-off.png");
+    expect(!page()->translitePreview(true)->pixmap().isNull(), "with its preview");
+    expect(page()->setTranslite(false, jpg), "the game's translite is replaced");
+    settle();
+    expect(hasAsset(*window.game(), "translite-on.jpg") &&
+               !hasAsset(*window.game(), "translite-on.png"),
+           "by translite-on.jpg; the .png ppuc would take instead is gone");
+    window.undo();
+    settle();
+    expect(hasAsset(*window.game(), "translite-on.png") &&
+               !hasAsset(*window.game(), "translite-on.jpg"),
+           "one undo brings the .png back");
+
+    // Music: files, titles, credits.
+    const std::filesystem::path theme = folder.path() / "a theme.ogg";
+    const std::filesystem::path bee = folder.path() / "b.mp3";
+    expect(io::writeTextFile(theme, "ogg") && io::writeTextFile(bee, "mp3"), "two tracks");
+    expect(page()->addMusic({theme, bee}), "music is added");
+    settle();
+    expect(hasAsset(*window.game(), "music/a theme.ogg") && hasAsset(*window.game(), "music/b.mp3"),
+           "into music/");
+    expect(page()->musicTable()->rowCount() == 2 &&
+               page()->musicTable()->item(0, 0)->text() == QLatin1String("a theme"),
+           "titled after their files");
+    page()->setMusicTitle("b.mp3", QStringLiteral("Bee"));
+    page()->setMusicAttribution("b.mp3", QStringLiteral("Music by someone\nSource: somewhere"));
+    settle();
+    const Value* music = window.game()->game().fields.find(runtime::kGameMusic);
+    expect(music && music->items().size() == 2 &&
+               model::textField(music->items()[1], "title") == "Bee" &&
+               model::textField(music->items()[1], "attribution") ==
+                   "Music by someone\nSource: somewhere",
+           "title and credit of b.mp3");
+    page()->removeMusic({"a theme.ogg"});
+    settle();
+    expect(!hasAsset(*window.game(), "music/a theme.ogg") &&
+               window.game()->game().fields.find(runtime::kGameMusic)->items().size() == 1,
+           "a track goes with its title");
+
+    // Other files.
+    const std::filesystem::path pal = folder.path() / "minimal.cRZ";
+    expect(io::writeTextFile(pal, "serum"), "a colorization");
+    expect(page()->addFile(pal, "pinmame/altcolor/minimal/minimal.cRZ"), "it is added");
+    settle();
+    expect(page()->fileList()->findItems(QStringLiteral("pinmame/altcolor/minimal/minimal.cRZ"),
+                                         Qt::MatchExactly)
+                   .size() == 1,
+           "and listed");
+    expect(!page()->addFile(pal, "../outside.cRZ") && !page()->addFile(pal, "io-boards.yaml"),
+           "not outside the game folder, nor over a generated file");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-media.png").string()));
+
+    // Saved and opened again: all of it is in the project.
+    expect(window.saveTo(folder.path() / "media.ppuc"), "saved");
+    const project::OpenResult reopened = project::openProject(folder.path() / "media.ppuc");
+    expect(reopened.game.has_value(), "reopened");
+    expect(hasAsset(*reopened.game, "translite-off.png") && hasAsset(*reopened.game, "music/b.mp3") &&
+               hasAsset(*reopened.game, "pinmame/altcolor/minimal/minimal.cRZ"),
+           "with its files");
+    const Value* saved = reopened.game->game().fields.find(runtime::kGameMusic);
+    expect(saved && model::textField(saved->items()[0], "title") == "Bee", "and its titles");
+    expect(!hasAsset(*reopened.game, runtime::kMusicTracksFile),
+           "tracks.yaml is generated, not a file of its own");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -580,6 +691,7 @@ int main(int argc, char** argv)
     testRuleEditor();
     testOpenDownload();
     testTables();
+    testMedia();
     std::cout << "all widget tests passed\n";
     return 0;
 }

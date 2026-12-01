@@ -83,6 +83,10 @@ struct ExportResult {
 // only, and everything else in it (a machine's state/) is left alone.
 ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target);
 
+// The bytes of a file of the runtime part, from wherever it is (a zip, a file, memory); nothing
+// when its source cannot be read any more.
+[[nodiscard]] std::optional<std::string> readAsset(const model::Asset& asset);
+
 [[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
 
 } // namespace ppucconfig::project

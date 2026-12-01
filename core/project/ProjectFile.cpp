@@ -523,4 +523,16 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
     return result;
 }
 
+std::optional<std::string> readAsset(const model::Asset& asset)
+{
+    if (asset.bytes) {
+        return *asset.bytes;
+    }
+    if (!asset.sourceZip.empty()) {
+        io::ZipReader reader(asset.sourceZip);
+        return reader.isOpen() ? reader.read(asset.sourceEntry) : std::nullopt;
+    }
+    return io::readTextFile(asset.sourceFile);
+}
+
 } // namespace ppucconfig::project

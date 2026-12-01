@@ -1,0 +1,76 @@
+#pragma once
+
+#include <QWidget>
+
+#include <filesystem>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "edit/History.h"
+#include "model/Game.h"
+
+class QLabel;
+class QListWidget;
+class QTableWidget;
+
+namespace ppucconfig::app {
+
+// The files of the game folder the tool does not generate: the translite for the game and for
+// attract mode with a preview, the music with the titles and credits ppuc's song chooser shows
+// (music/tracks.yaml), and every other file (ROMs, colorizations, packs) to add, remove or save.
+// Every change is an edit command, so it can be undone, and goes into the project on save.
+class MediaPage : public QWidget {
+    Q_OBJECT
+
+public:
+    MediaPage(const model::Game* game, std::function<void(edit::Command)> handler,
+              QWidget* parent = nullptr);
+
+    // The translite file for the game (attract: for attract mode), as ppuc looks for it.
+    [[nodiscard]] static std::optional<std::string> translitePath(const model::Game& game,
+                                                                  bool attract);
+    // What the buttons do, for the tests too.
+    bool setTranslite(bool attract, const std::filesystem::path& file);
+    void removeTranslite(bool attract);
+    bool addMusic(const std::vector<std::filesystem::path>& files);
+    // Files relative to music/.
+    void removeMusic(const std::vector<std::string>& files);
+    void setMusicTitle(const std::string& file, const QString& title);
+    void setMusicAttribution(const std::string& file, const QString& attribution);
+    bool addFile(const std::filesystem::path& file, const std::string& path);
+    void removeFiles(const std::vector<std::string>& paths);
+
+    [[nodiscard]] QTableWidget* musicTable() const { return m_music; }
+    [[nodiscard]] QListWidget* fileList() const { return m_files; }
+    [[nodiscard]] QLabel* translitePreview(bool attract) const
+    {
+        return attract ? m_attractPreview : m_gamePreview;
+    }
+
+private:
+    QWidget* createTransliteSlot(bool attract);
+    QWidget* createMusic();
+    QWidget* createFiles();
+    void fillMusic();
+    void fillFiles();
+    void editAttribution(int row);
+    void listen(int row);
+    void chooseFileToAdd();
+    void saveSelectedFile();
+    [[nodiscard]] std::vector<std::string> selectedMusic() const;
+    [[nodiscard]] value::Value musicList() const;
+    void emitEdit(edit::Command command);
+
+    const model::Game* m_game;
+    std::function<void(edit::Command)> m_handler;
+    bool m_filling = false;
+
+    QLabel* m_gamePreview = nullptr;
+    QLabel* m_attractPreview = nullptr;
+    QTableWidget* m_music = nullptr;
+    QListWidget* m_files = nullptr;
+};
+
+} // namespace ppucconfig::app

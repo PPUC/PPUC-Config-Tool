@@ -24,6 +24,7 @@
 
 #include "FieldWidgets.h"
 #include "LuaEditor.h"
+#include "MediaPage.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
 #include "model/Schema.h"
@@ -228,6 +229,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     }
     if (page == "ini") {
         return tr("ppuc.ini");
+    }
+    if (page == "media") {
+        return tr("Media");
     }
     return tr("Game");
 }
@@ -500,6 +504,11 @@ void ComponentEditor::rebuild()
             addCoilGiMappings();
         } else if (m_page == "ini") {
             addIniSettings();
+        } else if (m_page == "media") {
+            m_layout->addWidget(new MediaPage(
+                                    m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
+                                    m_content),
+                                1);
         }
     }
     addOtherFields();

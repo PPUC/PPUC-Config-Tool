@@ -29,6 +29,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- Media: the translites for the game and attract mode with a preview, the music with the titles
+  and credits ppuc's song chooser shows (`music/tracks.yaml`, also from config-tool's content),
+  and the other files of the game folder, to add, replace, remove and save.
 - Tables of all parts of a kind (switches, outputs, LEDs, ...), sortable, to change many at
   once: a field set in all selected rows, copies with the next free numbers and connectors,
   renumbering, deleting; each one undo step.

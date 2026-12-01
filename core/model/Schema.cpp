@@ -368,9 +368,9 @@ std::optional<int64_t> freePort(const Game& game, const std::string& boardId, De
 const std::vector<std::string_view>& gamePages()
 {
     // Besides the fields of the main page and the blocks: switch groups, coil-GI mappings and
-    // ppuc.ini, which the window edits as tables.
+    // ppuc.ini, which the window edits as tables, and the files of the game folder (media).
     static const std::vector<std::string_view> pages = {
-        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini"};
+        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini", "media"};
     return pages;
 }
 

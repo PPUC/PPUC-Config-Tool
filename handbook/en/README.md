@@ -8,3 +8,4 @@ same change whenever a user-visible feature changes.
 - [Game Settings](03-game-settings.md)
 - [Rules](04-rules.md)
 - [Tables and Colors](05-tables.md)
+- [Media](06-media.md)

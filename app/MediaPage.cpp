@@ -1,0 +1,662 @@
+#include "MediaPage.h"
+
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileDialog>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QInputDialog>
+#include <QLabel>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPixmap>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QTableWidget>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <set>
+
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "io/Zip.h"
+#include "model/Schema.h"
+#include "project/ProjectFile.h"
+#include "runtime/RuntimePart.h"
+
+namespace ppucconfig::app {
+
+using model::Asset;
+using value::Value;
+
+namespace {
+
+constexpr int kFileRole = Qt::UserRole + 1;
+const std::string kMusicPrefix = std::string(runtime::kMusicFolder) + "/";
+
+QString fromUtf8(const std::string& text)
+{
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+
+std::string toUtf8(const QString& text)
+{
+    const QByteArray bytes = text.toUtf8();
+    return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));
+}
+
+bool startsWith(const std::string& text, const std::string& prefix)
+{
+    return text.rfind(prefix, 0) == 0;
+}
+
+std::string lowerCase(std::string text)
+{
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+// ppuc's names for the translites (examples/ppuc-pinmame.ini): translite-on.* or translite.*
+// in the game, translite-off.* or translite-attract.* in attract mode.
+bool isTranslite(const std::string& path, bool attract)
+{
+    if (path.find('/') != std::string::npos) {
+        return false;
+    }
+    const std::string name = lowerCase(path);
+    const std::size_t dot = name.rfind('.');
+    const std::string base = dot == std::string::npos ? name : name.substr(0, dot);
+    return attract ? (base == "translite-off" || base == "translite-attract")
+                   : (base == "translite-on" || base == "translite");
+}
+
+bool isMusicFile(const std::string& path)
+{
+    return startsWith(path, kMusicPrefix) && path != runtime::kMusicTracksFile &&
+           path.find('/', kMusicPrefix.size()) == std::string::npos;
+}
+
+std::string extensionOf(const std::filesystem::path& file)
+{
+    return lowerCase(io::utf8FromPath(file.extension()));
+}
+
+std::optional<Asset> assetFromFile(const std::filesystem::path& file)
+{
+    std::optional<std::string> bytes = io::readTextFile(file);
+    if (!bytes) {
+        return std::nullopt;
+    }
+    Asset asset;
+    asset.bytes = std::make_shared<const std::string>(std::move(*bytes));
+    return asset;
+}
+
+// Not modal: the page goes on, and nothing waits for the box to be closed.
+void warn(QWidget* parent, const QString& title, const QString& text)
+{
+    auto* box = new QMessageBox(QMessageBox::Warning, title, text, QMessageBox::Ok, parent);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->open();
+}
+
+QString firstLine(const std::string& text)
+{
+    const QString all = fromUtf8(text);
+    const qsizetype newline = all.indexOf(QLatin1Char('\n'));
+    return newline < 0 ? all : all.left(newline) + QStringLiteral(" ...");
+}
+
+} // namespace
+
+MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)> handler,
+                     QWidget* parent)
+    : QWidget(parent)
+    , m_game(game)
+    , m_handler(std::move(handler))
+{
+    setObjectName(QStringLiteral("mediaPage"));
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+
+    auto* translites = new QGroupBox(tr("Translite"), this);
+    auto* slots = new QHBoxLayout(translites);
+    slots->addWidget(createTransliteSlot(false));
+    slots->addWidget(createTransliteSlot(true));
+    layout->addWidget(translites);
+    layout->addWidget(createMusic(), 1);
+    layout->addWidget(createFiles());
+    fillMusic();
+    fillFiles();
+}
+
+std::optional<std::string> MediaPage::translitePath(const model::Game& game, bool attract)
+{
+    std::optional<std::string> found;
+    for (const Asset& asset : game.assets()) {
+        // The -on/-off name before the plain one, as ppuc prefers it.
+        if (isTranslite(asset.path, attract) &&
+            (!found || lowerCase(asset.path).find('-') != std::string::npos)) {
+            found = asset.path;
+        }
+    }
+    return found;
+}
+
+QWidget* MediaPage::createTransliteSlot(bool attract)
+{
+    auto* slot = new QWidget(this);
+    auto* layout = new QVBoxLayout(slot);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(new QLabel(attract ? tr("Attract mode (translite-off)")
+                                         : tr("In the game (translite-on)"),
+                                 slot));
+    auto* preview = new QLabel(slot);
+    preview->setObjectName(attract ? QStringLiteral("attractTranslite")
+                                   : QStringLiteral("gameTranslite"));
+    preview->setFixedSize(260, 180);
+    preview->setAlignment(Qt::AlignCenter);
+    preview->setFrameShape(QFrame::StyledPanel);
+    (attract ? m_attractPreview : m_gamePreview) = preview;
+    layout->addWidget(preview);
+
+    const std::optional<std::string> path = translitePath(*m_game, attract);
+    if (path) {
+        QPixmap pixmap;
+        const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                        [&](const Asset& a) { return a.path == *path; });
+        const std::optional<std::string> bytes =
+            asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+        if (bytes && pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
+                                         static_cast<uint>(bytes->size()))) {
+            preview->setPixmap(pixmap.scaled(preview->size() - QSize(4, 4), Qt::KeepAspectRatio,
+                                             Qt::SmoothTransformation));
+            preview->setToolTip(tr("%1, %2 x %3")
+                                    .arg(fromUtf8(*path))
+                                    .arg(pixmap.width())
+                                    .arg(pixmap.height()));
+        } else {
+            preview->setText(tr("%1\n(no preview)").arg(fromUtf8(*path)));
+        }
+    } else {
+        preview->setText(tr("None"));
+    }
+
+    auto* buttons = new QHBoxLayout;
+    auto* choose = new QPushButton(path ? tr("Replace...") : tr("Choose..."), slot);
+    choose->setObjectName(attract ? QStringLiteral("chooseAttractTranslite")
+                                  : QStringLiteral("chooseGameTranslite"));
+    connect(choose, &QPushButton::clicked, this, [this, attract] {
+        const QString file = QFileDialog::getOpenFileName(
+            this, tr("Choose Translite"), QString(),
+            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"));
+        if (!file.isEmpty()) {
+            setTranslite(attract, io::pathFromUtf8(toUtf8(file)));
+        }
+    });
+    buttons->addWidget(choose);
+    if (path) {
+        auto* remove = new QPushButton(tr("Remove"), slot);
+        connect(remove, &QPushButton::clicked, this, [this, attract] { removeTranslite(attract); });
+        buttons->addWidget(remove);
+    }
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    return slot;
+}
+
+bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
+{
+    std::optional<Asset> asset = assetFromFile(file);
+    if (!asset) {
+        warn(this, tr("Cannot Read"),
+                             tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))));
+        return false;
+    }
+    const std::string path = (attract ? "translite-off" : "translite-on") + extensionOf(file);
+    std::vector<edit::Command> commands;
+    // The one ppuc would take instead, under another name, goes.
+    for (const Asset& existing : m_game->assets()) {
+        if (isTranslite(existing.path, attract) && existing.path != path) {
+            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+        }
+    }
+    commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
+    emitEdit(edit::combine(attract ? "Change attract translite" : "Change translite",
+                           std::move(commands)));
+    return true;
+}
+
+void MediaPage::removeTranslite(bool attract)
+{
+    std::vector<edit::Command> commands;
+    for (const Asset& existing : m_game->assets()) {
+        if (isTranslite(existing.path, attract)) {
+            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+        }
+    }
+    emitEdit(edit::combine(attract ? "Remove attract translite" : "Remove translite",
+                           std::move(commands)));
+}
+
+QWidget* MediaPage::createMusic()
+{
+    auto* box = new QGroupBox(tr("Music"), this);
+    auto* layout = new QVBoxLayout(box);
+    auto* note = new QLabel(tr("The titles and credits are what ppuc's song chooser shows "
+                               "(music/tracks.yaml). Double-click a credit to edit it; credits "
+                               "may run over several lines."),
+                            box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    m_music = new QTableWidget(0, 3, box);
+    m_music->setObjectName(QStringLiteral("music"));
+    m_music->setHorizontalHeaderLabels({tr("Title"), tr("File"), tr("Credit")});
+    m_music->horizontalHeader()->setStretchLastSection(true);
+    m_music->verticalHeader()->hide();
+    m_music->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_music->setMinimumHeight(160);
+    layout->addWidget(m_music, 1);
+    connect(m_music, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
+        if (m_filling || item->column() != 0) {
+            return;
+        }
+        setMusicTitle(toUtf8(item->data(kFileRole).toString()), item->text());
+    });
+    connect(m_music, &QTableWidget::cellDoubleClicked, this, [this](int row, int column) {
+        if (column == 2) {
+            editAttribution(row);
+        } else if (column == 1) {
+            listen(row);
+        }
+    });
+
+    auto* buttons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("Add..."), box);
+    connect(add, &QPushButton::clicked, this, [this] {
+        const QStringList files = QFileDialog::getOpenFileNames(
+            this, tr("Add Music"), QString(),
+            tr("Audio (*.mp3 *.ogg *.wav *.flac *.opus *.m4a);;All files (*)"));
+        std::vector<std::filesystem::path> paths;
+        for (const QString& file : files) {
+            paths.push_back(io::pathFromUtf8(toUtf8(file)));
+        }
+        if (!paths.empty()) {
+            addMusic(paths);
+        }
+    });
+    auto* remove = new QPushButton(tr("Remove"), box);
+    connect(remove, &QPushButton::clicked, this, [this] {
+        const std::vector<std::string> files = selectedMusic();
+        if (!files.empty()) {
+            removeMusic(files);
+        }
+    });
+    auto* play = new QPushButton(tr("Listen"), box);
+    play->setToolTip(tr("Opens the track in the system's player (or double-click its file)."));
+    connect(play, &QPushButton::clicked, this, [this] {
+        if (m_music->currentRow() >= 0) {
+            listen(m_music->currentRow());
+        }
+    });
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addWidget(play);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    return box;
+}
+
+Value MediaPage::musicList() const
+{
+    const Value* music = m_game->game().fields.find(runtime::kGameMusic);
+    return music && music->isList() ? *music : Value::list();
+}
+
+void MediaPage::fillMusic()
+{
+    m_filling = true;
+    m_music->setRowCount(0);
+    std::set<std::string> files;
+    for (const Asset& asset : m_game->assets()) {
+        if (isMusicFile(asset.path)) {
+            files.insert(asset.path.substr(kMusicPrefix.size()));
+        }
+    }
+    auto addRow = [this](const std::string& file, const std::string& title,
+                         const std::string& attribution, bool present) {
+        const int row = m_music->rowCount();
+        m_music->insertRow(row);
+        auto* titleItem = new QTableWidgetItem(fromUtf8(title));
+        titleItem->setData(kFileRole, fromUtf8(file));
+        auto* fileItem = new QTableWidgetItem(
+            present ? fromUtf8(file) : tr("%1 (the file is missing)").arg(fromUtf8(file)));
+        fileItem->setFlags(fileItem->flags() & ~Qt::ItemIsEditable);
+        if (!present) {
+            fileItem->setForeground(QColor(0xb0, 0x20, 0x20));
+        }
+        auto* creditItem = new QTableWidgetItem(firstLine(attribution));
+        creditItem->setFlags(creditItem->flags() & ~Qt::ItemIsEditable);
+        creditItem->setToolTip(fromUtf8(attribution));
+        m_music->setItem(row, 0, titleItem);
+        m_music->setItem(row, 1, fileItem);
+        m_music->setItem(row, 2, creditItem);
+    };
+    std::set<std::string> listed;
+    const Value tracks = musicList();
+    for (const Value& track : tracks.items()) {
+        const std::string file = model::textField(track, "file");
+        listed.insert(file);
+        addRow(file, model::textField(track, "title"), model::textField(track, "attribution"),
+               files.count(file) > 0);
+    }
+    for (const std::string& file : files) {
+        if (!listed.count(file)) {
+            addRow(file, {}, {}, true);
+        }
+    }
+    m_music->resizeColumnToContents(0);
+    m_music->resizeColumnToContents(1);
+    m_filling = false;
+}
+
+std::vector<std::string> MediaPage::selectedMusic() const
+{
+    std::set<int> rows;
+    for (const QModelIndex& index : m_music->selectionModel()->selectedRows()) {
+        rows.insert(index.row());
+    }
+    std::vector<std::string> files;
+    for (const int row : rows) {
+        files.push_back(toUtf8(m_music->item(row, 0)->data(kFileRole).toString()));
+    }
+    return files;
+}
+
+bool MediaPage::addMusic(const std::vector<std::filesystem::path>& files)
+{
+    std::vector<edit::Command> commands;
+    Value list = musicList();
+    for (const std::filesystem::path& file : files) {
+        std::optional<Asset> asset = assetFromFile(file);
+        const std::string name = io::utf8FromPath(file.filename());
+        if (!asset || !io::zipEntryIsSafe(kMusicPrefix + name)) {
+            warn(this, tr("Cannot Add"),
+                                 tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))));
+            return false;
+        }
+        commands.push_back(edit::setAsset(*m_game, kMusicPrefix + name, std::move(asset)));
+        const bool listed = std::any_of(list.items().begin(), list.items().end(),
+                                        [&](const Value& track) {
+                                            return model::textField(track, "file") == name;
+                                        });
+        if (!listed) {
+            Value track = Value::map();
+            track.set("file", Value::string(name));
+            track.set("title", Value::string(io::utf8FromPath(file.stem())));
+            list.push(std::move(track));
+        }
+    }
+    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    emitEdit(edit::combine(files.size() == 1 ? "Add music" : "Add " + std::to_string(files.size()) +
+                                                                 " music files",
+                           std::move(commands)));
+    return true;
+}
+
+void MediaPage::removeMusic(const std::vector<std::string>& files)
+{
+    const std::set<std::string> gone(files.begin(), files.end());
+    std::vector<edit::Command> commands;
+    for (const std::string& file : files) {
+        commands.push_back(edit::setAsset(*m_game, kMusicPrefix + file, std::nullopt));
+    }
+    Value list = Value::list();
+    const Value tracks = musicList();
+    for (const Value& track : tracks.items()) {
+        if (!gone.count(model::textField(track, "file"))) {
+            list.push(track);
+        }
+    }
+    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic,
+                                      list.items().empty() ? std::nullopt
+                                                           : std::optional<Value>(list)));
+    emitEdit(edit::combine("Remove music", std::move(commands)));
+}
+
+void MediaPage::setMusicTitle(const std::string& file, const QString& title)
+{
+    Value list = Value::list();
+    bool found = false;
+    const Value tracks = musicList();
+    for (Value track : tracks.items()) {
+        if (model::textField(track, "file") == file) {
+            track.set("title", Value::string(toUtf8(title)));
+            found = true;
+        }
+        list.push(std::move(track));
+    }
+    if (!found) {
+        Value track = Value::map();
+        track.set("file", Value::string(file));
+        track.set("title", Value::string(toUtf8(title)));
+        list.push(std::move(track));
+    }
+    emitEdit(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+}
+
+void MediaPage::setMusicAttribution(const std::string& file, const QString& attribution)
+{
+    Value list = Value::list();
+    bool found = false;
+    const std::string text = toUtf8(attribution.trimmed());
+    const Value tracks = musicList();
+    for (Value track : tracks.items()) {
+        if (model::textField(track, "file") == file) {
+            if (text.empty()) {
+                track.remove("attribution");
+            } else {
+                track.set("attribution", Value::string(text));
+            }
+            found = true;
+        }
+        list.push(std::move(track));
+    }
+    if (!found) {
+        Value track = Value::map();
+        track.set("file", Value::string(file));
+        track.set("title", Value::string(""));
+        if (!text.empty()) {
+            track.set("attribution", Value::string(text));
+        }
+        list.push(std::move(track));
+    }
+    emitEdit(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+}
+
+void MediaPage::editAttribution(int row)
+{
+    const std::string file = toUtf8(m_music->item(row, 0)->data(kFileRole).toString());
+    QString current;
+    const Value tracks = musicList();
+    for (const Value& track : tracks.items()) {
+        if (model::textField(track, "file") == file) {
+            current = fromUtf8(model::textField(track, "attribution"));
+        }
+    }
+    bool ok = false;
+    const QString text = QInputDialog::getMultiLineText(
+        this, tr("Credit"), tr("The credit of %1, as the track's license asks for it:")
+                                .arg(fromUtf8(file)),
+        current, &ok);
+    if (ok && text != current) {
+        setMusicAttribution(file, text);
+    }
+}
+
+void MediaPage::listen(int row)
+{
+    const std::string file = toUtf8(m_music->item(row, 0)->data(kFileRole).toString());
+    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                    [&](const Asset& a) { return a.path == kMusicPrefix + file; });
+    const std::optional<std::string> bytes =
+        asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+    if (!bytes) {
+        return;
+    }
+    // A copy for the system's player: the file may be inside a zip.
+    const QString folder =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
+            .filePath(QStringLiteral("ppuc-config-listen"));
+    QDir().mkpath(folder);
+    const QString target = QDir(folder).filePath(fromUtf8(file));
+    if (io::writeTextFile(io::pathFromUtf8(toUtf8(target)), *bytes)) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(target));
+    }
+}
+
+QWidget* MediaPage::createFiles()
+{
+    auto* box = new QGroupBox(tr("Other Files"), this);
+    auto* layout = new QVBoxLayout(box);
+    auto* note = new QLabel(tr("Everything else of the game folder: ROMs, colorizations, sound "
+                               "and video packs, slides."),
+                            box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    m_files = new QListWidget(box);
+    m_files->setObjectName(QStringLiteral("otherFiles"));
+    m_files->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_files->setMinimumHeight(120);
+    layout->addWidget(m_files);
+    auto* buttons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("Add..."), box);
+    connect(add, &QPushButton::clicked, this, &MediaPage::chooseFileToAdd);
+    auto* remove = new QPushButton(tr("Remove"), box);
+    connect(remove, &QPushButton::clicked, this, [this] {
+        std::vector<std::string> paths;
+        for (const QListWidgetItem* item : m_files->selectedItems()) {
+            paths.push_back(toUtf8(item->text()));
+        }
+        if (!paths.empty()) {
+            removeFiles(paths);
+        }
+    });
+    auto* save = new QPushButton(tr("Save As..."), box);
+    connect(save, &QPushButton::clicked, this, &MediaPage::saveSelectedFile);
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addWidget(save);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    return box;
+}
+
+void MediaPage::fillFiles()
+{
+    m_files->clear();
+    std::vector<std::string> paths;
+    for (const Asset& asset : m_game->assets()) {
+        if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
+            !isMusicFile(asset.path)) {
+            paths.push_back(asset.path);
+        }
+    }
+    std::sort(paths.begin(), paths.end());
+    for (const std::string& path : paths) {
+        m_files->addItem(fromUtf8(path));
+    }
+}
+
+void MediaPage::chooseFileToAdd()
+{
+    const QString file = QFileDialog::getOpenFileName(this, tr("Add File"));
+    if (file.isEmpty()) {
+        return;
+    }
+    const Value* rom = model::fieldAt(m_game->game().fields, "ini.Game.Rom");
+    const QString romName = rom && rom->isScalar() && !rom->text().empty()
+                                ? fromUtf8(rom->text())
+                                : QStringLiteral("<rom>");
+    const QStringList folders = {QStringLiteral("pinmame/roms/"),
+                                 QStringLiteral("pinmame/altcolor/%1/").arg(romName),
+                                 QStringLiteral("pinmame/altsound/%1/").arg(romName),
+                                 QStringLiteral("slides/"), QString()};
+    bool ok = false;
+    const QString folder = QInputDialog::getItem(
+        this, tr("Add File"), tr("The folder of the game folder it goes in:"), folders, 0, true,
+        &ok);
+    if (!ok) {
+        return;
+    }
+    QString prefix = folder.trimmed();
+    if (!prefix.isEmpty() && !prefix.endsWith(QLatin1Char('/'))) {
+        prefix += QLatin1Char('/');
+    }
+    const std::filesystem::path source = io::pathFromUtf8(toUtf8(file));
+    addFile(source, toUtf8(prefix) + io::utf8FromPath(source.filename()));
+}
+
+bool MediaPage::addFile(const std::filesystem::path& file, const std::string& path)
+{
+    std::optional<Asset> asset = assetFromFile(file);
+    if (!asset || !io::zipEntryIsSafe(path) || path == runtime::kIoBoardsFile ||
+        path == runtime::kGameFile || path == runtime::kIniFile ||
+        path == runtime::kMusicTracksFile || startsWith(path, std::string(runtime::kRulesFolder) + "/")) {
+        warn(this, tr("Cannot Add"),
+                             tr("%1 cannot be added as %2.")
+                                 .arg(fromUtf8(io::utf8FromPath(file)), fromUtf8(path)));
+        return false;
+    }
+    emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    return true;
+}
+
+void MediaPage::removeFiles(const std::vector<std::string>& paths)
+{
+    std::vector<edit::Command> commands;
+    for (const std::string& path : paths) {
+        commands.push_back(edit::setAsset(*m_game, path, std::nullopt));
+    }
+    emitEdit(edit::combine(paths.size() == 1 ? "Remove " + paths.front()
+                                             : "Remove " + std::to_string(paths.size()) + " files",
+                           std::move(commands)));
+}
+
+void MediaPage::saveSelectedFile()
+{
+    const QListWidgetItem* item = m_files->currentItem();
+    if (!item) {
+        return;
+    }
+    const std::string path = toUtf8(item->text());
+    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                    [&](const Asset& a) { return a.path == path; });
+    if (asset == m_game->assets().end()) {
+        return;
+    }
+    const QString target = QFileDialog::getSaveFileName(
+        this, tr("Save File"), QFileInfo(fromUtf8(path)).fileName());
+    if (target.isEmpty()) {
+        return;
+    }
+    const std::optional<std::string> bytes = project::readAsset(*asset);
+    if (!bytes || !io::writeTextFile(io::pathFromUtf8(toUtf8(target)), *bytes)) {
+        warn(this, tr("Cannot Save"), tr("%1 cannot be written.").arg(target));
+    }
+}
+
+void MediaPage::emitEdit(edit::Command command)
+{
+    if (m_handler && !command.isEmpty()) {
+        m_handler(std::move(command));
+    }
+}
+
+} // namespace ppucconfig::app

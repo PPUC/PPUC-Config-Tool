@@ -13,6 +13,8 @@ add_library(ppuc_config_widgets STATIC
     LuaEditor.h
     MainWindow.cpp
     MainWindow.h
+    MediaPage.cpp
+    MediaPage.h
     TableEditor.cpp
     TableEditor.h
 )
