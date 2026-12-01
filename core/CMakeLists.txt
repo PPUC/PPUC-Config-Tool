@@ -11,10 +11,12 @@ add_library(ppuc_config_core STATIC
     model/BoardTypes.cpp
     model/Game.cpp
     model/IniKeys.cpp
+    model/LuaApi.cpp
     model/Schema.cpp
     project/ProjectFile.cpp
     runtime/GameFolderImport.cpp
     runtime/RuntimePart.cpp
+    validate/LuaCheck.cpp
     validate/Validation.cpp
     value/Value.cpp
 )
@@ -24,12 +26,13 @@ target_include_directories(ppuc_config_core
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# PRIVATE: only io/Yaml.cpp includes yaml-cpp and only io/Zip.cpp miniz; no header of the core
-# does, so neither reaches the targets that link it.
+# PRIVATE: only io/Yaml.cpp includes yaml-cpp, only io/Zip.cpp miniz and only validate/LuaCheck.cpp
+# Lua; no header of the core does, so none of them reaches the targets that link it.
 target_link_libraries(ppuc_config_core
     PRIVATE
         yaml-cpp::yaml-cpp
         miniz
+        ppuc_config_lua
 )
 
 target_compile_definitions(ppuc_config_core PUBLIC PPUC_CONFIG_VERSION="${PROJECT_VERSION}")

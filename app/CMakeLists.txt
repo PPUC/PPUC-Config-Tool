@@ -5,6 +5,8 @@ set(CMAKE_AUTOMOC ON)
 add_library(ppuc_config_widgets STATIC
     ComponentEditor.cpp
     ComponentEditor.h
+    LuaEditor.cpp
+    LuaEditor.h
     MainWindow.cpp
     MainWindow.h
 )

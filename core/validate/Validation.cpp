@@ -1,11 +1,14 @@
 #include "validate/Validation.h"
 
+#include <cctype>
 #include <map>
 #include <set>
 
 #include "model/BoardTypes.h"
+#include "model/LuaApi.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "validate/LuaCheck.h"
 
 namespace ppucconfig::validate {
 
@@ -31,6 +34,7 @@ public:
         checkCoils();
         checkMatrices();
         checkLeds();
+        checkRules();
         runtime::RuntimePart part = runtime::generateRuntimePart(m_game);
         for (const std::string& message : part.issues) {
             m_issues.push_back({Severity::Warning, {}, {}, message});
@@ -314,6 +318,135 @@ private:
                               model::textField(it->second->fields, "description"));
                 }
             }
+        }
+    }
+
+    std::set<int64_t> numbersOf(std::initializer_list<ComponentKind> kinds) const
+    {
+        std::set<int64_t> numbers;
+        for (const ComponentKind kind : kinds) {
+            for (const Component* component : active(kind)) {
+                numbers.insert(model::intField(component->fields, "number", -1));
+            }
+        }
+        return numbers;
+    }
+
+    // A rule's Lua: that it compiles, that the ppuc functions it calls exist and that the switch,
+    // coil and lamp numbers it writes as literals are the game's. Rules that ppuc does not load
+    // (disabled, empty) are not judged.
+    void checkRules()
+    {
+        struct Source {
+            const Component* rule;
+            const std::string* lua;
+        };
+        std::vector<Source> sources;
+        for (const Component* rule : active(ComponentKind::Rule)) {
+            const auto lua = rule->attachments.find("lua");
+            if (lua != rule->attachments.end() && !lua->second.empty()) {
+                sources.push_back({rule, &lua->second});
+            }
+        }
+        if (sources.empty()) {
+            return;
+        }
+
+        // All rules share one Lua state in ppuc, so a helper one rule puts on the ppuc table
+        // is the others' to call.
+        std::map<const Component*, std::vector<LuaApiUse>> uses;
+        std::set<std::string> defined;
+        for (const Source& source : sources) {
+            uses[source.rule] = luaApiUses(*source.lua);
+            for (const LuaApiUse& use : uses[source.rule]) {
+                if (use.defined) {
+                    defined.insert(use.name);
+                }
+            }
+        }
+
+        const std::set<int64_t> switches =
+            numbersOf({ComponentKind::Switch, ComponentKind::MatrixSwitch});
+        std::set<int64_t> coils;
+        std::set<int64_t> lamps = numbersOf({ComponentKind::MatrixLamp, ComponentKind::Led});
+        for (const Component* output : active(ComponentKind::Output)) {
+            const int64_t number = model::intField(output->fields, "number", -1);
+            (model::textField(output->fields, "type") == "lamp" ? lamps : coils).insert(number);
+        }
+
+        for (const Source& source : sources) {
+            const Component& rule = *source.rule;
+            if (const auto syntax = luaSyntaxError(*source.lua)) {
+                m_issues.push_back({Severity::Error, rule.id, "lua",
+                                    lineText(syntax->line) + syntax->message, syntax->line});
+            }
+            for (const LuaApiUse& use : uses[&rule]) {
+                checkUse(rule, use, defined, switches, coils, lamps);
+            }
+        }
+    }
+
+    static std::string lineText(int line)
+    {
+        return line > 0 ? "line " + std::to_string(line) + ": " : std::string();
+    }
+
+    void luaWarning(const Component& rule, int line, const std::string& message)
+    {
+        m_issues.push_back({Severity::Warning, rule.id, "lua", lineText(line) + message, line});
+    }
+
+    void checkUse(const Component& rule, const LuaApiUse& use, const std::set<std::string>& defined,
+                  const std::set<int64_t>& switches, const std::set<int64_t>& coils,
+                  const std::set<int64_t>& lamps)
+    {
+        if (model::isLuaApiTable(use.name)) {
+            return;
+        }
+        if (use.defined) {
+            // A handler with a typo is never called, and nothing says so at the machine.
+            const std::string member = use.name.substr(use.name.rfind('.') + 1);
+            const auto startsWord = [&member](const std::string& prefix) {
+                return member.size() > prefix.size() && member.rfind(prefix, 0) == 0 &&
+                       std::isupper(static_cast<unsigned char>(member[prefix.size()])) != 0;
+            };
+            const bool looksLikeHandler = startsWord("on") || startsWord("can");
+            if (looksLikeHandler && !model::findLuaHandler(use.name) &&
+                !model::findLuaFunction(use.name)) {
+                luaWarning(rule, use.line, "ppuc never calls " + use.name);
+            }
+            return;
+        }
+        const model::LuaFunction* function = model::findLuaFunction(use.name);
+        if (!function) {
+            if (use.called && !model::findLuaHandler(use.name) && !defined.count(use.name)) {
+                luaWarning(rule, use.line, "ppuc has no function " + use.name);
+            }
+            return;
+        }
+        if (!use.firstInteger) {
+            return;
+        }
+        const int64_t number = *use.firstInteger;
+        const auto missing = [&](const std::set<int64_t>& numbers, const char* what) {
+            if (!numbers.count(number)) {
+                luaWarning(rule, use.line,
+                           use.name + "(" + std::to_string(number) + "): the game has no " + what +
+                               " " + std::to_string(number));
+            }
+        };
+        switch (function->first) {
+        case model::LuaArgument::Switch:
+            missing(switches, "switch");
+            break;
+        case model::LuaArgument::Coil:
+            missing(coils, "coil");
+            break;
+        case model::LuaArgument::Lamp:
+            missing(lamps, "lamp");
+            break;
+        case model::LuaArgument::None:
+            break;
         }
     }
 

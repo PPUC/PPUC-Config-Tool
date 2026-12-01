@@ -22,6 +22,7 @@
 #include <cctype>
 #include <map>
 
+#include "LuaEditor.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
 #include "model/Schema.h"
@@ -451,6 +452,15 @@ void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
     }
     m_issues->setText(lines.join(QLatin1Char('\n')));
     m_issues->setVisible(!lines.isEmpty());
+    if (m_lua) {
+        std::vector<validate::Issue> own;
+        for (const validate::Issue& issue : issues) {
+            if (issue.componentId == m_id) {
+                own.push_back(issue);
+            }
+        }
+        m_lua->setIssues(own);
+    }
     // The fields an issue is about are marked, with the issue as their tooltip.
     for (QWidget* widget : m_content->findChildren<QWidget*>()) {
         const QVariant key = widget->property("fieldKey");
@@ -845,19 +855,24 @@ void ComponentEditor::addRuleEditor()
         note->setWordWrap(true);
         m_layout->addWidget(note);
     }
-    m_lua = new QPlainTextEdit(m_content);
-    m_lua->setObjectName(QStringLiteral("lua"));
-    m_lua->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_lua->setLineWrapMode(QPlainTextEdit::NoWrap);
+    m_lua = new LuaEditor(m_content);
+    m_lua->setGame(*m_game);
     const auto lua = rule->attachments.find("lua");
-    m_lua->setPlainText(lua == rule->attachments.end() ? QString() : fromUtf8(lua->second));
+    m_lua->setText(lua == rule->attachments.end() ? QString() : fromUtf8(lua->second));
     const std::string id = m_id;
-    connect(m_lua, &QPlainTextEdit::textChanged, this, [this, id] {
+    connect(m_lua, &LuaEditor::textEdited, this, [this, id](const QString& text) {
         if (!m_filling) {
-            emitEdit(edit::setAttachment(*m_game, id, "lua", toUtf8(m_lua->toPlainText())));
+            emitEdit(edit::setAttachment(*m_game, id, "lua", toUtf8(text)));
         }
     });
     m_layout->addWidget(m_lua, 1);
+}
+
+void ComponentEditor::showLuaLine(int line)
+{
+    if (m_lua && line > 0) {
+        m_lua->goToLine(line);
+    }
 }
 
 void ComponentEditor::addSwitchGroups()

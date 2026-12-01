@@ -6,3 +6,4 @@ same change whenever a user-visible feature changes.
 - [Project Files](01-project-files.md)
 - [Editing](02-editing.md)
 - [Game Settings](03-game-settings.md)
+- [Rules](04-rules.md)

@@ -26,6 +26,8 @@ struct Issue {
     // The field to look at, or empty.
     std::string field;
     std::string message;
+    // For a rule's Lua (field "lua"): the 1-based line, or 0.
+    int line = 0;
 };
 
 // Every check, for the components that take part (disabled ones are not judged), and what the

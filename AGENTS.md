@@ -11,11 +11,14 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
     with their text). Keys the tool does not know are kept in it.
   - `io/`: YAML (yaml-cpp, private to the core), JSON, INI, zip (miniz), UTF-8 paths.
   - `model/`: `Game` and its `Component`s (a UUID, change information, fields), board types.
+    `LuaApi.cpp` is ppuc's Lua API by hand; when ppuc registers a new function or handler, the
+    Lua test names it, and it is added there with its parameters from ppuc's docs.
+  - `validate/`: the checks, the rules' Lua among them (`LuaCheck`, Lua private to the core).
   - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and
     the import of a game folder.
   - `project/`: the project file (`.ppuc`), its save, open and the export for distribution.
     `ProjectFile.h` documents the layout; change it there when the layout changes.
-- `app/`: the Qt widgets (`MainWindow`).
+- `app/`: the Qt widgets (`MainWindow`, `ComponentEditor`, the rules editor `LuaEditor`).
 - `cli/`: `ppuc-config` (`info`, `import`, `export`, `check`), the core without a window.
 - `tools/libppuc-check/`: libppuc's validator as an executable of its own (its `README.md`).
 - `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
@@ -38,8 +41,9 @@ ctest --test-dir build --output-on-failure
 ```
 
 - C++20, CMake 3.20, Qt 6.4 or later with Qt Base only (Widgets). The core does not use Qt.
-- yaml-cpp is fetched at the commit libppuc pins, miniz at a release (`cmake/`); set
-  `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` to build offline.
+- yaml-cpp is fetched at the commit libppuc pins, miniz at a release, Lua at ppuc's
+  `LUA_VERSION` (`cmake/`); set `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` /
+  `PPUC_CONFIG_LUA_DIR` to build offline.
 - `libppuc-check` and its tests are built when `../libppuc` (or `PPUC_CONFIG_LIBPPUC_DIR`) has its
   dependencies staged. The workspace games (`../ppuc_games`, `../trinity`) are tested when they
   are checked out beside this repository, and skipped otherwise.

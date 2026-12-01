@@ -98,7 +98,10 @@ int info(const std::filesystem::path& path)
         std::string where;
         if (component && component->kind != model::ComponentKind::Game) {
             where = std::string(model::kindName(component->kind)) + " " +
-                    model::textField(component->fields, "description") + ": ";
+                    (component->kind == model::ComponentKind::Rule
+                         ? runtime::ruleFileName(*component)
+                         : model::textField(component->fields, "description")) +
+                    ": ";
         }
         std::cerr << (issue.severity == validate::Severity::Error ? "error: " : "warning: ")
                   << where << issue.message << '\n';

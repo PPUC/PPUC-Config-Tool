@@ -27,8 +27,8 @@ everything that belongs to it.
 Fields the tool has no box for are listed under `Other fields`, as they are in the file. They are
 kept, and plain values can be changed there.
 
-A rule's Lua is edited below its fields. A rule built with Blockly in config-tool keeps its blocks,
-but a change of the Lua does not reach them.
+A rule's Lua is edited below its fields, with colors, completion and checks; see
+[Rules](04-rules.md).
 
 ## Adding and deleting
 

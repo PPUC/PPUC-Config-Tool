@@ -12,11 +12,12 @@
 
 class QFormLayout;
 class QLabel;
-class QPlainTextEdit;
 class QTableWidget;
 class QVBoxLayout;
 
 namespace ppucconfig::app {
+
+class LuaEditor;
 
 // The fields of one component as a form, built from its kind's schema (model/Schema.h): numbers
 // in spin boxes, flags as check boxes, choices and references as lists, a device's port as the
@@ -47,6 +48,10 @@ public:
     [[nodiscard]] static QString pageTitle(const std::string& page);
     // The widget editing a field, for the widget tests; its object name is the field's key.
     [[nodiscard]] QWidget* fieldWidget(const QString& key) const;
+    // The rules editor of a shown rule, or nullptr.
+    [[nodiscard]] LuaEditor* luaEditor() const { return m_lua; }
+    // Shows a line of the shown rule's Lua.
+    void showLuaLine(int line);
 
     // The label of a field, translated.
     [[nodiscard]] static QString fieldLabel(model::ComponentKind kind, const std::string& key);
@@ -76,7 +81,7 @@ private:
     QLabel* m_issues = nullptr;
     QFormLayout* m_form = nullptr;
     QTableWidget* m_others = nullptr;
-    QPlainTextEdit* m_lua = nullptr;
+    LuaEditor* m_lua = nullptr;
 };
 
 } // namespace ppucconfig::app

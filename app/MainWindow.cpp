@@ -39,6 +39,8 @@ using value::Value;
 namespace {
 
 constexpr int kIdRole = Qt::UserRole;
+// An issue's line in a rule's Lua.
+constexpr int kLineRole = Qt::UserRole + 3;
 // On a heading ("Rules"): the kind it lists, for its menu.
 constexpr int kHeadingRole = Qt::UserRole + 1;
 // On a page of the game's settings ("Tilt"): the page.
@@ -120,6 +122,7 @@ MainWindow::MainWindow()
         const std::string id = toUtf8(item->data(kIdRole).toString());
         if (!id.empty()) {
             selectComponent(id);
+            m_editor->showLuaLine(item->data(kLineRole).toInt());
         }
     });
 
@@ -730,6 +733,7 @@ void MainWindow::refreshIssues()
                                         : QStyle::SP_MessageBoxWarning),
             where + fromUtf8(issue.message), m_issueList);
         item->setData(kIdRole, fromUtf8(issue.componentId));
+        item->setData(kLineRole, issue.line);
     }
     // Rebuilt for the marks of components with errors.
     rebuildTree();

@@ -11,6 +11,9 @@ changed when, and why, is in the git history.
   device-flow sign-in, their tests) is kept on the branch `team-feature` and taken out of
   `main`. Taking it up again: merge `team-feature`.
 
+- **Rules are edited as Lua first**, with completion and checks (maintainer, 2026-12-01);
+  Blockly (QtWebEngine) is not pursued for now. Blockly workspaces imported from config-tool
+  are kept but not edited. A rule builder of our own in Qt Widgets may follow.
 - A new project format of our own; default_content_deploy is imported, not kept.
 - The project is one zip. Its runtime part is a game folder ppuc-pinmame can run; an export for
   distribution has no project data and no history.
@@ -43,6 +46,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- The rules editor (`app/LuaEditor`): highlighting, completion, handler skeletons, hints, and the
+  rule checks (`core/validate/LuaCheck`): compiled with Lua 5.5.1 (ppuc's `LUA_VERSION`, never
+  run), unknown `ppuc.*` functions and handlers, literal device numbers the game lacks. ppuc's
+  Lua API is a table in `core/model/LuaApi.cpp`; a test compares its names with ppuc's
+  registrations.
 
 ## Interim, to be replaced
 
@@ -67,7 +75,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   packs, manuals and location images (the project has no place for media outside the game
   folder yet), its archive (`.tar.gz`) without unpacking it first. Each is reported on import.
 - `wiring.md`.
-- Teams, Blockly, the wizard.
+- Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
+  wizard.
 - Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.
 - **CI has never run**: the repository is not on GitHub yet. The workflow
   (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted

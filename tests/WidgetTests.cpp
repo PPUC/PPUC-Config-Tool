@@ -1,9 +1,13 @@
 // The window, headless (QT_QPA_PLATFORM=offscreen): it opens a game, edits fields through the
 // form, shows the issues, adds and deletes components, undoes, and saves what it edited.
 
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QCompleter>
+#include <QKeyEvent>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
@@ -12,6 +16,7 @@
 #include <QTreeWidget>
 
 #include "ComponentEditor.h"
+#include "LuaEditor.h"
 #include "MainWindow.h"
 #include "TestSupport.h"
 #include "model/Schema.h"
@@ -252,6 +257,112 @@ void testSettingsPages()
            "and undone");
 }
 
+// Types into a widget, key by key; '\n' is Return.
+void type(QWidget* widget, const QString& text)
+{
+    for (const QChar c : text) {
+        const bool newline = c == QLatin1Char('\n');
+        const int key = newline ? Qt::Key_Return : c.toUpper().unicode();
+        QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier,
+                        newline ? QStringLiteral("\r") : QString(c));
+        QApplication::sendEvent(widget, &press);
+    }
+    settle();
+}
+
+std::string luaOf(const model::Game& game, const std::string& id)
+{
+    const Component* rule = game.find(id);
+    const auto lua = rule->attachments.find("lua");
+    return lua == rule->attachments.end() ? std::string() : lua->second;
+}
+
+void testRuleEditor()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::vector<const Component*> rules = window.game()->ofKind(ComponentKind::Rule);
+    expect(rules.size() == 1, "the minimal game has one rule");
+    const std::string id = rules.front()->id;
+    window.selectComponent(id);
+    settle();
+    app::LuaEditor* lua = window.editor()->luaEditor();
+    expect(lua != nullptr, "a rule is edited in the rules editor");
+    app::LuaTextEdit* text = lua->textEdit();
+    expect(text->toPlainText().contains(QLatin1String("function ppuc.onSwitchChanged")),
+           "the editor shows the rule's Lua");
+    expect(!text->document()->findBlockByNumber(1).layout()->formats().isEmpty(),
+           "the Lua is highlighted");
+
+    // A handler from the menu: appended, with the cursor in its body.
+    lua->insertHandler(QStringLiteral("ppuc.onBallChanged"));
+    settle();
+    expect(luaOf(*window.game(), id).find("function ppuc.onBallChanged(ball)\n  \nend\n") !=
+               std::string::npos,
+           "the handler's skeleton reaches the game");
+    const int body = text->textCursor().blockNumber() + 1;
+    expect(text->document()->findBlockByNumber(body - 2).text().startsWith(
+               QLatin1String("function ppuc.onBallChanged")),
+           "the cursor is in the handler's body");
+
+    // Completion: ppuc's functions as the name is typed, inserted with the parenthesis.
+    type(text, QStringLiteral("ppuc.pulseC"));
+    QCompleter* completer = text->completer();
+    expect(completer->popup()->isVisible(), "typing ppuc. opens the completion");
+    expect(completer->completionCount() == 1, "ppuc.pulseC is ppuc.pulseCoil only");
+    Q_EMIT completer->activated(completer->completionModel()->index(0, 0));
+    settle();
+    expect(text->textCursor().block().text() == QLatin1String("  ppuc.pulseCoil("),
+           "the completion inserts the function and its parenthesis, not " +
+               text->textCursor().block().text().toStdString());
+    expect(lua->hint()->text().contains(QLatin1String("number, durationMs")),
+           "the hint says what the function takes");
+    type(text, QStringLiteral("98, 20)"));
+    expect(issueListed(window, QStringLiteral("ppuc.pulseCoil(98): the game has no coil 98")),
+           "a coil the game does not have is a warning");
+    expect(text->marks().count(body) == 1 && !text->marks().at(body),
+           "the line is marked as a warning");
+
+    // The game's devices by name, inserting the number.
+    completer->setCompletionPrefix(QStringLiteral("coin door"));
+    expect(completer->completionCount() == 1 &&
+               completer->completionModel()->index(0, 0).data(Qt::UserRole + 2).toString() ==
+                   QLatin1String("22"),
+           "switch 22 by its name");
+
+    // A syntax error is an error at its line, and the issue list goes there.
+    QTextCursor end = text->textCursor();
+    end.movePosition(QTextCursor::End);
+    text->setTextCursor(end);
+    type(text, QStringLiteral("if x then"));
+    const int last = text->document()->blockCount();
+    expect(text->marks().count(last) == 1 && text->marks().at(last),
+           "the unfinished if is an error on the last line");
+    expect(lua->hint()->text().startsWith(QLatin1String("Error: line")),
+           "the hint shows the error of the cursor's line");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-rule.png").string()));
+    text->setTextCursor(QTextCursor(text->document()));
+    for (int i = 0; i < window.issueList()->count(); ++i) {
+        QListWidgetItem* item = window.issueList()->item(i);
+        if (item->text().contains(QLatin1String("expected"))) {
+            Q_EMIT window.issueList()->itemActivated(item);
+        }
+    }
+    settle();
+    expect(window.editor()->luaEditor()->textEdit()->textCursor().blockNumber() + 1 == last,
+           "activating the issue goes to its line");
+
+    // Undo takes the typing back.
+    for (int i = 0; i < 100 && luaOf(*window.game(), id).find("if x") != std::string::npos; ++i) {
+        window.undo();
+    }
+    settle();
+    expect(luaOf(*window.game(), id).find("if x then") == std::string::npos, "undone");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -262,6 +373,7 @@ int main(int argc, char** argv)
     testAddMoveDelete();
     testSaveAndReopen();
     testSettingsPages();
+    testRuleEditor();
     std::cout << "all widget tests passed\n";
     return 0;
 }

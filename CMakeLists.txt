@@ -27,6 +27,7 @@ endfunction()
 # given instead, for offline builds.
 include(cmake/YamlCpp.cmake)
 include(cmake/Miniz.cmake)
+include(cmake/Lua.cmake)
 
 add_subdirectory(core)
 add_subdirectory(cli)
