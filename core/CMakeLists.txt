@@ -10,6 +10,7 @@ add_library(ppuc_config_core STATIC
     io/Zip.cpp
     model/BoardTypes.cpp
     model/Game.cpp
+    model/IniKeys.cpp
     model/Schema.cpp
     project/ProjectFile.cpp
     runtime/GameFolderImport.cpp

@@ -34,13 +34,17 @@ public:
     // Where the edits go.
     void setEditHandler(std::function<void(edit::Command)> handler);
 
-    // Shows a component of the game (nothing for an empty or unknown ID). Call again after the
-    // game changed other than through this form (undo, an import).
-    void show(const model::Game* game, const std::string& id);
+    // Shows a component of the game (nothing for an empty or unknown ID), for the game one page
+    // of its settings (model::gamePages(); empty: the main page). Call again after the game
+    // changed other than through this form (undo, an import).
+    void show(const model::Game* game, const std::string& id, const std::string& page = {});
     // The issues of the shown component, marked on its fields.
     void setIssues(const std::vector<validate::Issue>& issues);
 
     [[nodiscard]] const std::string& shownId() const { return m_id; }
+    [[nodiscard]] const std::string& shownPage() const { return m_page; }
+    // The title of a page of the game's settings, translated.
+    [[nodiscard]] static QString pageTitle(const std::string& page);
     // The widget editing a field, for the widget tests; its object name is the field's key.
     [[nodiscard]] QWidget* fieldWidget(const QString& key) const;
 
@@ -55,10 +59,14 @@ private:
     void addField(const struct FieldContext& context);
     void addOtherFields();
     void addRuleEditor();
+    void addSwitchGroups();
+    void addCoilGiMappings();
+    void addIniSettings();
     void emitEdit(edit::Command command);
 
     const model::Game* m_game = nullptr;
     std::string m_id;
+    std::string m_page;
     std::function<void(edit::Command)> m_handler;
     // True while the form is filled, so that filling it is not taken for an edit.
     bool m_filling = false;

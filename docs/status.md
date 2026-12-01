@@ -41,14 +41,16 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Interim, to be replaced
 
-- **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults).
-  The table of INI keys for the editor, with descriptions, is MVP work (DESIGN §8); the
-  importer's copy of the exporter's keys and defaults (`core/import/ContentImport.cpp`) is where
-  it starts.
-- **Editing gaps.** No form yet for the game's `game.yaml` blocks (tilt, ball save, emGame: they
-  are kept and generated, but edited only by reimporting), the `ppuc.ini` settings beyond ROM and
-  engine, switch groups and coil-GI mappings, LED string segments and effect colors and
-  triggers (shown under Other fields). No copy and paste of parts. Undo labels are English.
+- **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
+  the importer keeps its own copy of the exporter's keys and defaults.
+- **Editing gaps.** LED string segments, effect colors and triggers, `game.yaml`'s `names` and
+  keys ppuc may add later are shown under Other fields or kept unseen. Switch groups keep switch
+  numbers rather than references. No copy and paste of parts. Undo labels, the labels of
+  `game.yaml` keys and the `ppuc.ini` descriptions are English.
+- **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through
+  `tools/generate-ini-keys.py`. The reference misses 13 keys ppuc reads (`[Game] Engine`,
+  `NoDisplay`, `AltSoundMode`, the plugin and pack folders, the ball trough safety net, ...);
+  they are in the generator's SUPPLEMENT until ppuc documents them.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when
   saved; copying them as they are needs the entry renamed in miniz.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA

@@ -26,6 +26,7 @@
 #include "import/ContentImport.h"
 #include "io/Utf8Path.h"
 #include "model/BoardTypes.h"
+#include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 
@@ -40,6 +41,8 @@ namespace {
 constexpr int kIdRole = Qt::UserRole;
 // On a heading ("Rules"): the kind it lists, for its menu.
 constexpr int kHeadingRole = Qt::UserRole + 1;
+// On a page of the game's settings ("Tilt"): the page.
+constexpr int kPageRole = Qt::UserRole + 2;
 
 QString fromUtf8(const std::string& text)
 {
@@ -275,17 +278,37 @@ bool MainWindow::deleteComponent(const std::string& id, bool ask)
     return true;
 }
 
-void MainWindow::selectComponent(const std::string& id)
+void MainWindow::selectPage(const std::string& page)
 {
     QTreeWidgetItemIterator it(m_tree);
     while (*it) {
-        if (toUtf8((*it)->data(0, kIdRole).toString()) == id) {
+        if (toUtf8((*it)->data(0, kPageRole).toString()) == page) {
             m_tree->setCurrentItem(*it);
             m_tree->scrollToItem(*it);
             return;
         }
         ++it;
     }
+}
+
+void MainWindow::selectComponent(const std::string& id)
+{
+    QTreeWidgetItemIterator it(m_tree);
+    while (*it) {
+        if (toUtf8((*it)->data(0, kIdRole).toString()) == id &&
+            !(*it)->data(0, kPageRole).isValid()) {
+            m_tree->setCurrentItem(*it);
+            m_tree->scrollToItem(*it);
+            return;
+        }
+        ++it;
+    }
+}
+
+std::string MainWindow::currentPage() const
+{
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    return item ? toUtf8(item->data(0, kPageRole).toString()) : std::string();
 }
 
 std::string MainWindow::currentId() const
@@ -301,6 +324,9 @@ void MainWindow::showTreeMenu(const QPoint& position)
     }
     QTreeWidgetItem* item = m_tree->itemAt(position);
     if (!item) {
+        return;
+    }
+    if (item->data(0, kPageRole).isValid()) {
         return;
     }
     const std::string id = toUtf8(item->data(0, kIdRole).toString());
@@ -567,6 +593,7 @@ void MainWindow::rebuildTree()
     }
     const bool fresh = m_tree->topLevelItemCount() == 0;
     const std::string selected = currentId();
+    const std::string selectedPage = currentPage();
 
     const QSignalBlocker blocker(m_tree);
     m_tree->clear();
@@ -593,6 +620,16 @@ void MainWindow::rebuildTree()
 
     auto* root = new QTreeWidgetItem(m_tree, {fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
+
+    // The game's settings, a page each.
+    auto* settings = new QTreeWidgetItem(root, {tr("Settings")});
+    std::map<std::string, QTreeWidgetItem*> pages;
+    for (const std::string_view page : model::gamePages()) {
+        auto* item = new QTreeWidgetItem(settings, {ComponentEditor::pageTitle(std::string(page))});
+        item->setData(0, kIdRole, fromUtf8(m_game->game().id));
+        item->setData(0, kPageRole, fromUtf8(std::string(page)));
+        pages[std::string(page)] = item;
+    }
 
     // Every component under what it belongs to (a switch under its board, an LED under its
     // string), in the project's order. One whose parent is not in the project goes under a
@@ -665,7 +702,9 @@ void MainWindow::rebuildTree()
         }
         ++again;
     }
-    if (!selected.empty()) {
+    if (!selectedPage.empty() && pages.count(selectedPage)) {
+        m_tree->setCurrentItem(pages[selectedPage]);
+    } else if (!selected.empty()) {
         if (const auto found = items.find(selected); found != items.end()) {
             m_tree->setCurrentItem(found->second);
         } else if (selected == m_game->game().id) {
@@ -705,7 +744,7 @@ void MainWindow::refreshIssues()
 void MainWindow::refreshEditor()
 {
     const std::string id = currentId();
-    m_editor->show(m_game ? &*m_game : nullptr, id);
+    m_editor->show(m_game ? &*m_game : nullptr, id, currentPage());
     m_editor->setIssues(m_issues);
 }
 

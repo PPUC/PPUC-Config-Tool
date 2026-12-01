@@ -35,6 +35,8 @@ enum class FieldType {
     Port,
     // An LED color: RRGGBB, or WWRRGGBB on a string with white.
     Color,
+    // Whole numbers, edited as "1, 2, 3": lamp numbers, GI strings, replay scores.
+    IntegerList,
 };
 
 struct FieldSpec {
@@ -49,7 +51,16 @@ struct FieldSpec {
     DeviceUse use = DeviceUse::Switch;
     // Not written to the runtime files.
     bool authoring = false;
+    // The game's settings are shown on pages (the tree's "Tilt", "Ball Save", ...): the page a
+    // game field is on, empty for the game's main page.
+    std::string_view page = {};
+    // A switch reference that may name a matrix switch too (game.yaml's switches; an output's
+    // fast-flip switch has to be a direct one).
+    bool matrixSwitches = false;
 };
+
+// The pages of the game's settings, in the tree's order.
+[[nodiscard]] const std::vector<std::string_view>& gamePages();
 
 [[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
 [[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);

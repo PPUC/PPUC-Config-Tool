@@ -48,6 +48,8 @@ public:
     // Deletes a component with everything that belongs to it, after asking when `ask`.
     bool deleteComponent(const std::string& id, bool ask = true);
     void selectComponent(const std::string& id);
+    // Selects a page of the game's settings (model::gamePages()).
+    void selectPage(const std::string& page);
 
     // For the widget tests.
     [[nodiscard]] QTreeWidget* tree() const { return m_tree; }
@@ -84,6 +86,8 @@ private:
     void showMessages(const QString& title, const std::vector<std::string>& messages);
     [[nodiscard]] QString authorName() const;
     [[nodiscard]] std::string currentId() const;
+    // The page of the game's settings the tree's current item is, or empty.
+    [[nodiscard]] std::string currentPage() const;
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.

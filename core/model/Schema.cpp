@@ -67,6 +67,101 @@ FieldSpec authoring(FieldSpec spec)
     return spec;
 }
 
+FieldSpec on(std::string_view page, FieldSpec spec)
+{
+    spec.page = page;
+    if (spec.type == T::Reference || spec.type == T::ReferenceList) {
+        spec.matrixSwitches = spec.target == K::Switch;
+    }
+    return spec;
+}
+
+FieldSpec integers(std::string_view key)
+{
+    return {key, T::IntegerList};
+}
+
+// game.yaml's blocks, as ppuc's src/game/GameConfigYaml.cpp reads them; the defaults are its
+// own (GameConfig.h, PlayfieldAssist.h) and apply to what is not set.
+std::vector<FieldSpec> gameBlockFields()
+{
+    const int64_t ms = 600000;
+    const char* tilt = "tilt";
+    const char* save = "ballSave";
+    const char* em = "emGame";
+    return {
+        on(tilt, references("gameYaml.tilt.switches", K::Switch)),
+        on(tilt, references("gameYaml.tilt.slamSwitches", K::Switch)),
+        on(tilt, integer("gameYaml.tilt.warnings", 0, 20)),
+        on(tilt, integer("gameYaml.tilt.debounceMs", 0, ms)),
+        on(tilt, integer("gameYaml.tilt.warningBlankingMs", 0, ms)),
+        on(tilt, integer("gameYaml.tilt.warningLamp", 0, 65535)),
+        on(tilt, integer("gameYaml.tilt.warningLampMs", 0, ms)),
+
+        on(save, boolean("gameYaml.ballSave.enabled")),
+        on(save, integer("gameYaml.ballSave.seconds", 0, 600)),
+        on(save, choice("gameYaml.ballSave.startOn",
+                        {"shooterLane", "troughExit", "firstPlayfieldSwitch"}, true)),
+        on(save, references("gameYaml.ballSave.drainSwitches", K::Switch)),
+        on(save, reference("gameYaml.ballSave.kickCoil", K::Output, true)),
+        on(save, integer("gameYaml.ballSave.kickPulseMs", 0, 1000)),
+        on(save, reference("gameYaml.ballSave.shooterLaneSwitch", K::Switch, true)),
+        on(save, references("gameYaml.ballSave.playfieldSwitches", K::Switch)),
+        on(save, integer("gameYaml.ballSave.lamp", 0, 65535)),
+        on(save, integer("gameYaml.ballSave.maxSavesPerBall", 0, 255)),
+        on(save, integers("gameYaml.ballSave.onlyOnBalls")),
+
+        on(em, boolean("gameYaml.emGame.enabled")),
+        on(em, integer("gameYaml.emGame.ballsPerGame", 1, 10)),
+        on(em, integer("gameYaml.emGame.ballCount", 1, 10)),
+        on(em, integer("gameYaml.emGame.maxPlayers", 1, 8)),
+        on(em, integer("gameYaml.emGame.addPlayerThroughBall", 1, 10)),
+        on(em, flag("gameYaml.emGame.freePlay")),
+        on(em, integer("gameYaml.emGame.creditsPerCoin", 0, 99)),
+        on(em, integer("gameYaml.emGame.maxCredits", 0, 99)),
+        on(em, reference("gameYaml.emGame.startSwitch", K::Switch, true)),
+        on(em, references("gameYaml.emGame.coinSwitches", K::Switch)),
+        on(em, reference("gameYaml.emGame.serviceCreditSwitch", K::Switch, true)),
+        on(em, reference("gameYaml.emGame.gameOnCoil", K::Output, true)),
+        on(em, reference("gameYaml.emGame.knockerCoil", K::Output, true)),
+        on(em, integer("gameYaml.emGame.knockerPulseMs", 0, 1000)),
+        on(em, integer("gameYaml.emGame.gameOverLamp", 0, 65535)),
+        on(em, integer("gameYaml.emGame.tiltLamp", 0, 65535)),
+        on(em, integer("gameYaml.emGame.ballInPlayLamp", 0, 65535)),
+        on(em, integer("gameYaml.emGame.shootAgainLamp", 0, 65535)),
+        on(em, integer("gameYaml.emGame.matchLamp", 0, 65535)),
+        on(em, integers("gameYaml.emGame.playerUpLamps")),
+        on(em, integers("gameYaml.emGame.giStrings")),
+        on(em, integer("gameYaml.emGame.giOnLevel", 0, 8)),
+        on(em, integer("gameYaml.emGame.scoreDigits", 1, 12)),
+        on(em, integer("gameYaml.emGame.bonusTimeoutMs", 0, ms)),
+        on(em, integer("gameYaml.emGame.gameOverHoldMs", 0, ms)),
+        on(em, integer("gameYaml.emGame.attractPageMs", 0, ms)),
+        on(em, references("gameYaml.emGame.trough.switches", K::Switch)),
+        on(em, reference("gameYaml.emGame.trough.kickCoil", K::Output, true)),
+        on(em, integer("gameYaml.emGame.trough.kickPulseMs", 0, 1000)),
+        on(em, integer("gameYaml.emGame.trough.settleMs", 0, ms)),
+        on(em, integer("gameYaml.emGame.trough.kickRetryMs", 0, ms)),
+        on(em, integer("gameYaml.emGame.trough.kickRetries", 0, 255)),
+        on(em, reference("gameYaml.emGame.shooterLane.switch", K::Switch, true)),
+        on(em, integer("gameYaml.emGame.shooterLane.serveSettleMs", 0, ms)),
+        on(em, integer("gameYaml.emGame.shooterLane.launchTimeoutMs", 0, ms)),
+        on(em, reference("gameYaml.emGame.tilt.inhibitSwitch", K::Switch, true)),
+        on(em, flag("gameYaml.emGame.tilt.inhibitBetweenBalls")),
+        on(em, boolean("gameYaml.emGame.tilt.giOff")),
+        on(em, boolean("gameYaml.emGame.tilt.endsBallOnly")),
+        on(em, boolean("gameYaml.emGame.tilt.slamEndsGame")),
+        on(em, boolean("gameYaml.emGame.tilt.skipBonus")),
+        on(em, boolean("gameYaml.emGame.tilt.extraBallSurvivesTilt")),
+        on(em, integer("gameYaml.emGame.tilt.recoverTimeoutMs", 0, ms)),
+        on(em, integers("gameYaml.emGame.replay.thresholds")),
+        on(em, boolean("gameYaml.emGame.replay.awardCredit")),
+        on(em, boolean("gameYaml.emGame.replay.awardExtraBall")),
+        on(em, boolean("gameYaml.emGame.match.enabled")),
+        on(em, boolean("gameYaml.emGame.match.awardCredit")),
+    };
+}
+
 // Common to everything: whether it takes part, and notes.
 void common(std::vector<FieldSpec>& fields)
 {
@@ -80,19 +175,24 @@ std::vector<FieldSpec> build(ComponentKind kind)
     const int64_t byte = 255;
     const int64_t number = 65535;
     switch (kind) {
-    case K::Game:
+    case K::Game: {
         fields = {
             text("title"),
             choice("ioBoards.platform", platforms()),
             text("ini.Game.Rom"),
             choice("ini.Game.Engine", {"pinmame", "script"}),
+            text("ini.Game.AltSoundHardware"),
             integer("ioBoards.coinDoorClosedSwitch", 0, number),
             integer("ioBoards.gameOnSolenoid", 0, number),
             flag("ioBoards.boardFlippers"),
             text("ioBoards.serialPort"),
+            flag("gameYaml.kit"),
             authoring(text("notes")),
         };
+        std::vector<FieldSpec> blocks = gameBlockFields();
+        fields.insert(fields.end(), blocks.begin(), blocks.end());
         return fields;
+    }
     case K::Board:
         fields = {
             text("description"),
@@ -264,6 +364,15 @@ std::optional<int64_t> freePort(const Game& game, const std::string& boardId, De
 }
 
 } // namespace
+
+const std::vector<std::string_view>& gamePages()
+{
+    // Besides the fields of the main page and the blocks: switch groups, coil-GI mappings and
+    // ppuc.ini, which the window edits as tables.
+    static const std::vector<std::string_view> pages = {
+        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini"};
+    return pages;
+}
 
 const std::vector<std::string_view>& platforms()
 {

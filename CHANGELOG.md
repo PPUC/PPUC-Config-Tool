@@ -22,6 +22,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The editor window: the game's boards with everything on them, the DIP switches and the rules;
   a form per part with the fields it has (connectors by their labels, references by name), Lua
   for rules, add and delete from the tree, undo and redo.
+- The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
+  groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
 - The checks of config-tool and libppuc while editing, in an Issues panel: connectors a device
   cannot use, shared connectors, duplicate numbers, coil protection, matrix rows and positions,
   LED positions, fast-flip switches on another board.

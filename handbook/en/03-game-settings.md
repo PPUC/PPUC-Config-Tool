@@ -1,0 +1,41 @@
+# Game Settings
+
+The game's own settings are under `Settings` at the top of the tree, a page each. The game itself
+(the tree's top entry) has the main ones: title, platform, ROM, engine, the coin door switch, the
+game-on solenoid, whether the boards drive the flippers, and the serial port.
+
+## Tilt, Ball Save, Game Without ROM
+
+These pages are the blocks of `game.yaml`, as ppuc reads them:
+
+- `Tilt`: the tilt and slam tilt switches, the warnings, and the lamp flashed on a warning. Works
+  under both engines.
+- `Ball Save`: when and how often a drained ball is given back, the drain switches and the coil
+  that kicks it out again. Works under both engines.
+- `Game Without ROM`: the `emGame` block, for a game ppuc runs itself (engine `script`): balls,
+  players, credits, the trough and shooter lane, what tilting does, replays and match.
+
+Switches and coils are chosen from lists, by number and name, and follow when they are renumbered.
+Lamps are numbers: one lamp number can light several LEDs. A field that is not set is not written,
+and ppuc uses its own default for it; a number field shows `(not set)` then.
+
+## Switch Groups
+
+Switches the Lua rules ask about together. `Add Group` adds a row: name it and list its switch
+numbers, separated by commas. A group without switches is not written. `buttons` is ppuc's own
+group of the cabinet buttons and is not listed.
+
+## Coil-GI Mappings
+
+For Williams System 11 games that drive GI strings from a coil: while the coil is on, ppuc sets the
+GI string to the `On` brightness, otherwise to `Off` (0 to 8).
+
+## ppuc.ini
+
+Every setting ppuc-pinmame reads from the game folder's `ppuc.ini`, by section. A setting left empty
+is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
+gives as an example, which is often the default. Hover over a setting for what it does.
+
+A game imported from config-tool has every setting written, with config-tool's defaults, because
+config-tool wrote them all. Settings in the file that ppuc's reference does not know are listed at
+the end, under `Not in ppuc's reference`.

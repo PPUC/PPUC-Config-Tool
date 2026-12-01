@@ -4,6 +4,10 @@
 #include <QComboBox>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QRegularExpressionValidator>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -15,10 +19,13 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 
 #include "model/BoardTypes.h"
+#include "model/IniKeys.h"
 #include "model/Schema.h"
+#include "runtime/RuntimePart.h"
 
 namespace ppucconfig::app {
 
@@ -44,6 +51,45 @@ std::string toUtf8(const QString& text)
 QString fromView(std::string_view text)
 {
     return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+
+// "warningBlankingMs" as "Warning blanking (ms)", "trough.kickCoil" as "Trough: kick coil": the
+// label of a game.yaml key no table names.
+QString humanized(std::string_view path)
+{
+    QStringList parts;
+    std::size_t start = 0;
+    while (start <= path.size()) {
+        const std::size_t dot = path.find('.', start);
+        const std::string_view part = path.substr(start, dot == std::string_view::npos
+                                                             ? std::string_view::npos
+                                                             : dot - start);
+        QString words;
+        for (const char c : part) {
+            if (std::isupper(static_cast<unsigned char>(c)) && !words.isEmpty()) {
+                words += QLatin1Char(' ');
+                words += QChar::fromLatin1(static_cast<char>(std::tolower(c)));
+            } else {
+                words += QChar::fromLatin1(c);
+            }
+        }
+        if (words.endsWith(QLatin1String(" ms"))) {
+            words = words.left(words.size() - 3) + QStringLiteral(" (ms)");
+        }
+        parts << words;
+        if (dot == std::string_view::npos) {
+            break;
+        }
+        start = dot + 1;
+    }
+    for (QString& part : parts) {
+        part[0] = part[0].toUpper();
+    }
+    if (parts.size() > 1) {
+        const QString last = parts.takeLast();
+        return parts.join(QStringLiteral(": ")) + QStringLiteral(": ") + last.toLower();
+    }
+    return parts.value(0);
 }
 
 // What the field means, for its tooltip; the important ones only.
@@ -125,6 +171,46 @@ QString fieldHelp(const std::string& key)
     return it == help.end() ? QString() : ComponentEditor::tr(it->second);
 }
 
+// The components a reference may name, by number.
+std::vector<const Component*> targetsOf(const model::Game& game, const FieldSpec& spec)
+{
+    std::vector<const Component*> targets = game.ofKind(spec.target);
+    if (spec.matrixSwitches) {
+        const std::vector<const Component*> matrix = game.ofKind(ComponentKind::MatrixSwitch);
+        targets.insert(targets.end(), matrix.begin(), matrix.end());
+    }
+    std::stable_sort(targets.begin(), targets.end(), [](const Component* a, const Component* b) {
+        return model::intField(a->fields, "number") < model::intField(b->fields, "number");
+    });
+    return targets;
+}
+
+// "1, 2, 3" as a list of numbers; nothing when the text is empty or not numbers.
+std::optional<Value> integerList(const QString& text)
+{
+    Value list = Value::list();
+    for (const QString& part : text.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        bool ok = false;
+        const qlonglong number = part.trimmed().toLongLong(&ok);
+        if (!ok) {
+            return std::nullopt;
+        }
+        list.push(Value::integer(number));
+    }
+    return list;
+}
+
+QString integerListText(const Value* value)
+{
+    QStringList parts;
+    if (value && value->isList()) {
+        for (const Value& item : value->items()) {
+            parts << fromUtf8(item.text());
+        }
+    }
+    return parts.join(QStringLiteral(", "));
+}
+
 } // namespace
 
 struct FieldContext {
@@ -152,11 +238,36 @@ void ComponentEditor::setEditHandler(std::function<void(edit::Command)> handler)
     m_handler = std::move(handler);
 }
 
-void ComponentEditor::show(const model::Game* game, const std::string& id)
+void ComponentEditor::show(const model::Game* game, const std::string& id,
+                           const std::string& page)
 {
     m_game = game;
     m_id = id;
+    m_page = page;
     rebuild();
+}
+
+QString ComponentEditor::pageTitle(const std::string& page)
+{
+    if (page == "tilt") {
+        return tr("Tilt");
+    }
+    if (page == "ballSave") {
+        return tr("Ball Save");
+    }
+    if (page == "emGame") {
+        return tr("Game Without ROM");
+    }
+    if (page == "switchGroups") {
+        return tr("Switch Groups");
+    }
+    if (page == "coilGiMappings") {
+        return tr("Coil-GI Mappings");
+    }
+    if (page == "ini") {
+        return tr("ppuc.ini");
+    }
+    return tr("Game");
 }
 
 QWidget* ComponentEditor::fieldWidget(const QString& key) const
@@ -295,6 +406,11 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"ioBoards.boardFlippers",
          QT_TRANSLATE_NOOP("ComponentEditor", "Flippers driven by the boards")},
         {"ioBoards.serialPort", QT_TRANSLATE_NOOP("ComponentEditor", "Serial port")},
+        {"ini.Game.AltSoundHardware",
+         QT_TRANSLATE_NOOP("ComponentEditor", "AltSound hardware (without a ROM)")},
+        {"gameYaml.kit", QT_TRANSLATE_NOOP("ComponentEditor", "Load PPUC's game kit")},
+        {"gameYaml.tilt.switches", QT_TRANSLATE_NOOP("ComponentEditor", "Tilt switches")},
+        {"gameYaml.ballSave.seconds", QT_TRANSLATE_NOOP("ComponentEditor", "Duration (s)")},
     };
     // A matrix member's "port" is its position in the matrix.
     if (key == "port" &&
@@ -302,7 +418,17 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         return tr("Position");
     }
     const auto it = labels.find(key);
-    return it == labels.end() ? fromUtf8(key) : tr(it->second);
+    if (it != labels.end()) {
+        return tr(it->second);
+    }
+    // game.yaml's keys by their name under the block ("gameYaml.emGame.trough.kickCoil").
+    constexpr std::string_view blocks = "gameYaml.";
+    if (key.rfind(blocks, 0) == 0) {
+        const std::string rest = key.substr(blocks.size());
+        const std::size_t dot = rest.find('.');
+        return humanized(dot == std::string::npos ? rest : rest.substr(dot + 1));
+    }
+    return fromUtf8(key);
 }
 
 void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
@@ -368,12 +494,12 @@ void ComponentEditor::rebuild()
         return;
     }
 
-    auto* title = new QLabel(QStringLiteral("<b>%1</b>")
-                                 .arg((component->kind == ComponentKind::Game
-                                           ? fromUtf8(m_game->title())
-                                           : componentLabel(*component))
-                                          .toHtmlEscaped()),
-                             m_content);
+    QString heading = component->kind == ComponentKind::Game ? fromUtf8(m_game->title())
+                                                             : componentLabel(*component);
+    if (component->kind == ComponentKind::Game && !m_page.empty()) {
+        heading = pageTitle(m_page) + QStringLiteral(" - ") + heading;
+    }
+    auto* title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped()), m_content);
     m_layout->addWidget(title);
     m_issues = new QLabel(m_content);
     m_issues->setWordWrap(true);
@@ -385,7 +511,25 @@ void ComponentEditor::rebuild()
     m_form = new QFormLayout(formWidget);
     m_layout->addWidget(formWidget);
     for (const FieldSpec& spec : model::fieldsOf(component->kind)) {
+        if (component->kind == ComponentKind::Game && spec.page != m_page) {
+            continue;
+        }
         addField({spec, *component, model::fieldAt(component->fields, spec.key)});
+    }
+    if (component->kind == ComponentKind::Game) {
+        if (m_page == "tilt" || m_page == "ballSave" || m_page == "emGame") {
+            auto* note = new QLabel(
+                tr("Fields not set are not written, and ppuc uses its own default for them."),
+                m_content);
+            note->setWordWrap(true);
+            m_layout->insertWidget(2, note);
+        } else if (m_page == "switchGroups") {
+            addSwitchGroups();
+        } else if (m_page == "coilGiMappings") {
+            addCoilGiMappings();
+        } else if (m_page == "ini") {
+            addIniSettings();
+        }
     }
     addOtherFields();
     if (component->kind == ComponentKind::Rule) {
@@ -496,10 +640,7 @@ void ComponentEditor::addField(const FieldContext& context)
         if (spec.optional) {
             box->addItem(tr("(none)"), QString());
         }
-        std::vector<const Component*> targets = m_game->ofKind(spec.target);
-        std::stable_sort(targets.begin(), targets.end(), [](const Component* a, const Component* b) {
-            return model::intField(a->fields, "number") < model::intField(b->fields, "number");
-        });
+        const std::vector<const Component*> targets = targetsOf(*m_game, spec);
         for (const Component* target : targets) {
             box->addItem(componentLabel(*target), fromUtf8(target->id));
         }
@@ -533,10 +674,7 @@ void ComponentEditor::addField(const FieldContext& context)
     }
     case FieldType::ReferenceList: {
         auto* list = new QListWidget(m_content);
-        std::vector<const Component*> targets = m_game->ofKind(spec.target);
-        std::stable_sort(targets.begin(), targets.end(), [](const Component* a, const Component* b) {
-            return model::intField(a->fields, "number") < model::intField(b->fields, "number");
-        });
+        const std::vector<const Component*> targets = targetsOf(*m_game, spec);
         std::vector<std::string> selected;
         if (value && value->isList()) {
             for (const Value& item : value->items()) {
@@ -573,6 +711,20 @@ void ComponentEditor::addField(const FieldContext& context)
             set(std::move(items));
         });
         widget = list;
+        break;
+    }
+    case FieldType::IntegerList: {
+        auto* line = new QLineEdit(m_content);
+        line->setText(integerListText(value));
+        line->setPlaceholderText(tr("Numbers, separated by commas"));
+        connect(line, &QLineEdit::textEdited, this, [set](const QString& text) {
+            if (text.trimmed().isEmpty()) {
+                set(std::nullopt);
+            } else if (std::optional<Value> list = integerList(text)) {
+                set(std::move(*list));
+            }
+        });
+        widget = line;
         break;
     }
     case FieldType::Port: {
@@ -706,6 +858,294 @@ void ComponentEditor::addRuleEditor()
         }
     });
     m_layout->addWidget(m_lua, 1);
+}
+
+void ComponentEditor::addSwitchGroups()
+{
+    auto* note = new QLabel(tr("Switches the Lua rules ask about together "
+                               "(ppuc.switchGroupState). 'buttons' is ppuc's own group of the "
+                               "cabinet buttons and is not listed here."),
+                            m_content);
+    note->setWordWrap(true);
+    m_layout->addWidget(note);
+
+    const std::string id = m_id;
+    const std::string path = std::string(runtime::kGameIoBoards) + ".switchGroups";
+    const Value* groups = model::fieldAt(m_game->game().fields, path);
+    auto* table = new QTableWidget(0, 2, m_content);
+    table->setObjectName(QStringLiteral("switchGroups"));
+    table->setHorizontalHeaderLabels({tr("Group"), tr("Switches")});
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->hide();
+    if (groups && groups->isMap()) {
+        for (const Value::Member& group : groups->members()) {
+            const int row = table->rowCount();
+            table->insertRow(row);
+            table->setItem(row, 0, new QTableWidgetItem(fromUtf8(group.first)));
+            table->setItem(row, 1, new QTableWidgetItem(integerListText(group.second.find(
+                                       "switches"))));
+        }
+    }
+    // The table as the map, keeping what else a group has; a group without switches or name is
+    // not written.
+    auto commit = [this, table, id, path] {
+        const Value* old = model::fieldAt(m_game->game().fields, path);
+        Value map = Value::map();
+        for (int row = 0; row < table->rowCount(); ++row) {
+            const QTableWidgetItem* name = table->item(row, 0);
+            const QTableWidgetItem* numbers = table->item(row, 1);
+            const std::string key = name ? toUtf8(name->text().trimmed()) : std::string();
+            std::optional<Value> list = numbers ? integerList(numbers->text()) : std::nullopt;
+            if (key.empty() || !list || list->isEmpty()) {
+                continue;
+            }
+            Value entry = old && old->find(key) && old->find(key)->isMap() ? *old->find(key)
+                                                                            : Value::map();
+            entry.set("switches", std::move(*list));
+            map.set(key, std::move(entry));
+        }
+        emitEdit(edit::setField(*m_game, id, path,
+                                map.isEmpty() ? std::nullopt : std::optional<Value>(map)));
+    };
+    connect(table, &QTableWidget::itemChanged, this, [this, commit](QTableWidgetItem*) {
+        if (!m_filling) {
+            commit();
+        }
+    });
+    m_layout->addWidget(table);
+
+    auto* buttons = new QWidget(m_content);
+    auto* row = new QHBoxLayout(buttons);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* add = new QPushButton(tr("Add Group"), buttons);
+    auto* remove = new QPushButton(tr("Remove Group"), buttons);
+    row->addWidget(add);
+    row->addWidget(remove);
+    row->addStretch(1);
+    connect(add, &QPushButton::clicked, this, [this, table] {
+        // A group is written once it has a name and switches.
+        m_filling = true;
+        const int index = table->rowCount();
+        table->insertRow(index);
+        table->setItem(index, 0, new QTableWidgetItem(QStringLiteral("group%1").arg(index + 1)));
+        table->setItem(index, 1, new QTableWidgetItem());
+        m_filling = false;
+        table->editItem(table->item(index, 1));
+    });
+    connect(remove, &QPushButton::clicked, this, [table, commit] {
+        if (table->currentRow() >= 0) {
+            table->removeRow(table->currentRow());
+            commit();
+        }
+    });
+    m_layout->addWidget(buttons);
+}
+
+void ComponentEditor::addCoilGiMappings()
+{
+    auto* note = new QLabel(tr("Williams System 11 drives GI strings from a coil: while the coil "
+                               "is on, ppuc sets the GI string to the 'on' brightness, otherwise "
+                               "to the 'off' one (0 to 8)."),
+                            m_content);
+    note->setWordWrap(true);
+    m_layout->addWidget(note);
+
+    const std::string id = m_id;
+    const std::string path = std::string(runtime::kGameIoBoards) + ".coilGiMappings";
+    const Value* mappings = model::fieldAt(m_game->game().fields, path);
+    const char* keys[] = {"coil", "gi", "onBrightness", "offBrightness"};
+    auto* table = new QTableWidget(0, 4, m_content);
+    table->setObjectName(QStringLiteral("coilGiMappings"));
+    table->setHorizontalHeaderLabels({tr("Coil"), tr("GI string"), tr("On"), tr("Off")});
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->hide();
+    if (mappings && mappings->isList()) {
+        for (const Value& mapping : mappings->items()) {
+            const int row = table->rowCount();
+            table->insertRow(row);
+            for (int column = 0; column < 4; ++column) {
+                const Value* field = mapping.find(keys[column]);
+                table->setItem(row, column,
+                               new QTableWidgetItem(field ? fromUtf8(field->text()) : QString()));
+            }
+        }
+    }
+    auto commit = [this, table, id, path, keys] {
+        Value list = Value::list();
+        for (int row = 0; row < table->rowCount(); ++row) {
+            Value mapping = Value::map();
+            bool complete = true;
+            for (int column = 0; column < 4; ++column) {
+                const QTableWidgetItem* item = table->item(row, column);
+                bool ok = false;
+                const int number = item ? item->text().trimmed().toInt(&ok) : 0;
+                if (!ok) {
+                    complete = false;
+                    break;
+                }
+                mapping.set(keys[column], Value::integer(number));
+            }
+            if (complete) {
+                list.push(std::move(mapping));
+            }
+        }
+        emitEdit(edit::setField(*m_game, id, path,
+                                list.isEmpty() ? std::nullopt : std::optional<Value>(list)));
+    };
+    connect(table, &QTableWidget::itemChanged, this, [this, commit](QTableWidgetItem*) {
+        if (!m_filling) {
+            commit();
+        }
+    });
+    m_layout->addWidget(table);
+
+    auto* buttons = new QWidget(m_content);
+    auto* row = new QHBoxLayout(buttons);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* add = new QPushButton(tr("Add Mapping"), buttons);
+    auto* remove = new QPushButton(tr("Remove Mapping"), buttons);
+    row->addWidget(add);
+    row->addWidget(remove);
+    row->addStretch(1);
+    connect(add, &QPushButton::clicked, this, [this, table] {
+        m_filling = true;
+        const int index = table->rowCount();
+        table->insertRow(index);
+        const char* defaults[] = {"", "1", "8", "0"};
+        for (int column = 0; column < 4; ++column) {
+            table->setItem(index, column, new QTableWidgetItem(QString::fromLatin1(defaults[column])));
+        }
+        m_filling = false;
+        table->editItem(table->item(index, 0));
+    });
+    connect(remove, &QPushButton::clicked, this, [table, commit] {
+        if (table->currentRow() >= 0) {
+            table->removeRow(table->currentRow());
+            commit();
+        }
+    });
+    m_layout->addWidget(buttons);
+}
+
+void ComponentEditor::addIniSettings()
+{
+    auto* note = new QLabel(tr("The settings ppuc-pinmame reads from the game folder's ppuc.ini. "
+                               "A setting left empty is not written, and ppuc uses its own "
+                               "default; the grey text is the value ppuc's reference file "
+                               "gives as an example. Hover over a setting for what it does."),
+                            m_content);
+    note->setWordWrap(true);
+    m_layout->addWidget(note);
+
+    const std::string id = m_id;
+    const Value* stored = model::fieldAt(m_game->game().fields, runtime::kGameIni);
+    auto storedValue = [stored](std::string_view section, std::string_view key) -> const Value* {
+        const Value* entries = stored ? stored->find(section) : nullptr;
+        return entries && entries->isMap() ? entries->find(key) : nullptr;
+    };
+    auto addKey = [&](QFormLayout* form, const std::string& section, const std::string& key,
+                      const model::IniKey* spec) {
+        const std::string path = std::string(runtime::kGameIni) + "." + section + "." + key;
+        const Value* value = storedValue(section, key);
+        const QString current = value && value->isScalar() ? fromUtf8(value->text()) : QString();
+        auto set = [this, id, path](const QString& text) {
+            emitEdit(edit::setField(*m_game, id, path,
+                                    text.isEmpty()
+                                        ? std::nullopt
+                                        : std::optional<Value>(Value::string(toUtf8(text)))));
+        };
+        QWidget* widget = nullptr;
+        std::vector<std::string_view> options;
+        if (spec && spec->kind == model::IniKind::Flag) {
+            options = {"true", "false"};
+        } else if (spec && spec->kind == model::IniKind::Bool01) {
+            options = {"1", "0"};
+        } else if (spec) {
+            options = spec->choices;
+        }
+        if (!options.empty()) {
+            auto* box = new QComboBox(m_content);
+            box->addItem(spec && !spec->example.empty()
+                             ? tr("(not set; example: %1)").arg(fromView(spec->example))
+                             : tr("(not set)"),
+                         QString());
+            for (const std::string_view option : options) {
+                box->addItem(fromView(option), fromView(option));
+            }
+            if (!current.isEmpty() && box->findData(current) < 0) {
+                box->addItem(current, current);
+            }
+            box->setCurrentIndex(std::max(0, box->findData(current)));
+            connect(box, &QComboBox::currentIndexChanged, this,
+                    [set, box](int) { set(box->currentData().toString()); });
+            widget = box;
+        } else {
+            auto* line = new QLineEdit(current, m_content);
+            if (spec && !spec->example.empty()) {
+                line->setPlaceholderText(tr("not set; example: %1").arg(fromView(spec->example)));
+            } else {
+                line->setPlaceholderText(tr("not set"));
+            }
+            if (spec && spec->kind == model::IniKind::Integer) {
+                line->setValidator(new QRegularExpressionValidator(
+                    QRegularExpression(QStringLiteral("-?\\d*")), line));
+            } else if (spec && spec->kind == model::IniKind::Decimal) {
+                line->setValidator(new QRegularExpressionValidator(
+                    QRegularExpression(QStringLiteral("-?\\d*(\\.\\d*)?")), line));
+            }
+            connect(line, &QLineEdit::textEdited, this, set);
+            widget = line;
+        }
+        widget->setObjectName(fromUtf8(path));
+        if (spec) {
+            widget->setToolTip(fromView(spec->description));
+        }
+        form->addRow(fromUtf8(key), widget);
+    };
+
+    for (const model::IniSection& section : model::iniSections()) {
+        auto* box = new QGroupBox(fromView(section.name), m_content);
+        box->setToolTip(fromView(section.description));
+        auto* form = new QFormLayout(box);
+        for (const model::IniKey& key : model::iniKeys()) {
+            if (key.section == section.name) {
+                addKey(form, std::string(key.section), std::string(key.key), &key);
+            }
+        }
+        m_layout->addWidget(box);
+    }
+
+    // Keys the reference does not have (an older or newer ppuc, a key only libdmdutil reads).
+    if (stored && stored->isMap()) {
+        QGroupBox* others = nullptr;
+        QFormLayout* form = nullptr;
+        for (const Value::Member& section : stored->members()) {
+            if (!section.second.isMap()) {
+                continue;
+            }
+            for (const Value::Member& entry : section.second.members()) {
+                const bool known = std::any_of(
+                    model::iniKeys().begin(), model::iniKeys().end(),
+                    [&](const model::IniKey& key) {
+                        return key.section == section.first && key.key == entry.first;
+                    });
+                if (known) {
+                    continue;
+                }
+                if (!others) {
+                    others = new QGroupBox(tr("Not in ppuc's reference"), m_content);
+                    form = new QFormLayout(others);
+                }
+                addKey(form, section.first, entry.first, nullptr);
+                form->labelForField(form->itemAt(form->rowCount() - 1, QFormLayout::FieldRole)
+                                        ->widget())
+                    ->setProperty("text", fromUtf8("[" + section.first + "] " + entry.first));
+            }
+        }
+        if (others) {
+            m_layout->addWidget(others);
+        }
+    }
 }
 
 } // namespace ppucconfig::app

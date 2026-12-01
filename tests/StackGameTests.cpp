@@ -3,7 +3,12 @@
 // said. Skipped, with a note, for a game that is not there, as ppuc's Time Warp test is.
 
 #include "TestSupport.h"
+#include <regex>
+#include <sstream>
+#include <set>
+
 #include "io/Yaml.h"
+#include "model/IniKeys.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 
@@ -57,11 +62,67 @@ void roundTrip(const std::string& name, const std::filesystem::path& folder)
     std::cout << "checked: " << name << '\n';
 }
 
+// The INI keys the editor offers are those of ppuc's reference, no more and no fewer. When this
+// fails, run tools/generate-ini-keys.py (its header says how).
+void iniKeysMatchReference(const std::filesystem::path& reference)
+{
+    const std::optional<std::string> text = io::readTextFile(reference);
+    if (!text) {
+        std::cout << "skipped: the INI keys (no " << reference.string() << ")\n";
+        return;
+    }
+    std::set<std::string> referenceKeys;
+    std::string section;
+    static const std::regex header(R"(^\[([^\]]+)\]\s*$)");
+    static const std::regex key(R"(^([A-Za-z][A-Za-z0-9]*)\s*=.*$)");
+    // A key shown commented out stands on its own, a blank line after it.
+    static const std::regex commentedKey(R"(^#\s*([A-Za-z][A-Za-z0-9]*)\s*=.*$)");
+    std::vector<std::string> lines;
+    std::istringstream stream(*text);
+    for (std::string line; std::getline(stream, line);) {
+        lines.push_back(line);
+    }
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        std::smatch match;
+        const bool alone = i + 1 >= lines.size() ||
+                           lines[i + 1].find_first_not_of(" \t\r") == std::string::npos;
+        if (std::regex_match(lines[i], match, header)) {
+            section = match[1];
+        } else if (!section.empty() && (std::regex_match(lines[i], match, key) ||
+                                        (alone && std::regex_match(lines[i], match, commentedKey)))) {
+            referenceKeys.insert(section + "." + match[1].str());
+        }
+    }
+    std::set<std::string> tableKeys;
+    for (const model::IniKey& entry : model::iniKeys()) {
+        const std::string name = std::string(entry.section) + "." + std::string(entry.key);
+        if (entry.documented) {
+            tableKeys.insert(name);
+        } else {
+            expect(referenceKeys.count(name) == 0,
+                   name + " is in ppuc's INI reference now; remove it from SUPPLEMENT in "
+                          "tools/generate-ini-keys.py and run it");
+        }
+    }
+    for (const std::string& entry : referenceKeys) {
+        expect(tableKeys.count(entry) == 1,
+               entry + " is in ppuc's INI reference but not in the tool's table; run "
+                       "tools/generate-ini-keys.py");
+    }
+    for (const std::string& entry : tableKeys) {
+        expect(referenceKeys.count(entry) == 1,
+               entry + " is in the tool's table but no longer in ppuc's INI reference; run "
+                       "tools/generate-ini-keys.py");
+    }
+    std::cout << "checked: the INI keys against ppuc's reference\n";
+}
+
 } // namespace
 
 void runStackGameTests()
 {
     const std::filesystem::path stack = PPUC_CONFIG_STACK_DIR;
+    iniKeysMatchReference(stack / "ppuc" / "examples" / "ppuc-pinmame.ini");
     roundTrip("emdemo", stack / "ppuc_games" / "emdemo");
     roundTrip("tmwrp", stack / "ppuc_games" / "tmwrp");
     roundTrip("Trinity", stack / "trinity" / "config");

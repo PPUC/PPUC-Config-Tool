@@ -4,7 +4,10 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QPushButton>
+#include <QTableWidget>
 #include <QSpinBox>
 #include <QTreeWidget>
 
@@ -68,7 +71,8 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 4, "three boards and the rules under the game");
+    expect(root && root->childCount() == 5,
+           "the settings, three boards and the rules under the game");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();
@@ -171,6 +175,83 @@ void testSaveAndReopen()
            "the edit was saved, and maxPulseTime is still a number");
 }
 
+void testSettingsPages()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string gameId = window.game()->game().id;
+
+    // Tilt: the switches game.yaml names, as references; a value not set is ppuc's default.
+    window.selectPage("tilt");
+    settle();
+    expect(window.editor()->shownId() == gameId && window.editor()->shownPage() == "tilt",
+           "the tilt page is shown");
+    auto* tiltSwitches = field<QListWidget>(window, "gameYaml.tilt.switches");
+    int checked = 0;
+    for (int i = 0; i < tiltSwitches->count(); ++i) {
+        checked += tiltSwitches->item(i)->checkState() == Qt::Checked ? 1 : 0;
+    }
+    expect(checked == 1, "the one tilt switch of the fixture is checked");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-tilt.png").string()));
+    auto* warnings = field<QSpinBox>(window, "gameYaml.tilt.warnings");
+    warnings->setValue(3);
+    expect(model::fieldAt(window.game()->game().fields, "gameYaml.tilt.warnings")->text() == "3",
+           "a game.yaml value is set");
+
+    // ppuc.ini: a flag from the file, and a value set and cleared again.
+    window.selectPage("ini");
+    settle();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-ini.png").string()));
+    auto* ballSearch = field<QComboBox>(window, "ini.Runtime.BallSearch");
+    expect(ballSearch->currentText() == "false", "the fixture's BallSearch=false is shown");
+    ballSearch->setCurrentIndex(ballSearch->findData(QStringLiteral("true")));
+    expect(model::fieldAt(window.game()->game().fields, "ini.Runtime.BallSearch")->text() ==
+               "true",
+           "a flag is set");
+    auto* volume = field<QLineEdit>(window, "ini.Audio.Volume");
+    expect(volume->text().isEmpty() && volume->placeholderText().contains("100"),
+           "a key the file does not set shows the reference's example");
+    volume->setText(QStringLiteral("80"));
+    Q_EMIT volume->textEdited(QStringLiteral("80"));
+    expect(model::fieldAt(window.game()->game().fields, "ini.Audio.Volume")->text() == "80",
+           "a value is set");
+    volume->setText(QString());
+    Q_EMIT volume->textEdited(QString());
+    expect(model::fieldAt(window.game()->game().fields, "ini.Audio.Volume") == nullptr,
+           "and an emptied one is not written");
+
+    // Switch groups: a new group is written once it has switches.
+    window.selectPage("switchGroups");
+    settle();
+    auto* table = qobject_cast<QTableWidget*>(window.editor()->fieldWidget("switchGroups"));
+    expect(table && table->rowCount() == 0, "the fixture has no switch groups");
+    QPushButton* add = nullptr;
+    for (QPushButton* button : window.editor()->findChildren<QPushButton*>()) {
+        if (button->text() == "Add Group") {
+            add = button;
+        }
+    }
+    expect(add != nullptr, "the page can add a group");
+    add->click();
+    expect(model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups") == nullptr,
+           "a group without switches is not written");
+    table->item(0, 0)->setText(QStringLiteral("lanes"));
+    table->item(0, 1)->setText(QStringLiteral("13, 22"));
+    const value::Value* lanes =
+        model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups.lanes.switches");
+    expect(lanes && lanes->items().size() == 2, "the group with its switches is written");
+
+    window.undo();
+    window.undo();
+    settle();
+    expect(model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups") == nullptr,
+           "and undone");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -180,6 +261,7 @@ int main(int argc, char** argv)
     testEditThroughTheForm();
     testAddMoveDelete();
     testSaveAndReopen();
+    testSettingsPages();
     std::cout << "all widget tests passed\n";
     return 0;
 }
