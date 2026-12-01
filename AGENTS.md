@@ -7,6 +7,8 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
 ## Layout
 
 - `core/`: the game model and everything without a user interface. No Qt.
+  - `text/`: `Message`, a text for people as an English pattern with its arguments: kept beside
+    the English string, translated by the window (translations/README.md).
   - `value/`: `Value`, the format-neutral tree every file is read into (ordered maps, scalars
     with their text). Keys the tool does not know are kept in it.
   - `io/`: YAML (yaml-cpp, private to the core), JSON, INI, zip (miniz), UTF-8 paths.

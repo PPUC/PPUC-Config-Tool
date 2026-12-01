@@ -92,6 +92,10 @@ struct Plan {
     std::vector<PlannedString> strings;
     // What is worth knowing about the allocation, in English.
     std::vector<std::string> notes;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> noteTexts;
+
+    void note(text::Message message) { text::add(notes, noteTexts, std::move(message)); }
 };
 
 [[nodiscard]] Plan allocateHardware(const DeviceData& devices);

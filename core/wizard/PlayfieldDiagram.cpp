@@ -154,11 +154,15 @@ Value cornersToValue(const Corners& corners)
     return value;
 }
 
-std::optional<Corners> cornersFromValue(const Value& value, std::string* error)
+std::optional<Corners> cornersFromValue(const Value& value, std::string* error,
+                                        text::Message* errorText)
 {
-    auto fail = [&](const std::string& message) -> std::optional<Corners> {
+    auto fail = [&](text::Message message) -> std::optional<Corners> {
         if (error) {
-            *error = message;
+            *error = text::render(message);
+        }
+        if (errorText) {
+            *errorText = std::move(message);
         }
         return std::nullopt;
     };
@@ -167,7 +171,8 @@ std::optional<Corners> cornersFromValue(const Value& value, std::string* error)
         names += (names.empty() ? "" : ", ") + std::string(corner.name);
     }
     if (!value.isMap()) {
-        return fail("it needs the corners " + names);
+        return fail(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "it needs the corners %1"), names));
     }
     for (const Value::Member& member : value.members()) {
         bool known = false;
@@ -175,7 +180,9 @@ std::optional<Corners> cornersFromValue(const Value& value, std::string* error)
             known = known || member.first == corner.name;
         }
         if (!known) {
-            return fail("unknown corner \"" + member.first + "\"; the corners are " + names);
+            return fail(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "unknown corner \"%1\"; the corners are %2"),
+                member.first, names));
         }
     }
     Corners corners;
@@ -183,17 +190,22 @@ std::optional<Corners> cornersFromValue(const Value& value, std::string* error)
         const std::string name = cornerNames()[i].name;
         const Value* point = value.find(name);
         if (!point || point->isNull()) {
-            return fail("corner " + name + " is missing");
+            return fail(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "corner %1 is missing"), name));
         }
         if (!point->isMap() || !point->find("x") || !point->find("y")) {
-            return fail("corner " + name + ": a position needs both x and y");
+            return fail(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "corner %1: a position needs both x and y"),
+                name));
         }
         double coordinates[2] = {0.0, 0.0};
         for (int axis = 0; axis < 2; ++axis) {
             const char* axisName = axis == 0 ? "x" : "y";
             const std::optional<double> number = point->find(axisName)->toDouble();
             if (!number || !std::isfinite(*number)) {
-                return fail("corner " + name + ": " + axisName + " is not a number");
+                return fail(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "corner %1: %2 is not a number"), name,
+                    axisName));
             }
             if (*number < 0.0 || *number > 1.0) {
                 char text[32];
@@ -205,8 +217,11 @@ std::optional<Corners> cornersFromValue(const Value& value, std::string* error)
                 if (shown.back() == '.') {
                     shown.pop_back();
                 }
-                return fail("corner " + name + ": " + axisName + " is " + shown +
-                            "; corners are fractions of the image, from 0 to 1");
+                return fail(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "corner %1: %2 is %3; corners are fractions of the "
+                                      "image, from 0 to 1"),
+                    name, axisName, shown));
             }
             coordinates[axis] = *number;
         }

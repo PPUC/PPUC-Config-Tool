@@ -37,9 +37,9 @@ std::optional<int64_t> numberOf(const Value& fields, const char* key = "number")
 
 class WiringImport {
 public:
-    WiringImport(Game& game, std::vector<std::string>& messages)
+    WiringImport(Game& game, ImportResult& result)
         : m_game(game),
-          m_messages(messages)
+          m_result(result)
     {
     }
 
@@ -59,8 +59,11 @@ public:
             }
         }
         if (!gameYaml.isEmpty()) {
-            m_messages.push_back(std::string("the game blocks in ") + kIoBoardsFile +
-                                 " (tilt, ballSave, emGame, kit) now go to " + kGameFile);
+            m_result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "the game blocks in %1 (tilt, ballSave, emGame, kit) "
+                                  "now go to %2"),
+                kIoBoardsFile, kGameFile));
         }
         m_game.game().fields.set(kGameIoBoards, std::move(ioBoards));
 
@@ -130,14 +133,18 @@ private:
                          const std::string& section)
     {
         if (!fields.isMap()) {
-            m_messages.push_back(section + ": an entry that is not a map was left out");
+            m_result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1: an entry that is not a map was left out"),
+                              section));
             return nullptr;
         }
         const std::optional<int64_t> number = numberOf(fields);
         Component& component = m_game.add(kind, std::move(fields));
         if (number && !numbers.emplace(*number, component.id).second) {
-            m_messages.push_back(section + ": number " + std::to_string(*number) +
-                                 " is used twice");
+            m_result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: number %2 is used twice"),
+                              section, *number));
         }
         return &component;
     }
@@ -153,8 +160,10 @@ private:
         }
         for (const Value& item : list->items()) {
             if (!item.isMap()) {
-                m_messages.push_back(std::string(listKey) +
-                                     ": an entry that is not a map was left out");
+                m_result.add(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1: an entry that is not a map was left out"),
+                                  listKey));
                 continue;
             }
             Value fields = Value::map();
@@ -195,8 +204,10 @@ private:
                 const std::optional<int64_t> number = numberOf(child);
                 Component& component = m_game.add(childKind, std::move(child));
                 if (numbers && number && !numbers->emplace(*number, component.id).second) {
-                    m_messages.push_back(std::string(listKey) + " of the matrix: number " +
-                                         std::to_string(*number) + " is used twice");
+                    m_result.add(text::message(
+                        QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "%1 of the matrix: number %2 is used twice"),
+                        listKey, *number));
                 }
             }
             *list = Value();
@@ -207,7 +218,10 @@ private:
     void importLedString(const Value& item)
     {
         if (!item.isMap()) {
-            m_messages.push_back("ledStripes: an entry that is not a map was left out");
+            m_result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1: an entry that is not a map was left out"),
+                              "ledStripes"));
             return;
         }
         Value fields = withBoard(item);
@@ -222,7 +236,10 @@ private:
     void importOutput(const Value& item)
     {
         if (!item.isMap()) {
-            m_messages.push_back("pwmOutput: an entry that is not a map was left out");
+            m_result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1: an entry that is not a map was left out"),
+                              "pwmOutput"));
             return;
         }
         Value fields = withBoard(item);
@@ -266,11 +283,19 @@ private:
     }
 
     Game& m_game;
-    std::vector<std::string>& m_messages;
+    ImportResult& m_result;
     NumberMap m_boards;
     // Direct and matrix switches, by number.
     NumberMap m_switches;
 };
+
+// A file of the folder that is not what it should be: yaml-cpp's error, or not a map.
+text::Message notReadable(const char* file, const std::string& error)
+{
+    return error.empty()
+        ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: not a map"), file)
+        : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"), file, error);
+}
 
 std::string withoutLua(const std::string& name)
 {
@@ -314,32 +339,32 @@ ImportResult importGameFolder(const FolderSource& source)
     ImportResult result;
     const std::optional<std::string> wiring = source.read(kIoBoardsFile);
     if (!wiring) {
-        result.messages.push_back(std::string("no ") + kIoBoardsFile + " in the folder");
+        result.add(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "no %1 in the folder"),
+                                 kIoBoardsFile));
         return result;
     }
     io::YamlParseResult parsed = io::parseYaml(*wiring);
     if (!parsed.error.empty() || !parsed.document.isMap()) {
-        result.messages.push_back(std::string(kIoBoardsFile) + ": " +
-                                  (parsed.error.empty() ? "not a map" : parsed.error));
+        result.add(notReadable(kIoBoardsFile, parsed.error));
         return result;
     }
 
     Game game;
-    std::vector<std::string>& messages = result.messages;
     Value gameYaml = Value::map();
-    WiringImport wiringImport(game, messages);
+    WiringImport wiringImport(game, result);
     wiringImport.run(parsed.document, gameYaml);
 
     if (const std::optional<std::string> text = source.read(kGameFile)) {
         io::YamlParseResult gameParsed = io::parseYaml(*text);
         if (!gameParsed.error.empty() || !gameParsed.document.isMap()) {
-            messages.push_back(std::string(kGameFile) + ": " +
-                               (gameParsed.error.empty() ? "not a map" : gameParsed.error));
+            result.add(notReadable(kGameFile, gameParsed.error));
         } else {
             for (const Value::Member& member : gameParsed.document.members()) {
                 if (gameYaml.find(member.first)) {
-                    messages.push_back(member.first + " is in " + kIoBoardsFile + " and " +
-                                       kGameFile + "; the one in " + kGameFile + " is kept");
+                    result.add(text::message(
+                        QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "%1 is in %2 and %3; the one in %3 is kept"),
+                        member.first, kIoBoardsFile, kGameFile));
                 }
                 gameYaml.set(member.first, member.second);
             }
@@ -363,8 +388,9 @@ ImportResult importGameFolder(const FolderSource& source)
             fields.set(kGameMusic, *list);
             musicRead = true;
         } else {
-            messages.push_back(std::string(kMusicTracksFile) +
-                               " is not a list of tracks; kept as a file");
+            result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not a list of tracks; kept as a file"),
+                kMusicTracksFile));
         }
     }
 
@@ -409,7 +435,9 @@ ImportResult importGameFolder(const FolderSource& source)
                 game.add(ComponentKind::Slide, std::move(slideFields));
             }
         } else {
-            messages.push_back(std::string(kSlidesFile) + " has no list of slides; kept as a file");
+            result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has no list of slides; kept as a file"),
+                kSlidesFile));
         }
     }
 
@@ -470,7 +498,9 @@ ImportResult importZippedGameFolder(const std::filesystem::path& zip)
 {
     auto reader = std::make_shared<io::ZipReader>(zip);
     if (!reader->isOpen()) {
-        return {std::nullopt, {reader->error()}};
+        ImportResult result;
+        result.add(text::literal(reader->error()));
+        return result;
     }
     // The shallowest io-boards.yaml marks the game folder.
     std::string prefix;

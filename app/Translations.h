@@ -3,6 +3,11 @@
 #include <QString>
 #include <QStringList>
 
+#include <string>
+#include <vector>
+
+#include "text/Message.h"
+
 namespace ppucconfig::app {
 
 // The languages of the user interface, after ColorizingDMD's: translations/configtool_<code>.ts,
@@ -19,5 +24,14 @@ void saveLanguage(const QString& language);
 void installTranslations();
 // The language in use: "en", "de".
 [[nodiscard]] QString currentLanguage();
+
+// A text of the core (text/Message.h) in the language of the user interface: its pattern looked
+// up in the context "ppucconfig::core" (English where there is no translation), its arguments
+// translated the same way unless they are data, then filled in, in one pass.
+[[nodiscard]] QString translated(const text::Message& message);
+[[nodiscard]] QStringList translated(const std::vector<text::Message>& messages);
+// The message translated; `english` as it is where the message is empty (a text the window made
+// itself, already translated).
+[[nodiscard]] QString translated(const text::Message& message, const std::string& english);
 
 } // namespace ppucconfig::app

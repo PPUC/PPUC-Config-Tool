@@ -271,7 +271,7 @@ bool MainWindow::openPath(const QString& path)
     }
     project::OpenResult opened = project::openProject(toPath(path));
     if (!opened.game) {
-        showMessages(tr("Cannot Open"), opened.messages);
+        showMessages(tr("Cannot Open"), opened.messageTexts);
         return false;
     }
     // A game folder that was imported has no project file yet: Save asks where it goes.
@@ -281,7 +281,7 @@ bool MainWindow::openPath(const QString& path)
     }
     setGame(std::move(*opened.game), projectPath, opened.imported);
     if (!opened.messages.empty()) {
-        showMessages(opened.imported ? tr("Imported") : tr("Opened"), opened.messages);
+        showMessages(opened.imported ? tr("Imported") : tr("Opened"), opened.messageTexts);
     }
     return true;
 }
@@ -583,8 +583,8 @@ bool MainWindow::addLedRun(const std::string& stringId, const edit::LedRun& run)
     if (!m_game) {
         return false;
     }
-    std::string error;
-    edit::Command command = edit::addLedRun(*m_game, stringId, run, &error);
+    text::Message error;
+    edit::Command command = edit::addLedRun(*m_game, stringId, run, nullptr, &error);
     if (command.isEmpty()) {
         showMessages(tr("Cannot Add"), {error});
         return false;
@@ -782,21 +782,21 @@ bool MainWindow::openDownload(const std::filesystem::path& archive)
     QApplication::restoreOverrideCursor();
     switch (unpacked.holds) {
     case archive::Holds::Nothing:
-        showMessages(tr("Cannot Import"), unpacked.messages);
+        showMessages(tr("Cannot Import"), unpacked.messageTexts);
         return false;
     case archive::Holds::Content:
-        return importContentFolder(unpacked.folder, unpacked.messages);
+        return importContentFolder(unpacked.folder, unpacked.messageTexts);
     case archive::Holds::GameFolder:
         break;
     }
     project::OpenResult opened = project::openProject(unpacked.folder);
     if (!opened.game) {
-        showMessages(tr("Cannot Import"), opened.messages);
+        showMessages(tr("Cannot Import"), opened.messageTexts);
         return false;
     }
     setGame(std::move(*opened.game), std::nullopt, true);
-    std::vector<std::string> messages = unpacked.messages;
-    messages.insert(messages.end(), opened.messages.begin(), opened.messages.end());
+    std::vector<text::Message> messages = unpacked.messageTexts;
+    messages.insert(messages.end(), opened.messageTexts.begin(), opened.messageTexts.end());
     if (!messages.empty()) {
         showMessages(tr("Imported"), messages);
     }
@@ -816,7 +816,7 @@ void MainWindow::importContent()
 }
 
 bool MainWindow::importContentFolder(const std::filesystem::path& folder,
-                                     std::vector<std::string> messages)
+                                     std::vector<text::Message> messages)
 {
     const QString path = fromUtf8(io::utf8FromPath(folder));
     if (!dcd::isContentFolder(folder)) {
@@ -826,14 +826,14 @@ bool MainWindow::importContentFolder(const std::filesystem::path& folder,
                                  .arg(path));
         return false;
     }
-    std::string error;
+    text::Message error;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const std::vector<dcd::ContentGame> games = dcd::listContentGames(folder, &error);
+    const std::vector<dcd::ContentGame> games = dcd::listContentGames(folder, nullptr, &error);
     QApplication::restoreOverrideCursor();
     if (games.empty()) {
         QMessageBox::warning(this, tr("Cannot Import"),
                              error.empty() ? tr("There is no game in %1.").arg(path)
-                                           : fromUtf8(error));
+                                           : translated(error));
         return false;
     }
     // A content export can hold games it did not mean to (config-tool's exports leaked entities
@@ -856,7 +856,7 @@ bool MainWindow::importContentFolder(const std::filesystem::path& folder,
     QApplication::setOverrideCursor(Qt::WaitCursor);
     dcd::ContentImportResult imported = dcd::importContent(folder, chosen);
     QApplication::restoreOverrideCursor();
-    messages.insert(messages.end(), imported.messages.begin(), imported.messages.end());
+    messages.insert(messages.end(), imported.messageTexts.begin(), imported.messageTexts.end());
     if (!imported.game) {
         showMessages(tr("Cannot Import"), messages);
         return false;
@@ -909,7 +909,7 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     const project::SaveResult saved = project::saveProject(*m_game, path, options);
     QApplication::restoreOverrideCursor();
     if (!saved.ok) {
-        QMessageBox::critical(this, tr("Cannot Save"), fromUtf8(saved.error));
+        QMessageBox::critical(this, tr("Cannot Save"), translated(saved.errorText, saved.error));
         return false;
     }
     m_path = path;
@@ -968,7 +968,7 @@ bool MainWindow::saveWiring(const std::filesystem::path& path)
     }
     std::string error;
     if (!io::writeTextFile(path, runtime::wiringDocument(*m_game), &error)) {
-        showMessages(tr("Cannot Save"), {error});
+        showMessages(tr("Cannot Save"), {text::literal(error)});
         return false;
     }
     statusBar()->showMessage(tr("Saved %1").arg(fromUtf8(io::utf8FromPath(path))), 5000);
@@ -1011,11 +1011,12 @@ void MainWindow::exportTo(const std::filesystem::path& target)
     const project::ExportResult exported = project::exportForDistribution(*m_game, target);
     QApplication::restoreOverrideCursor();
     if (!exported.ok) {
-        QMessageBox::critical(this, tr("Cannot Export"), fromUtf8(exported.error));
+        QMessageBox::critical(this, tr("Cannot Export"),
+                              translated(exported.errorText, exported.error));
         return;
     }
-    if (!exported.issues.empty()) {
-        showMessages(tr("Exported"), exported.issues);
+    if (!exported.issueTexts.empty()) {
+        showMessages(tr("Exported"), exported.issueTexts);
     }
     statusBar()->showMessage(tr("Exported to %1").arg(fromUtf8(io::utf8FromPath(target))), 5000);
 }
@@ -1265,10 +1266,10 @@ void MainWindow::refreshIssues()
         const QString where = component && component->kind != ComponentKind::Game
                                   ? ComponentEditor::componentLabel(*component) + QStringLiteral(": ")
                                   : QString();
-        auto* item = new QListWidgetItem(
-            style()->standardIcon(error ? QStyle::SP_MessageBoxCritical
-                                        : QStyle::SP_MessageBoxWarning),
-            where + fromUtf8(issue.message), m_issueList);
+        auto* item =
+            new QListWidgetItem(style()->standardIcon(error ? QStyle::SP_MessageBoxCritical
+                                                            : QStyle::SP_MessageBoxWarning),
+                                where + translated(issue.text, issue.message), m_issueList);
         item->setData(kIdRole, fromUtf8(issue.componentId));
         item->setData(kLineRole, issue.line);
     }
@@ -1301,12 +1302,14 @@ void MainWindow::updateActions()
 {
     m_undo->setEnabled(m_history.canUndo());
     m_redo->setEnabled(m_history.canRedo());
-    m_undo->setText(m_history.canUndo()
-                        ? tr("&Undo %1").arg(fromUtf8(m_history.undoLabel()))
-                        : tr("&Undo"));
-    m_redo->setText(m_history.canRedo()
-                        ? tr("&Redo %1").arg(fromUtf8(m_history.redoLabel()))
-                        : tr("&Redo"));
+    m_undo->setText(
+        m_history.canUndo()
+            ? tr("&Undo %1").arg(translated(m_history.undoLabelText(), m_history.undoLabel()))
+            : tr("&Undo"));
+    m_redo->setText(
+        m_history.canRedo()
+            ? tr("&Redo %1").arg(translated(m_history.redoLabelText(), m_history.redoLabel()))
+            : tr("&Redo"));
     const std::string id = currentId();
     const Component* component = m_game && !id.empty() ? m_game->find(id) : nullptr;
     m_delete->setEnabled(component && component->kind != ComponentKind::Game);
@@ -1367,13 +1370,13 @@ std::vector<std::string> MainWindow::pasteParts()
     const std::string target = chosen.empty() ? currentId() : chosen.front();
     edit::PasteResult pasted = edit::pasteComponents(*m_game, text, target);
     if (!pasted.error.empty()) {
-        showMessages(tr("Cannot Paste"), {pasted.error});
+        showMessages(tr("Cannot Paste"), {pasted.errorText});
         return {};
     }
     const std::vector<std::string> ids = pasted.newIds;
     applyEdit(std::move(pasted.command));
-    if (!pasted.notes.empty()) {
-        showMessages(tr("Pasted"), pasted.notes);
+    if (!pasted.noteTexts.empty()) {
+        showMessages(tr("Pasted"), pasted.noteTexts);
     }
     if (m_stack->currentWidget() == m_tableEditor) {
         QTimer::singleShot(0, this, [this, ids] { m_tableEditor->selectIds(ids); });
@@ -1418,12 +1421,9 @@ void MainWindow::closeEvent(QCloseEvent* event)
     }
 }
 
-void MainWindow::showMessages(const QString& title, const std::vector<std::string>& messages)
+void MainWindow::showMessages(const QString& title, const std::vector<text::Message>& messages)
 {
-    QStringList lines;
-    for (const std::string& message : messages) {
-        lines << fromUtf8(message);
-    }
+    const QStringList lines = translated(messages);
     // Not modal: what an import noted is worth reading beside the game, not in its way.
     auto* box = new QMessageBox(QMessageBox::Information, title, title, QMessageBox::Ok, this);
     box->setAttribute(Qt::WA_DeleteOnClose);

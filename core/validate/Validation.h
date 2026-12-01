@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 
 namespace ppucconfig::validate {
 
@@ -25,9 +26,12 @@ struct Issue {
     std::string componentId;
     // The field to look at, or empty.
     std::string field;
+    // In English (text rendered).
     std::string message;
     // For a rule's Lua (field "lua"): the 1-based line, or 0.
     int line = 0;
+    // The message, for the window to translate.
+    text::Message text;
 };
 
 // Every check, for the components that take part (disabled ones are not judged), and what the

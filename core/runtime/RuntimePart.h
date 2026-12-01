@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 #include "value/Value.h"
 
 namespace ppucconfig::runtime {
@@ -81,6 +82,8 @@ struct RuntimePart {
     // What could not be generated as the project says: a reference to a component that is
     // gone, a device on a board that is not there. The files are written regardless.
     std::vector<std::string> issues;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> issueTexts;
 };
 
 // io-boards.yaml as a document, for the generator and for comparing.

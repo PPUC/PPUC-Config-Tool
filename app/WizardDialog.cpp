@@ -17,6 +17,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/Schema.h"
@@ -40,11 +41,11 @@ std::string toUtf8(const QString& text)
     return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));
 }
 
-QString bulletList(const std::vector<std::string>& items)
+QString bulletList(const std::vector<text::Message>& items)
 {
     QString html = QStringLiteral("<ul>");
-    for (const std::string& item : items) {
-        html += QStringLiteral("<li>%1</li>").arg(fromUtf8(item).toHtmlEscaped());
+    for (const text::Message& item : items) {
+        html += QStringLiteral("<li>%1</li>").arg(translated(item).toHtmlEscaped());
     }
     return html + QStringLiteral("</ul>");
 }
@@ -238,9 +239,7 @@ bool WizardDialog::preview()
     m_build.reset();
     const std::string json = toUtf8(m_json->toPlainText());
     const wizard::ParseResult parsed = wizard::parseDeviceData(json);
-    for (const std::string& error : parsed.errors) {
-        m_errors << fromUtf8(error);
-    }
+    m_errors << translated(parsed.errorTexts);
     if (!parsed.data) {
         m_errorLabel->setText(tr("The device data cannot be used yet:") + QLatin1Char('\n') +
                               m_errors.join(QLatin1Char('\n')));
@@ -264,8 +263,9 @@ bool WizardDialog::preview()
 void WizardDialog::showPreview()
 {
     const wizard::WizardBuild& build = *m_build;
-    m_heading->setText(QStringLiteral("<b>%1</b>").arg(fromUtf8(build.heading).toHtmlEscaped()));
-    m_willCreate->setText(bulletList(build.willCreate));
+    m_heading->setText(
+        QStringLiteral("<b>%1</b>").arg(translated(build.headingText).toHtmlEscaped()));
+    m_willCreate->setText(bulletList(build.willCreateTexts));
     m_boards->setRowCount(static_cast<int>(build.boards.size()));
     for (int row = 0; row < static_cast<int>(build.boards.size()); ++row) {
         const wizard::BoardSummary& board = build.boards[static_cast<std::size_t>(row)];
@@ -292,10 +292,10 @@ void WizardDialog::showPreview()
         m_flippers->setItem(row, 1, new QTableWidgetItem(QString::number(flipper.buttonSwitch)));
         m_flippers->setItem(row, 2, boardItem);
     }
-    m_notes->setText(build.notes.empty()
-                         ? QString()
-                         : QStringLiteral("<b>%1</b>%2").arg(tr("Worth knowing"),
-                                                             bulletList(build.notes)));
+    m_notes->setText(
+        build.noteTexts.empty()
+            ? QString()
+            : QStringLiteral("<b>%1</b>%2").arg(tr("Worth knowing"), bulletList(build.noteTexts)));
 }
 
 std::optional<model::Game> WizardDialog::takeGame()

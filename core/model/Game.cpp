@@ -71,6 +71,44 @@ std::string_view kindName(ComponentKind kind)
     return kindInfo(kind).name;
 }
 
+text::Message kindNoun(ComponentKind kind)
+{
+    // The same words as kinds() has, marked for translation.
+    switch (kind) {
+    case ComponentKind::Game:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "game"));
+    case ComponentKind::Board:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "board"));
+    case ComponentKind::Switch:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "switch"));
+    case ComponentKind::Output:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "output"));
+    case ComponentKind::PwmEffect:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "pwmEffect"));
+    case ComponentKind::LedString:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "ledString"));
+    case ComponentKind::Led:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "led"));
+    case ComponentKind::LedEffect:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "ledEffect"));
+    case ComponentKind::SwitchMatrix:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "switchMatrix"));
+    case ComponentKind::MatrixSwitch:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "matrixSwitch"));
+    case ComponentKind::LampMatrix:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "lampMatrix"));
+    case ComponentKind::MatrixLamp:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "matrixLamp"));
+    case ComponentKind::DipSwitch:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "dipSwitch"));
+    case ComponentKind::Rule:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "rule"));
+    case ComponentKind::Slide:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "slide"));
+    }
+    return text::literal(std::string(kindName(kind)));
+}
+
 std::optional<ComponentKind> kindFromName(std::string_view name)
 {
     for (const KindInfo& info : kinds()) {

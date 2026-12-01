@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 
 namespace ppucconfig::dcd {
 
@@ -31,11 +32,17 @@ struct ContentImportResult {
     std::optional<model::Game> game;
     // Why nothing was imported, or what was not carried over.
     std::vector<std::string> messages;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> messageTexts;
+
+    void add(text::Message message) { text::add(messages, messageTexts, std::move(message)); }
 };
 
-// The games of a content folder; empty, with `error` set, when it cannot be read.
+// The games of a content folder; empty, with `error` (and `errorText`, the same as a message)
+// set, when it cannot be read.
 [[nodiscard]] std::vector<ContentGame> listContentGames(const std::filesystem::path& folder,
-                                                        std::string* error = nullptr);
+                                                        std::string* error = nullptr,
+                                                        text::Message* errorText = nullptr);
 
 // Imports the game of the UUID or title; with an empty `game`, the folder's only game.
 [[nodiscard]] ContentImportResult importContent(const std::filesystem::path& folder,

@@ -516,7 +516,8 @@ void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position
     // the page is not built again for it.
     static int placing = 0;
     command.mergeKey = id + "/playfield/" + std::to_string(++placing);
-    command.label = "Place " + std::string(model::kindName(m_game->find(id)->kind));
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
+                                   model::kindNoun(m_game->find(id)->kind)));
     emitEdit(std::move(command));
     fill();
     selectDevice(current.empty() ? id : current);

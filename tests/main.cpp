@@ -12,6 +12,7 @@ void runLuaTests();
 void runArchiveTests();
 void runWiringTests();
 void runWizardTests();
+void runTextTests();
 
 namespace ppucconfig::test {
 
@@ -91,6 +92,7 @@ int main()
     runArchiveTests();
     runWiringTests();
     runWizardTests();
+    runTextTests();
     std::cout << "all tests passed\n";
     return 0;
 }

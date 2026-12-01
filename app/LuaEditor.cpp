@@ -16,6 +16,7 @@
 
 #include <set>
 
+#include "Translations.h"
 #include "model/LuaApi.h"
 
 namespace ppucconfig::app {
@@ -675,8 +676,8 @@ void LuaEditor::setIssues(const std::vector<validate::Issue>& issues)
         }
         const bool error = issue.severity == validate::Severity::Error;
         marks[issue.line] = marks[issue.line] || error;
-        m_lineMessages[issue.line]
-            << (error ? tr("Error: %1") : tr("Warning: %1")).arg(fromUtf8(issue.message));
+        m_lineMessages[issue.line] << (error ? tr("Error: %1") : tr("Warning: %1"))
+                                          .arg(translated(issue.text, issue.message));
     }
     m_text->setMarks(std::move(marks));
     updateHint();

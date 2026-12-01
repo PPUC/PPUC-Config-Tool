@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 #include "value/Value.h"
 
 namespace ppucconfig::edit {
@@ -44,8 +45,11 @@ struct AssetChange {
 };
 
 struct Command {
-    // What it does, for the Undo and Redo menu entries ("Change maxPulseTime").
+    // What it does, for the Undo and Redo menu entries ("Change maxPulseTime"), in English.
     std::string label;
+    // The same as a message, for the window to translate; empty where the label was made
+    // already translated (the window's own combine()s).
+    text::Message labelText;
     std::vector<Change> changes;
     // Applied after the changes of components.
     std::vector<AssetChange> assets;
@@ -54,6 +58,8 @@ struct Command {
     std::string mergeKey;
 
     [[nodiscard]] bool isEmpty() const { return changes.empty() && assets.empty(); }
+    // Sets the label and its English rendering.
+    void setLabel(text::Message text);
 };
 
 class History {
@@ -68,6 +74,9 @@ public:
     [[nodiscard]] bool canRedo() const { return !m_undone.empty(); }
     [[nodiscard]] std::string undoLabel() const;
     [[nodiscard]] std::string redoLabel() const;
+    // The commands' labels as messages; empty patterns where they have none (see labelText).
+    [[nodiscard]] text::Message undoLabelText() const;
+    [[nodiscard]] text::Message redoLabelText() const;
 
     // The game as it is now is the one saved; isModified() is false until it changes again,
     // also when the changes after it are undone.
@@ -132,7 +141,8 @@ struct LedRun {
     std::string role = "gi";
 };
 [[nodiscard]] Command addLedRun(const model::Game& game, const std::string& stringId,
-                                const LedRun& run, std::string* error = nullptr);
+                                const LedRun& run, std::string* error = nullptr,
+                                text::Message* errorText = nullptr);
 // The segment LEDs of a string as its segments say, as config-tool's SegmentLeds hook: one LED
 // with the role "segment" at every position a segment covers and no other LED has, and none
 // elsewhere. What is set on one (its kind) stays while its position does.
@@ -144,12 +154,14 @@ void addSegmentLeds(model::Game& game);
 // The LEDs' positions on their string moved by `by`; nothing when one would go below 0.
 [[nodiscard]] Command shiftLedPositions(const model::Game& game,
                                         const std::vector<std::string>& ids, int64_t by,
-                                        std::string* error = nullptr);
+                                        std::string* error = nullptr,
+                                        text::Message* errorText = nullptr);
 // The components (rules, slides) in this order: their weights first, first + step, ...
 [[nodiscard]] Command reorder(const model::Game& game, const std::vector<std::string>& ids,
                               int64_t first = 100, int64_t step = 100);
 // The commands as one step. Each must have been made from the game as the ones before it leave
 // it, and no two may change the same component.
 [[nodiscard]] Command combine(std::string label, std::vector<Command> commands);
+[[nodiscard]] Command combine(text::Message label, std::vector<Command> commands);
 
 } // namespace ppucconfig::edit

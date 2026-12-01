@@ -15,6 +15,7 @@ namespace ppucconfig::validate {
 using model::Component;
 using model::ComponentKind;
 using model::Game;
+using text::message;
 using value::Value;
 
 namespace {
@@ -38,22 +39,28 @@ public:
         checkSlides();
         checkEffects();
         runtime::RuntimePart part = runtime::generateRuntimePart(m_game);
-        for (const std::string& message : part.issues) {
-            m_issues.push_back({Severity::Warning, {}, {}, message});
+        for (text::Message& text : part.issueTexts) {
+            add(Severity::Warning, {}, {}, std::move(text));
         }
         return std::move(m_issues);
     }
 
 private:
-    void error(const Component& component, const std::string& field, const std::string& message)
+    void add(Severity severity, const std::string& componentId, const std::string& field,
+             text::Message text, int line = 0)
     {
-        m_issues.push_back({Severity::Error, component.id, field, message});
+        m_issues.push_back(
+            {severity, componentId, field, text::render(text), line, std::move(text)});
     }
 
-    void warning(const Component& component, const std::string& field,
-                 const std::string& message)
+    void error(const Component& component, const std::string& field, text::Message text)
     {
-        m_issues.push_back({Severity::Warning, component.id, field, message});
+        add(Severity::Error, component.id, field, std::move(text));
+    }
+
+    void warning(const Component& component, const std::string& field, text::Message text)
+    {
+        add(Severity::Warning, component.id, field, std::move(text));
     }
 
     std::vector<const Component*> active(ComponentKind kind) const
@@ -85,13 +92,18 @@ private:
             const int64_t number = model::intField(board->fields, "number", -1);
             if (!numbers.emplace(number, board).second) {
                 error(*board, "number",
-                      "board number " + std::to_string(number) + " is used by another board");
+                      message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "board number %1 is used by another board"),
+                              number));
             }
             const std::string type = model::textField(board->fields, "type");
             if (!type.empty() && !model::boardType(type)) {
                 warning(*board, "type",
-                        "board type " + type + " is not one the tool knows; its pins are not "
-                                               "checked");
+                        message(QT_TRANSLATE_NOOP(
+                                    "ppucconfig::core",
+                                    "board type %1 is not one the tool knows; its pins are not "
+                                    "checked"),
+                                type));
             }
         }
     }
@@ -106,14 +118,16 @@ private:
             for (const Component* device : active(kind)) {
                 const Component* board = referenced(*device, "board");
                 if (!board || board->kind != ComponentKind::Board) {
-                    error(*device, "board", "is on no board");
+                    error(*device, "board",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core", "is on no board")));
                     continue;
                 }
                 const Value* portField = device->fields.find("port");
                 const std::optional<int64_t> port =
                     portField ? portField->toInteger() : std::nullopt;
                 if (!port) {
-                    error(*device, "port", "has no port");
+                    error(*device, "port",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core", "has no port")));
                     continue;
                 }
                 model::DeviceUse use = model::DeviceUse::Switch;
@@ -124,16 +138,18 @@ private:
                               ? model::DeviceUse::Lamp
                               : model::DeviceUse::Output;
                 }
-                const std::string refusal = model::pinRefusal(
-                    model::textField(board->fields, "type"), use, static_cast<int>(*port));
+                text::Message refusal = model::pinRefusal(model::textField(board->fields, "type"),
+                                                          use, static_cast<int>(*port));
                 if (!refusal.empty()) {
-                    error(*device, "port", refusal);
+                    error(*device, "port", std::move(refusal));
                 }
                 const auto [it, inserted] = ports.emplace(std::pair{board->id, *port}, device);
                 if (!inserted) {
-                    error(*device, "port",
-                          "shares its port with " + std::string(model::kindName(it->second->kind)) +
-                              " " + model::textField(it->second->fields, "description"));
+                    error(
+                        *device, "port",
+                        message(QT_TRANSLATE_NOOP("ppucconfig::core", "shares its port with %1 %2"),
+                                model::kindNoun(it->second->kind),
+                                model::textField(it->second->fields, "description")));
                 }
             }
         }
@@ -148,8 +164,9 @@ private:
                 const auto [it, inserted] = numbers.emplace(number, device);
                 if (!inserted) {
                     error(*device, "number",
-                          "switch number " + std::to_string(number) + " is used by " +
-                              model::textField(it->second->fields, "description") + " too");
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "switch number %1 is used by %2 too"),
+                                  number, model::textField(it->second->fields, "description")));
                 }
             }
         }
@@ -172,15 +189,20 @@ private:
             const bool hasStops = stops && stops->isList() && !stops->items().empty();
             if (flagSet("holdWinding") && hasStops) {
                 error(*output, "stopSwitches",
-                      "a hold winding is not stopped by the end-of-stroke switch: it is what "
-                      "keeps the finger up once the switch has closed; set the stop switch on "
-                      "the power winding instead");
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "a hold winding is not stopped by the end-of-stroke switch: it "
+                          "is what keeps the finger up once the switch has closed; set "
+                          "the stop switch on the power winding instead")));
                 continue;
             }
             if (flagSet("dualWinding") && hasStops) {
                 error(*output, "stopSwitches",
-                      "a dual-wound coil hands over to its hold winding itself; cutting its "
-                      "one output at the end-of-stroke switch would drop the flipper");
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "a dual-wound coil hands over to its hold winding itself; "
+                          "cutting its one output at the end-of-stroke switch would drop "
+                          "the flipper")));
                 continue;
             }
             if (flagSet("holdWinding") || flagSet("dualWinding")) {
@@ -193,9 +215,12 @@ private:
             if (hasFastFlip && hasStops) {
                 if (maxPulse < 1 || maxPulse > kFlipperPowerMaxPulseMs) {
                     error(*output, "maxPulseTime",
-                          "a flipper power winding needs a maximum pulse time of 1 to " +
-                              std::to_string(kFlipperPowerMaxPulseMs) +
-                              " ms for when its end-of-stroke contact fails; WPC used 30 to 40");
+                          message(QT_TRANSLATE_NOOP(
+                                      "ppucconfig::core",
+                                      "a flipper power winding needs a maximum pulse time of 1 "
+                                      "to %1 ms for when its end-of-stroke contact fails; WPC "
+                                      "used 30 to 40"),
+                                  kFlipperPowerMaxPulseMs));
                 }
                 continue;
             }
@@ -203,8 +228,11 @@ private:
                                model::intField(fields, "holdPowerActivationTime") > 0;
             if (maxPulse < 1 && !holds) {
                 error(*output, "maxPulseTime",
-                      "nothing bounds this coil: with no maximum pulse time and no hold power a "
-                      "coil left on burns; set one, or mark it as a hold winding or dual-wound");
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "nothing bounds this coil: with no maximum pulse time and no "
+                          "hold power a coil left on burns; set one, or mark it as a hold "
+                          "winding or dual-wound")));
             }
         }
         // A switch on another board reaches this one over the bus (io-boards' EventDispatcher
@@ -224,15 +252,19 @@ private:
                 }
                 if (flippersOnBoards) {
                     error(*output, field,
-                          "switch " + numberText(*device) +
-                              " is on another board; with the boards driving the flippers, "
-                              "ppuc refuses a flipper whose button or end-of-stroke switch is "
-                              "not on its own board");
+                          message(QT_TRANSLATE_NOOP(
+                                      "ppucconfig::core",
+                                      "switch %1 is on another board; with the boards driving "
+                                      "the flippers, ppuc refuses a flipper whose button or "
+                                      "end-of-stroke switch is not on its own board"),
+                                  numberText(*device)));
                 } else {
                     warning(*output, field,
-                            "switch " + numberText(*device) +
-                                " is on another board: it reaches this one over the bus, a bus "
-                                "cycle later than a switch of its own");
+                            message(QT_TRANSLATE_NOOP(
+                                        "ppucconfig::core",
+                                        "switch %1 is on another board: it reaches this one over "
+                                        "the bus, a bus cycle later than a switch of its own"),
+                                    numberText(*device)));
                 }
             };
             if (const Value* fastFlip = output->fields.find("fastFlipSwitch")) {
@@ -256,20 +288,26 @@ private:
             const std::vector<const Component*> matrices = active(matrixKind);
             if (matrices.size() > 1) {
                 error(*matrices[1], {},
-                      std::string("a game has one ") + (lamp ? "lamp" : "switch") +
-                          " matrix; only the first is written");
+                      message(lamp ? QT_TRANSLATE_NOOP(
+                                         "ppucconfig::core",
+                                         "a game has one lamp matrix; only the first is written")
+                                   : QT_TRANSLATE_NOOP(
+                                         "ppucconfig::core",
+                                         "a game has one switch matrix; only the first is "
+                                         "written")));
             }
             for (const Component* matrix : matrices) {
                 const Component* board = referenced(*matrix, "board");
                 if (!board) {
-                    error(*matrix, "board", "is on no board");
+                    error(*matrix, "board",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core", "is on no board")));
                     continue;
                 }
                 const std::string type = model::textField(board->fields, "type");
                 const int rows = static_cast<int>(model::intField(matrix->fields, "rows"));
-                const std::string refusal = model::matrixRefusal(type, lamp, rows);
+                text::Message refusal = model::matrixRefusal(type, lamp, rows);
                 if (!refusal.empty()) {
-                    error(*matrix, "rows", refusal);
+                    error(*matrix, "rows", std::move(refusal));
                     continue;
                 }
                 const int positions = model::matrixPositions(type, lamp, rows);
@@ -281,15 +319,19 @@ private:
                     const int64_t position = model::intField(child->fields, "port", -1);
                     if (positions > 0 && (position < 0 || position >= positions)) {
                         error(*child, "port",
-                              "position " + std::to_string(position) +
-                                  " is outside the matrix: with " + std::to_string(rows) +
-                                  " rows on " + (type.empty() ? "IO_16_8_1" : type) +
-                                  " the positions are 0 to " + std::to_string(positions - 1));
+                              message(QT_TRANSLATE_NOOP(
+                                          "ppucconfig::core",
+                                          "position %1 is outside the matrix: with %2 rows on %3 "
+                                          "the positions are 0 to %4"),
+                                      position, rows, type.empty() ? "IO_16_8_1" : type,
+                                      positions - 1));
                     }
                     if (!taken.emplace(position, child).second) {
                         error(*child, "port",
-                              "position " + std::to_string(position) + " is taken by " +
-                                  model::textField(taken[position]->fields, "description"));
+                              message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                        "position %1 is taken by %2"),
+                                      position,
+                                      model::textField(taken[position]->fields, "description")));
                     }
                 }
             }
@@ -308,16 +350,18 @@ private:
                 const int64_t position = model::intField(led->fields, "ledNumber", -1);
                 if (position < 0 || position >= amount) {
                     warning(*led, "ledNumber",
-                            "position " + std::to_string(position) + " is beyond the " +
-                                std::to_string(amount) + " LEDs of " +
-                                model::textField(string->fields, "description"));
+                            message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                      "position %1 is beyond the %2 LEDs of %3"),
+                                    position, amount,
+                                    model::textField(string->fields, "description")));
                 }
                 const auto [it, inserted] = positions.emplace(position, led);
                 if (!inserted && model::textField(led->fields, "ledRole") != "segment" &&
                     model::textField(it->second->fields, "ledRole") != "segment") {
                     error(*led, "ledNumber",
-                          "position " + std::to_string(position) + " of the string is taken by " +
-                              model::textField(it->second->fields, "description"));
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "position %1 of the string is taken by %2"),
+                                  position, model::textField(it->second->fields, "description")));
                 }
             }
         }
@@ -335,8 +379,11 @@ private:
                     const bool value = trigger->find("value") != nullptr;
                     if (!(source && number && value)) {
                         error(*effect, "simpleTrigger.source",
-                              "the trigger needs what triggers it, its number and its value; "
-                              "clear all three for an effect only rules start");
+                              message(QT_TRANSLATE_NOOP(
+                                  "ppucconfig::core",
+                                  "the trigger needs what triggers it, its number and its "
+                                  "value; clear all three for an effect only rules "
+                                  "start")));
                     }
                 }
             }
@@ -354,13 +401,17 @@ private:
                 const int64_t to = model::intField(range, "to");
                 if (from > to || from < 0 || to >= amount) {
                     error(*string, "segments",
-                          "segment " + std::to_string(segmentNumber) + " (" + std::to_string(from) +
-                              "-" + std::to_string(to) + ") is not within the " +
-                              std::to_string(amount) + " LEDs of the string");
+                          message(QT_TRANSLATE_NOOP(
+                                      "ppucconfig::core",
+                                      "segment %1 (%2-%3) is not within the %4 LEDs of the "
+                                      "string"),
+                                  segmentNumber, from, to, amount));
                 }
                 if (!numbers.insert(segmentNumber).second) {
                     error(*string, "segments",
-                          "segment number " + std::to_string(segmentNumber) + " is used twice");
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "segment number %1 is used twice"),
+                                  segmentNumber));
                 }
             }
             for (const Component* effect : m_game.childrenOf(string->id, ComponentKind::LedEffect)) {
@@ -371,16 +422,19 @@ private:
                 const std::size_t colorCount =
                     colors && colors->isList() ? colors->items().size() : 0;
                 if (colorCount == 0 || colorCount > 3) {
-                    error(*effect, "colors", "an LED effect needs one to three colors");
+                    error(*effect, "colors",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "an LED effect needs one to three colors")));
                 }
                 // An effect names its segment by the segment's number (the firmware's
                 // setSegment()); 0 without segments is the whole string.
                 const int64_t segment = model::intField(effect->fields, "segment");
                 if ((count > 0 || segment != 0) && !numbers.count(segment)) {
-                    warning(*effect, "segment",
-                            "segment " + std::to_string(segment) +
-                                " is not a segment of the string " +
-                                model::textField(string->fields, "description"));
+                    warning(
+                        *effect, "segment",
+                        message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                  "segment %1 is not a segment of the string %2"),
+                                segment, model::textField(string->fields, "description")));
                 }
             }
         }
@@ -397,15 +451,23 @@ private:
             const std::string image = model::textField(slide->fields, "image");
             const std::string text = model::textField(slide->fields, "text");
             if (image.empty() && text.empty()) {
-                warning(*slide, "text", "neither a picture nor words: the slide is left out");
+                warning(
+                    *slide, "text",
+                    message(QT_TRANSLATE_NOOP(
+                        "ppucconfig::core", "neither a picture nor words: the slide is left out")));
             }
             if (!image.empty() &&
                 !assets.count(std::string(runtime::kSlidesFolder) + "/" + image)) {
-                warning(*slide, "image", "the picture " + image + " is not in the game");
+                warning(*slide, "image",
+                        message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                  "the picture %1 is not in the game"),
+                                image));
             }
             const Value* markers = slide->fields.find("markers");
             if (markers && markers->isList() && !markers->items().empty() && image.empty()) {
-                warning(*slide, "markers", "markers without a picture are not shown");
+                warning(*slide, "markers",
+                        message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                  "markers without a picture are not shown")));
             }
         }
     }
@@ -466,8 +528,8 @@ private:
         for (const Source& source : sources) {
             const Component& rule = *source.rule;
             if (const auto syntax = luaSyntaxError(*source.lua)) {
-                m_issues.push_back({Severity::Error, rule.id, "lua",
-                                    lineText(syntax->line) + syntax->message, syntax->line});
+                add(Severity::Error, rule.id, "lua",
+                    onLine(syntax->line, text::literal(syntax->message)), syntax->line);
             }
             for (const LuaApiUse& use : uses[&rule]) {
                 checkUse(rule, use, defined, switches, coils, lamps);
@@ -475,14 +537,17 @@ private:
         }
     }
 
-    static std::string lineText(int line)
+    // The message with the line it is about in front, when it is about one.
+    static text::Message onLine(int line, text::Message text)
     {
-        return line > 0 ? "line " + std::to_string(line) + ": " : std::string();
+        return line > 0
+            ? message(QT_TRANSLATE_NOOP("ppucconfig::core", "line %1: %2"), line, std::move(text))
+            : text;
     }
 
-    void luaWarning(const Component& rule, int line, const std::string& message)
+    void luaWarning(const Component& rule, int line, text::Message text)
     {
-        m_issues.push_back({Severity::Warning, rule.id, "lua", lineText(line) + message, line});
+        add(Severity::Warning, rule.id, "lua", onLine(line, std::move(text)), line);
     }
 
     void checkUse(const Component& rule, const LuaApiUse& use, const std::set<std::string>& defined,
@@ -502,14 +567,18 @@ private:
             const bool looksLikeHandler = startsWord("on") || startsWord("can");
             if (looksLikeHandler && !model::findLuaHandler(use.name) &&
                 !model::findLuaFunction(use.name)) {
-                luaWarning(rule, use.line, "ppuc never calls " + use.name);
+                luaWarning(rule, use.line,
+                           message(QT_TRANSLATE_NOOP("ppucconfig::core", "ppuc never calls %1"),
+                                   use.name));
             }
             return;
         }
         const model::LuaFunction* function = model::findLuaFunction(use.name);
         if (!function) {
             if (use.called && !model::findLuaHandler(use.name) && !defined.count(use.name)) {
-                luaWarning(rule, use.line, "ppuc has no function " + use.name);
+                luaWarning(rule, use.line,
+                           message(QT_TRANSLATE_NOOP("ppucconfig::core", "ppuc has no function %1"),
+                                   use.name));
             }
             return;
         }
@@ -517,22 +586,23 @@ private:
             return;
         }
         const int64_t number = *use.firstInteger;
-        const auto missing = [&](const std::set<int64_t>& numbers, const char* what) {
+        const auto missing = [&](const std::set<int64_t>& numbers, const char* pattern) {
             if (!numbers.count(number)) {
-                luaWarning(rule, use.line,
-                           use.name + "(" + std::to_string(number) + "): the game has no " + what +
-                               " " + std::to_string(number));
+                luaWarning(rule, use.line, message(pattern, use.name, number));
             }
         };
         switch (function->first) {
         case model::LuaArgument::Switch:
-            missing(switches, "switch");
+            missing(switches,
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1(%2): the game has no switch %2"));
             break;
         case model::LuaArgument::Coil:
-            missing(coils, "coil");
+            missing(coils,
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1(%2): the game has no coil %2"));
             break;
         case model::LuaArgument::Lamp:
-            missing(lamps, "lamp");
+            missing(lamps,
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1(%2): the game has no lamp %2"));
             break;
         case model::LuaArgument::None:
             break;

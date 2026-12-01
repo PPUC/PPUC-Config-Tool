@@ -28,6 +28,9 @@ struct PasteResult {
     std::vector<std::string> notes;
     // Why nothing is pasted; empty when it is.
     std::string error;
+    // The notes and the error as messages, for the window to translate.
+    std::vector<text::Message> noteTexts;
+    text::Message errorText;
 };
 
 // Pastes a copy into the game, with new IDs: a part that belongs to something (a switch to a

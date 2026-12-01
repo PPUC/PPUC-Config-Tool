@@ -82,7 +82,8 @@ public:
                 } else if (m_file) {
                     m_file->write(data, static_cast<std::streamsize>(taken));
                     if (!*m_file) {
-                        return fail("cannot write " + m_name);
+                        return fail(text::message(
+                            QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"), m_name));
                     }
                 }
                 m_remaining -= taken;
@@ -107,9 +108,9 @@ public:
     [[nodiscard]] bool complete() const { return m_ended || (m_header.empty() && m_remaining == 0 && m_skip == 0); }
 
 private:
-    bool fail(const std::string& message)
+    bool fail(text::Message message)
     {
-        m_result.error = message;
+        m_result.setError(std::move(message));
         return false;
     }
 
@@ -135,7 +136,8 @@ private:
         }
         const std::optional<uint64_t> size = number(h, 124, 12);
         if (!size) {
-            return fail("the archive is damaged near " + name);
+            return fail(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "the archive is damaged near %1"), name));
         }
         m_name = name;
         m_type = h[156];
@@ -169,7 +171,8 @@ private:
             std::filesystem::create_directories(path.parent_path(), code);
             m_file = std::make_unique<std::ofstream>(path, std::ios::binary | std::ios::trunc);
             if (!*m_file) {
-                return fail("cannot write " + utf8FromPath(path));
+                return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
+                                          utf8FromPath(path)));
             }
         } else {
             m_result.skipped.push_back(name);
@@ -185,7 +188,8 @@ private:
         if (m_file) {
             m_file->close();
             if (!*m_file) {
-                return fail("cannot write " + m_name);
+                return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
+                                          m_name));
             }
             m_file.reset();
         }
@@ -280,7 +284,8 @@ TarGzResult extractTarGz(const std::filesystem::path& archive, const std::filesy
     TarGzResult result;
     std::ifstream in(archive, std::ios::binary);
     if (!in) {
-        result.error = "cannot read " + utf8FromPath(archive);
+        result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot read %1"),
+                                      utf8FromPath(archive)));
         return result;
     }
     std::error_code code;
@@ -292,14 +297,17 @@ TarGzResult extractTarGz(const std::filesystem::path& archive, const std::filesy
     std::size_t available = static_cast<std::size_t>(in.gcount());
     const std::size_t headerSize = gzipHeaderSize(input.data(), available);
     if (headerSize == 0) {
-        result.error = utf8FromPath(archive.filename()) + " is not a gzip-compressed archive";
+        result.setError(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not a gzip-compressed archive"),
+            utf8FromPath(archive.filename())));
         return result;
     }
 
     mz_stream stream{};
     // Raw deflate: the gzip header is read above and its trailer checked below.
     if (mz_inflateInit2(&stream, -MZ_DEFAULT_WINDOW_BITS) != MZ_OK) {
-        result.error = "cannot start decompressing";
+        result.setError(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot start decompressing")));
         return result;
     }
     TarWriter writer(target, result);
@@ -323,7 +331,8 @@ TarGzResult extractTarGz(const std::filesystem::path& archive, const std::filesy
         const int status = mz_inflate(&stream, MZ_NO_FLUSH);
         if (status != MZ_OK && status != MZ_STREAM_END && status != MZ_BUF_ERROR) {
             mz_inflateEnd(&stream);
-            result.error = utf8FromPath(archive.filename()) + " is damaged";
+            result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is damaged"),
+                                          utf8FromPath(archive.filename())));
             return result;
         }
         const std::size_t produced = output.size() - stream.avail_out;
@@ -352,7 +361,9 @@ TarGzResult extractTarGz(const std::filesystem::path& archive, const std::filesy
     };
     if (!finished || have < trailer.size() || little(0) != static_cast<uint32_t>(crc) ||
         little(4) != static_cast<uint32_t>(total & 0xffffffffu) || !writer.complete()) {
-        result.error = utf8FromPath(archive.filename()) + " is incomplete or damaged";
+        result.setError(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is incomplete or damaged"),
+                          utf8FromPath(archive.filename())));
         return result;
     }
     result.ok = true;

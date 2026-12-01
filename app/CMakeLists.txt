@@ -43,8 +43,11 @@ else()
     find_package(Qt6 QUIET COMPONENTS LinguistTools)
 endif()
 if(Qt6LinguistTools_FOUND)
+    # The core's texts too (text/Message.h): marked with QT_TRANSLATE_NOOP in the context
+    # "ppucconfig::core", translated by the window.
     file(GLOB ppuc_config_ui_sources CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
+        "${PROJECT_SOURCE_DIR}/core/*/*.cpp" "${PROJECT_SOURCE_DIR}/core/*/*.h")
     qt_add_translations(ppuc_config_widgets
         TS_FILES "${PROJECT_SOURCE_DIR}/translations/configtool_de.ts"
         SOURCES ${ppuc_config_ui_sources}

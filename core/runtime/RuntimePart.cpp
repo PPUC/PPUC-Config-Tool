@@ -62,9 +62,11 @@ std::string generatedHeader(const Game& game, const char* what)
 
 class Generator {
 public:
-    Generator(const Game& game, std::vector<std::string>* issues)
+    Generator(const Game& game, std::vector<std::string>* issues,
+              std::vector<text::Message>* issueTexts = nullptr)
         : m_game(game),
-          m_issues(issues)
+          m_issues(issues),
+          m_issueTexts(issueTexts)
     {
     }
 
@@ -120,23 +122,24 @@ public:
             if (std::string(reference.root) != root) {
                 continue;
             }
-            forEachReference(document, reference, [&](Value& parent, const std::string& key,
-                                                      const std::string& where) {
-                Value& field = *parent.find(key);
-                if (reference.list && field.isList()) {
-                    Value numbers = Value::list();
-                    for (const Value& item : field.items()) {
-                        if (std::optional<Value> number = resolved(item, where)) {
-                            numbers.push(*number);
-                        }
-                    }
-                    field = std::move(numbers);
-                } else if (std::optional<Value> number = resolved(field, where)) {
-                    field = *number;
-                } else {
-                    parent.remove(key);
-                }
-            });
+            forEachReference(document, reference,
+                             [&](Value& parent, const std::string& key, const std::string& path) {
+                                 const text::Message where = text::literal(path);
+                                 Value& field = *parent.find(key);
+                                 if (reference.list && field.isList()) {
+                                     Value numbers = Value::list();
+                                     for (const Value& item : field.items()) {
+                                         if (std::optional<Value> number = resolved(item, where)) {
+                                             numbers.push(*number);
+                                         }
+                                     }
+                                     field = std::move(numbers);
+                                 } else if (std::optional<Value> number = resolved(field, where)) {
+                                     field = *number;
+                                 } else {
+                                     parent.remove(key);
+                                 }
+                             });
         }
     }
 
@@ -175,43 +178,67 @@ private:
         }
     }
 
-    void issue(const std::string& message) const
+    void issue(text::Message message) const
     {
         if (m_issues) {
-            m_issues->push_back(message);
+            m_issues->push_back(text::render(message));
+        }
+        if (m_issueTexts) {
+            m_issueTexts->push_back(std::move(message));
         }
     }
 
-    static std::string describe(const Component& component)
+    // "switch 12 (Left Flipper)": the kind, the number and the name, where it has them.
+    static text::Message describe(const Component& component)
     {
-        std::string text(model::kindName(component.kind));
-        if (component.fields.find("number")) {
-            text += " " + std::to_string(model::intField(component.fields, "number"));
-        }
+        text::Message kind = model::kindNoun(component.kind);
         const std::string name = model::textField(component.fields, "description");
-        return name.empty() ? text : text + " (" + name + ")";
+        if (component.fields.find("number")) {
+            const int64_t number = model::intField(component.fields, "number");
+            return name.empty() ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 %2"),
+                                                std::move(kind), number)
+                                : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 %2 (%3)"),
+                                                std::move(kind), number, name);
+        }
+        return name.empty() ? kind
+                            : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (%2)"),
+                                            std::move(kind), name);
+    }
+
+    // Where a reference is: "switch 12 (Left Flipper): board".
+    static text::Message at(const Component& component, const std::string& key)
+    {
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"), describe(component),
+                             key);
     }
 
     // A reference as the number of what it names. A plain number stays as it is: a file can
     // name a switch the project does not configure, and the project keeps that.
-    std::optional<Value> resolved(const Value& reference, const std::string& where) const
+    std::optional<Value> resolved(const Value& reference, const text::Message& where) const
     {
         if (!reference.isString()) {
             return reference;
         }
         const Component* target = m_game.find(reference.text());
         if (!target) {
-            issue(where + " names a component that is not in the project");
+            issue(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1 names a component that is not in the project"),
+                              where));
             return std::nullopt;
         }
         if (!m_game.isActive(*target)) {
-            issue(where + " names " + describe(*target) + ", which is disabled; left out");
+            issue(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 names %2, which is disabled; left out"),
+                where, describe(*target)));
             return std::nullopt;
         }
         if (const Value* number = target->fields.find("number")) {
             return *number;
         }
-        issue(where + " names " + describe(*target) + ", which has no number");
+        issue(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 names %2, which has no number"),
+                          where, describe(*target)));
         return std::nullopt;
     }
 
@@ -241,7 +268,7 @@ private:
                 result.set(key, field);
                 return;
             }
-            const std::string where = describe(component) + ": " + key;
+            const text::Message where = at(component, key);
             if (reference->list && field.isList()) {
                 Value numbers = Value::list();
                 for (const Value& item : field.items()) {
@@ -317,7 +344,7 @@ private:
         Value result = entry(component, [&](const std::string& key) -> std::optional<Value> {
             if (key == "board" && parent) {
                 if (const Value* board = parent->fields.find("board")) {
-                    return resolved(*board, describe(component) + ": board");
+                    return resolved(*board, at(component, "board"));
                 }
             }
             const auto it = children.find(key);
@@ -410,8 +437,15 @@ private:
                 return std::nullopt;
             }
             if (active.size() > 1) {
-                issue(std::string("a game has one ") + std::string(model::kindName(kind)) +
-                      "; only the first is written");
+                issue(kind == ComponentKind::LampMatrix
+                          ? text::message(
+                                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                  "a game has one lampMatrix; only the first is "
+                                                  "written"))
+                          : text::message(
+                                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                  "a game has one switchMatrix; only the first is "
+                                                  "written")));
             }
             return entryWithChildren(*active.front());
         };
@@ -441,6 +475,7 @@ private:
 
     const Game& m_game;
     std::vector<std::string>* m_issues;
+    std::vector<text::Message>* m_issueTexts;
 };
 
 std::string slug(const std::string& title)
@@ -723,7 +758,7 @@ Value slidesDocument(const Game& game)
 RuntimePart generateRuntimePart(const Game& game)
 {
     RuntimePart part;
-    Generator generator(game, &part.issues);
+    Generator generator(game, &part.issues, &part.issueTexts);
     part.files.push_back({kIoBoardsFile, io::writeYaml(generator.ioBoards(),
                                                        generatedHeader(game, "The wiring"))});
 
@@ -767,8 +802,10 @@ RuntimePart generateRuntimePart(const Game& game)
         }
         const std::string name = ruleFileName(*rule);
         if (!ruleFiles.insert(name).second) {
-            part.issues.push_back("rule " + model::textField(rule->fields, "title") +
-                                  ": another rule has the file name " + name);
+            text::add(part.issues, part.issueTexts,
+                      text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                      "rule %1: another rule has the file name %2"),
+                                    model::textField(rule->fields, "title"), name));
             continue;
         }
         part.files.push_back({std::string(kRulesFolder) + "/" + name, lua->second});

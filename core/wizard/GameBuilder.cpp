@@ -17,9 +17,10 @@ using value::Value;
 
 namespace {
 
-std::string plural(int count, const std::string& one, const std::string& many)
+// "1 switch", "4 switches": whole patterns for one and for any other count.
+text::Message plural(int count, const char* one, const char* many)
 {
-    return std::to_string(count) + " " + (count == 1 ? one : many);
+    return count == 1 ? text::message(one) : text::message(many, count);
 }
 
 const char* ledRoleName(LedRole role)
@@ -71,14 +72,21 @@ public:
         for (const PlannedString& string : plan.strings) {
             build.counts.leds += static_cast<int>(string.leds.size());
         }
-        build.heading = m_devices.game.title + " (" + m_devices.game.platform +
-                        ") will be created with:";
-        build.willCreate.insert(
-            build.willCreate.begin(),
-            {plural(build.counts.boards, "I/O board", "I/O boards"),
-             plural(build.counts.switches, "switch", "switches"),
-             plural(build.counts.outputs, "PWM device", "PWM devices"),
-             plural(build.counts.ledStrings, "LED stripe", "LED stripes")});
+        build.headingText =
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (%2) will be created with:"),
+                          m_devices.game.title, m_devices.game.platform);
+        build.heading = text::render(build.headingText);
+        build.willCreateTexts.insert(
+            build.willCreateTexts.begin(),
+            {plural(build.counts.boards, QT_TRANSLATE_NOOP("ppucconfig::core", "1 I/O board"),
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 I/O boards")),
+             plural(build.counts.switches, QT_TRANSLATE_NOOP("ppucconfig::core", "1 switch"),
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 switches")),
+             plural(build.counts.outputs, QT_TRANSLATE_NOOP("ppucconfig::core", "1 PWM device"),
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 PWM devices")),
+             plural(build.counts.ledStrings, QT_TRANSLATE_NOOP("ppucconfig::core", "1 LED stripe"),
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 LED stripes"))});
+        build.willCreate = text::render(build.willCreateTexts);
 
         for (const PlannedBoard& board : plan.boards) {
             BoardSummary summary{board.index, board.description, 0, 0, {}};
@@ -116,20 +124,24 @@ public:
             build.flippers.push_back(std::move(summary));
         }
 
-        build.notes = plan.notes;
-        for (const std::string& skipped : m_devices.skipped) {
-            build.notes.push_back("Not created: " + skipped + ".");
+        build.noteTexts = plan.noteTexts;
+        for (const text::Message& skipped : m_devices.skippedTexts) {
+            build.noteTexts.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Not created: %1."), skipped));
         }
         if (!m_devices.flippers.empty()) {
-            build.notes.push_back(
-                "Each flipper power winding is cut by its end-of-stroke contact, on the same "
-                "board so the board acts on it itself. The " +
-                std::to_string(kFlipperPowerMaxPulseTimeMs) +
-                " ms maximum pulse time is the backstop for a contact that never closes, which "
-                "is what WPC used it for too. Nothing cuts the hold winding: that is what keeps "
-                "the finger up once it is there.");
+            build.noteTexts.push_back(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "Each flipper power winding is cut by its end-of-stroke contact, on the same "
+                    "board so the board acts on it itself. The %1 ms maximum pulse time is the "
+                    "backstop for a contact that never closes, which is what WPC used it for "
+                    "too. Nothing cuts the hold winding: that is what keeps the finger up once "
+                    "it is there."),
+                kFlipperPowerMaxPulseTimeMs));
         }
-        build.notes.insert(build.notes.end(), m_warnings.begin(), m_warnings.end());
+        build.noteTexts.insert(build.noteTexts.end(), m_warnings.begin(), m_warnings.end());
+        build.notes = text::render(build.noteTexts);
         return build;
     }
 
@@ -304,16 +316,19 @@ private:
                            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (lower != ".png" && lower != ".gif" && lower != ".jpg" && lower != ".jpeg" &&
                 lower != ".webp") {
-                m_warnings.push_back(std::string("The ") + kind.page + " image was not stored: " +
-                                     file.filename().string() +
-                                     " is not a png, gif, jpg, jpeg or webp picture.");
+                m_warnings.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "The %1 image was not stored: %2 is not a "
+                                                    "png, gif, jpg, jpeg or webp picture."),
+                                  kind.page, file.filename().string()));
                 continue;
             }
             std::error_code code;
             if (!std::filesystem::is_regular_file(file, code)) {
-                m_warnings.push_back(std::string("The ") + kind.page +
-                                     " image was not stored: " + file.string() +
-                                     " cannot be read.");
+                m_warnings.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "The %1 image was not stored: %2 cannot be read."),
+                    kind.page, file.string()));
                 continue;
             }
             const std::string path = locationFolder() + kind.locationName + extension;
@@ -331,23 +346,30 @@ private:
             asset.sourceFile = file;
             assets.push_back(std::move(asset));
             const bool hasCorners = m_devices.diagrams.count(kind.key) > 0;
-            build.willCreate.push_back(std::string("the ") + kind.page + " image, " +
-                                       (hasCorners ? "with" : "without") +
-                                       " its playfield corners");
+            build.willCreateTexts.push_back(
+                hasCorners
+                    ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                      "the %1 image, with its playfield corners"),
+                                    kind.page)
+                    : text::message(
+                          QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "the %1 image, without its playfield corners"),
+                          kind.page));
             if (!hasCorners) {
-                m_warnings.push_back(std::string("The ") + kind.page +
-                                     " image was stored without the corners of its playfield, "
-                                     "because the JSON has no diagrams." +
-                                     kind.key +
-                                     ". Positions cannot be drawn on it until they are filled "
-                                     "in.");
+                m_warnings.push_back(text::message(
+                    QT_TRANSLATE_NOOP(
+                        "ppucconfig::core",
+                        "The %1 image was stored without the corners of its playfield, because "
+                        "the JSON has no diagrams.%2. Positions cannot be drawn on it until they "
+                        "are filled in."),
+                    kind.page, kind.key));
             }
         }
     }
 
     const DeviceData& m_devices;
     const BuildOptions& m_options;
-    std::vector<std::string> m_warnings;
+    std::vector<text::Message> m_warnings;
 };
 
 } // namespace

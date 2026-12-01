@@ -90,12 +90,16 @@ struct DeviceData {
     // Entries left out on purpose ("switches[3] ("Always Closed"), which ppuc-pinmame does not
     // use"), for the preview to report.
     std::vector<std::string> skipped;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> skippedTexts;
 };
 
 struct ParseResult {
     // Set only when there are no errors; a partial result is never handed out.
     std::optional<DeviceData> data;
     std::vector<std::string> errors;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> errorTexts;
 };
 
 // Reads the wizard's JSON. All errors at once, each naming its entry ("coils[3] ("Knocker") has

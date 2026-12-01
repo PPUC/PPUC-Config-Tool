@@ -25,6 +25,7 @@
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "FieldWidgets.h"
+#include "Translations.h"
 
 namespace ppucconfig::app {
 
@@ -410,7 +411,7 @@ void TableEditor::setIssues(const std::vector<validate::Issue>& issues)
     std::map<std::string, QStringList> byId;
     std::set<std::string> errors;
     for (const validate::Issue& issue : issues) {
-        byId[issue.componentId] << fromUtf8(issue.message);
+        byId[issue.componentId] << translated(issue.text, issue.message);
         if (issue.severity == validate::Severity::Error) {
             errors.insert(issue.componentId);
         }
@@ -573,12 +574,12 @@ bool TableEditor::shiftSelected(int64_t by)
     if (!m_game) {
         return false;
     }
-    std::string error;
-    edit::Command command = edit::shiftLedPositions(*m_game, selectedIds(), by, &error);
+    text::Message error;
+    edit::Command command = edit::shiftLedPositions(*m_game, selectedIds(), by, nullptr, &error);
     if (command.isEmpty()) {
         if (!error.empty()) {
-            auto* box = new QMessageBox(QMessageBox::Warning, tr("Cannot Shift"),
-                                        QString::fromStdString(error), QMessageBox::Ok, this);
+            auto* box = new QMessageBox(QMessageBox::Warning, tr("Cannot Shift"), translated(error),
+                                        QMessageBox::Ok, this);
             box->setAttribute(Qt::WA_DeleteOnClose);
             box->open();
         }

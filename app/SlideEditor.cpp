@@ -509,9 +509,10 @@ bool SlideEditor::usePictureFile(const std::filesystem::path& file)
     }
     Asset asset;
     asset.bytes = std::make_shared<const std::string>(std::move(*bytes));
-    emitEdit(edit::combine("Add slide picture",
-                           {edit::setAsset(*m_game, kSlidesPrefix + name, std::move(asset)),
-                            edit::setField(*m_game, m_id, "image", Value::string(name))}));
+    emitEdit(
+        edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add slide picture")),
+                      {edit::setAsset(*m_game, kSlidesPrefix + name, std::move(asset)),
+                       edit::setField(*m_game, m_id, "image", Value::string(name))}));
     return true;
 }
 

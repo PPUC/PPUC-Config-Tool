@@ -1883,4 +1883,963 @@
         <translation>Gut zu wissen</translation>
     </message>
 </context>
+<context>
+    <name>ppucconfig::core</name>
+    <message>
+        <source>the clipboard holds no parts of a game</source>
+        <translation>die Zwischenablage enthält keine Teile eines Spiels</translation>
+    </message>
+    <message>
+        <source>choose a %1 to paste the %2 onto</source>
+        <translation>wähle zuerst das Ziel (%1), auf dem %2 eingefügt werden soll</translation>
+    </message>
+    <message>
+        <source>part</source>
+        <translation>Teil</translation>
+    </message>
+    <message>
+        <source>the slide&apos;s picture %1 is not in this game; add it on the slide</source>
+        <translation>das Bild %1 der Folie ist nicht in diesem Spiel; füge es bei der Folie hinzu</translation>
+    </message>
+    <message>
+        <source>%1: a part it named is not in this game; left out</source>
+        <translation>%1: ein genanntes Teil ist nicht in diesem Spiel; weggelassen</translation>
+    </message>
+    <message>
+        <source>Paste %1</source>
+        <translation>%1 einfügen</translation>
+    </message>
+    <message>
+        <source>Change %1</source>
+        <translation>%1 ändern</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <translation>%1 bearbeiten</translation>
+    </message>
+    <message>
+        <source>Add %1</source>
+        <translation>%1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation>%1 löschen</translation>
+    </message>
+    <message>
+        <source>Change %1 of %2</source>
+        <translation>%1 von %2 ändern</translation>
+    </message>
+    <message>
+        <source>Renumber %1</source>
+        <translation>%1 neu nummerieren</translation>
+    </message>
+    <message>
+        <source>Duplicate %1</source>
+        <translation>%1 duplizieren</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+    <message>
+        <source>Replace %1</source>
+        <translation>%1 ersetzen</translation>
+    </message>
+    <message>
+        <source>the run needs a string and a first LED not after the last</source>
+        <translation>die Reihe braucht einen String und eine erste LED, die nicht hinter der letzten liegt</translation>
+    </message>
+    <message>
+        <source>positions already taken: %1</source>
+        <translation>Positionen schon belegt: %1</translation>
+    </message>
+    <message>
+        <source>Add %1 LEDs</source>
+        <translation>%1 LEDs hinzufügen</translation>
+    </message>
+    <message>
+        <source>Segment LEDs</source>
+        <translation>Segment-LEDs</translation>
+    </message>
+    <message>
+        <source>%1 would be at %2</source>
+        <translation>%1 käme auf %2</translation>
+    </message>
+    <message>
+        <source>Shift %1 LEDs</source>
+        <translation>%1 LEDs verschieben</translation>
+    </message>
+    <message>
+        <source>Reorder</source>
+        <translation>Neu ordnen</translation>
+    </message>
+    <message>
+        <source>left out of the archive: %1</source>
+        <translation>aus dem Archiv weggelassen: %1</translation>
+    </message>
+    <message>
+        <source>%1 holds neither a game folder (io-boards.yaml) nor a content export of config-tool (node/)</source>
+        <translation>%1 enthält weder einen Spielordner (io-boards.yaml) noch einen Content-Export von config-tool (node/)</translation>
+    </message>
+    <message>
+        <source>no node/ folder in %1</source>
+        <translation>kein Ordner node/ in %1</translation>
+    </message>
+    <message>
+        <source>%1: not an entity</source>
+        <translation>%1: keine Entität</translation>
+    </message>
+    <message>
+        <source>%1 is on pin %2, which a board does not have; it has no port</source>
+        <translation>%1 liegt auf Pin %2, den ein Board nicht hat; es bekommt keinen Anschluss</translation>
+    </message>
+    <message>
+        <source>%1 is on pin %2, which a %3 does not have; it has no port</source>
+        <translation>%1 liegt auf Pin %2, den ein %3 nicht hat; es bekommt keinen Anschluss</translation>
+    </message>
+    <message>
+        <source>switch %1</source>
+        <translation>Schalter %1</translation>
+    </message>
+    <message>
+        <source>output %1</source>
+        <translation>Ausgang %1</translation>
+    </message>
+    <message>
+        <source>LED string %1</source>
+        <translation>LED-String %1</translation>
+    </message>
+    <message>
+        <source>LED %1 of %2 has no role; it is kept and not written</source>
+        <translation>LED %1 von %2 hat keine Rolle; sie bleibt erhalten und wird nicht geschrieben</translation>
+    </message>
+    <message>
+        <source>slide %1: its picture is not in the content folder</source>
+        <translation>Folie %1: ihr Bild ist nicht im Content-Ordner</translation>
+    </message>
+    <message>
+        <source>coil-GI mapping &apos;%1&apos; cannot be read; left out</source>
+        <translation>Spule-GI-Zuordnung &apos;%1&apos; ist nicht lesbar; weggelassen</translation>
+    </message>
+    <message>
+        <source>ball save is enabled, but no switch has the role &apos;trough&apos; or no coil &apos;troughKick&apos;; as in config-tool, it is not written</source>
+        <translation>Ball Save ist eingeschaltet, aber kein Schalter hat die Rolle &apos;trough&apos; oder keine Spule &apos;troughKick&apos;; wie in config-tool wird er nicht geschrieben</translation>
+    </message>
+    <message>
+        <source>a media file of the game is not in the content folder (%1); left out</source>
+        <translation>eine Mediendatei des Spiels ist nicht im Content-Ordner (%1); weggelassen</translation>
+    </message>
+    <message>
+        <source>%1: the content export carries no data for it; left out</source>
+        <translation>%1: der Content-Export enthält keine Daten dafür; weggelassen</translation>
+    </message>
+    <message>
+        <source>the AltSound pack</source>
+        <translation>das AltSound-Pack</translation>
+    </message>
+    <message>
+        <source>the PUP pack</source>
+        <translation>das PUP-Pack</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>the corners of the %1 location picture cannot be read; left out</source>
+        <translation>die Ecken des Lageplans %1 sind nicht lesbar; weggelassen</translation>
+    </message>
+    <message>
+        <source>%1 is set on %2 node(s) and not carried over</source>
+        <translation>%1 ist bei %2 Node(s) gesetzt und wird nicht übernommen</translation>
+    </message>
+    <message>
+        <source>more than one game; choose one by title or UUID in %2:%3</source>
+        <translation>mehr als ein Spiel; wähle eines nach Titel oder UUID in %2:%3</translation>
+    </message>
+    <message>
+        <source>no game in %2:%3</source>
+        <translation>kein Spiel in %2:%3</translation>
+    </message>
+    <message>
+        <source>no game &apos;%1&apos; in %2:%3</source>
+        <translation>kein Spiel &apos;%1&apos; in %2:%3</translation>
+    </message>
+    <message>
+        <source> none</source>
+        <translation> keines</translation>
+    </message>
+    <message>
+        <source>cannot write %1</source>
+        <translation>%1 kann nicht geschrieben werden</translation>
+    </message>
+    <message>
+        <source>the archive is damaged near %1</source>
+        <translation>das Archiv ist bei %1 beschädigt</translation>
+    </message>
+    <message>
+        <source>cannot read %1</source>
+        <translation>%1 kann nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>%1 is not a gzip-compressed archive</source>
+        <translation>%1 ist kein gzip-komprimiertes Archiv</translation>
+    </message>
+    <message>
+        <source>cannot start decompressing</source>
+        <translation>das Entpacken kann nicht beginnen</translation>
+    </message>
+    <message>
+        <source>%1 is damaged</source>
+        <translation>%1 ist beschädigt</translation>
+    </message>
+    <message>
+        <source>%1 is incomplete or damaged</source>
+        <translation>%1 ist unvollständig oder beschädigt</translation>
+    </message>
+    <message>
+        <source>%1 (GPIO %2) is not a switch input on %3</source>
+        <translation>%1 (GPIO %2) ist kein Schaltereingang auf %3</translation>
+    </message>
+    <message>
+        <source>%1 (GPIO %2) is not an output on %3</source>
+        <translation>%1 (GPIO %2) ist kein Ausgang auf %3</translation>
+    </message>
+    <message>
+        <source>%1 (GPIO %2) is not a lamp output on %3</source>
+        <translation>%1 (GPIO %2) ist kein Lampenausgang auf %3</translation>
+    </message>
+    <message>
+        <source>%1 (GPIO %2) is not the LED connector on %3</source>
+        <translation>%1 (GPIO %2) ist nicht der LED-Anschluss auf %3</translation>
+    </message>
+    <message>
+        <source>%1 drives lamps only</source>
+        <translation>%1 steuert nur Lampen</translation>
+    </message>
+    <message>
+        <source>GPIO %1 is no connector of %2</source>
+        <translation>GPIO %1 ist kein Anschluss von %2</translation>
+    </message>
+    <message>
+        <source>%1 cannot run a lamp matrix; put it on %2</source>
+        <translation>%1 kann keine Lampenmatrix betreiben; setze sie auf %2</translation>
+    </message>
+    <message>
+        <source>%1 cannot run a switch matrix; put it on %2</source>
+        <translation>%1 kann keine Schaltermatrix betreiben; setze sie auf %2</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 bis %2</translation>
+    </message>
+    <message>
+        <source>a lamp matrix on %1 has %2 rows</source>
+        <translation>eine Lampenmatrix auf %1 hat %2 Zeilen</translation>
+    </message>
+    <message>
+        <source>a switch matrix on %1 has %2 rows</source>
+        <translation>eine Schaltermatrix auf %1 hat %2 Zeilen</translation>
+    </message>
+    <message>
+        <source>game</source>
+        <translation>Spiel</translation>
+    </message>
+    <message>
+        <source>board</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <source>switch</source>
+        <translation>Schalter</translation>
+    </message>
+    <message>
+        <source>output</source>
+        <translation>Ausgang</translation>
+    </message>
+    <message>
+        <source>pwmEffect</source>
+        <translation>PWM-Effekt</translation>
+    </message>
+    <message>
+        <source>ledString</source>
+        <translation>LED-String</translation>
+    </message>
+    <message>
+        <source>led</source>
+        <translation>LED</translation>
+    </message>
+    <message>
+        <source>ledEffect</source>
+        <translation>LED-Effekt</translation>
+    </message>
+    <message>
+        <source>switchMatrix</source>
+        <translation>Schaltermatrix</translation>
+    </message>
+    <message>
+        <source>matrixSwitch</source>
+        <translation>Matrix-Schalter</translation>
+    </message>
+    <message>
+        <source>lampMatrix</source>
+        <translation>Lampenmatrix</translation>
+    </message>
+    <message>
+        <source>matrixLamp</source>
+        <translation>Matrix-Lampe</translation>
+    </message>
+    <message>
+        <source>dipSwitch</source>
+        <translation>DIP-Schalter</translation>
+    </message>
+    <message>
+        <source>rule</source>
+        <translation>Regel</translation>
+    </message>
+    <message>
+        <source>slide</source>
+        <translation>Folie</translation>
+    </message>
+    <message>
+        <source>a component without a kind or an ID</source>
+        <translation>eine Komponente ohne Art oder ID</translation>
+    </message>
+    <message>
+        <source>the manifest cannot be read: %1</source>
+        <translation>das Manifest ist nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>not a PPUC config tool project</source>
+        <translation>kein Projekt des PPUC Config Tools</translation>
+    </message>
+    <message>
+        <source>project format version %1 is newer than this tool reads (%2); update the tool</source>
+        <translation>Projektformat-Version %1 ist neuer, als dieses Tool lesen kann (%2); aktualisiere das Tool</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read</source>
+        <translation>%1 ist nicht lesbar</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read: %2</source>
+        <translation>%1 ist nicht lesbar: %2</translation>
+    </message>
+    <message>
+        <source>an entry the tool does not know was left out: %1</source>
+        <translation>ein Eintrag, den das Tool nicht kennt, wurde weggelassen: %1</translation>
+    </message>
+    <message>
+        <source>attachments of a component that is not there were left out: %1</source>
+        <translation>Anhänge einer Komponente, die es nicht gibt, wurden weggelassen: %1</translation>
+    </message>
+    <message>
+        <source>%1 was changed outside the config tool since the last save. The project is what counts: saving writes it again from the project.</source>
+        <translation>%1 wurde seit dem letzten Speichern außerhalb des Config Tools geändert. Es zählt das Projekt: Speichern schreibt die Datei wieder aus dem Projekt.</translation>
+    </message>
+    <message>
+        <source>asset %1 was left out: its name is taken or not allowed</source>
+        <translation>Datei %1 wurde weggelassen: ihr Name ist vergeben oder nicht erlaubt</translation>
+    </message>
+    <message>
+        <source>cannot read asset %1</source>
+        <translation>Datei %1 kann nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>cannot replace %1</source>
+        <translation>%1 kann nicht ersetzt werden</translation>
+    </message>
+    <message>
+        <source>cannot create %1</source>
+        <translation>%1 kann nicht angelegt werden</translation>
+    </message>
+    <message>
+        <source>%1 was left out: its name is not allowed</source>
+        <translation>%1 wurde weggelassen: der Name ist nicht erlaubt</translation>
+    </message>
+    <message>
+        <source>the game blocks in %1 (tilt, ballSave, emGame, kit) now go to %2</source>
+        <translation>die Spielblöcke in %1 (tilt, ballSave, emGame, kit) kommen jetzt in %2</translation>
+    </message>
+    <message>
+        <source>%1: an entry that is not a map was left out</source>
+        <translation>%1: ein Eintrag, der keine Map ist, wurde weggelassen</translation>
+    </message>
+    <message>
+        <source>%1: number %2 is used twice</source>
+        <translation>%1: Nummer %2 ist doppelt vergeben</translation>
+    </message>
+    <message>
+        <source>%1 of the matrix: number %2 is used twice</source>
+        <translation>%1 der Matrix: Nummer %2 ist doppelt vergeben</translation>
+    </message>
+    <message>
+        <source>%1: not a map</source>
+        <translation>%1: keine Map</translation>
+    </message>
+    <message>
+        <source>no %1 in the folder</source>
+        <translation>keine %1 im Ordner</translation>
+    </message>
+    <message>
+        <source>%1 is in %2 and %3; the one in %3 is kept</source>
+        <translation>%1 steht in %2 und %3; der Eintrag in %3 bleibt</translation>
+    </message>
+    <message>
+        <source>%1 is not a list of tracks; kept as a file</source>
+        <translation>%1 ist keine Liste von Tracks; bleibt als Datei erhalten</translation>
+    </message>
+    <message>
+        <source>%1 has no list of slides; kept as a file</source>
+        <translation>%1 hat keine Liste von Folien; bleibt als Datei erhalten</translation>
+    </message>
+    <message>
+        <source>the game has no ROM name ([Game] Rom in ppuc.ini) to put the pack under</source>
+        <translation>das Spiel hat keinen ROM-Namen ([Game] Rom in ppuc.ini), unter dem das Pack abgelegt wird</translation>
+    </message>
+    <message>
+        <source>the archive has an entry that leaves its folder (%1); it is left out whole</source>
+        <translation>das Archiv hat einen Eintrag, der seinen Ordner verlässt (%1); es wird ganz weggelassen</translation>
+    </message>
+    <message>
+        <source>the archive has no files</source>
+        <translation>das Archiv enthält keine Dateien</translation>
+    </message>
+    <message>
+        <source>%1 is not a zip archive</source>
+        <translation>%1 ist kein Zip-Archiv</translation>
+    </message>
+    <message>
+        <source>the pack cannot be unpacked</source>
+        <translation>das Pack kann nicht entpackt werden</translation>
+    </message>
+    <message>
+        <source>the pack is not a zip archive</source>
+        <translation>das Pack ist kein Zip-Archiv</translation>
+    </message>
+    <message>
+        <source>the pack&apos;s %1 cannot be read</source>
+        <translation>%1 des Packs ist nicht lesbar</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>%1 %2 (%3)</source>
+        <translation>%1 %2 (%3)</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 names a component that is not in the project</source>
+        <translation>%1 verweist auf eine Komponente, die nicht im Projekt ist</translation>
+    </message>
+    <message>
+        <source>%1 names %2, which is disabled; left out</source>
+        <translation>%1 verweist auf %2 (ausgeschaltet); weggelassen</translation>
+    </message>
+    <message>
+        <source>%1 names %2, which has no number</source>
+        <translation>%1 verweist auf %2 (ohne Nummer)</translation>
+    </message>
+    <message>
+        <source>a game has one lampMatrix; only the first is written</source>
+        <translation>ein Spiel hat eine Lampenmatrix; nur die erste wird geschrieben</translation>
+    </message>
+    <message>
+        <source>a game has one switchMatrix; only the first is written</source>
+        <translation>ein Spiel hat eine Schaltermatrix; nur die erste wird geschrieben</translation>
+    </message>
+    <message>
+        <source>rule %1: another rule has the file name %2</source>
+        <translation>Regel %1: eine andere Regel hat den Dateinamen %2</translation>
+    </message>
+    <message>
+        <source>%1 or %2</source>
+        <translation>%1 oder %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 und %2</translation>
+    </message>
+    <message>
+        <source>board number %1 is used by another board</source>
+        <translation>Board-Nummer %1 hat schon ein anderes Board</translation>
+    </message>
+    <message>
+        <source>board type %1 is not one the tool knows; its pins are not checked</source>
+        <translation>Board-Typ %1 kennt das Tool nicht; seine Pins werden nicht geprüft</translation>
+    </message>
+    <message>
+        <source>is on no board</source>
+        <translation>liegt auf keinem Board</translation>
+    </message>
+    <message>
+        <source>has no port</source>
+        <translation>hat keinen Anschluss</translation>
+    </message>
+    <message>
+        <source>shares its port with %1 %2</source>
+        <translation>teilt den Anschluss mit %1 %2</translation>
+    </message>
+    <message>
+        <source>switch number %1 is used by %2 too</source>
+        <translation>Schalternummer %1 hat auch %2</translation>
+    </message>
+    <message>
+        <source>a hold winding is not stopped by the end-of-stroke switch: it is what keeps the finger up once the switch has closed; set the stop switch on the power winding instead</source>
+        <translation>eine Haltewicklung schaltet der End-of-Stroke-Schalter nicht ab: Sie hält den Flipperfinger oben, wenn der Schalter geschlossen hat; setze den Stopp-Schalter stattdessen an der Leistungswicklung</translation>
+    </message>
+    <message>
+        <source>a dual-wound coil hands over to its hold winding itself; cutting its one output at the end-of-stroke switch would drop the flipper</source>
+        <translation>eine Spule mit zwei Wicklungen übergibt selbst an ihre Haltewicklung; ihren einen Ausgang am End-of-Stroke-Schalter abzuschalten, ließe den Flipper fallen</translation>
+    </message>
+    <message>
+        <source>a flipper power winding needs a maximum pulse time of 1 to %1 ms for when its end-of-stroke contact fails; WPC used 30 to 40</source>
+        <translation>eine Flipper-Leistungswicklung braucht eine maximale Pulszeit von 1 bis %1 ms für den Fall, dass ihr End-of-Stroke-Kontakt versagt; WPC nahm 30 bis 40</translation>
+    </message>
+    <message>
+        <source>nothing bounds this coil: with no maximum pulse time and no hold power a coil left on burns; set one, or mark it as a hold winding or dual-wound</source>
+        <translation>nichts begrenzt diese Spule: Ohne maximale Pulszeit und ohne Haltestrom brennt eine Spule durch, die an bleibt; setze eines davon oder markiere sie als Haltewicklung oder Spule mit zwei Wicklungen</translation>
+    </message>
+    <message>
+        <source>switch %1 is on another board; with the boards driving the flippers, ppuc refuses a flipper whose button or end-of-stroke switch is not on its own board</source>
+        <translation>Schalter %1 liegt auf einem anderen Board; wenn die Boards die Flipper steuern, lehnt ppuc einen Flipper ab, dessen Taste oder End-of-Stroke-Schalter nicht auf seinem eigenen Board liegt</translation>
+    </message>
+    <message>
+        <source>switch %1 is on another board: it reaches this one over the bus, a bus cycle later than a switch of its own</source>
+        <translation>Schalter %1 liegt auf einem anderen Board: Er erreicht dieses über den Bus, einen Buszyklus später als ein eigener Schalter</translation>
+    </message>
+    <message>
+        <source>a game has one lamp matrix; only the first is written</source>
+        <translation>ein Spiel hat eine Lampenmatrix; nur die erste wird geschrieben</translation>
+    </message>
+    <message>
+        <source>a game has one switch matrix; only the first is written</source>
+        <translation>ein Spiel hat eine Schaltermatrix; nur die erste wird geschrieben</translation>
+    </message>
+    <message>
+        <source>position %1 is outside the matrix: with %2 rows on %3 the positions are 0 to %4</source>
+        <translation>Position %1 liegt außerhalb der Matrix: Mit %2 Zeilen auf %3 gehen die Positionen von 0 bis %4</translation>
+    </message>
+    <message>
+        <source>position %1 is taken by %2</source>
+        <translation>Position %1 ist von %2 belegt</translation>
+    </message>
+    <message>
+        <source>position %1 is beyond the %2 LEDs of %3</source>
+        <translation>Position %1 liegt hinter den %2 LEDs von %3</translation>
+    </message>
+    <message>
+        <source>position %1 of the string is taken by %2</source>
+        <translation>Position %1 des Strings ist von %2 belegt</translation>
+    </message>
+    <message>
+        <source>the trigger needs what triggers it, its number and its value; clear all three for an effect only rules start</source>
+        <translation>der Auslöser braucht seine Quelle, seine Nummer und seinen Wert; leere alle drei für einen Effekt, den nur Regeln starten</translation>
+    </message>
+    <message>
+        <source>segment %1 (%2-%3) is not within the %4 LEDs of the string</source>
+        <translation>Segment %1 (%2-%3) liegt nicht innerhalb der %4 LEDs des Strings</translation>
+    </message>
+    <message>
+        <source>segment number %1 is used twice</source>
+        <translation>Segmentnummer %1 ist doppelt vergeben</translation>
+    </message>
+    <message>
+        <source>an LED effect needs one to three colors</source>
+        <translation>ein LED-Effekt braucht ein bis drei Farben</translation>
+    </message>
+    <message>
+        <source>segment %1 is not a segment of the string %2</source>
+        <translation>Segment %1 ist kein Segment des Strings %2</translation>
+    </message>
+    <message>
+        <source>neither a picture nor words: the slide is left out</source>
+        <translation>weder Bild noch Text: Die Folie wird weggelassen</translation>
+    </message>
+    <message>
+        <source>the picture %1 is not in the game</source>
+        <translation>das Bild %1 ist nicht im Spiel</translation>
+    </message>
+    <message>
+        <source>markers without a picture are not shown</source>
+        <translation>Markierungen ohne Bild werden nicht angezeigt</translation>
+    </message>
+    <message>
+        <source>line %1: %2</source>
+        <translation>Zeile %1: %2</translation>
+    </message>
+    <message>
+        <source>ppuc never calls %1</source>
+        <translation>ppuc ruft %1 nie auf</translation>
+    </message>
+    <message>
+        <source>ppuc has no function %1</source>
+        <translation>ppuc hat keine Funktion %1</translation>
+    </message>
+    <message>
+        <source>%1(%2): the game has no switch %2</source>
+        <translation>%1(%2): Das Spiel hat keinen Schalter %2</translation>
+    </message>
+    <message>
+        <source>%1(%2): the game has no coil %2</source>
+        <translation>%1(%2): Das Spiel hat keine Spule %2</translation>
+    </message>
+    <message>
+        <source>%1(%2): the game has no lamp %2</source>
+        <translation>%1(%2): Das Spiel hat keine Lampe %2</translation>
+    </message>
+    <message>
+        <source>The input is not valid JSON: it is not an object.</source>
+        <translation>Die Eingabe ist kein gültiges JSON: Sie ist kein Objekt.</translation>
+    </message>
+    <message>
+        <source>The input is not valid JSON: %1.</source>
+        <translation>Die Eingabe ist kein gültiges JSON: %1.</translation>
+    </message>
+    <message>
+        <source>Unknown top-level section &quot;%1&quot;.</source>
+        <translation>Unbekannter Abschnitt &quot;%1&quot; auf oberster Ebene.</translation>
+    </message>
+    <message>
+        <source>%1 (&quot;%2&quot;)</source>
+        <translation>%1 (&quot;%2&quot;)</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; must be a list of objects.</source>
+        <translation>&quot;%1&quot; muss eine Liste von Objekten sein.</translation>
+    </message>
+    <message>
+        <source>%1 has unknown key &quot;%2&quot;. Allowed: %3.</source>
+        <translation>%1 hat den unbekannten Schlüssel &quot;%2&quot;. Erlaubt: %3.</translation>
+    </message>
+    <message>
+        <source>%1 has no usable number.</source>
+        <translation>%1 hat keine brauchbare Nummer.</translation>
+    </message>
+    <message>
+        <source>%1 has no description.</source>
+        <translation>%1 hat keine Beschreibung.</translation>
+    </message>
+    <message>
+        <source>%1 has %2 &quot;%3&quot;. Expected true or false.</source>
+        <translation>%1 hat %2 &quot;%3&quot;. Erwartet: true oder false.</translation>
+    </message>
+    <message>
+        <source>%1 has location &quot;%2&quot;. Expected one of: %3.</source>
+        <translation>%1 hat den Ort &quot;%2&quot;. Erwartet einer von: %3.</translation>
+    </message>
+    <message>
+        <source>%1 has a bad position: %2.</source>
+        <translation>%1 hat eine ungültige Position: %2.</translation>
+    </message>
+    <message>
+        <source>a position needs both x and y</source>
+        <translation>eine Position braucht x und y</translation>
+    </message>
+    <message>
+        <source>%1 is not a number</source>
+        <translation>%1 ist keine Zahl</translation>
+    </message>
+    <message>
+        <source>%1 is %2; positions are fractions of the playfield, from 0 to 1</source>
+        <translation>%1 ist %2; Positionen sind Anteile des Spielfelds, von 0 bis 1</translation>
+    </message>
+    <message>
+        <source>The &quot;game&quot; section is missing.</source>
+        <translation>Der Abschnitt &quot;game&quot; fehlt.</translation>
+    </message>
+    <message>
+        <source>game.title is required.</source>
+        <translation>game.title ist erforderlich.</translation>
+    </message>
+    <message>
+        <source>game.platform is required.</source>
+        <translation>game.platform ist erforderlich.</translation>
+    </message>
+    <message>
+        <source>Platform &quot;%1&quot; has no direct-switch or flipper-button numbers defined. Add them to the wizard&apos;s platform table before importing a game that uses them.</source>
+        <translation>Für die Plattform &quot;%1&quot; sind keine Nummern für Direktschalter oder Flippertasten festgelegt. Trage sie in die Plattformtabelle des Assistenten ein, bevor du ein Spiel importierst, das sie verwendet.</translation>
+    </message>
+    <message>
+        <source>%1 is not an object.</source>
+        <translation>%1 ist kein Objekt.</translation>
+    </message>
+    <message>
+        <source>%1 reuses switch number %2, already used by &quot;%3&quot;.</source>
+        <translation>%1 verwendet die Schalternummer %2 erneut, die schon &quot;%3&quot; hat.</translation>
+    </message>
+    <message>
+        <source>%1 is marked direct but %2 is not a %3 direct switch number. Expected one of: %4.</source>
+        <translation>%1 ist als direkt markiert, aber %2 ist keine Direktschalter-Nummer von %3. Erwartet eine von: %4.</translation>
+    </message>
+    <message>
+        <source>%1, which ppuc-pinmame does not use</source>
+        <translation>%1, das ppuc-pinmame nicht verwendet</translation>
+    </message>
+    <message>
+        <source>%1 reuses coil number %2, already used by &quot;%3&quot;.</source>
+        <translation>%1 verwendet die Spulennummer %2 erneut, die schon &quot;%3&quot; hat.</translation>
+    </message>
+    <message>
+        <source>%1 has solenoid type &quot;%2&quot;. Expected one of: %3. This decides the drive power, so it is not guessed.</source>
+        <translation>%1 hat den Spulentyp &quot;%2&quot;. Erwartet einer von: %3. Davon hängt die Leistung ab, deshalb wird er nicht geraten.</translation>
+    </message>
+    <message>
+        <source>%1 has device type &quot;%2&quot;. Expected one of: %3. A flasher is an LED in a stripe, not a PWM output.</source>
+        <translation>%1 hat den Gerätetyp &quot;%2&quot;. Erwartet einer von: %3. Ein Flasher ist eine LED in einem String, kein PWM-Ausgang.</translation>
+    </message>
+    <message>
+        <source>%1 has a non-numeric fastFlipSwitch.</source>
+        <translation>%1 hat einen nicht numerischen fastFlipSwitch.</translation>
+    </message>
+    <message>
+        <source>%1 has a non-numeric endSwitches entry.</source>
+        <translation>%1 hat einen nicht numerischen Eintrag in endSwitches.</translation>
+    </message>
+    <message>
+        <source>%1 has no name.</source>
+        <translation>%1 hat keinen Namen.</translation>
+    </message>
+    <message>
+        <source>%1 has position &quot;%2&quot;, which %3 does not define. Expected one of: (none).</source>
+        <translation>%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: (keine).</translation>
+    </message>
+    <message>
+        <source>%1 has position &quot;%2&quot;, which %3 does not define. Expected one of: %4.</source>
+        <translation>%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: %4.</translation>
+    </message>
+    <message>
+        <source>%1 reuses position &quot;%2&quot;, already used by &quot;%3&quot;.</source>
+        <translation>%1 verwendet die Position &quot;%2&quot; erneut, die schon &quot;%3&quot; hat.</translation>
+    </message>
+    <message>
+        <source>%1 needs both powerCoil and holdCoil numbers.</source>
+        <translation>%1 braucht Nummern für powerCoil und holdCoil.</translation>
+    </message>
+    <message>
+        <source>%1 uses %2 for both windings. They are two separate outputs.</source>
+        <translation>%1 verwendet %2 für beide Wicklungen. Das sind zwei getrennte Ausgänge.</translation>
+    </message>
+    <message>
+        <source>%1 reuses number %2, already used by &quot;%3&quot;.</source>
+        <translation>%1 verwendet die Nummer %2 erneut, die schon &quot;%3&quot; hat.</translation>
+    </message>
+    <message>
+        <source>&quot;diagrams&quot; must be an object keyed by %1.</source>
+        <translation>&quot;diagrams&quot; muss ein Objekt mit den Schlüsseln %1 sein.</translation>
+    </message>
+    <message>
+        <source>diagrams.%1 has bad corners: %2.</source>
+        <translation>diagrams.%1 hat ungültige Ecken: %2.</translation>
+    </message>
+    <message>
+        <source>%1 has number %2, which the tool gives to the button switch of flipper &quot;%3&quot;. Leave flipper switches out of the switch list.</source>
+        <translation>%1 hat die Nummer %2, die das Tool dem Tastenschalter des Flippers &quot;%3&quot; gibt. Lass Flipperschalter in der Schalterliste weg.</translation>
+    </message>
+    <message>
+        <source>%1 has number %2, which the tool gives to the end-of-stroke switch of flipper &quot;%3&quot;. Leave flipper switches out of the switch list.</source>
+        <translation>%1 hat die Nummer %2, die das Tool dem End-of-Stroke-Schalter des Flippers &quot;%3&quot; gibt. Lass Flipperschalter in der Schalterliste weg.</translation>
+    </message>
+    <message>
+        <source>Flipper &quot;%1&quot; names %2 %3, which is not in the coils section.</source>
+        <translation>Flipper &quot;%1&quot; nennt %2 %3, das nicht im Abschnitt coils steht.</translation>
+    </message>
+    <message>
+        <source>Coil %1 (&quot;%2&quot;) uses switch %3 for fast flip, which is not in the switches section.</source>
+        <translation>Spule %1 (&quot;%2&quot;) verwendet Schalter %3 für Fast Flip, der nicht im Abschnitt switches steht.</translation>
+    </message>
+    <message>
+        <source>Coil %1 (&quot;%2&quot;) names switch %3 as an end position, which is not in the switches section.</source>
+        <translation>Spule %1 (&quot;%2&quot;) nennt Schalter %3 als Endlage, der nicht im Abschnitt switches steht.</translation>
+    </message>
+    <message>
+        <source>Coil %1 (&quot;%2&quot;) is a flipper winding PinMAME drives as %3, which &quot;%4&quot; already uses.</source>
+        <translation>Spule %1 (&quot;%2&quot;) ist eine Flipperwicklung, die PinMAME als %3 ansteuert, aber diese Nummer hat schon &quot;%4&quot;.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) will be created with:</source>
+        <translation>%1 (%2) wird angelegt mit:</translation>
+    </message>
+    <message>
+        <source>1 I/O board</source>
+        <translation>1 I/O-Board</translation>
+    </message>
+    <message>
+        <source>%1 I/O boards</source>
+        <translation>%1 I/O-Boards</translation>
+    </message>
+    <message>
+        <source>1 switch</source>
+        <translation>1 Schalter</translation>
+    </message>
+    <message>
+        <source>%1 switches</source>
+        <translation>%1 Schaltern</translation>
+    </message>
+    <message>
+        <source>1 PWM device</source>
+        <translation>1 PWM-Gerät</translation>
+    </message>
+    <message>
+        <source>%1 PWM devices</source>
+        <translation>%1 PWM-Geräten</translation>
+    </message>
+    <message>
+        <source>1 LED stripe</source>
+        <translation>1 LED-String</translation>
+    </message>
+    <message>
+        <source>%1 LED stripes</source>
+        <translation>%1 LED-Strings</translation>
+    </message>
+    <message>
+        <source>Not created: %1.</source>
+        <translation>Nicht angelegt: %1.</translation>
+    </message>
+    <message>
+        <source>Each flipper power winding is cut by its end-of-stroke contact, on the same board so the board acts on it itself. The %1 ms maximum pulse time is the backstop for a contact that never closes, which is what WPC used it for too. Nothing cuts the hold winding: that is what keeps the finger up once it is there.</source>
+        <translation>Jede Flipper-Leistungswicklung schaltet ihr End-of-Stroke-Kontakt ab, auf demselben Board, damit das Board selbst reagiert. Die maximale Pulszeit von %1 ms ist die Absicherung für einen Kontakt, der nie schließt; dafür nutzte auch WPC sie. Die Haltewicklung schaltet nichts ab: Sie hält den Flipperfinger oben, wenn er dort ist.</translation>
+    </message>
+    <message>
+        <source>The %1 image was not stored: %2 is not a png, gif, jpg, jpeg or webp picture.</source>
+        <translation>Das Bild %1 wurde nicht gespeichert: %2 ist kein png-, gif-, jpg-, jpeg- oder webp-Bild.</translation>
+    </message>
+    <message>
+        <source>The %1 image was not stored: %2 cannot be read.</source>
+        <translation>Das Bild %1 wurde nicht gespeichert: %2 ist nicht lesbar.</translation>
+    </message>
+    <message>
+        <source>the %1 image, with its playfield corners</source>
+        <translation>dem Bild %1, mit den Ecken seines Spielfelds</translation>
+    </message>
+    <message>
+        <source>the %1 image, without its playfield corners</source>
+        <translation>dem Bild %1, ohne die Ecken seines Spielfelds</translation>
+    </message>
+    <message>
+        <source>The %1 image was stored without the corners of its playfield, because the JSON has no diagrams.%2. Positions cannot be drawn on it until they are filled in.</source>
+        <translation>Das Bild %1 wurde ohne die Ecken seines Spielfelds gespeichert, weil das JSON kein diagrams.%2 hat. Positionen lassen sich darauf erst zeichnen, wenn sie eingetragen sind.</translation>
+    </message>
+    <message>
+        <source>%1 device(s) had a position from the manual&apos;s location diagrams, so they were put on the nearest board with room. Jet bumpers and slingshots are the exception: those are spread across boards on purpose, whatever they are near.</source>
+        <translation>%1 Gerät(e) hatten eine Position aus den Lageplänen der Anleitung und kamen daher auf das nächste Board mit freiem Platz. Ausnahme sind Jet Bumper und Slingshots: Sie werden absichtlich auf die Boards verteilt, egal wo sie liegen.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; (coil %2) is driven from board %3 in the cabinet, using an output that was going spare. Run the wires to the playfield rather than adding a board: it has no fast-flip switch, so nothing is waiting on it locally.</source>
+        <translation>&quot;%1&quot; (Spule %2) wird von Board %3 im Gehäuse angesteuert, über einen Ausgang, der frei war. Verlege lieber Kabel zum Spielfeld, als ein Board hinzuzufügen: Sie hat keinen Fast-Flip-Schalter, also wartet vor Ort nichts auf sie.</translation>
+    </message>
+    <message>
+        <source>Switch %1 got no pin: board %2 has none left. Give it one by hand.</source>
+        <translation>Schalter %1 hat keinen Pin bekommen: Board %2 hat keinen mehr frei. Weise ihm einen von Hand zu.</translation>
+    </message>
+    <message>
+        <source>Coil %1 got no pin: board %2 has none left. Give it one by hand.</source>
+        <translation>Spule %1 hat keinen Pin bekommen: Board %2 hat keinen mehr frei. Weise ihr einen von Hand zu.</translation>
+    </message>
+    <message>
+        <source>The cabinet string was created empty: nothing in the input is marked as being in the cabinet or backbox. Add the LEDs that are there anyway - start and buy-in button lamps, coin return button lights, backbox illumination - numbering anything outside the lamp matrix from 100.</source>
+        <translation>Der Gehäuse-String wurde leer angelegt: Nichts in der Eingabe ist als im Gehäuse oder in der Backbox markiert. Füge die LEDs hinzu, die trotzdem da sind - Lampen der Start- und Buy-in-Taste, Beleuchtung der Münzrückgabe, Backbox-Beleuchtung - und nummeriere alles außerhalb der Lampenmatrix ab 100.</translation>
+    </message>
+    <message>
+        <source>The %1 string(s) are ordered along a path from the bottom left through the positions in the manual, nearest to nearest. That is a guess at how the string runs, not the wiring itself.</source>
+        <translation>Die Strings %1 sind entlang eines Wegs von unten links durch die Positionen der Anleitung geordnet, jeweils zur nächstgelegenen. Das ist eine Vermutung, wie der String verläuft, nicht die Verdrahtung selbst.</translation>
+    </message>
+    <message>
+        <source>The %1 string(s) are in the order the LEDs were listed, because not all of them have a position. Reorder them to match how the string actually runs.</source>
+        <translation>Die Strings %1 sind in der Reihenfolge, in der die LEDs aufgeführt waren, weil nicht alle eine Position haben. Ordne sie so, wie der String tatsächlich verläuft.</translation>
+    </message>
+    <message>
+        <source>Board %1 (&quot;%2&quot;) carries no switches or coils - it is there for its LED connector, since each board has only one. Moving those LEDs onto another string would save a board.</source>
+        <translation>Board %1 (&quot;%2&quot;) trägt keine Schalter oder Spulen - es ist für seinen LED-Anschluss da, weil jedes Board nur einen hat. Diese LEDs auf einen anderen String zu legen, spart ein Board.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; (coil %2) is a motor, driven at %3 of 255 for a low-voltage motor on a high-voltage rail.</source>
+        <translation>&quot;%1&quot; (Spule %2) ist ein Motor, angesteuert mit %3 von 255 für einen Niedervoltmotor an einer Hochvoltschiene.</translation>
+    </message>
+    <message>
+        <source>%1 Switches %2 stop it on board %3 and keep it from starting while one is closed. That is right only if nothing else stops it: a motor the ROM drives could never leave a closed switch again.</source>
+        <translation>%1 Die Schalter %2 halten ihn auf Board %3 an und verhindern den Start, solange einer geschlossen ist. Das ist nur richtig, wenn ihn sonst nichts anhält: Ein Motor, den das ROM steuert, käme von einem geschlossenen Schalter nie mehr weg.</translation>
+    </message>
+    <message>
+        <source>%1 It has no maximum pulse time, because the ROM ends each run from its position switches, and a run can be long: Dirty Harry&apos;s gun search takes about twenty seconds. For a guard against a stalled motor, time the longest run and set a maximum pulse time above it.</source>
+        <translation>%1 Er hat keine maximale Pulszeit, weil das ROM jede Fahrt anhand seiner Positionsschalter beendet und eine Fahrt lang dauern kann: Die Pistolensuche von Dirty Harry dauert etwa zwanzig Sekunden. Als Schutz gegen einen blockierten Motor miss die längste Fahrt und setze eine maximale Pulszeit darüber.</translation>
+    </message>
+    <message>
+        <source>it needs the corners %1</source>
+        <translation>es braucht die Ecken %1</translation>
+    </message>
+    <message>
+        <source>unknown corner &quot;%1&quot;; the corners are %2</source>
+        <translation>unbekannte Ecke &quot;%1&quot;; die Ecken sind %2</translation>
+    </message>
+    <message>
+        <source>corner %1 is missing</source>
+        <translation>Ecke %1 fehlt</translation>
+    </message>
+    <message>
+        <source>corner %1: a position needs both x and y</source>
+        <translation>Ecke %1: eine Position braucht x und y</translation>
+    </message>
+    <message>
+        <source>corner %1: %2 is not a number</source>
+        <translation>Ecke %1: %2 ist keine Zahl</translation>
+    </message>
+    <message>
+        <source>corner %1: %2 is %3; corners are fractions of the image, from 0 to 1</source>
+        <translation>Ecke %1: %2 ist %3; Ecken sind Anteile des Bilds, von 0 bis 1</translation>
+    </message>
+    <message>
+        <source>Change attract translite</source>
+        <translation>Attract-Translite ändern</translation>
+    </message>
+    <message>
+        <source>Change translite</source>
+        <translation>Translite ändern</translation>
+    </message>
+    <message>
+        <source>Remove attract translite</source>
+        <translation>Attract-Translite entfernen</translation>
+    </message>
+    <message>
+        <source>Remove translite</source>
+        <translation>Translite entfernen</translation>
+    </message>
+    <message>
+        <source>Add music</source>
+        <translation>Musik hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add %1 music files</source>
+        <translation>%1 Musikdateien hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove music</source>
+        <translation>Musik entfernen</translation>
+    </message>
+    <message>
+        <source>Add pack %1</source>
+        <translation>Pack %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove pack %1</source>
+        <translation>Pack %1 entfernen</translation>
+    </message>
+    <message>
+        <source>Remove %1 files</source>
+        <translation>%1 Dateien entfernen</translation>
+    </message>
+    <message>
+        <source>Place %1</source>
+        <translation>%1 platzieren</translation>
+    </message>
+    <message>
+        <source>Add slide picture</source>
+        <translation>Folienbild hinzufügen</translation>
+    </message>
+</context>
 </TS>

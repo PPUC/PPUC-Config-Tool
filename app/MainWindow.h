@@ -102,7 +102,7 @@ private:
     bool openDownload(const std::filesystem::path& archive);
     // Asks which game when the export holds several; `messages` are shown with the import's.
     bool importContentFolder(const std::filesystem::path& folder,
-                             std::vector<std::string> messages = {});
+                             std::vector<text::Message> messages = {});
     bool save();
     bool saveAs();
     void exportToFolder();
@@ -123,7 +123,8 @@ private:
     void updateTitle();
     // Asks what to do with unsaved changes; false when the user cancels.
     bool maySwitchAway();
-    void showMessages(const QString& title, const std::vector<std::string>& messages);
+    // The core's messages, translated (Translations.h).
+    void showMessages(const QString& title, const std::vector<text::Message>& messages);
     [[nodiscard]] QString authorName() const;
     [[nodiscard]] std::string currentId() const;
     // The page of the game's settings the tree's current item is, or empty.

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 
 namespace ppucconfig::runtime {
 
@@ -24,6 +25,10 @@ struct ImportResult {
     std::optional<model::Game> game;
     // Why nothing was imported (game is empty), or what was imported differently than read.
     std::vector<std::string> messages;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> messageTexts;
+
+    void add(text::Message message) { text::add(messages, messageTexts, std::move(message)); }
 };
 
 // A source of the folder's files: a folder on disk, or the entries of a zip below a prefix.

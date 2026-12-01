@@ -27,6 +27,7 @@
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
+#include "Translations.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
 #include "model/Schema.h"
@@ -450,7 +451,7 @@ void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
         if (issue.componentId != m_id) {
             continue;
         }
-        const QString text = fromUtf8(issue.message);
+        const QString text = translated(issue.text, issue.message);
         lines << (issue.severity == validate::Severity::Error ? tr("Error: %1") : tr("Warning: %1"))
                      .arg(text);
         if (!issue.field.empty()) {

@@ -101,14 +101,15 @@ std::string entryFolder(const Component& component)
     return std::string(kProjectFolder) + std::string(model::kindFolder(component.kind)) + "/";
 }
 
-std::optional<Component> componentFromDocument(const Value& document, std::string* error)
+std::optional<Component> componentFromDocument(const Value& document, text::Message* error)
 {
     const Value* kindValue = document.find("kind");
     const std::optional<ComponentKind> kind =
         kindValue ? model::kindFromName(kindValue->text()) : std::nullopt;
     const Value* id = document.find("id");
     if (!kind || !id || id->text().empty()) {
-        *error = "a component without a kind or an ID";
+        *error = text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "a component without a kind or an ID"));
         return std::nullopt;
     }
     Component component;
@@ -144,30 +145,36 @@ private:
 OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& path)
 {
     OpenResult result;
-    auto fail = [&](const std::string& message) {
-        result.messages.push_back(path.string() + ": " + message);
+    auto fail = [&](text::Message message) {
+        result.add(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"), path.string(),
+                                 std::move(message)));
         return result;
     };
     const std::optional<std::string> manifestText = reader.read(kManifest);
     io::YamlParseResult manifest = manifestText ? io::parseJson(*manifestText)
                                                 : io::YamlParseResult{{}, "unreadable"};
     if (!manifest.error.empty() || !manifest.document.isMap()) {
-        return fail("the manifest cannot be read: " + manifest.error);
+        return fail(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "the manifest cannot be read: %1"),
+                          manifest.error));
     }
     if (model::textField(manifest.document, "format") != kProjectFormatName) {
-        return fail("not a PPUC config tool project");
+        return fail(
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "not a PPUC config tool project")));
     }
     const int64_t version = model::intField(manifest.document, "formatVersion", -1);
     if (version < 1 || version > kProjectFormatVersion) {
-        return fail("project format version " + std::to_string(version) +
-                    " is newer than this tool reads (" +
-                    std::to_string(kProjectFormatVersion) + "); update the tool");
+        return fail(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "project format version %1 is newer than this tool reads "
+                              "(%2); update the tool"),
+            version, kProjectFormatVersion));
     }
 
     Game game;
     game.setProjectId(model::textField(manifest.document, "projectId"));
 
-    std::string error;
+    text::Message error;
     const std::optional<std::string> gameText = reader.read(kGameEntry);
     io::YamlParseResult gameDocument = gameText ? io::parseJson(*gameText)
                                                 : io::YamlParseResult{{}, "missing"};
@@ -175,8 +182,12 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         gameDocument.error.empty() ? componentFromDocument(gameDocument.document, &error)
                                    : std::nullopt;
     if (!gameComponent || gameComponent->kind != ComponentKind::Game) {
-        return fail("project/game.json cannot be read" +
-                    (gameDocument.error.empty() ? std::string() : ": " + gameDocument.error));
+        return fail(
+            gameDocument.error.empty()
+                ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 cannot be read"),
+                                kGameEntry)
+                : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 cannot be read: %2"),
+                                kGameEntry, gameDocument.error));
     }
     game.game() = std::move(*gameComponent);
 
@@ -192,14 +203,17 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         const std::size_t slash = name.rfind('/');
         const std::string file = name.substr(slash + 1);
         if (file.size() <= kUuidLength + 1 || file[kUuidLength] != '.') {
-            result.messages.push_back("an entry the tool does not know was left out: " + name);
+            result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "an entry the tool does not know was left out: %1"),
+                              name));
             continue;
         }
         const std::string id = file.substr(0, kUuidLength);
         const std::string suffix = file.substr(kUuidLength + 1);
         std::optional<std::string> bytes = reader.read(name);
         if (!bytes) {
-            return fail(reader.error());
+            return fail(text::literal(reader.error()));
         }
         if (suffix != "json") {
             attachments[id][suffix] = std::move(*bytes);
@@ -209,16 +223,19 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         std::optional<Component> component =
             parsed.error.empty() ? componentFromDocument(parsed.document, &error) : std::nullopt;
         if (!component) {
-            return fail(name + " cannot be read: " +
-                        (parsed.error.empty() ? error : parsed.error));
+            return fail(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 cannot be read: %2"), name,
+                              parsed.error.empty() ? error : text::literal(parsed.error)));
         }
         components.emplace(component->id, std::move(*component));
     }
     for (auto& [id, files] : attachments) {
         const auto it = components.find(id);
         if (it == components.end()) {
-            result.messages.push_back("attachments of a component that is not there were left "
-                                      "out: " + id);
+            result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "attachments of a component that is not there were left out: %1"),
+                id));
             continue;
         }
         it->second.attachments = std::move(files);
@@ -249,10 +266,12 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
             const std::optional<std::string> bytes = reader.read(member.first);
             const std::optional<uint64_t> expected = fromHex(member.second.text());
             if (bytes && expected && bytesHash(*bytes) != *expected) {
-                result.messages.push_back(
-                    member.first +
-                    " was changed outside the config tool since the last save. The project "
-                    "is what counts: saving writes it again from the project.");
+                result.add(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 was changed outside the config tool since the "
+                                      "last save. The project is what counts: saving "
+                                      "writes it again from the project."),
+                    member.first));
             }
         }
     }
@@ -275,14 +294,15 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
 // Writes the runtime part into a zip: the generated files and the assets.
 // The project's own media (model::isProjectMedia()) only with `projectMedia`: a project file has
 // them, an export does not.
-bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part,
-                         const Game& game, AssetSources& sources, std::string* error,
-                         std::vector<std::string>* issues, bool projectMedia)
+// `Result` is a SaveResult or an ExportResult: its error and issues are set.
+template <typename Result>
+bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part, const Game& game,
+                         AssetSources& sources, Result& result, bool projectMedia)
 {
     std::set<std::string> written;
     for (const runtime::GeneratedFile& file : part.files) {
         if (!writer.add(file.path, file.bytes)) {
-            *error = writer.error();
+            result.setError(text::literal(writer.error()));
             return false;
         }
         written.insert(file.path);
@@ -300,8 +320,10 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
         }
         if (!io::zipEntryIsSafe(asset->path) || (startsWith(asset->path, kProjectFolder) && !media) ||
             startsWith(asset->path, kTeamFolder) || !written.insert(asset->path).second) {
-            issues->push_back("asset " + asset->path +
-                              " was left out: its name is taken or not allowed");
+            result.addIssue(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "asset %1 was left out: its name is taken or not allowed"),
+                asset->path));
             continue;
         }
         bool ok = false;
@@ -314,14 +336,50 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
             ok = writer.addFile(asset->path, asset->sourceFile);
         }
         if (!ok) {
-            *error = writer.error().empty() ? "cannot read asset " + asset->path : writer.error();
+            result.setError(
+                writer.error().empty()
+                    ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot read asset %1"),
+                                    asset->path)
+                    : text::literal(writer.error()));
             return false;
         }
     }
     return true;
 }
 
+// The error and issues of a save or an export, kept in English and as messages.
+template <typename Result> void setResultError(Result& result, text::Message message)
+{
+    result.error = text::render(message);
+    result.errorText = std::move(message);
+}
+
+template <typename Result> void addResultIssue(Result& result, text::Message message)
+{
+    text::add(result.issues, result.issueTexts, std::move(message));
+}
+
 } // namespace
+
+void SaveResult::setError(text::Message message)
+{
+    setResultError(*this, std::move(message));
+}
+
+void SaveResult::addIssue(text::Message message)
+{
+    addResultIssue(*this, std::move(message));
+}
+
+void ExportResult::setError(text::Message message)
+{
+    setResultError(*this, std::move(message));
+}
+
+void ExportResult::addIssue(text::Message message)
+{
+    addResultIssue(*this, std::move(message));
+}
 
 bool hasProjectExtension(const std::filesystem::path& path)
 {
@@ -342,6 +400,7 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
 
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
     result.issues = part.issues;
+    result.issueTexts = part.issueTexts;
 
     std::filesystem::path temporary = path;
     temporary += ".saving";
@@ -349,11 +408,10 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
     {
         io::ZipWriter writer(temporary);
         if (!writer.isOpen()) {
-            result.error = writer.error();
+            result.setError(text::literal(writer.error()));
             return result;
         }
-        if (!writeRuntimeEntries(writer, part, game, sources, &result.error, &result.issues,
-                                 true)) {
+        if (!writeRuntimeEntries(writer, part, game, sources, result, true)) {
             return result;
         }
 
@@ -389,12 +447,12 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
         }
         for (const auto& [name, bytes] : entries) {
             if (!writer.add(name, bytes)) {
-                result.error = writer.error();
+                result.setError(text::literal(writer.error()));
                 return result;
             }
         }
         if (!writer.finish()) {
-            result.error = writer.error();
+            result.setError(text::literal(writer.error()));
             return result;
         }
     }
@@ -404,7 +462,8 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
     std::filesystem::rename(temporary, path, code);
     if (code) {
         std::filesystem::remove(temporary, code);
-        result.error = "cannot replace " + path.string();
+        result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot replace %1"),
+                                      path.string()));
         return result;
     }
     for (model::Asset& asset : game.assets()) {
@@ -422,17 +481,21 @@ OpenResult openProject(const std::filesystem::path& path)
     std::error_code code;
     if (std::filesystem::is_directory(path, code)) {
         runtime::ImportResult imported = runtime::importGameFolder(path);
-        return {std::move(imported.game), std::move(imported.messages), true};
+        return {std::move(imported.game), std::move(imported.messages), true,
+                std::move(imported.messageTexts)};
     }
     io::ZipReader reader(path);
     if (!reader.isOpen()) {
-        return {std::nullopt, {reader.error()}, false};
+        OpenResult result;
+        result.add(text::literal(reader.error()));
+        return result;
     }
     if (reader.contains(kManifest)) {
         return readProjectPart(reader, path);
     }
     runtime::ImportResult imported = runtime::importZippedGameFolder(path);
-    return {std::move(imported.game), std::move(imported.messages), true};
+    return {std::move(imported.game), std::move(imported.messages), true,
+            std::move(imported.messageTexts)};
 }
 
 ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target)
@@ -440,6 +503,7 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
     ExportResult result;
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
     result.issues = part.issues;
+    result.issueTexts = part.issueTexts;
     AssetSources sources;
 
     std::string extension = target.extension().string();
@@ -451,11 +515,10 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         {
             io::ZipWriter writer(temporary);
             if (!writer.isOpen() ||
-                !writeRuntimeEntries(writer, part, game, sources, &result.error,
-                                     &result.issues, false) ||
+                !writeRuntimeEntries(writer, part, game, sources, result, false) ||
                 !writer.finish()) {
                 if (result.error.empty()) {
-                    result.error = writer.error();
+                    result.setError(text::literal(writer.error()));
                 }
                 return result;
             }
@@ -464,7 +527,8 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         std::error_code code;
         std::filesystem::rename(temporary, target, code);
         if (code) {
-            result.error = "cannot replace " + target.string();
+            result.setError(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "cannot replace %1"), target.string()));
             return result;
         }
         result.ok = true;
@@ -474,7 +538,8 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
     std::error_code code;
     std::filesystem::create_directories(target, code);
     if (code) {
-        result.error = "cannot create " + target.string();
+        result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot create %1"),
+                                      target.string()));
         return result;
     }
     // rules/ holds what the project generates and nothing else: a rule removed from the project
@@ -489,7 +554,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
     }
     auto prepare = [&](const std::string& name) -> std::optional<std::filesystem::path> {
         if (!io::zipEntryIsSafe(name)) {
-            result.issues.push_back(name + " was left out: its name is not allowed");
+            result.addIssue(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 was left out: its name is not allowed"),
+                name));
             return std::nullopt;
         }
         const std::filesystem::path file = target / io::pathFromUtf8(name);
@@ -500,7 +567,7 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         if (const std::optional<std::filesystem::path> file = prepare(generated.path)) {
             std::string error;
             if (!io::writeTextFile(*file, generated.bytes, &error)) {
-                result.error = error;
+                result.setError(text::literal(error));
                 return result;
             }
         }
@@ -525,7 +592,8 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
                                             code);
         }
         if (!ok) {
-            result.error = "cannot write " + file->string();
+            result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
+                                          file->string()));
             return result;
         }
     }

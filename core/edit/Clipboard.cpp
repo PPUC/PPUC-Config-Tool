@@ -161,11 +161,16 @@ bool isCopiedComponents(const std::string& text)
 PasteResult pasteComponents(const Game& game, const std::string& text, const std::string& targetId)
 {
     PasteResult result;
+    const auto fail = [&result](text::Message message) {
+        result.error = text::render(message);
+        result.errorText = std::move(message);
+    };
     const io::YamlParseResult parsed = io::parseJson(text);
     const Value* components = parsed.error.empty() ? parsed.document.find("components") : nullptr;
     if (model::textField(parsed.document, "format") != kFormat || !components ||
         !components->isList()) {
-        result.error = "the clipboard holds no parts of a game";
+        fail(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "the clipboard holds no parts of a game")));
         return result;
     }
 
@@ -195,7 +200,8 @@ PasteResult pasteComponents(const Game& game, const std::string& text, const std
         copied.push_back(std::move(part));
     }
     if (copied.empty()) {
-        result.error = "the clipboard holds no parts of a game";
+        fail(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "the clipboard holds no parts of a game")));
         return result;
     }
 
@@ -220,10 +226,11 @@ PasteResult pasteComponents(const Game& game, const std::string& text, const std
             }
             if (parent.empty()) {
                 const std::optional<ComponentKind> wanted = parentKind(component.kind);
-                result.error = std::string("choose a ") +
-                               std::string(wanted ? model::kindName(*wanted) : "part") +
-                               " to paste the " + std::string(model::kindName(component.kind)) +
-                               " onto";
+                fail(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "choose a %1 to paste the %2 onto"),
+                    wanted ? model::kindNoun(*wanted)
+                           : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "part")),
+                    model::kindNoun(component.kind)));
                 return result;
             }
         }
@@ -310,8 +317,12 @@ PasteResult pasteComponents(const Game& game, const std::string& text, const std
                     return a.path == std::string(runtime::kSlidesFolder) + "/" + image;
                 });
             if (!present) {
-                result.notes.push_back("the slide's picture " + image +
-                                       " is not in this game; add it on the slide");
+                text::add(result.notes, result.noteTexts,
+                          text::message(QT_TRANSLATE_NOOP(
+                                            "ppucconfig::core",
+                                            "the slide's picture %1 is not in this game; add it "
+                                            "on the slide"),
+                                        image));
             }
         }
 
@@ -326,9 +337,14 @@ PasteResult pasteComponents(const Game& game, const std::string& text, const std
         }
     }
     for (const std::string& reference : dropped) {
-        result.notes.push_back(reference + ": a part it named is not in this game; left out");
+        text::add(
+            result.notes, result.noteTexts,
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "%1: a part it named is not in this game; left out"),
+                          reference));
     }
-    result.command.label = "Paste " + std::to_string(result.command.changes.size());
+    result.command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Paste %1"),
+                                          result.command.changes.size()));
     return result;
 }
 

@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "text/Message.h"
+
 namespace ppucconfig::io {
 
 // config-tool's downloads are gzip-compressed tar archives (PHP's PharData): the game folder
@@ -16,8 +18,16 @@ namespace ppucconfig::io {
 struct TarGzResult {
     bool ok = false;
     std::string error;
+    // The error as a message, for the window to translate.
+    text::Message errorText;
     // Entries that were not unpacked: names leaving the target, links, devices.
     std::vector<std::string> skipped;
+
+    void setError(text::Message message)
+    {
+        error = text::render(message);
+        errorText = std::move(message);
+    }
 };
 
 // Unpacks the archive into `target` (created when missing), streaming: nothing is held in

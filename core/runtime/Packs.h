@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 
 namespace ppucconfig::runtime {
 
@@ -26,6 +27,8 @@ enum class PackKind {
 struct PackPlan {
     // Why the archive is refused; empty when it is not.
     std::string error;
+    // The same as a message, for the window to translate.
+    text::Message errorText;
     // The folder of the game folder the pack goes in, with a trailing slash.
     std::string folder;
     // Each entry of the archive and its path in the game folder.
@@ -37,6 +40,8 @@ struct PackPlan {
 
 struct PackResult {
     std::string error;
+    // The same as a message, for the window to translate.
+    text::Message errorText;
     std::string folder;
     // Read from the archive when the project is saved; nothing is unpacked into memory.
     std::vector<model::Asset> assets;

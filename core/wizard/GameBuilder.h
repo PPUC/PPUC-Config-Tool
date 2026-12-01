@@ -70,6 +70,10 @@ struct WizardBuild {
     // "Worth knowing": the allocation's notes, what the parser left out, the flipper windings'
     // protection, and what could not be done with the location pages.
     std::vector<std::string> notes;
+    // heading, willCreate and notes as messages, for the window to translate.
+    text::Message headingText;
+    std::vector<text::Message> willCreateTexts;
+    std::vector<text::Message> noteTexts;
 };
 
 [[nodiscard]] WizardBuild buildGame(const DeviceData& devices, const BuildOptions& options = {});

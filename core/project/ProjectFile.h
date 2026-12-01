@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 
 namespace ppucconfig::project {
 
@@ -53,6 +54,12 @@ struct SaveResult {
     std::vector<std::string> issues;
     // How many components got a new revision.
     int stamped = 0;
+    // The error and the issues as messages, for the window to translate.
+    text::Message errorText;
+    std::vector<text::Message> issueTexts;
+
+    void setError(text::Message message);
+    void addIssue(text::Message message);
 };
 
 // Writes the project file through a temporary file beside it, then replaces the file. Gives
@@ -66,6 +73,10 @@ struct OpenResult {
     std::vector<std::string> messages;
     // True when there was no project part: a game folder (zipped or not) was imported.
     bool imported = false;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> messageTexts;
+
+    void add(text::Message message) { text::add(messages, messageTexts, std::move(message)); }
 };
 
 // A project file, a zipped game folder or a game folder.
@@ -75,6 +86,12 @@ struct ExportResult {
     bool ok = false;
     std::string error;
     std::vector<std::string> issues;
+    // The error and the issues as messages, for the window to translate.
+    text::Message errorText;
+    std::vector<text::Message> issueTexts;
+
+    void setError(text::Message message);
+    void addIssue(text::Message message);
 };
 
 // The runtime part alone, for distribution: no project/, no team/, no history. A target ending

@@ -87,4 +87,48 @@ QString currentLanguage()
     return g_currentLanguage;
 }
 
+QString translated(const text::Message& message)
+{
+    if (message.literal) {
+        return QString::fromStdString(message.pattern);
+    }
+    const QString pattern = QCoreApplication::translate(text::kContext, message.pattern.c_str());
+    QStringList args;
+    args.reserve(static_cast<qsizetype>(message.args.size()));
+    for (const text::Message& arg : message.args) {
+        args << translated(arg);
+    }
+    // As text::fill(): %1 to %9, one pass, so that a "%" in an argument is left alone.
+    QString out;
+    out.reserve(pattern.size());
+    for (qsizetype i = 0; i < pattern.size(); ++i) {
+        const QChar c = pattern.at(i);
+        if (c == QLatin1Char('%') && i + 1 < pattern.size()) {
+            const QChar digit = pattern.at(i + 1);
+            const qsizetype index = digit.unicode() - u'1';
+            if (digit >= QLatin1Char('1') && digit <= QLatin1Char('9') && index < args.size()) {
+                out += args.at(index);
+                ++i;
+                continue;
+            }
+        }
+        out += c;
+    }
+    return out;
+}
+
+QStringList translated(const std::vector<text::Message>& messages)
+{
+    QStringList result;
+    for (const text::Message& message : messages) {
+        result << translated(message);
+    }
+    return result;
+}
+
+QString translated(const text::Message& message, const std::string& english)
+{
+    return message.empty() ? QString::fromStdString(english) : translated(message);
+}
+
 } // namespace ppucconfig::app

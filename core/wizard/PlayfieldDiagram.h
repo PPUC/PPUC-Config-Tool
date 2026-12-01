@@ -80,8 +80,10 @@ inline constexpr const char* kGameLocationCorners = "locationCorners";
 [[nodiscard]] value::Value cornersToValue(const Corners& corners);
 // Reads four corners; nothing, with `error` set, when one is missing, unknown, not a pair of
 // numbers or outside the image (0..1).
+// `errorText` receives the same as a message, for the window to translate.
 [[nodiscard]] std::optional<Corners> cornersFromValue(const value::Value& value,
-                                                      std::string* error = nullptr);
+                                                      std::string* error = nullptr,
+                                                      text::Message* errorText = nullptr);
 
 // The corners stored for a location page (its location name, or the path of its picture under
 // project/media/locations/); nothing when the game has none for it.

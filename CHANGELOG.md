@@ -34,6 +34,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   boards, strings and matrices can be duplicated too.
 - The handbook in German too, shown in the language of the user interface.
 - The user interface in German, chosen in `Language` or by the system's language.
+- The checks' issues, undo labels, import and save messages and the wizard's errors and notes
+  in the language of the user interface too; `ppuc-config` stays English.
 - A project file runs as it is: `ppuc-pinmame --game flash.ppuc`, or the file in `ppuc-menu`'s
   games folder (needs ppuc 05971bf or later).
 - The wizard, as config-tool's: a new game from the manual's tables through an AI chat's JSON,

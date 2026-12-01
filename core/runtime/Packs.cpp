@@ -27,20 +27,35 @@ bool isMacMetadata(const std::string& name)
     return startsWith(name, "__MACOSX/") || last == ".DS_Store" || startsWith(last, "._");
 }
 
+// Sets the error of a plan or a result, in English and as a message.
+template <typename Result> void refuse(Result& result, text::Message message)
+{
+    result.error = text::render(message);
+    result.errorText = std::move(message);
+}
+
 } // namespace
 
 PackPlan planPack(PackKind kind, const std::string& rom, const std::vector<std::string>& entries)
 {
     PackPlan plan;
     if (rom.empty() || !io::zipEntryIsSafe(rom) || rom.find('/') != std::string::npos) {
-        plan.error = "the game has no ROM name ([Game] Rom in ppuc.ini) to put the pack under";
+        refuse(plan,
+               text::message(
+                   QT_TRANSLATE_NOOP("ppucconfig::core",
+                                     "the game has no ROM name ([Game] Rom in ppuc.ini) to put "
+                                     "the pack under")));
         return plan;
     }
     std::vector<std::string> names;
     for (const std::string& name : entries) {
         if (!io::zipEntryIsSafe(name)) {
-            plan.error = "the archive has an entry that leaves its folder (" + name +
-                         "); it is left out whole";
+            refuse(
+                plan,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "the archive has an entry that leaves its folder "
+                                                "(%1); it is left out whole"),
+                              name));
             return plan;
         }
         if (!isMacMetadata(name) && !name.empty() && name.back() != '/') {
@@ -48,7 +63,8 @@ PackPlan planPack(PackKind kind, const std::string& rom, const std::vector<std::
         }
     }
     if (names.empty()) {
-        plan.error = "the archive has no files";
+        refuse(plan,
+               text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "the archive has no files")));
         return plan;
     }
     // One folder around everything: the pack's wrapper.
@@ -75,12 +91,14 @@ PackResult packFromZip(PackKind kind, const std::string& rom, const std::filesys
     PackResult result;
     io::ZipReader reader(zip);
     if (!reader.isOpen()) {
-        result.error = io::utf8FromPath(zip.filename()) + " is not a zip archive";
+        refuse(result,
+               text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not a zip archive"),
+                             io::utf8FromPath(zip.filename())));
         return result;
     }
     const PackPlan plan = planPack(kind, rom, reader.entryNames());
     if (!plan.error.empty()) {
-        result.error = plan.error;
+        refuse(result, plan.errorText);
         return result;
     }
     result.folder = plan.folder;
@@ -102,21 +120,31 @@ PackResult packFromBytes(PackKind kind, const std::string& rom, const std::strin
     const std::filesystem::path file =
         std::filesystem::temp_directory_path() / ("ppuc-config-pack-" + model::newUuid() + ".zip");
     if (!io::writeTextFile(file, zipBytes)) {
-        result.error = "the pack cannot be unpacked";
+        refuse(result,
+               text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "the pack cannot be unpacked")));
         return result;
     }
     {
         io::ZipReader reader(file);
-        const PackPlan plan = reader.isOpen() ? planPack(kind, rom, reader.entryNames())
-                                              : PackPlan{"the pack is not a zip archive", {}, {}};
+        PackPlan plan;
+        if (reader.isOpen()) {
+            plan = planPack(kind, rom, reader.entryNames());
+        } else {
+            refuse(plan,
+                   text::message(
+                       QT_TRANSLATE_NOOP("ppucconfig::core", "the pack is not a zip archive")));
+        }
         if (!plan.error.empty()) {
-            result.error = plan.error;
+            refuse(result, plan.errorText);
         } else {
             result.folder = plan.folder;
             for (const auto& [entry, path] : plan.files) {
                 std::optional<std::string> bytes = reader.read(entry);
                 if (!bytes) {
-                    result.error = "the pack's " + entry + " cannot be read";
+                    refuse(result,
+                           text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                           "the pack's %1 cannot be read"),
+                                         entry));
                     result.assets.clear();
                     break;
                 }

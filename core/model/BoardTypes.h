@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include "text/Message.h"
+
 namespace ppucconfig::model {
 
 // A connector pin of a board type and the RP2040 GPIO behind it. The runtime files name a
@@ -60,11 +62,12 @@ enum class DeviceUse { Switch, Output, Lamp, LedString };
 [[nodiscard]] std::optional<int> gpioOfConnector(std::string_view boardTypeName, int connector);
 // Why a device of the use cannot go on the GPIO of the board type; empty when it can. A board
 // type the tool does not know is not judged (libppuc judges it as an IO_16_8_1).
-[[nodiscard]] std::string pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio);
+[[nodiscard]] text::Message pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio);
 // The GPIOs of a board type a device of the use can go on, in connector order.
 [[nodiscard]] std::vector<int> usablePins(std::string_view boardTypeName, DeviceUse use);
 // Why the board type cannot run a matrix with the rows; empty when it can.
-[[nodiscard]] std::string matrixRefusal(std::string_view boardTypeName, bool lampMatrix, int rows);
+[[nodiscard]] text::Message matrixRefusal(std::string_view boardTypeName, bool lampMatrix,
+                                          int rows);
 // How many positions such a matrix has; 0 when the board type cannot run it.
 [[nodiscard]] int matrixPositions(std::string_view boardTypeName, bool lampMatrix, int rows);
 // "In_3 (GPIO 5)", or "GPIO 5" for a GPIO the board type does not bring out.

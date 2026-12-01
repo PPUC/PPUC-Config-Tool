@@ -7,6 +7,7 @@ add_executable(ppuc_config_tests
     LuaTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
+    TextTests.cpp
     ValueTests.cpp
     WiringTests.cpp
     WizardTests.cpp
@@ -15,7 +16,9 @@ target_link_libraries(ppuc_config_tests PRIVATE ppuc_config_core)
 target_compile_definitions(ppuc_config_tests PRIVATE
     PPUC_CONFIG_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     # The PPUC workspace this repository is checked out in, for StackGameTests.cpp.
-    PPUC_CONFIG_STACK_DIR="${PROJECT_SOURCE_DIR}/..")
+    PPUC_CONFIG_STACK_DIR="${PROJECT_SOURCE_DIR}/.."
+    # The sources and translations/, for TextTests.cpp.
+    PPUC_CONFIG_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 ppuc_config_enable_warnings(ppuc_config_tests)
 add_test(NAME ppuc_config_tests COMMAND ppuc_config_tests)
 

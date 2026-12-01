@@ -36,11 +36,13 @@ Component& at(Game& game, std::size_t index)
 // A change of one component, from what it is to what `edit` makes of it; empty when nothing
 // changes.
 template <typename Edit>
-Command replaceWith(const Game& game, const std::string& id, std::string label,
+Command replaceWith(const Game& game, const std::string& id, text::Message label,
                     std::string mergeKey, Edit edit)
 {
     Command command;
-    command.label = std::move(label);
+    if (!label.empty()) {
+        command.setLabel(std::move(label));
+    }
     command.mergeKey = std::move(mergeKey);
     std::size_t index = kGameIndex;
     if (game.game().id != id) {
@@ -159,6 +161,22 @@ void History::redo(Game& game)
     m_undone.pop_back();
 }
 
+void Command::setLabel(text::Message text)
+{
+    label = text::render(text);
+    labelText = std::move(text);
+}
+
+text::Message History::undoLabelText() const
+{
+    return m_done.empty() ? text::Message() : m_done.back().labelText;
+}
+
+text::Message History::redoLabelText() const
+{
+    return m_undone.empty() ? text::Message() : m_undone.back().labelText;
+}
+
 std::string History::undoLabel() const
 {
     return m_done.empty() ? std::string() : m_done.back().label;
@@ -194,17 +212,18 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                  std::optional<Value> value)
 {
     const std::string key(path);
-    return replaceWith(game, id, "Change " + key, id + "/" + key, [&](Component& component) {
-        model::setFieldAt(component.fields, key, std::move(value));
-    });
+    return replaceWith(
+        game, id, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1"), key),
+        id + "/" + key,
+        [&](Component& component) { model::setFieldAt(component.fields, key, std::move(value)); });
 }
 
 Command setAttachment(const Game& game, const std::string& id, const std::string& name,
                       const std::string& text)
 {
-    return replaceWith(game, id, "Edit " + name, id + "/" + name, [&](Component& component) {
-        component.attachments[name] = text;
-    });
+    return replaceWith(
+        game, id, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Edit %1"), name),
+        id + "/" + name, [&](Component& component) { component.attachments[name] = text; });
 }
 
 Command addComponent(const Game& game, ComponentKind kind, const std::string& parentId,
@@ -226,7 +245,8 @@ Command addComponent(const Game& game, ComponentKind kind, const std::string& pa
         }
     }
     Command command;
-    command.label = "Add " + std::string(model::kindName(kind));
+    command.setLabel(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add %1"), model::kindNoun(kind)));
     command.changes.push_back({Change::Type::Insert, index, {}, std::move(component)});
     return command;
 }
@@ -238,7 +258,8 @@ Command removeComponent(const Game& game, const std::string& id)
     if (!target || target->kind == ComponentKind::Game) {
         return command;
     }
-    command.label = "Delete " + std::string(model::kindName(target->kind));
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Delete %1"),
+                                   model::kindNoun(target->kind)));
 
     // The component and everything that belongs to it, however deep (a board's LED string's
     // LEDs).
@@ -346,9 +367,10 @@ Command setFieldOfAll(const Game& game, const std::vector<std::string>& ids, std
             command.changes.push_back(std::move(change));
         }
     }
-    command.label = command.changes.size() == 1
-                        ? "Change " + key
-                        : "Change " + key + " of " + std::to_string(command.changes.size());
+    command.setLabel(command.changes.size() == 1
+                         ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1"), key)
+                         : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1 of %2"),
+                                         key, command.changes.size()));
     return command;
 }
 
@@ -366,7 +388,8 @@ Command renumber(const Game& game, const std::vector<std::string>& ids, int64_t 
             command.changes.push_back(std::move(change));
         }
     }
-    command.label = "Renumber " + std::to_string(ids.size());
+    command.setLabel(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Renumber %1"), ids.size()));
     return command;
 }
 
@@ -402,7 +425,8 @@ Command duplicateComponents(const Game& game, const std::vector<std::string>& id
             newIds->insert(newIds->end(), pasted.newIds.begin(), pasted.newIds.end());
         }
     }
-    command.label = "Duplicate " + std::to_string(ids.size());
+    command.setLabel(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Duplicate %1"), ids.size()));
     return command;
 }
 
@@ -421,9 +445,20 @@ Command setAsset(const Game& game, const std::string& path, std::optional<model:
     if (asset) {
         asset->path = path;
     }
-    command.label = (!asset ? "Remove " : before ? "Replace " : "Add ") + path;
+    command.setLabel(text::message(!asset ? QT_TRANSLATE_NOOP("ppucconfig::core", "Remove %1")
+                                       : before
+                                       ? QT_TRANSLATE_NOOP("ppucconfig::core", "Replace %1")
+                                       : QT_TRANSLATE_NOOP("ppucconfig::core", "Add %1"),
+                                   path));
     command.assets.push_back({path, std::move(before), std::move(asset)});
     return command;
+}
+
+Command combine(text::Message label, std::vector<Command> commands)
+{
+    Command combined = combine(std::string(), std::move(commands));
+    combined.setLabel(std::move(label));
+    return combined;
 }
 
 Command combine(std::string label, std::vector<Command> commands)
@@ -475,15 +510,22 @@ void append(Game& scratch, Command& command, Command more)
 } // namespace
 
 Command addLedRun(const Game& game, const std::string& stringId, const LedRun& run,
-                  std::string* error)
+                  std::string* error, text::Message* errorText)
 {
+    const auto fail = [&](text::Message message) {
+        if (error) {
+            *error = text::render(message);
+        }
+        if (errorText) {
+            *errorText = std::move(message);
+        }
+    };
     Command command;
     const Component* string = game.find(stringId);
     if (!string || string->kind != ComponentKind::LedString || run.first < 0 ||
         run.last < run.first) {
-        if (error) {
-            *error = "the run needs a string and a first LED not after the last";
-        }
+        fail(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core", "the run needs a string and a first LED not after the last")));
         return command;
     }
     std::vector<std::string> clashes;
@@ -501,13 +543,12 @@ Command addLedRun(const Game& game, const std::string& stringId, const LedRun& r
         }
     }
     if (!clashes.empty()) {
-        if (error) {
-            std::string list;
-            for (const std::string& clash : clashes) {
-                list += (list.empty() ? "" : ", ") + clash;
-            }
-            *error = "positions already taken: " + list;
+        std::string list;
+        for (const std::string& clash : clashes) {
+            list += (list.empty() ? "" : ", ") + clash;
         }
+        fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "positions already taken: %1"),
+                           list));
         return command;
     }
     Game scratch = game;
@@ -526,7 +567,8 @@ Command addLedRun(const Game& game, const std::string& stringId, const LedRun& r
     if (run.last >= model::intField(string->fields, "amount")) {
         append(scratch, command, setField(scratch, stringId, "amount", Value::integer(run.last + 1)));
     }
-    command.label = "Add " + std::to_string(run.last - run.first + 1) + " LEDs";
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add %1 LEDs"),
+                                   run.last - run.first + 1));
     return command;
 }
 
@@ -582,7 +624,7 @@ Command syncSegmentLeds(const Game& game, const std::string& stringId)
         fields.set("color", Value::string("000000"));
         insertLed(scratch, command, stringId, fields);
     }
-    command.label = "Segment LEDs";
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Segment LEDs")));
     return command;
 }
 
@@ -635,7 +677,7 @@ Command withSegmentLeds(const Game& game, Command command)
 }
 
 Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids, int64_t by,
-                          std::string* error)
+                          std::string* error, text::Message* errorText)
 {
     Command command;
     for (const std::string& id : ids) {
@@ -645,9 +687,14 @@ Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids,
         }
         const int64_t position = model::intField(led->fields, "ledNumber") + by;
         if (position < 0) {
+            text::Message message =
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 would be at %2"),
+                              model::textField(led->fields, "description"), position);
             if (error) {
-                *error = model::textField(led->fields, "description") + " would be at " +
-                         std::to_string(position);
+                *error = text::render(message);
+            }
+            if (errorText) {
+                *errorText = std::move(message);
             }
             return {};
         }
@@ -656,7 +703,8 @@ Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids,
             command.changes.push_back(std::move(change));
         }
     }
-    command.label = "Shift " + std::to_string(command.changes.size()) + " LEDs";
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Shift %1 LEDs"),
+                                   command.changes.size()));
     return command;
 }
 
@@ -671,7 +719,7 @@ Command reorder(const Game& game, const std::vector<std::string>& ids, int64_t f
             command.changes.push_back(std::move(change));
         }
     }
-    command.label = "Reorder";
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Reorder")));
     return command;
 }
 

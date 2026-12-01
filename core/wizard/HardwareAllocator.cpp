@@ -173,11 +173,14 @@ public:
         reportBoardsCarryingNoDevices();
         reportMotors();
         if (m_positionsUsed > 0) {
-            m_plan.notes.push_back(
-                std::to_string(m_positionsUsed) +
-                " device(s) had a position from the manual's location diagrams, so they were put "
-                "on the nearest board with room. Jet bumpers and slingshots are the exception: "
-                "those are spread across boards on purpose, whatever they are near.");
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "%1 device(s) had a position from the manual's location diagrams, so they "
+                    "were put on the nearest board with room. Jet bumpers and slingshots are the "
+                    "exception: those are spread across boards on purpose, whatever they are "
+                    "near."),
+                m_positionsUsed));
         }
         for (const Board& board : m_boards) {
             m_plan.boards.push_back({board.index, board.group, board.type, board.description});
@@ -476,13 +479,14 @@ private:
             for (const Board& candidate : m_boards) {
                 if (candidate.group == Group::Cabinet && candidate.type == kIoBoard &&
                     !candidate.freeOutputs.empty()) {
-                    m_plan.notes.push_back(
-                        "\"" + coil.entry.description + "\" (coil " +
-                        std::to_string(coil.entry.number) + ") is driven from board " +
-                        std::to_string(candidate.index) +
-                        " in the cabinet, using an output that was going spare. Run the wires "
-                        "to the playfield rather than adding a board: it has no fast-flip "
-                        "switch, so nothing is waiting on it locally.");
+                    m_plan.note(text::message(
+                        QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "\"%1\" (coil %2) is driven from board %3 in the cabinet, using an "
+                            "output that was going spare. Run the wires to the playfield rather "
+                            "than adding a board: it has no fast-flip switch, so nothing is "
+                            "waiting on it locally."),
+                        coil.entry.description, coil.entry.number, candidate.index));
                     return candidate.index;
                 }
             }
@@ -498,10 +502,9 @@ private:
         }
     }
 
-    void noteNoPin(const Board& target, const std::string& what)
+    void noteNoPin(const Board& target, const char* pattern, int number)
     {
-        m_plan.notes.push_back(what + " got no pin: board " + std::to_string(target.index) +
-                               " has none left. Give it one by hand.");
+        m_plan.note(text::message(pattern, number, target.index));
     }
 
     void placeSwitch(int index, PlannedSwitch entry, std::optional<int> pin = std::nullopt)
@@ -515,7 +518,11 @@ private:
             pin = target.freeInputs.front();
             target.freeInputs.erase(target.freeInputs.begin());
         } else {
-            noteNoPin(target, "Switch " + std::to_string(entry.entry.number));
+            noteNoPin(target,
+                      QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "Switch %1 got no pin: board %2 has none left. Give it one by hand."),
+                      entry.entry.number);
         }
         rememberPosition(target, entry.entry.position);
         entry.board = index;
@@ -532,7 +539,11 @@ private:
             pin = target.freeOutputs.front();
             target.freeOutputs.erase(target.freeOutputs.begin());
         } else {
-            noteNoPin(target, "Coil " + std::to_string(coil.entry.number));
+            noteNoPin(target,
+                      QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "Coil %1 got no pin: board %2 has none left. Give it one by hand."),
+                      coil.entry.number);
         }
         rememberPosition(target, coil.entry.position);
         coil.board = index;
@@ -639,11 +650,12 @@ private:
         }
         buildString("Cabinet", Group::Cabinet, cabinet);
         if (cabinet.empty()) {
-            m_plan.notes.push_back(
-                "The cabinet string was created empty: nothing in the input is marked as being "
-                "in the cabinet or backbox. Add the LEDs that are there anyway - start and "
-                "buy-in button lamps, coin return button lights, backbox illumination - "
-                "numbering anything outside the lamp matrix from 100.");
+            m_plan.note(text::message(QT_TRANSLATE_NOOP(
+                "ppucconfig::core",
+                "The cabinet string was created empty: nothing in the input is marked as "
+                "being in the cabinet or backbox. Add the LEDs that are there anyway - start "
+                "and buy-in button lamps, coin return button lights, backbox illumination - "
+                "numbering anything outside the lamp matrix from 100.")));
         }
 
         std::vector<std::string> byPath;
@@ -655,24 +667,28 @@ private:
             (string.orderedByPosition ? byPath : byList).push_back(string.label);
         }
         auto joined = [](const std::vector<std::string>& labels) {
-            std::string text;
+            std::vector<text::Message> items;
             for (const std::string& label : labels) {
-                text += (text.empty() ? "" : " and ") + label;
+                items.push_back(text::literal(label));
             }
-            return text;
+            return text::andList(items);
         };
         if (!byPath.empty()) {
-            m_plan.notes.push_back(
-                "The " + joined(byPath) +
-                " string(s) are ordered along a path from the bottom left through the positions "
-                "in the manual, nearest to nearest. That is a guess at how the string runs, not "
-                "the wiring itself.");
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "The %1 string(s) are ordered along a path from the bottom left through the "
+                    "positions in the manual, nearest to nearest. That is a guess at how the "
+                    "string runs, not the wiring itself."),
+                joined(byPath)));
         }
         if (!byList.empty()) {
-            m_plan.notes.push_back(
-                "The " + joined(byList) +
-                " string(s) are in the order the LEDs were listed, because not all of them have "
-                "a position. Reorder them to match how the string actually runs.");
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "The %1 string(s) are in the order the LEDs were listed, because not all of "
+                    "them have a position. Reorder them to match how the string actually runs."),
+                joined(byList)));
         }
     }
 
@@ -774,11 +790,13 @@ private:
             if (carrying.count(candidate.index)) {
                 continue;
             }
-            m_plan.notes.push_back(
-                "Board " + std::to_string(candidate.index) + " (\"" + candidate.description +
-                "\") carries no switches or coils - it is there for its LED connector, since "
-                "each board has only one. Moving those LEDs onto another string would save a "
-                "board.");
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "Board %1 (\"%2\") carries no switches or coils - it is there for its LED "
+                    "connector, since each board has only one. Moving those LEDs onto another "
+                    "string would save a board."),
+                candidate.index, candidate.description));
         }
     }
 
@@ -790,27 +808,33 @@ private:
             if (coil.entry.type != "motor") {
                 continue;
             }
-            const std::string head = "\"" + coil.entry.description + "\" (coil " +
-                                     std::to_string(coil.entry.number) +
-                                     ") is a motor, driven at " +
-                                     std::to_string(coil.power) +
-                                     " of 255 for a low-voltage motor on a high-voltage rail. ";
+            const text::Message head = text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "\"%1\" (coil %2) is a motor, driven at %3 of 255 for a low-voltage motor on "
+                    "a high-voltage rail."),
+                coil.entry.description, coil.entry.number, coil.power);
             if (!coil.entry.endSwitches.empty()) {
-                std::string ends;
+                std::vector<text::Message> ends;
                 for (const int end : coil.entry.endSwitches) {
-                    ends += (ends.empty() ? "" : " and ") + std::to_string(end);
+                    ends.push_back(text::literal(std::to_string(end)));
                 }
-                m_plan.notes.push_back(
-                    head + "Switches " + ends + " stop it on board " + std::to_string(coil.board) +
-                    " and keep it from starting while one is closed. That is right only if "
-                    "nothing else stops it: a motor the ROM drives could never leave a closed "
-                    "switch again.");
+                m_plan.note(text::message(
+                    QT_TRANSLATE_NOOP(
+                        "ppucconfig::core",
+                        "%1 Switches %2 stop it on board %3 and keep it from starting while one "
+                        "is closed. That is right only if nothing else stops it: a motor the ROM "
+                        "drives could never leave a closed switch again."),
+                    head, text::andList(ends), coil.board));
             } else {
-                m_plan.notes.push_back(
-                    head + "It has no maximum pulse time, because the ROM ends each run from its "
-                           "position switches, and a run can be long: Dirty Harry's gun search "
-                           "takes about twenty seconds. For a guard against a stalled motor, "
-                           "time the longest run and set a maximum pulse time above it.");
+                m_plan.note(text::message(
+                    QT_TRANSLATE_NOOP(
+                        "ppucconfig::core",
+                        "%1 It has no maximum pulse time, because the ROM ends each run from its "
+                        "position switches, and a run can be long: Dirty Harry's gun search takes "
+                        "about twenty seconds. For a guard against a stalled motor, time the "
+                        "longest run and set a maximum pulse time above it."),
+                    head));
             }
         }
     }

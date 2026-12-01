@@ -90,11 +90,6 @@ std::optional<std::string> scalarText(const Value* value)
     return value->text();
 }
 
-std::string inQuotes(const std::string& text)
-{
-    return "\"" + text + "\"";
-}
-
 std::string numberText(double value)
 {
     // As config-tool shows a coordinate in a message: three places, no trailing zeros.
@@ -117,27 +112,31 @@ public:
         ParseResult result;
         const io::YamlParseResult parsed = io::parseJson(json);
         if (!parsed.error.empty() || !parsed.document.isMap()) {
-            m_errors.push_back("The input is not valid JSON" +
-                               (parsed.error.empty() ? std::string(": it is not an object")
-                                                     : ": " + parsed.error) +
-                               ".");
-            result.errors = std::move(m_errors);
-            return result;
+            m_errors.push_back(
+                parsed.error.empty()
+                    ? text::message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core", "The input is not valid JSON: it is not an object."))
+                    : text::message(
+                          QT_TRANSLATE_NOOP("ppucconfig::core", "The input is not valid JSON: %1."),
+                          parsed.error));
+            return finish(result);
         }
         const Value& document = parsed.document;
         for (const Value::Member& member : document.members()) {
             if (!contains(kSections, member.first)) {
-                m_errors.push_back("Unknown top-level section " + inQuotes(member.first) + ".");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "Unknown top-level section \"%1\"."),
+                    member.first));
             }
         }
 
         DeviceData data;
         if (!parseGame(document.find("game"), data.game)) {
-            result.errors = std::move(m_errors);
-            return result;
+            return finish(result);
         }
         const std::string& platform = data.game.platform;
-        data.switches = parseSwitches(list(document, "switches"), platform, data.skipped);
+        data.switches = parseSwitches(list(document, "switches"), platform, data.skippedTexts);
+        data.skipped = text::render(data.skippedTexts);
         data.coils = parseCoils(list(document, "coils"));
         data.flippers = parseFlippers(list(document, "flippers"), platform);
         data.flashers = parseLeds(list(document, "flashers"), "flashers");
@@ -154,11 +153,24 @@ public:
         if (m_errors.empty()) {
             result.data = std::move(data);
         }
-        result.errors = std::move(m_errors);
-        return result;
+        return finish(result);
     }
 
 private:
+    ParseResult& finish(ParseResult& result)
+    {
+        result.errors = text::render(m_errors);
+        result.errorTexts = std::move(m_errors);
+        return result;
+    }
+
+    // How messages name an entry: "coils[3] ("Knocker")".
+    static text::Message named(const std::string& path, const std::string& description)
+    {
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (\"%2\")"), path,
+                             description);
+    }
+
     // A section's entries; an empty object counts as an empty list, as PHP decodes both alike.
     std::vector<const Value*> list(const Value& document, const std::string& section)
     {
@@ -168,7 +180,9 @@ private:
             return entries;
         }
         if (!value->isList()) {
-            m_errors.push_back(inQuotes(section) + " must be a list of objects.");
+            m_errors.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "\"%1\" must be a list of objects."),
+                section));
             return entries;
         }
         for (const Value& item : value->items()) {
@@ -182,8 +196,10 @@ private:
     {
         for (const Value::Member& member : item.members()) {
             if (!contains(allowed, member.first)) {
-                m_errors.push_back(path + " has unknown key " + inQuotes(member.first) +
-                                   ". Allowed: " + joined(allowed) + ".");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 has unknown key \"%2\". Allowed: %3."),
+                                  path, member.first, joined(allowed)));
             }
         }
     }
@@ -192,7 +208,8 @@ private:
     {
         const std::optional<int> number = toNumber(item.find("number"));
         if (!number) {
-            m_errors.push_back(path + " has no usable number.");
+            m_errors.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has no usable number."), path));
         }
         return number;
     }
@@ -202,7 +219,8 @@ private:
         const std::optional<std::string> text = scalarText(item.find("description"));
         const std::string description = text ? trimmed(*text) : std::string();
         if (description.empty()) {
-            m_errors.push_back(path + " has no description.");
+            m_errors.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has no description."), path));
             return std::nullopt;
         }
         return description;
@@ -225,9 +243,9 @@ private:
                 return false;
             }
         }
-        m_errors.push_back(path + " (" + inQuotes(description) + ") has " + key + " " +
-                           inQuotes(value->isScalar() ? value->text() : std::string("...")) +
-                           ". Expected true or false.");
+        m_errors.push_back(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has %2 \"%3\". Expected true or false."),
+            named(path, description), key, value->isScalar() ? value->text() : std::string("...")));
         return std::nullopt;
     }
 
@@ -239,8 +257,10 @@ private:
             value && !value->isNull() ? scalarText(value) : fallback;
         const std::string location = text.value_or("...");
         if (!contains(kLocations, location)) {
-            m_errors.push_back(path + " has location " + inQuotes(location) +
-                               ". Expected one of: " + joined(kLocations) + ".");
+            m_errors.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1 has location \"%2\". Expected one of: %3."),
+                              path, location, joined(kLocations)));
             return std::nullopt;
         }
         return location;
@@ -255,14 +275,15 @@ private:
         if (!value || value->isNull()) {
             return true;
         }
-        auto fail = [&](const std::string& why) {
-            m_errors.push_back(path + " (" + inQuotes(description) +
-                               ") has a bad position: " + why +
-                               ".");
+        auto fail = [&](text::Message why) {
+            m_errors.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has a bad position: %2."),
+                              named(path, description), std::move(why)));
             return false;
         };
         if (!value->isMap() || !value->find("x") || !value->find("y")) {
-            return fail("a position needs both x and y");
+            return fail(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "a position needs both x and y")));
         }
         double coordinates[2] = {0.0, 0.0};
         for (int axis = 0; axis < 2; ++axis) {
@@ -271,11 +292,15 @@ private:
             const std::optional<double> number =
                 coordinate->isScalar() ? coordinate->toDouble() : std::nullopt;
             if (!number || !std::isfinite(*number)) {
-                return fail(std::string(name) + " is not a number");
+                return fail(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not a number"), name));
             }
             if (*number < 0.0 || *number > 1.0) {
-                return fail(std::string(name) + " is " + numberText(*number) +
-                            "; positions are fractions of the playfield, from 0 to 1");
+                return fail(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 is %2; positions are fractions of the "
+                                                    "playfield, from 0 to 1"),
+                                  name, numberText(*number)));
             }
             coordinates[axis] = *number;
         }
@@ -286,23 +311,29 @@ private:
     bool parseGame(const Value* game, GameInfo& info)
     {
         if (!game || !game->isMap()) {
-            m_errors.push_back("The \"game\" section is missing.");
+            m_errors.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "The \"game\" section is missing.")));
             return false;
         }
         rejectUnknownKeys(*game, kGameKeys, "game");
         info.title = trimmed(scalarText(game->find("title")).value_or(""));
         if (info.title.empty()) {
-            m_errors.push_back("game.title is required.");
+            m_errors.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "game.title is required.")));
         }
         info.platform = trimmed(scalarText(game->find("platform")).value_or(""));
         if (info.platform.empty()) {
-            m_errors.push_back("game.platform is required.");
+            m_errors.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "game.platform is required.")));
         } else if (!isKnownPlatform(info.platform)) {
             // The entries that need the platform's numbers would fail below; this says why.
-            m_errors.push_back("Platform " + inQuotes(info.platform) +
-                               " has no direct-switch or flipper-button numbers defined. Add "
-                               "them to the wizard's platform table before importing a game "
-                               "that uses them.");
+            m_errors.push_back(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "Platform \"%1\" has no direct-switch or flipper-button numbers defined. "
+                    "Add them to the wizard's platform table before importing a game that uses "
+                    "them."),
+                info.platform));
         }
         info.rom = trimmed(scalarText(game->find("rom")).value_or(""));
         return m_errors.empty();
@@ -310,7 +341,7 @@ private:
 
     std::vector<SwitchEntry> parseSwitches(const std::vector<const Value*>& items,
                                            const std::string& platform,
-                                           std::vector<std::string>& skipped)
+                                           std::vector<text::Message>& skipped)
     {
         std::vector<SwitchEntry> parsed;
         std::map<int, std::string> seen;
@@ -318,7 +349,8 @@ private:
             const std::string path = "switches[" + std::to_string(index) + "]";
             const Value& item = *items[index];
             if (!item.isMap()) {
-                m_errors.push_back(path + " is not an object.");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not an object."), path));
                 continue;
             }
             rejectUnknownKeys(item, kSwitchKeys, path);
@@ -328,10 +360,10 @@ private:
                 continue;
             }
             if (const auto it = seen.find(*number); it != seen.end()) {
-                m_errors.push_back(path + " (" + inQuotes(*description) +
-                                   ") reuses switch number " +
-                                   std::to_string(*number) + ", already used by " +
-                                   inQuotes(it->second) + ".");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 reuses switch number %2, already used by \"%3\"."),
+                    named(path, *description), *number, it->second));
                 continue;
             }
             seen.emplace(*number, *description);
@@ -353,11 +385,12 @@ private:
                 for (const auto& known : directSwitches(platform)) {
                     numbers.push_back(std::to_string(known.first));
                 }
-                m_errors.push_back(path + " (" + inQuotes(*description) +
-                                   ") is marked direct but " +
-                                   std::to_string(*number) + " is not a " + platform +
-                                   " direct switch number. Expected one of: " + joined(numbers) +
-                                   ".");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 is marked direct but %2 is not a %3 "
+                                                    "direct switch number. Expected one of: "
+                                                    "%4."),
+                                  named(path, *description), *number, platform, joined(numbers)));
                 continue;
             }
             const std::optional<std::string> location =
@@ -373,14 +406,15 @@ private:
             std::transform(lower.begin(), lower.end(), lower.begin(),
                            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (lower == "always closed") {
-                skipped.push_back(path + " (" + inQuotes(*description) +
-                                  "), which ppuc-pinmame does not use");
+                skipped.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1, which ppuc-pinmame does not use"),
+                    named(path, *description)));
                 continue;
             }
             if (!parsePosition(item, path, *description, entry.position)) {
                 continue;
             }
-            m_switchPaths[entry.number] = path + " (" + inQuotes(entry.description) + ")";
+            m_switchPaths[entry.number] = named(path, entry.description);
             parsed.push_back(std::move(entry));
         }
         return parsed;
@@ -394,7 +428,8 @@ private:
             const std::string path = "coils[" + std::to_string(index) + "]";
             const Value& item = *items[index];
             if (!item.isMap()) {
-                m_errors.push_back(path + " is not an object.");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not an object."), path));
                 continue;
             }
             rejectUnknownKeys(item, kCoilKeys, path);
@@ -403,10 +438,12 @@ private:
             if (!number || !description) {
                 continue;
             }
-            const std::string where = path + " (" + inQuotes(*description) + ")";
+            const text::Message where = named(path, *description);
             if (const auto it = seen.find(*number); it != seen.end()) {
-                m_errors.push_back(where + " reuses coil number " + std::to_string(*number) +
-                                   ", already used by " + inQuotes(it->second) + ".");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 reuses coil number %2, already used by \"%3\"."),
+                    where, *number, it->second));
                 continue;
             }
             seen.emplace(*number, *description);
@@ -416,17 +453,23 @@ private:
             entry.description = *description;
             entry.coilClass = scalarText(item.find("class")).value_or("");
             if (!isKnownCoilClass(entry.coilClass)) {
-                m_errors.push_back(where + " has solenoid type " + inQuotes(entry.coilClass) +
-                                   ". Expected one of: " + joined(coilClasses()) +
-                                   ". This decides the drive power, so it is not guessed.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 has solenoid type \"%2\". Expected one "
+                                                    "of: %3. This decides the drive power, so it "
+                                                    "is not guessed."),
+                                  where, entry.coilClass, joined(coilClasses())));
                 continue;
             }
             const Value* type = item.find("type");
             entry.type = type && !type->isNull() ? scalarText(type).value_or("") : "coil";
             if (!contains(coilTypes(), entry.type)) {
-                m_errors.push_back(where + " has device type " + inQuotes(entry.type) +
-                                   ". Expected one of: " + joined(coilTypes()) +
-                                   ". A flasher is an LED in a stripe, not a PWM output.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 has device type \"%2\". Expected one of: "
+                                                    "%3. A flasher is an LED in a stripe, not a "
+                                                    "PWM output."),
+                                  where, entry.type, joined(coilTypes())));
                 continue;
             }
             const std::optional<std::string> location =
@@ -438,7 +481,10 @@ private:
             if (const Value* fastFlip = item.find("fastFlipSwitch")) {
                 entry.fastFlipSwitch = toNumber(fastFlip);
                 if (!entry.fastFlipSwitch) {
-                    m_errors.push_back(where + " has a non-numeric fastFlipSwitch.");
+                    m_errors.push_back(
+                        text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                        "%1 has a non-numeric fastFlipSwitch."),
+                                      where));
                     continue;
                 }
             }
@@ -456,7 +502,10 @@ private:
                 for (const Value* end : values) {
                     const std::optional<int> endNumber = toNumber(end);
                     if (!endNumber) {
-                        m_errors.push_back(where + " has a non-numeric endSwitches entry.");
+                        m_errors.push_back(text::message(
+                            QT_TRANSLATE_NOOP("ppucconfig::core",
+                                              "%1 has a non-numeric endSwitches entry."),
+                            where));
                         bad = true;
                         break;
                     }
@@ -488,40 +537,59 @@ private:
             const std::string path = "flippers[" + std::to_string(index) + "]";
             const Value& item = *items[index];
             if (!item.isMap()) {
-                m_errors.push_back(path + " is not an object.");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not an object."), path));
                 continue;
             }
             rejectUnknownKeys(item, kFlipperKeys, path);
             const std::string name = trimmed(scalarText(item.find("name")).value_or(""));
             if (name.empty()) {
-                m_errors.push_back(path + " has no name.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 has no name."), path));
                 continue;
             }
-            const std::string where = path + " (" + inQuotes(name) + ")";
+            const text::Message where = named(path, name);
             const std::string position = scalarText(item.find("position")).value_or("");
             const std::optional<int> button = flipperButtonNumber(platform, position);
             if (!button) {
                 const std::string positions = joined(flipperPositions(platform));
-                m_errors.push_back(where + " has position " + inQuotes(position) + ", which " +
-                                   platform + " does not define. Expected one of: " +
-                                   (positions.empty() ? "(none)" : positions) + ".");
+                m_errors.push_back(
+                    positions.empty()
+                        ? text::message(
+                              QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1 has position \"%2\", which %3 does not define. "
+                                                "Expected one of: (none)."),
+                              where, position, platform)
+                        : text::message(
+                              QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1 has position \"%2\", which %3 does not define. "
+                                                "Expected one of: %4."),
+                              where, position, platform, positions));
                 continue;
             }
             if (const auto it = seenPosition.find(position); it != seenPosition.end()) {
-                m_errors.push_back(where + " reuses position " + inQuotes(position) +
-                                   ", already used by " + inQuotes(it->second) + ".");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 reuses position \"%2\", already used by \"%3\"."),
+                    where, position, it->second));
                 continue;
             }
             seenPosition.emplace(position, name);
             const std::optional<int> power = toNumber(item.find("powerCoil"));
             const std::optional<int> hold = toNumber(item.find("holdCoil"));
             if (!power || !hold) {
-                m_errors.push_back(where + " needs both powerCoil and holdCoil numbers.");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 needs both powerCoil and holdCoil numbers."),
+                    where));
                 continue;
             }
             if (*power == *hold) {
-                m_errors.push_back(where + " uses " + std::to_string(*power) +
-                                   " for both windings. They are two separate outputs.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 uses %2 for both windings. They are two "
+                                                    "separate outputs."),
+                                  where, *power));
                 continue;
             }
             FlipperEntry entry;
@@ -546,7 +614,8 @@ private:
             const std::string path = section + "[" + std::to_string(index) + "]";
             const Value& item = *items[index];
             if (!item.isMap()) {
-                m_errors.push_back(path + " is not an object.");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not an object."), path));
                 continue;
             }
             rejectUnknownKeys(item, kLedKeys, path);
@@ -556,9 +625,10 @@ private:
                 continue;
             }
             if (const auto it = seen.find(*number); it != seen.end()) {
-                m_errors.push_back(path + " (" + inQuotes(*description) + ") reuses number " +
-                                   std::to_string(*number) + ", already used by " +
-                                   inQuotes(it->second) + ".");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 reuses number %2, already used by \"%3\"."),
+                                  named(path, *description), *number, it->second));
                 continue;
             }
             seen.emplace(*number, *description);
@@ -590,7 +660,10 @@ private:
             return parsed;
         }
         if (!diagrams->isMap()) {
-            m_errors.push_back("\"diagrams\" must be an object keyed by " + joined(keys) + ".");
+            m_errors.push_back(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "\"diagrams\" must be an object keyed by %1."),
+                              joined(keys)));
             return parsed;
         }
         rejectUnknownKeys(*diagrams, keys, "diagrams");
@@ -599,12 +672,13 @@ private:
             if (!corners) {
                 continue;
             }
-            std::string error;
-            if (std::optional<Corners> read = cornersFromValue(*corners, &error)) {
+            text::Message error;
+            if (std::optional<Corners> read = cornersFromValue(*corners, nullptr, &error)) {
                 parsed.emplace(kind.key, *read);
             } else {
-                m_errors.push_back("diagrams." + std::string(kind.key) + " has bad corners: " +
-                                   error + ".");
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core", "diagrams.%1 has bad corners: %2."),
+                    kind.key, std::move(error)));
             }
         }
         return parsed;
@@ -616,14 +690,21 @@ private:
     void checkFlipperSwitchesFree(const DeviceData& data)
     {
         for (const FlipperEntry& flipper : data.flippers) {
-            for (const auto& [number, what] :
-                 {std::pair{flipper.buttonSwitch, "button"}, std::pair{flipper.eosSwitch,
-                                                                       "end-of-stroke"}}) {
+            for (const auto& [number, pattern] :
+                 {std::pair{flipper.buttonSwitch,
+                            QT_TRANSLATE_NOOP(
+                                "ppucconfig::core",
+                                "%1 has number %2, which the tool gives to the button switch of "
+                                "flipper \"%3\". Leave flipper switches out of the switch "
+                                "list.")},
+                  std::pair{flipper.eosSwitch,
+                            QT_TRANSLATE_NOOP(
+                                "ppucconfig::core",
+                                "%1 has number %2, which the tool gives to the end-of-stroke "
+                                "switch of flipper \"%3\". Leave flipper switches out of the "
+                                "switch list.")}}) {
                 if (const auto it = m_switchPaths.find(number); it != m_switchPaths.end()) {
-                    m_errors.push_back(it->second + " has number " + std::to_string(number) +
-                                       ", which the tool gives to the " + what +
-                                       " switch of flipper " + inQuotes(flipper.name) +
-                                       ". Leave flipper switches out of the switch list.");
+                    m_errors.push_back(text::message(pattern, it->second, number, flipper.name));
                 }
             }
         }
@@ -641,9 +722,11 @@ private:
                  {std::pair{"powerCoil", flipper.powerCoil},
                   std::pair{"holdCoil", flipper.holdCoil}}) {
                 if (!numbers.count(number)) {
-                    m_errors.push_back("Flipper " + inQuotes(flipper.name) + " names " + key + " " +
-                                       std::to_string(number) +
-                                       ", which is not in the coils section.");
+                    m_errors.push_back(
+                        text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                        "Flipper \"%1\" names %2 %3, which is not "
+                                                        "in the coils section."),
+                                      flipper.name, key, number));
                 }
             }
         }
@@ -660,17 +743,22 @@ private:
             numbers.insert(flipper.buttonSwitch);
         }
         for (const CoilEntry& coil : data.coils) {
-            const std::string what =
-                "Coil " + std::to_string(coil.number) + " (" + inQuotes(coil.description) + ")";
             if (coil.fastFlipSwitch && !numbers.count(*coil.fastFlipSwitch)) {
-                m_errors.push_back(what + " uses switch " + std::to_string(*coil.fastFlipSwitch) +
-                                   " for fast flip, which is not in the switches section.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "Coil %1 (\"%2\") uses switch %3 for fast "
+                                                    "flip, which is not in the switches "
+                                                    "section."),
+                                  coil.number, coil.description, *coil.fastFlipSwitch));
             }
             for (const int end : coil.endSwitches) {
                 if (!numbers.count(end)) {
-                    m_errors.push_back(what + " names switch " + std::to_string(end) +
-                                       " as an end position, which is not in the switches "
-                                       "section.");
+                    m_errors.push_back(
+                        text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                        "Coil %1 (\"%2\") names switch %3 as an "
+                                                        "end position, which is not in the "
+                                                        "switches section."),
+                                      coil.number, coil.description, end));
                 }
             }
         }
@@ -705,19 +793,20 @@ private:
                 continue;
             }
             if (const auto taken = kept.find(it->second); taken != kept.end()) {
-                m_errors.push_back("Coil " + std::to_string(coil.number) + " (" +
-                                   inQuotes(coil.description) +
-                                   ") is a flipper winding PinMAME drives as " +
-                                   std::to_string(it->second) + ", which " +
-                                   inQuotes(taken->second) + " already uses.");
+                m_errors.push_back(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "Coil %1 (\"%2\") is a flipper winding "
+                                                    "PinMAME drives as %3, which \"%4\" already "
+                                                    "uses."),
+                                  coil.number, coil.description, it->second, taken->second));
             }
             coil.number = it->second;
         }
     }
 
-    std::vector<std::string> m_errors;
+    std::vector<text::Message> m_errors;
     // Each parsed switch's number to how messages name it.
-    std::map<int, std::string> m_switchPaths;
+    std::map<int, text::Message> m_switchPaths;
 };
 
 } // namespace

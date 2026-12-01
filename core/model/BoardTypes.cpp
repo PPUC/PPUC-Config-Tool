@@ -105,24 +105,31 @@ bool pinAllows(const BoardType& type, const BoardPin& pin, DeviceUse use)
     return false;
 }
 
-std::string useName(DeviceUse use)
+// Why the pin is not one for the use, whole sentences so that a translation can order them.
+text::Message wrongPin(DeviceUse use, const std::string& label, int gpio, const std::string& type)
 {
+    const char* pattern = "";
     switch (use) {
     case DeviceUse::Switch:
-        return "a switch input";
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not a switch input on %3");
+        break;
     case DeviceUse::Output:
-        return "an output";
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not an output on %3");
+        break;
     case DeviceUse::Lamp:
-        return "a lamp output";
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not a lamp output on %3");
+        break;
     case DeviceUse::LedString:
-        return "the LED connector";
+        pattern =
+            QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not the LED connector on %3");
+        break;
     }
-    return {};
+    return text::message(pattern, label, gpio, type);
 }
 
 } // namespace
 
-std::string pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio)
+text::Message pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio)
 {
     const BoardType* type = boardType(boardTypeName);
     if (!type) {
@@ -139,12 +146,13 @@ std::string pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio)
             std::all_of(type->pins.begin(), type->pins.end(), [](const BoardPin& p) {
                 return p.role == PinRole::Lamp || p.role == PinRole::Led;
             })) {
-            return type->name + " drives lamps only";
+            return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 drives lamps only"),
+                                 type->name);
         }
-        return pin.label + " (GPIO " + std::to_string(gpio) + ") is not " + useName(use) +
-               " on " + type->name;
+        return wrongPin(use, pin.label, gpio, type->name);
     }
-    return "GPIO " + std::to_string(gpio) + " is no connector of " + type->name;
+    return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "GPIO %1 is no connector of %2"),
+                         gpio, type->name);
 }
 
 std::vector<int> usablePins(std::string_view boardTypeName, DeviceUse use)
@@ -160,7 +168,7 @@ std::vector<int> usablePins(std::string_view boardTypeName, DeviceUse use)
     return gpios;
 }
 
-std::string matrixRefusal(std::string_view boardTypeName, bool lampMatrix, int rows)
+text::Message matrixRefusal(std::string_view boardTypeName, bool lampMatrix, int rows)
 {
     const BoardType* type = boardType(boardTypeName);
     if (!type) {
@@ -168,30 +176,40 @@ std::string matrixRefusal(std::string_view boardTypeName, bool lampMatrix, int r
     }
     const std::optional<MatrixCapacity>& capacity =
         lampMatrix ? type->lampMatrix : type->switchMatrix;
-    const char* kind = lampMatrix ? "lamp" : "switch";
     if (!capacity) {
-        std::string boards;
+        std::vector<text::Message> boards;
         for (const BoardType& other : boardTypes()) {
             if (lampMatrix ? other.lampMatrix.has_value() : other.switchMatrix.has_value()) {
-                boards += (boards.empty() ? "" : " or ") + other.name;
+                boards.push_back(text::literal(other.name));
             }
         }
-        return type->name + " cannot run a " + kind + " matrix; put it on " + boards;
+        return text::message(
+            lampMatrix
+                ? QT_TRANSLATE_NOOP("ppucconfig::core", "%1 cannot run a lamp matrix; put it on %2")
+                : QT_TRANSLATE_NOOP("ppucconfig::core",
+                                    "%1 cannot run a switch matrix; put it on %2"),
+            type->name, text::orList(boards));
     }
     const bool allowed =
         capacity->rows.empty()
             ? rows >= capacity->minRows && rows <= capacity->maxRows
             : std::find(capacity->rows.begin(), capacity->rows.end(), rows) != capacity->rows.end();
     if (!allowed) {
-        std::string counts;
+        text::Message counts;
         if (capacity->rows.empty()) {
-            counts = std::to_string(capacity->minRows) + " to " + std::to_string(capacity->maxRows);
+            counts = text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 to %2"),
+                                   capacity->minRows, capacity->maxRows);
         } else {
+            std::vector<text::Message> numbers;
             for (const int count : capacity->rows) {
-                counts += (counts.empty() ? "" : " or ") + std::to_string(count);
+                numbers.push_back(text::literal(std::to_string(count)));
             }
+            counts = text::orList(numbers);
         }
-        return std::string("a ") + kind + " matrix on " + type->name + " has " + counts + " rows";
+        return text::message(
+            lampMatrix ? QT_TRANSLATE_NOOP("ppucconfig::core", "a lamp matrix on %1 has %2 rows")
+                       : QT_TRANSLATE_NOOP("ppucconfig::core", "a switch matrix on %1 has %2 rows"),
+            type->name, std::move(counts));
     }
     return {};
 }

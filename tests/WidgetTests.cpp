@@ -46,6 +46,7 @@
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/ProjectFile.h"
+#include "validate/Validation.h"
 
 using namespace ppucconfig;
 using model::Component;
@@ -1206,6 +1207,46 @@ void testGerman()
     QApplication::removeTranslator(&german);
 }
 
+// What the core writes (text/Message.h) is shown in the language of the user interface: an
+// issue, an undo label, the wizard's errors. The core itself stays English.
+void testGermanCoreTexts()
+{
+    QTranslator german;
+    expect(german.load(QStringLiteral("configtool_de"), QStringLiteral(":/i18n")),
+           "the German translation is built in");
+    QApplication::installTranslator(&german);
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+               "the window opens the minimal game");
+        settle();
+        window.selectComponent(idOf(*window.game(), ComponentKind::Output, 45));
+        settle();
+        field<QSpinBox>(window, "maxPulseTime")->setValue(0);
+        settle();
+        expect(issueListed(window, QStringLiteral("eine Flipper-Leistungswicklung braucht eine "
+                                                  "maximale Pulszeit von 1 bis 40 ms")),
+               "the issue list shows the issue in German, its numbers filled in");
+        bool english = false;
+        for (const validate::Issue& issue : validate::validate(*window.game())) {
+            english = english || issue.message.rfind("a flipper power winding needs", 0) == 0;
+        }
+        expect(english, "the core's own text stays English");
+        bool undo = false;
+        for (const QAction* action : window.findChildren<QAction*>()) {
+            undo = undo || action->text() == QStringLiteral("&Rückgängig: maxPulseTime ändern");
+        }
+        expect(undo, "the undo label is German");
+    }
+    app::WizardDialog wizard;
+    wizard.setJson(QStringLiteral("{ \"switches\": 3 }"));
+    expect(!wizard.preview() &&
+               wizard.errors().contains(QStringLiteral("Der Abschnitt \"game\" fehlt.")),
+           "the wizard's errors are German: " +
+               wizard.errors().join(QLatin1Char('\n')).toStdString());
+    QApplication::removeTranslator(&german);
+}
+
 void testClipboard()
 {
     app::MainWindow from;
@@ -1275,6 +1316,7 @@ int main(int argc, char** argv)
     testOldFeatures();
     testWizard();
     testGerman();
+    testGermanCoreTexts();
     testClipboard();
     std::cout << "all widget tests passed\n";
     return 0;

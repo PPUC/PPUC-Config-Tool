@@ -59,11 +59,13 @@ Unpacked unpack(const std::filesystem::path& archive, const std::filesystem::pat
     Unpacked result;
     const io::TarGzResult extracted = io::extractTarGz(archive, target);
     if (!extracted.ok) {
-        result.messages.push_back(extracted.error);
+        text::add(result.messages, result.messageTexts, extracted.errorText);
         return result;
     }
     for (const std::string& name : extracted.skipped) {
-        result.messages.push_back("left out of the archive: " + name);
+        text::add(result.messages, result.messageTexts,
+                  text::message(
+                      QT_TRANSLATE_NOOP("ppucconfig::core", "left out of the archive: %1"), name));
     }
     if (const auto folder = shallowest(target, &isGameFolder)) {
         result.holds = Holds::GameFolder;
@@ -72,9 +74,12 @@ Unpacked unpack(const std::filesystem::path& archive, const std::filesystem::pat
         result.holds = Holds::Content;
         result.folder = *content;
     } else {
-        result.messages.push_back(io::utf8FromPath(archive.filename()) +
-                                  " holds neither a game folder (io-boards.yaml) nor a content "
-                                  "export of config-tool (node/)");
+        text::add(
+            result.messages, result.messageTexts,
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "%1 holds neither a game folder (io-boards.yaml) nor a "
+                                            "content export of config-tool (node/)"),
+                          io::utf8FromPath(archive.filename())));
     }
     return result;
 }

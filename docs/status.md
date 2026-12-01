@@ -65,7 +65,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - German user interface (`translations/configtool_de.ts`, `app/Translations`, `Language` in the
   menu bar, the system's language by default) and German handbook (`handbook/de/`, shown in
   the interface's language, English where a chapter is missing). The core's texts (issues, undo
-  labels, the wizard's notes, `ppuc.ini` descriptions) are English.
+  labels, import, open and save messages, the wizard's errors and notes) are kept in English and
+  as `text::Message` (`core/text/Message.h`: an English pattern with %1 to %9 and its
+  arguments), which the window translates in the context `ppucconfig::core`; the CLI and the
+  core's tests see the English. Left English: the `ppuc.ini` descriptions, `wiring.md`, and
+  what comes from below the core (zip and file errors, yaml-cpp's and Lua's own messages).
 - The handbook in the window (`app/HandbookWindow`, `Help -> Handbook`, F1 at the chapter of
   what is shown): `handbook/en/*.md` built in as resources, links between chapters, search.
 - Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project
@@ -101,7 +105,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
   the importer keeps its own copy of the exporter's keys and defaults.
-- **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. Undo labels, the labels of
+- **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. The labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through
   `tools/generate-ini-keys.py`. It lists every key ppuc reads (ppuc 025a7cb), so the

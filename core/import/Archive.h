@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "text/Message.h"
+
 namespace ppucconfig::archive {
 
 // config-tool's downloads as .tar.gz (io/TarGz.h), unpacked and told apart: the game folder
@@ -23,6 +25,8 @@ struct Unpacked {
     std::filesystem::path folder;
     // Why nothing was found, or the entries left out.
     std::vector<std::string> messages;
+    // The same as messages, for the window to translate.
+    std::vector<text::Message> messageTexts;
 };
 
 // Unpacks the archive into `target` and finds the game folder (the shallowest io-boards.yaml)

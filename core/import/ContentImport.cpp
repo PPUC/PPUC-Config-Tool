@@ -262,7 +262,7 @@ struct Entity {
 
 class Content {
 public:
-    bool load(const std::filesystem::path& folder, std::string* error)
+    bool load(const std::filesystem::path& folder, text::Message* error)
     {
         m_folder = folder;
         if (!loadKind("node", "nid", m_nodes, error) || !loadKind("media", "mid", m_media, error)) {
@@ -328,13 +328,15 @@ public:
 
 private:
     bool loadKind(const std::string& kind, const std::string& idField,
-                  std::map<std::string, Entity>& target, std::string* error)
+                  std::map<std::string, Entity>& target, text::Message* error)
     {
         const std::filesystem::path folder = m_folder / kind;
         std::error_code code;
         if (!std::filesystem::is_directory(folder, code)) {
             if (kind == "node" && error) {
-                *error = "no node/ folder in " + m_folder.string();
+                *error =
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "no node/ folder in %1"),
+                                  m_folder.string());
             }
             return kind != "node";
         }
@@ -345,8 +347,10 @@ private:
             io::YamlParseResult parsed = io::readYamlFile(entry.path());
             if (!parsed.error.empty() || !parsed.document.isMap()) {
                 if (error) {
-                    *error = parsed.error.empty() ? entry.path().string() + ": not an entity"
-                                                  : parsed.error;
+                    *error = parsed.error.empty()
+                        ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: not an entity"),
+                                        entry.path().string())
+                        : text::literal(parsed.error);
                 }
                 return false;
             }
@@ -849,10 +853,10 @@ std::string sanitizedFileName(std::string name)
 
 class Importer {
 public:
-    Importer(const Content& content, const Entity& gameNode, std::vector<std::string>& messages)
+    Importer(const Content& content, const Entity& gameNode, ContentImportResult& result)
         : m_content(content),
           m_gameNode(gameNode),
-          m_messages(messages)
+          m_result(result)
     {
     }
 
@@ -974,15 +978,24 @@ private:
     }
 
     std::optional<int64_t> gpio(const std::string& boardType, const Value& node,
-                                const std::string& what)
+                                const text::Message& what)
     {
         const int64_t pin = intOf(node, "field_pin");
         const std::optional<int> gpio =
             model::gpioOfConnector(boardType, static_cast<int>(pin));
         if (!gpio) {
-            m_messages.push_back(what + " is on pin " + std::to_string(pin) + ", which a " +
-                                 (boardType.empty() ? std::string("board") : boardType) +
-                                 " does not have; it has no port");
+            m_result.add(
+                boardType.empty()
+                    ? text::message(QT_TRANSLATE_NOOP(
+                                        "ppucconfig::core",
+                                        "%1 is on pin %2, which a board does not have; it has no "
+                                        "port"),
+                                    what, pin)
+                    : text::message(
+                          QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "%1 is on pin %2, which a %3 does not have; it has no "
+                                            "port"),
+                          what, pin, boardType));
         }
         return gpio;
     }
@@ -1075,7 +1088,9 @@ private:
         fields.set("number", Value::integer(intOf(node, "field_number")));
         fields.set("board", Value::string(boardId));
         if (const std::optional<int64_t> port =
-                gpio(boardType, node, "switch " + std::to_string(intOf(node, "field_number")))) {
+                gpio(boardType, node,
+                     text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "switch %1"),
+                                   intOf(node, "field_number")))) {
             fields.set("port", Value::integer(*port));
         }
         fields.set("debounce", Value::integer(intOf(node, "field_debounce")));
@@ -1122,7 +1137,9 @@ private:
         fields.set("number", Value::integer(intOf(node, "field_number")));
         fields.set("board", Value::string(boardId));
         if (const std::optional<int64_t> port =
-                gpio(boardType, node, "output " + std::to_string(intOf(node, "field_number")))) {
+                gpio(boardType, node,
+                     text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "output %1"),
+                                   intOf(node, "field_number")))) {
             fields.set("port", Value::integer(*port));
         }
         for (const auto& [field, key] :
@@ -1209,7 +1226,9 @@ private:
         fields.set("description", Value::string(titleOf(node)));
         fields.set("board", Value::string(boardId));
         if (const std::optional<int64_t> port =
-                gpio(boardType, node, "LED string " + titleOf(node))) {
+                gpio(boardType, node,
+                     text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "LED string %1"),
+                                   titleOf(node)))) {
             fields.set("port", Value::integer(*port));
         }
         fields.set("ledType", Value::plain(ledType));
@@ -1265,9 +1284,11 @@ private:
             addAuthoring(ledFields, l);
             setEnabled(ledFields, l);
             if (role == roles.end()) {
-                m_messages.push_back("LED " + std::to_string(intOf(l, "field_number")) +
-                                     " of " + titleOf(node) +
-                                     " has no role; it is kept and not written");
+                m_result.add(
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "LED %1 of %2 has no role; it is kept and not "
+                                                    "written"),
+                                  intOf(l, "field_number"), titleOf(node)));
             }
             out.push_back(make(ComponentKind::Led, led->uuid, std::move(ledFields)));
         }
@@ -1501,8 +1522,10 @@ private:
                     std::optional<std::string> bytes = data ? base64Decode(data->text())
                                                             : std::nullopt;
                     if (!bytes) {
-                        m_messages.push_back("slide " + titleOf(node) +
-                                             ": its picture is not in the content folder");
+                        m_result.add(text::message(
+                            QT_TRANSLATE_NOOP("ppucconfig::core",
+                                              "slide %1: its picture is not in the content folder"),
+                            titleOf(node)));
                         break;
                     }
                     const std::string name =
@@ -1612,7 +1635,10 @@ private:
         for (const std::string& line : configLines(node, "field_coil_gi_mappings")) {
             std::smatch match;
             if (!std::regex_match(line, match, mappingLine)) {
-                m_messages.push_back("coil-GI mapping '" + line + "' cannot be read; left out");
+                m_result.add(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "coil-GI mapping '%1' cannot be read; left out"),
+                    line));
                 continue;
             }
             const int64_t on = std::clamp<int64_t>(std::stoll(match[3]), 0, 8);
@@ -1748,8 +1774,11 @@ private:
             lamp(save, "lamp", "ballSave");
             game.set("ballSave", std::move(save));
         } else if (boolOf(node, "field_ball_save_enabled")) {
-            m_messages.push_back("ball save is enabled, but no switch has the role 'trough' or "
-                                 "no coil 'troughKick'; as in config-tool, it is not written");
+            m_result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "ball save is enabled, but no switch has the role "
+                                  "'trough' or no coil 'troughKick'; as in config-tool, "
+                                  "it is not written")));
         }
 
         if (engine() == "gamecore") {
@@ -1901,16 +1930,21 @@ private:
         const std::optional<Value> file = fileUuid.empty() ? std::nullopt
                                                            : m_content.file(fileUuid);
         if (!file) {
-            m_messages.push_back("a media file of the game is not in the content folder (" +
-                                 mediaUuid + "); left out");
+            m_result.add(text::message(
+                QT_TRANSLATE_NOOP(
+                    "ppucconfig::core",
+                    "a media file of the game is not in the content folder (%1); left out"),
+                mediaUuid));
             return {};
         }
         const std::string filename = textOf(*file, "filename");
         const Value* data = scalar(*file, "data");
         std::optional<std::string> bytes = data ? base64Decode(data->text()) : std::nullopt;
         if (!bytes) {
-            m_messages.push_back(filename + ": the content export carries no data for it; "
-                                            "left out");
+            m_result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "%1: the content export carries no data for it; left out"),
+                filename));
             return {};
         }
         std::string name = filename;
@@ -1976,8 +2010,10 @@ private:
         }
         // The packs, unpacked where config-tool's game folder had them.
         for (const auto& [field, kind, what] :
-             {std::tuple{"field_altsound", runtime::PackKind::AltSound, "the AltSound pack"},
-              std::tuple{"field_pup_pack", runtime::PackKind::Pup, "the PUP pack"}}) {
+             {std::tuple{"field_altsound", runtime::PackKind::AltSound,
+                         QT_TRANSLATE_NOOP("ppucconfig::core", "the AltSound pack")},
+              std::tuple{"field_pup_pack", runtime::PackKind::Pup,
+                         QT_TRANSLATE_NOOP("ppucconfig::core", "the PUP pack")}}) {
             for (const std::string& uuid : refsOf(node, field)) {
                 const Entity* media = m_content.media(uuid);
                 const std::string fileUuid = media ? mediaFileUuid(*media) : std::string();
@@ -1987,13 +2023,17 @@ private:
                 const std::optional<std::string> bytes =
                     data ? base64Decode(data->text()) : std::nullopt;
                 if (!bytes) {
-                    m_messages.push_back(std::string(what) +
-                                         ": the content export carries no data for it; left out");
+                    m_result.add(text::message(
+                        QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "%1: the content export carries no data for it; left out"),
+                        text::message(what)));
                     continue;
                 }
                 runtime::PackResult pack = runtime::packFromBytes(kind, rom, *bytes);
                 if (!pack.error.empty()) {
-                    m_messages.push_back(std::string(what) + ": " + pack.error);
+                    m_result.add(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"),
+                                               text::message(what), std::move(pack.errorText)));
                     continue;
                 }
                 for (model::Asset& asset : pack.assets) {
@@ -2026,8 +2066,11 @@ private:
                     if (read) {
                         wizard::setLocationCorners(m_game, name, *read);
                     } else {
-                        m_messages.push_back(std::string("the corners of the ") + name +
-                                             " location picture cannot be read; left out");
+                        m_result.add(text::message(
+                            QT_TRANSLATE_NOOP("ppucconfig::core",
+                                              "the corners of the %1 location picture "
+                                              "cannot be read; left out"),
+                            name));
                     }
                 }
             }
@@ -2041,14 +2084,16 @@ private:
     void reportUnknownFields()
     {
         for (const auto& [field, count] : m_unknownFields) {
-            m_messages.push_back(field + " is set on " + std::to_string(count) +
-                                 " node(s) and not carried over");
+            m_result.add(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "%1 is set on %2 node(s) and not carried over"),
+                              field, count));
         }
     }
 
     const Content& m_content;
     const Entity& m_gameNode;
-    std::vector<std::string>& m_messages;
+    ContentImportResult& m_result;
     Game m_game;
     const Entity* m_settings = nullptr;
     std::vector<Component> m_effects;
@@ -2072,11 +2117,19 @@ bool isContentFolder(const std::filesystem::path& folder)
     return false;
 }
 
-std::vector<ContentGame> listContentGames(const std::filesystem::path& folder, std::string* error)
+std::vector<ContentGame> listContentGames(const std::filesystem::path& folder, std::string* error,
+                                          text::Message* errorText)
 {
     Content content;
     std::vector<ContentGame> games;
-    if (!content.load(folder, error)) {
+    text::Message why;
+    if (!content.load(folder, &why)) {
+        if (error) {
+            *error = text::render(why);
+        }
+        if (errorText) {
+            *errorText = std::move(why);
+        }
         return games;
     }
     for (const auto& [uuid, entity] : content.nodes()) {
@@ -2091,9 +2144,9 @@ ContentImportResult importContent(const std::filesystem::path& folder, const std
 {
     ContentImportResult result;
     Content content;
-    std::string error;
+    text::Message error;
     if (!content.load(folder, &error)) {
-        result.messages.push_back(error);
+        result.add(std::move(error));
         return result;
     }
     std::vector<const Entity*> candidates;
@@ -2110,13 +2163,18 @@ ContentImportResult importContent(const std::filesystem::path& folder, const std
                 names += "\n  " + titleOf(entity.data) + " (" + uuid + ")";
             }
         }
-        result.messages.push_back(
-            (candidates.empty() ? std::string("no game ") + (game.empty() ? "" : "'" + game + "' ")
-                                : std::string("more than one game; choose one by title or UUID")) +
-            " in " + folder.string() + ":" + (names.empty() ? std::string(" none") : names));
+        const char* pattern = !candidates.empty()
+            ? QT_TRANSLATE_NOOP("ppucconfig::core",
+                                "more than one game; choose one by title or UUID in %2:%3")
+            : game.empty() ? QT_TRANSLATE_NOOP("ppucconfig::core", "no game in %2:%3")
+                           : QT_TRANSLATE_NOOP("ppucconfig::core", "no game '%1' in %2:%3");
+        result.add(text::message(pattern, game, folder.string(),
+                                 names.empty()
+                                     ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", " none"))
+                                     : text::literal(names)));
         return result;
     }
-    Importer importer(content, *candidates.front(), result.messages);
+    Importer importer(content, *candidates.front(), result);
     result.game = importer.run();
     return result;
 }

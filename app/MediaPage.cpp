@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <set>
 
+#include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
@@ -228,8 +229,10 @@ bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
         }
     }
     commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
-    emitEdit(edit::combine(attract ? "Change attract translite" : "Change translite",
-                           std::move(commands)));
+    emitEdit(edit::combine(
+        text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Change attract translite")
+                              : QT_TRANSLATE_NOOP("ppucconfig::core", "Change translite")),
+        std::move(commands)));
     return true;
 }
 
@@ -241,8 +244,10 @@ void MediaPage::removeTranslite(bool attract)
             commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
         }
     }
-    emitEdit(edit::combine(attract ? "Remove attract translite" : "Remove translite",
-                           std::move(commands)));
+    emitEdit(edit::combine(
+        text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Remove attract translite")
+                              : QT_TRANSLATE_NOOP("ppucconfig::core", "Remove translite")),
+        std::move(commands)));
 }
 
 QWidget* MediaPage::createMusic()
@@ -405,9 +410,12 @@ bool MediaPage::addMusic(const std::vector<std::filesystem::path>& files)
         }
     }
     commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
-    emitEdit(edit::combine(files.size() == 1 ? "Add music" : "Add " + std::to_string(files.size()) +
-                                                                 " music files",
-                           std::move(commands)));
+    emitEdit(edit::combine(
+        files.size() == 1
+            ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add music"))
+            : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add %1 music files"),
+                            files.size()),
+        std::move(commands)));
     return true;
 }
 
@@ -428,7 +436,8 @@ void MediaPage::removeMusic(const std::vector<std::string>& files)
     commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic,
                                       list.items().empty() ? std::nullopt
                                                            : std::optional<Value>(list)));
-    emitEdit(edit::combine("Remove music", std::move(commands)));
+    emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove music")),
+                           std::move(commands)));
 }
 
 void MediaPage::setMusicTitle(const std::string& file, const QString& title)
@@ -579,7 +588,7 @@ bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip
 {
     runtime::PackResult pack = runtime::packFromZip(kind, runtime::gameRom(*m_game), zip);
     if (!pack.error.empty()) {
-        warn(this, tr("Cannot Add"), fromUtf8(pack.error));
+        warn(this, tr("Cannot Add"), translated(pack.errorText, pack.error));
         return false;
     }
     // In place of what the folder had.
@@ -593,7 +602,9 @@ bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip
         const std::string path = asset.path;
         commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
     }
-    emitEdit(edit::combine("Add pack " + pack.folder, std::move(commands)));
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add pack %1"), pack.folder),
+        std::move(commands)));
     return true;
 }
 
@@ -605,7 +616,9 @@ void MediaPage::removePack(const std::string& folder)
             commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
         }
     }
-    emitEdit(edit::combine("Remove pack " + folder, std::move(commands)));
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove pack %1"), folder),
+        std::move(commands)));
 }
 
 QWidget* MediaPage::createDocuments()
@@ -800,9 +813,11 @@ void MediaPage::removeFiles(const std::vector<std::string>& paths)
     for (const std::string& path : paths) {
         commands.push_back(edit::setAsset(*m_game, path, std::nullopt));
     }
-    emitEdit(edit::combine(paths.size() == 1 ? "Remove " + paths.front()
-                                             : "Remove " + std::to_string(paths.size()) + " files",
-                           std::move(commands)));
+    emitEdit(edit::combine(
+        paths.size() == 1
+            ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove %1"), paths.front())
+            : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove %1 files"), paths.size()),
+        std::move(commands)));
 }
 
 void MediaPage::saveSelectedFile()

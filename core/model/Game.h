@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include "text/Message.h"
 #include "value/Value.h"
 
 namespace ppucconfig::model {
@@ -60,6 +61,8 @@ struct KindInfo {
 [[nodiscard]] const std::vector<KindInfo>& kinds();
 [[nodiscard]] const KindInfo& kindInfo(ComponentKind kind);
 [[nodiscard]] std::string_view kindName(ComponentKind kind);
+// The kind's name in a message: kindName() in English, translated in the window.
+[[nodiscard]] text::Message kindNoun(ComponentKind kind);
 [[nodiscard]] std::optional<ComponentKind> kindFromName(std::string_view name);
 [[nodiscard]] std::string_view kindFolder(ComponentKind kind);
 
