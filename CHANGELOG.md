@@ -29,6 +29,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- The wizard, as config-tool's: a new game from the manual's tables through an AI chat's JSON,
+  with a preview of boards, flippers and what is worth knowing (`File -> New Game From the
+  Manual`). Playfield positions are config-tool's (y from the flipper end), drawn on location
+  pages through their corners, which can be set by clicking them.
 - From config-tool: runs of GI LEDs in one go (`Add GI Run...` on an LED string), the order of
   rules and slides by dragging (`Order...`), segment LEDs kept in line with a string's
   segments, shifting LEDs along their string and counting LEDs per kind in the LEDs' table.

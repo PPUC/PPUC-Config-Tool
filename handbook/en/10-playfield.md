@@ -2,8 +2,8 @@
 
 `Settings -> Playfield` shows where the devices are on the playfield: a picture of it, with a
 dot for each switch, lamp or coil that has a position. Positions are what a switch test, a slide
-or someone looking for a part can point at later. They run from 0 to 1 across the picture, so
-they stay where they are whatever picture size.
+or someone looking for a part can point at later. They are playfield positions, as config-tool
+kept them: from 0 to 1 across the playfield, and from the flipper end (0) to the top arch (1).
 
 ## Pictures
 
@@ -16,6 +16,16 @@ brings its switch, lamp and solenoid location pictures along.
 lamps, lamp outputs), coils and motors, or everything. The picture follows: the switch location
 page for switches, the lamp page for lamps, the solenoid page for coils, when the project has
 them.
+
+## Corners
+
+A location page of a manual is more than the playfield: margins, a title, a legend, sometimes a
+sideways scan. `Set Corners...` asks for four clicks on the picture: the playfield's corner
+beside the left flipper, beside the right flipper, at the far right and at the far left of the
+top arch. Positions are then drawn where they are on the page, and a click places a device at
+the playfield position under it. A picture without corners is taken for the playfield itself,
+flippers at the bottom. The wizard and config-tool's import bring the corners along with the
+pictures.
 
 ## Placing
 

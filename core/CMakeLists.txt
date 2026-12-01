@@ -23,6 +23,12 @@ add_library(ppuc_config_core STATIC
     validate/LuaCheck.cpp
     validate/Validation.cpp
     value/Value.cpp
+    wizard/DeviceData.cpp
+    wizard/ExtractionPrompt.cpp
+    wizard/GameBuilder.cpp
+    wizard/HardwareAllocator.cpp
+    wizard/Platform.cpp
+    wizard/PlayfieldDiagram.cpp
 )
 
 target_include_directories(ppuc_config_core

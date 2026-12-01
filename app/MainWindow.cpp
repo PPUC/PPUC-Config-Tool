@@ -37,6 +37,7 @@
 #include "ComponentEditor.h"
 #include "HandbookWindow.h"
 #include "TableEditor.h"
+#include "WizardDialog.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
 #include "io/TarGz.h"
@@ -172,6 +173,7 @@ void MainWindow::createMenus()
 {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&New Project"), QKeySequence::New, this, &MainWindow::newProject);
+    file->addAction(tr("New Game From the &Manual..."), this, &MainWindow::newGameFromManual);
     file->addAction(tr("&Open..."), QKeySequence::Open, this, &MainWindow::openProjectFile);
     file->addAction(tr("&Import Game Folder..."), this, &MainWindow::importGameFolder);
     file->addAction(tr("Import config-tool &Download (.tar.gz)..."), this,
@@ -654,6 +656,23 @@ void MainWindow::showOrderDialog(ComponentKind kind)
         ids.push_back(toUtf8(list->item(i)->data(kIdRole).toString()));
     }
     orderComponents(ids);
+}
+
+void MainWindow::newGameFromManual()
+{
+    if (!maySwitchAway()) {
+        return;
+    }
+    WizardDialog wizard(this);
+    if (wizard.exec() != QDialog::Accepted) {
+        return;
+    }
+    if (std::optional<model::Game> game = wizard.takeGame()) {
+        setGame(std::move(*game), std::nullopt, true);
+        statusBar()->showMessage(tr("The game was created from the device data. Check it, then "
+                                    "save it."),
+                                 8000);
+    }
 }
 
 void MainWindow::newProject()

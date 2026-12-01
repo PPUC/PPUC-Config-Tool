@@ -18,6 +18,7 @@
 #include "io/Yaml.h"
 #include "model/BoardTypes.h"
 #include "runtime/Packs.h"
+#include "wizard/PlayfieldDiagram.h"
 #include "runtime/RuntimePart.h"
 
 namespace ppucconfig::dcd {
@@ -2011,6 +2012,24 @@ private:
               std::pair{"field_solenoid_locations", "solenoids"}}) {
             for (const std::string& uuid : refsOf(node, field)) {
                 addMediaAsset(uuid, media + "locations/", name);
+                // Where the playfield is on the page, as config-tool's wizard stored it with
+                // the picture: positions are drawn on the page through these corners.
+                const Entity* location = m_content.media(uuid);
+                const Value* corners =
+                    location ? scalar(location->data, "field_playfield_corners") : nullptr;
+                if (corners && !corners->text().empty()) {
+                    const io::YamlParseResult parsed = io::parseJson(corners->text());
+                    std::string error;
+                    const std::optional<wizard::Corners> read =
+                        parsed.error.empty() ? wizard::cornersFromValue(parsed.document, &error)
+                                             : std::nullopt;
+                    if (read) {
+                        wizard::setLocationCorners(m_game, name, *read);
+                    } else {
+                        m_messages.push_back(std::string("the corners of the ") + name +
+                                             " location picture cannot be read; left out");
+                    }
+                }
             }
         }
     }

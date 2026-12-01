@@ -12,14 +12,16 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "wizard/PlayfieldDiagram.h"
 
 class QComboBox;
+class QLabel;
 class QListWidget;
 
 namespace ppucconfig::app {
 
-// The playfield picture with the devices placed on it: a dot per switch, lamp or coil at the
-// position it has (the component's "playfield": x and y from 0 to 1 across the picture).
+// A picture with dots on it, a dot per switch, lamp or coil, at fractions of the picture from its
+// top left; the page maps the devices' playfield positions there.
 class PlayfieldCanvas : public QWidget {
     Q_OBJECT
 
@@ -91,8 +93,13 @@ public:
     void usePicture(const std::string& path);
     // Adds a file as a location picture of the project.
     bool addPicture(const std::filesystem::path& file);
-    // Places a device; nothing takes it off.
+    // Places a device at a point of the picture (fractions from its top left); nothing takes it
+    // off. Stored as a playfield position, through the picture's corners.
     void place(const std::string& id, std::optional<QPointF> position);
+    // The next four clicks on the picture are the playfield's corners: flipper left, flipper
+    // right, far right, far left.
+    void startSettingCorners();
+    [[nodiscard]] bool settingCorners() const { return m_cornerStep >= 0; }
     void selectDevice(const std::string& id);
 
     [[nodiscard]] PlayfieldCanvas* canvas() const { return m_canvas; }
@@ -105,14 +112,23 @@ private:
     void fill();
     [[nodiscard]] bool shows(const model::Component& component) const;
     [[nodiscard]] std::string selectedDevice() const;
+    void cornerClicked(double x, double y);
+    void updateCornerNote();
     void emitEdit(edit::Command command);
 
     const model::Game* m_game;
     std::function<void(edit::Command)> m_handler;
     Show m_show = Show::Switches;
     std::string m_picture;
-    // Positions as edited here, ahead of the form being rebuilt.
+    // Playfield positions (x across, y from the flipper end up) as edited here, ahead of the
+    // form being rebuilt.
     std::map<std::string, std::optional<QPointF>> m_positions;
+    // Where the playfield is on the picture shown: its stored corners, else the whole picture.
+    wizard::Corners m_corners = wizard::uprightCorners();
+    bool m_hasCorners = false;
+    int m_cornerStep = -1;
+    wizard::Corners m_newCorners;
+    QLabel* m_cornerNote = nullptr;
 
     QComboBox* m_pictureBox = nullptr;
     QComboBox* m_showBox = nullptr;

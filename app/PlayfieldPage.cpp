@@ -81,18 +81,6 @@ std::optional<QPointF> positionOf(const Component& component)
     return QPointF(*x, *y);
 }
 
-Value coordinate(double value)
-{
-    QString text = QString::number(std::clamp(value, 0.0, 1.0), 'f', 4);
-    while (text.endsWith(QLatin1Char('0'))) {
-        text.chop(1);
-    }
-    if (text.endsWith(QLatin1Char('.'))) {
-        text.chop(1);
-    }
-    return Value::plain(toUtf8(text));
-}
-
 // The page's choices for this session, kept across the form being rebuilt.
 PlayfieldPage::Show& lastShow()
 {
@@ -310,7 +298,17 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         }
     });
     row->addWidget(add);
+    auto* corners = new QPushButton(tr("Set Corners..."), this);
+    corners->setObjectName(QStringLiteral("playfieldCorners"));
+    corners->setToolTip(tr("Click the four corners of the playfield on the picture, so that "
+                           "positions are drawn where they are on a scan of a manual page."));
+    connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
+    row->addWidget(corners);
     layout->addLayout(row);
+    m_cornerNote = new QLabel(this);
+    m_cornerNote->setObjectName(QStringLiteral("playfieldCornerNote"));
+    m_cornerNote->setWordWrap(true);
+    layout->addWidget(m_cornerNote);
 
     auto* splitter = new QSplitter(this);
     m_devices->setObjectName(QStringLiteral("playfieldDevices"));
@@ -331,6 +329,10 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     connect(m_canvas, &PlayfieldCanvas::dotMoved, this,
             [this](const std::string& id, double x, double y) { place(id, QPointF(x, y)); });
     connect(m_canvas, &PlayfieldCanvas::placeRequested, this, [this](double x, double y) {
+        if (settingCorners()) {
+            cornerClicked(x, y);
+            return;
+        }
         const std::string id = selectedDevice();
         if (!id.empty()) {
             place(id, QPointF(x, y));
@@ -417,6 +419,11 @@ void PlayfieldPage::usePicture(const std::string& path)
         }
     }
     m_canvas->setPicture(pixmap);
+    const std::optional<wizard::Corners> corners =
+        path.empty() ? std::nullopt : wizard::locationCorners(*m_game, path);
+    m_hasCorners = corners.has_value();
+    m_corners = corners.value_or(wizard::uprightCorners());
+    updateCornerNote();
 }
 
 void PlayfieldPage::fill()
@@ -452,9 +459,11 @@ void PlayfieldPage::fill()
         item->setData(kIdRole, fromUtf8(component.id));
         if (position) {
             ++placed;
+            const wizard::Point onPicture =
+                wizard::playfieldToImage(m_corners, {position->x(), position->y()});
             dots.push_back({component.id,
                             QString::number(model::intField(component.fields, "number")),
-                            position->x(), position->y()});
+                            onPicture.x, onPicture.y});
         } else {
             item->setForeground(QColor(0x90, 0x90, 0x90));
             item->setToolTip(tr("Not placed yet"));
@@ -487,10 +496,15 @@ void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position
 {
     std::optional<Value> value;
     if (position) {
-        Value map = Value::map();
-        map.set("x", coordinate(position->x()));
-        map.set("y", coordinate(position->y()));
-        value = std::move(map);
+        const std::optional<wizard::Point> playfield =
+            wizard::imageToPlayfield(m_corners, {position->x(), position->y()});
+        if (!playfield) {
+            return;
+        }
+        // Off the outline is the nearest edge of the playfield.
+        const wizard::Point clamped{std::clamp(playfield->x, 0.0, 1.0),
+                                    std::clamp(playfield->y, 0.0, 1.0)};
+        value = wizard::positionToValue(clamped);
         // As stored: rounded to four places.
         position = QPointF(value->find("x")->toDouble().value_or(0),
                            value->find("y")->toDouble().value_or(0));
@@ -506,6 +520,58 @@ void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position
     emitEdit(std::move(command));
     fill();
     selectDevice(current.empty() ? id : current);
+}
+
+void PlayfieldPage::startSettingCorners()
+{
+    if (m_picture.empty()) {
+        return;
+    }
+    m_cornerStep = 0;
+    updateCornerNote();
+}
+
+void PlayfieldPage::cornerClicked(double x, double y)
+{
+    wizard::Point* corners[] = {&m_newCorners.flipperLeft, &m_newCorners.flipperRight,
+                                &m_newCorners.farRight, &m_newCorners.farLeft};
+    *corners[m_cornerStep] = {x, y};
+    if (++m_cornerStep < 4) {
+        updateCornerNote();
+        return;
+    }
+    m_cornerStep = -1;
+    if (!wizard::imageToPlayfield(m_newCorners, {0.5, 0.5})) {
+        updateCornerNote();
+        return;
+    }
+    // Keyed by the picture's name under locations/ (switches, lamps, solenoids, or its own).
+    const std::string name = io::utf8FromPath(io::pathFromUtf8(m_picture).stem());
+    emitEdit(edit::setField(*m_game, m_game->game().id,
+                            std::string(wizard::kGameLocationCorners) + "." + name,
+                            wizard::cornersToValue(m_newCorners)));
+}
+
+void PlayfieldPage::updateCornerNote()
+{
+    static const char* const steps[] = {
+        QT_TR_NOOP("Click the playfield's corner beside the left flipper."),
+        QT_TR_NOOP("Click the playfield's corner beside the right flipper."),
+        QT_TR_NOOP("Click the playfield's far right corner, at the top arch."),
+        QT_TR_NOOP("Click the playfield's far left corner, at the top arch."),
+    };
+    if (m_cornerStep >= 0) {
+        m_cornerNote->setText(tr(steps[m_cornerStep]));
+        m_cornerNote->setStyleSheet(QStringLiteral("font-weight: bold;"));
+    } else if (!m_picture.empty() && !m_hasCorners) {
+        m_cornerNote->setText(tr("This picture has no playfield corners: it is taken for the "
+                                 "playfield itself, flippers at the bottom. For a manual page "
+                                 "with margins or a sideways scan, use Set Corners."));
+        m_cornerNote->setStyleSheet(QString());
+    } else {
+        m_cornerNote->clear();
+    }
+    m_cornerNote->setVisible(!m_cornerNote->text().isEmpty());
 }
 
 bool PlayfieldPage::addPicture(const std::filesystem::path& file)

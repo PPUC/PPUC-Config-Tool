@@ -11,9 +11,10 @@ changed when, and why, is in the git history.
   device-flow sign-in, their tests) is kept on the branch `team-feature` and taken out of
   `main`. Taking it up again: merge `team-feature`.
 
-- **Rules are edited as Lua first**, with completion and checks (maintainer, 2026-12-01);
-  Blockly (QtWebEngine) is not pursued for now. Blockly workspaces imported from config-tool
-  are kept but not edited. A rule builder of our own in Qt Widgets may follow.
+- **Rules are edited as Lua**, with completion and checks; Blockly is left out (maintainer,
+  2026-12-01). Blockly workspaces imported from config-tool are kept but not edited.
+- **config-tool's feature set is the goal, without its separate downloads and exports**
+  (maintainer, 2026-12-01): the game folder export replaces them.
 - A new project format of our own; default_content_deploy is imported, not kept.
 - The project is one zip. Its runtime part is a game folder ppuc-pinmame can run; an export for
   distribution has no project data and no history.
@@ -48,6 +49,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform
+  numbers, defaults, hardware allocator, game builder; `app/WizardDialog`). Location page
+  corners are the game's `locationCorners`, also read from config-tool's media
+  (`field_playfield_corners`); the playfield page maps positions through them.
 - config-tool's helpers: `edit::addLedRun` (GiStringForm), `edit::syncSegmentLeds` /
   `withSegmentLeds` (the SegmentLeds hook; applied to every edit in the window and on import),
   `edit::shiftLedPositions` (ShiftAddressableLedStringPositionAction), `edit::reorder`
@@ -101,8 +106,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Not started
 
-- Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
-  wizard.
+- Teams. Blockly is left out for good (maintainer, 2026-12-01): rules are edited as Lua.
 - Translations (the texts go through `tr()`; the handbook is English), icons.
 - **CI has never run**: the repository is not on GitHub yet. The workflow
   (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted

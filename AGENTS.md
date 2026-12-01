@@ -14,6 +14,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
     `LuaApi.cpp` is ppuc's Lua API by hand; when ppuc registers a new function or handler, the
     Lua test names it, and it is added there with its parameters from ppuc's docs.
   - `validate/`: the checks, the rules' Lua among them (`LuaCheck`, Lua private to the core).
+  - `wizard/`: config-tool's new game wizard (Wizard/*.php), ported: the prompt, the JSON parser,
+    the platform numbers and defaults, the hardware allocator and the game builder. The prompt is
+    built from the parser's constants; keep them together.
   - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and
     the import of a game folder.
   - `project/`: the project file (`.ppuc`), its save, open and the export for distribution.

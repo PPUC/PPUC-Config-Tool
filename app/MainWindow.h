@@ -87,6 +87,7 @@ protected:
 private:
     void createMenus();
     void newProject();
+    void newGameFromManual();
     void openProjectFile();
     void importGameFolder();
     void importContent();

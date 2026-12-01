@@ -14,3 +14,4 @@ whenever a user-visible feature changes.
 - [Wiring](08-wiring.md)
 - [Effects](09-effects.md)
 - [Playfield](10-playfield.md)
+- [New Game From the Manual](11-wizard.md)

@@ -35,6 +35,8 @@
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "TableEditor.h"
+#include "WizardDialog.h"
+#include "wizard/PlayfieldDiagram.h"
 #include "TestSupport.h"
 #include "edit/History.h"
 #include "model/Schema.h"
@@ -1092,6 +1094,69 @@ void testOldFeatures()
            "the new rule first");
 }
 
+void testWizard()
+{
+    app::WizardDialog wizard;
+    expect(wizard.prompt().contains(QLatin1String("EXAMPLE OF THE SHAPE")), "the prompt");
+    // Not JSON yet: the errors say so, nothing is built.
+    wizard.setJson(QStringLiteral("{ \"switches\": 3 }"));
+    expect(!wizard.preview() && !wizard.errors().isEmpty(), "bad device data is refused");
+    // The prompt's own example, with a switch location page.
+    const QString prompt = wizard.prompt();
+    const qsizetype start = prompt.indexOf(QLatin1String("EXAMPLE OF THE SHAPE\n\n"));
+    wizard.setJson(prompt.mid(start + QStringLiteral("EXAMPLE OF THE SHAPE\n\n").size()));
+    test::TemporaryFolder folder;
+    QImage page(200, 300, QImage::Format_RGB32);
+    page.fill(Qt::white);
+    const std::filesystem::path file = folder.path() / "switch-page.png";
+    expect(page.save(QString::fromStdString(file.string())), "a location page");
+    wizard.setLocationPage("switches", file);
+    expect(wizard.preview(), "the example is read: " + wizard.errors().join(QLatin1Char('\n')).toStdString());
+    wizard.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-wizard.png").string()));
+    std::optional<model::Game> game = wizard.takeGame();
+    expect(game && game->title() == "Dirty Harry" && !game->ofKind(ComponentKind::Board).empty(),
+           "Dirty Harry with its boards");
+    expect(wizard::locationCorners(*game, "switches").has_value(),
+           "the switch page with its corners");
+
+    // In the window: the playfield page draws the positions through the page's corners.
+    app::MainWindow window;
+    test::TemporaryFolder saved;
+    expect(project::saveProject(*game, saved.path() / "dh.ppuc", {}).ok, "saved");
+    expect(window.openPath(QString::fromStdString((saved.path() / "dh.ppuc").string())), "opened");
+    settle();
+    window.selectPage("playfield");
+    settle();
+    app::PlayfieldPage* playfield = nullptr;
+    for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+            playfield = candidate;
+        }
+    }
+    expect(playfield != nullptr, "the playfield page");
+    playfield->setShow(app::PlayfieldPage::Show::Switches);
+    const auto corners = *wizard::locationCorners(*window.game(), "switches");
+    // Switch 11 (Gun Handle Trigger) is at playfield (0.5, 0.3) in the example.
+    const wizard::Point expected = wizard::playfieldToImage(corners, {0.5, 0.3});
+    bool drawn = false;
+    for (const app::PlayfieldCanvas::Dot& dot : playfield->canvas()->dots()) {
+        drawn = drawn || (std::abs(dot.x - expected.x) < 1e-3 && std::abs(dot.y - expected.y) < 1e-3);
+    }
+    expect(drawn, "switch 11 drawn where the corners put playfield (0.5, 0.3)");
+
+    // Setting corners: four clicks, then positions map through them.
+    playfield->startSettingCorners();
+    for (const auto& [x, y] : {std::pair{0.1, 0.9}, std::pair{0.9, 0.9}, std::pair{0.9, 0.1},
+                               std::pair{0.1, 0.1}}) {
+        Q_EMIT playfield->canvas()->placeRequested(x, y);
+    }
+    settle();
+    const auto set = wizard::locationCorners(*window.game(), "switches");
+    expect(set && std::abs(set->farLeft.x - 0.1) < 1e-6 && std::abs(set->flipperRight.y - 0.9) < 1e-6,
+           "the corners clicked are stored");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1112,6 +1177,7 @@ int main(int argc, char** argv)
     testPlayfield();
     testHandbook();
     testOldFeatures();
+    testWizard();
     std::cout << "all widget tests passed\n";
     return 0;
 }
