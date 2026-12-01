@@ -79,6 +79,21 @@ FieldSpec optionalInteger(std::string_view key, int64_t min, int64_t max)
     return spec;
 }
 
+FieldSpec named(FieldSpec spec, const std::vector<std::pair<int64_t, std::string_view>>& names)
+{
+    spec.named = names;
+    return spec;
+}
+
+// What fires an effect on the board itself, without the host: a switch or a lamp going to a
+// value (libppuc's simpleTrigger). All three or none.
+void triggerFields(std::vector<FieldSpec>& fields)
+{
+    fields.push_back(choice("simpleTrigger.source", {"switch", "lamp"}, true));
+    fields.push_back(optionalInteger("simpleTrigger.number", 0, 65535));
+    fields.push_back(optionalInteger("simpleTrigger.value", 0, 1));
+}
+
 FieldSpec authoring(FieldSpec spec)
 {
     spec.authoring = true;
@@ -262,12 +277,13 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::PwmEffect:
         fields = {
-            text("description"), text("name"), integer("effect", 0, byte),
+            text("description"), text("name"), named(integer("effect", 0, byte), pwmEffectModes()),
             integer("duration", 0, number), integer("frequency", 0, number),
             integer("minIntensity", 0, byte), integer("maxIntensity", 0, byte),
             integer("mode", 0, byte), integer("priority", 0, byte),
             integer("repeat", -1, 32767),
         };
+        triggerFields(fields);
         break;
     case K::LedString:
         fields = {
@@ -279,6 +295,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("amount", 0, 1024),
             integer("lightUp", 0, number),
             integer("afterGlow", 0, number),
+            {"segments", T::RangeList},
         };
         break;
     case K::Led:
@@ -293,11 +310,14 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::LedEffect:
         fields = {
-            text("description"), text("name"), integer("effect", 0, byte),
+            text("description"), text("name"),
+            named(integer("effect", 0, byte), ledEffectModes()), {"colors", T::ColorList},
             integer("duration", 0, number), integer("speed", 0, number),
-            integer("segment", 0, 9), integer("reverse", 0, 1), integer("mode", 0, byte),
-            integer("priority", 0, byte), integer("repeat", -1, 32767),
+            integer("segment", 0, 9), integer("reverse", 0, 1), flag("gamma"),
+            optionalInteger("fadeRate", 0, 7), optionalInteger("size", 0, 3),
+            integer("mode", 0, byte), integer("priority", 0, byte), integer("repeat", -1, 32767),
         };
+        triggerFields(fields);
         break;
     case K::SwitchMatrix:
         fields = {
@@ -395,6 +415,29 @@ std::optional<int64_t> freePort(const Game& game, const std::string& boardId, De
 }
 
 } // namespace
+
+const std::vector<std::pair<int64_t, std::string_view>>& ledEffectModes()
+{
+    static const std::vector<std::pair<int64_t, std::string_view>> modes = {
+        {0, "static"},          {1, "blink"},         {2, "breath"},
+        {3, "color_wipe"},      {13, "scan"},         {18, "running_lights"},
+        {22, "twinkle_fade_random"},                  {23, "sparkle"},
+        {26, "strobe"},         {33, "chase_rainbow"}, {40, "running_color"},
+        {42, "running_random"}, {43, "larson_scanner"}, {44, "comet"},
+        {45, "fireworks"},      {48, "fire_flicker"}, {54, "tricolor_chase"},
+        {55, "twinklefox"},     {56, "rain"},         {64, "heartbeat"},
+        {66, "multi_comet"},    {68, "popcorn"},      {69, "oscillator"},
+    };
+    return modes;
+}
+
+const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes()
+{
+    // io-boards' PWM_EFFECT_* (EventDispatcher/Event.h).
+    static const std::vector<std::pair<int64_t, std::string_view>> modes = {
+        {1, "sine"}, {2, "ramp_down_stop"}, {3, "impulse"}};
+    return modes;
+}
 
 const std::vector<std::string_view>& gamePages()
 {

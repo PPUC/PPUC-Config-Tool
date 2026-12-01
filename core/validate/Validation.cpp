@@ -36,6 +36,7 @@ public:
         checkLeds();
         checkRules();
         checkSlides();
+        checkEffects();
         runtime::RuntimePart part = runtime::generateRuntimePart(m_game);
         for (const std::string& message : part.issues) {
             m_issues.push_back({Severity::Warning, {}, {}, message});
@@ -317,6 +318,69 @@ private:
                     error(*led, "ledNumber",
                           "position " + std::to_string(position) + " of the string is taken by " +
                               model::textField(it->second->fields, "description"));
+                }
+            }
+        }
+    }
+
+    // What libppuc refuses in an effect, and segments that do not fit their string.
+    void checkEffects()
+    {
+        for (const ComponentKind kind : {ComponentKind::PwmEffect, ComponentKind::LedEffect}) {
+            for (const Component* effect : active(kind)) {
+                const Value* trigger = effect->fields.find("simpleTrigger");
+                if (trigger && trigger->isMap()) {
+                    const bool source = !model::textField(*trigger, "source").empty();
+                    const bool number = trigger->find("number") != nullptr;
+                    const bool value = trigger->find("value") != nullptr;
+                    if (!(source && number && value)) {
+                        error(*effect, "simpleTrigger.source",
+                              "the trigger needs what triggers it, its number and its value; "
+                              "clear all three for an effect only rules start");
+                    }
+                }
+            }
+        }
+        for (const Component* string : active(ComponentKind::LedString)) {
+            const int64_t amount = model::intField(string->fields, "amount");
+            const Value* segments = string->fields.find("segments");
+            const std::size_t count =
+                segments && segments->isList() ? segments->items().size() : 0;
+            std::set<int64_t> numbers;
+            for (std::size_t i = 0; i < count; ++i) {
+                const Value& range = segments->items()[i];
+                const int64_t segmentNumber = model::intField(range, "number", -1);
+                const int64_t from = model::intField(range, "from");
+                const int64_t to = model::intField(range, "to");
+                if (from > to || from < 0 || to >= amount) {
+                    error(*string, "segments",
+                          "segment " + std::to_string(segmentNumber) + " (" + std::to_string(from) +
+                              "-" + std::to_string(to) + ") is not within the " +
+                              std::to_string(amount) + " LEDs of the string");
+                }
+                if (!numbers.insert(segmentNumber).second) {
+                    error(*string, "segments",
+                          "segment number " + std::to_string(segmentNumber) + " is used twice");
+                }
+            }
+            for (const Component* effect : m_game.childrenOf(string->id, ComponentKind::LedEffect)) {
+                if (!model::isEnabled(effect->fields)) {
+                    continue;
+                }
+                const Value* colors = effect->fields.find("colors");
+                const std::size_t colorCount =
+                    colors && colors->isList() ? colors->items().size() : 0;
+                if (colorCount == 0 || colorCount > 3) {
+                    error(*effect, "colors", "an LED effect needs one to three colors");
+                }
+                // An effect names its segment by the segment's number (the firmware's
+                // setSegment()); 0 without segments is the whole string.
+                const int64_t segment = model::intField(effect->fields, "segment");
+                if ((count > 0 || segment != 0) && !numbers.count(segment)) {
+                    warning(*effect, "segment",
+                            "segment " + std::to_string(segment) +
+                                " is not a segment of the string " +
+                                model::textField(string->fields, "description"));
                 }
             }
         }

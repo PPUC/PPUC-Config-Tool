@@ -801,6 +801,64 @@ void testWiring()
     expect(saved && saved->rfind("# Wiring: minimal", 0) == 0, "as Markdown");
 }
 
+void testEffectForm()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    const std::string effect = window.addComponent(ComponentKind::LedEffect, string);
+    settle();
+    window.selectComponent(effect);
+    settle();
+
+    // The mode by name, written as the number.
+    auto* mode = field<QComboBox>(window, "effect");
+    const int comet = mode->findText(QStringLiteral("comet (44)"));
+    expect(comet >= 0, "the LED modes by name");
+    mode->setCurrentIndex(comet);
+    settle();
+    expect(fieldOf(*window.game(), effect, "effect") == 44, "comet is 44");
+
+    // A second color.
+    auto* colors = window.editor()->fieldWidget(QStringLiteral("colors"));
+    expect(colors != nullptr, "the colors");
+    auto* second = colors->findChild<app::ColorEdit*>(QStringLiteral("color2"));
+    auto* text = second->findChild<QLineEdit*>(QStringLiteral("colorText"));
+    text->setText(QStringLiteral("FF0000"));
+    Q_EMIT text->textEdited(QStringLiteral("FF0000"));
+    settle();
+    const Value* list = window.game()->find(effect)->fields.find("colors");
+    expect(list && list->items().size() == 2 && list->items()[1].text() == "FF0000",
+           "two colors");
+
+    // The trigger, field by field.
+    window.selectComponent(effect);
+    settle();
+    auto* source = field<QComboBox>(window, "simpleTrigger.source");
+    source->setCurrentIndex(source->findData(QStringLiteral("switch")));
+    settle();
+    expect(model::textField(*model::fieldAt(window.game()->find(effect)->fields, "simpleTrigger"),
+                            "source") == "switch",
+           "triggered by a switch");
+
+    // The string's segments, typed.
+    window.selectComponent(string);
+    settle();
+    auto* segments = field<QLineEdit>(window, "segments");
+    segments->setText(QStringLiteral("1: 0-0, 2: 0-0"));
+    Q_EMIT segments->textEdited(segments->text());
+    settle();
+    const Value* ranges = window.game()->find(string)->fields.find("segments");
+    expect(ranges && ranges->items().size() == 2 && model::intField(ranges->items()[1], "number") == 2,
+           "two numbered segments");
+    window.selectComponent(effect);
+    settle();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-effect.png").string()));
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -817,6 +875,7 @@ int main(int argc, char** argv)
     testMedia();
     testSlides();
     testWiring();
+    testEffectForm();
     std::cout << "all widget tests passed\n";
     return 0;
 }

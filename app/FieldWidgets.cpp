@@ -3,6 +3,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QHBoxLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
@@ -126,6 +127,30 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     }
     case FieldType::IntegerList:
         return integerListText(value);
+    case FieldType::ColorList: {
+        QStringList colors;
+        for (const Value& item : value->isList() ? value->items() : std::vector<Value>()) {
+            colors << fromUtf8(item.text());
+        }
+        return colors.join(QStringLiteral(", "));
+    }
+    case FieldType::RangeList: {
+        QStringList ranges;
+        for (const Value& range : value->isList() ? value->items() : std::vector<Value>()) {
+            ranges << QStringLiteral("%1: %2-%3")
+                          .arg(model::intField(range, "number"))
+                          .arg(model::intField(range, "from"))
+                          .arg(model::intField(range, "to"));
+        }
+        return ranges.join(QStringLiteral(", "));
+    }
+    case FieldType::Integer:
+        for (const auto& [number, name] : spec.named) {
+            if (value->toInteger() == number) {
+                return fromView(name);
+            }
+        }
+        return value->isScalar() ? fromUtf8(value->text()) : QString();
     case FieldType::TextList: {
         QStringList words;
         for (const Value& item : value->isList() ? value->items() : std::vector<Value>()) {
@@ -159,6 +184,30 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
     QWidget* widget = nullptr;
     switch (spec.type) {
     case FieldType::Integer: {
+        if (!spec.named.empty()) {
+            // Offered by name, written as the number.
+            auto* box = new QComboBox(parent);
+            if (spec.optional || !value) {
+                box->addItem(fieldTr("(not set)"), QVariant());
+            }
+            for (const auto& [number, name] : spec.named) {
+                box->addItem(QStringLiteral("%1 (%2)").arg(fromView(name)).arg(number),
+                             static_cast<qlonglong>(number));
+            }
+            const std::optional<int64_t> current = value ? value->toInteger() : std::nullopt;
+            if (current && box->findData(static_cast<qlonglong>(*current)) < 0) {
+                box->addItem(QString::number(*current), static_cast<qlonglong>(*current));
+            }
+            box->setCurrentIndex(std::max(
+                0, current ? box->findData(static_cast<qlonglong>(*current)) : 0));
+            QObject::connect(box, &QComboBox::currentIndexChanged, box, [set, box](int) {
+                const QVariant data = box->currentData();
+                set(data.isValid() ? std::optional<Value>(Value::integer(data.toLongLong()))
+                                   : std::nullopt);
+            });
+            widget = box;
+            break;
+        }
         auto* box = new QSpinBox(parent);
         box->setRange(static_cast<int>(spec.min), static_cast<int>(spec.max));
         box->setValue(value ? static_cast<int>(value->toInteger().value_or(0)) : 0);
@@ -184,6 +233,81 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             set(Value::string(toUtf8(text)));
         });
         widget = edit;
+        break;
+    }
+    case FieldType::ColorList: {
+        // Up to three colors; an empty one is left out.
+        auto* box = new QWidget(parent);
+        auto* layout = new QHBoxLayout(box);
+        layout->setContentsMargins(0, 0, 0, 0);
+        std::vector<ColorEdit*> edits;
+        for (int i = 0; i < 3; ++i) {
+            auto* edit = new ColorEdit(box);
+            edit->setObjectName(QStringLiteral("color%1").arg(i + 1));
+            if (value && value->isList() && i < static_cast<int>(value->items().size())) {
+                edit->setColor(fromUtf8(value->items()[static_cast<std::size_t>(i)].text()));
+            }
+            layout->addWidget(edit);
+            edits.push_back(edit);
+        }
+        for (ColorEdit* edit : edits) {
+            QObject::connect(edit, &ColorEdit::colorEdited, box, [set, edits](const QString&) {
+                Value list = Value::list();
+                for (const ColorEdit* other : edits) {
+                    if (ColorEdit::toColor(other->color()).isValid()) {
+                        list.push(Value::string(toUtf8(other->color())));
+                    }
+                }
+                set(std::move(list));
+            });
+        }
+        widget = box;
+        break;
+    }
+    case FieldType::RangeList: {
+        auto* line = new QLineEdit(parent);
+        QStringList ranges;
+        if (value && value->isList()) {
+            for (const Value& range : value->items()) {
+                ranges << QStringLiteral("%1: %2-%3")
+                              .arg(model::intField(range, "number"))
+                              .arg(model::intField(range, "from"))
+                              .arg(model::intField(range, "to"));
+            }
+        }
+        line->setText(ranges.join(QStringLiteral(", ")));
+        line->setPlaceholderText(fieldTr("number: first-last LED, as 1: 0-9, 2: 10-19"));
+        QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
+            Value list = Value::list();
+            int64_t number = 1;
+            for (QString part : text.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                // "1: 13-31", or "13-31" for the next number.
+                const qsizetype colon = part.indexOf(QLatin1Char(':'));
+                if (colon >= 0) {
+                    bool numberOk = false;
+                    number = part.left(colon).trimmed().toLongLong(&numberOk);
+                    if (!numberOk) {
+                        return;
+                    }
+                    part = part.mid(colon + 1);
+                }
+                const QStringList ends = part.trimmed().split(QLatin1Char('-'));
+                bool fromOk = false;
+                bool toOk = false;
+                const qlonglong from = ends.value(0).trimmed().toLongLong(&fromOk);
+                const qlonglong to = ends.value(1).trimmed().toLongLong(&toOk);
+                if (ends.size() != 2 || !fromOk || !toOk) {
+                    return; // Not done typing.
+                }
+                Value range = Value::map();
+                range.set("number", Value::integer(number++));
+                range.set("from", Value::integer(from));
+                range.set("to", Value::integer(to));
+                list.push(std::move(range));
+            }
+            set(std::move(list));
+        });
+        widget = line;
         break;
     }
     case FieldType::TextList: {

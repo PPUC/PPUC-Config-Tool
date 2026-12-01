@@ -41,6 +41,10 @@ enum class FieldType {
     LongText,
     // Words, edited as "white-red, black": a device's cable colors.
     TextList,
+    // One to three colors (an LED effect's colors).
+    ColorList,
+    // Ranges of LEDs, edited as "0-9, 10-19": an LED string's segments, {number, from, to}.
+    RangeList,
 };
 
 struct FieldSpec {
@@ -63,7 +67,15 @@ struct FieldSpec {
     bool matrixSwitches = false;
     // Edited by the kind's own editor (a slide's picture and markers), not as a form field.
     bool custom = false;
+    // An integer whose values have names (an effect's mode): offered by name, written as the
+    // number.
+    std::vector<std::pair<int64_t, std::string_view>> named = {};
 };
+
+// The modes of an LED effect and of an output's effect, as libppuc names them
+// (ResolveLedEffectMode, ResolvePwmEffectMode).
+[[nodiscard]] const std::vector<std::pair<int64_t, std::string_view>>& ledEffectModes();
+[[nodiscard]] const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes();
 
 // The pages of the game's settings, in the tree's order.
 [[nodiscard]] const std::vector<std::string_view>& gamePages();

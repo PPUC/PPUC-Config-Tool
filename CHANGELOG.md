@@ -29,6 +29,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- Effects in full: modes by name, an LED effect's one to three colors with pickers, gamma, fade
+  rate and size, triggers by a switch or a lamp on the board itself, and an LED string's
+  numbered segments; checked as libppuc checks them.
 - `wiring.md`, as config-tool wrote it: per board what is on which connector, the matrices'
   lines, LED strings, free connectors and cable colors; shown in the window
   (`File -> Wiring`), saved from there or with `ppuc-config wiring`. Cable colors are a field

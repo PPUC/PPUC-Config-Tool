@@ -48,6 +48,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- Effects: named modes (`FieldSpec::named`, libppuc's ResolveLedEffectMode and
+  ResolvePwmEffectMode), LED effect colors (`FieldType::ColorList`), gamma, fade rate, size,
+  `simpleTrigger` as dotted fields, string segments (`FieldType::RangeList`, by number, as the
+  firmware's setSegment() takes them); checks for colors, partial triggers and segments.
 - `wiring.md` (`runtime::wiringDocument()`, a port of config-tool's `WiringDocument`) from the
   generated io-boards document and the devices' cable colors; `File -> Wiring`, `ppuc-config
   wiring`. Matrix line geometry is config-tool's for IO_16x8_matrix, IO_16_8_1 and Out_8x10.
@@ -71,7 +75,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
   the importer keeps its own copy of the exporter's keys and defaults.
-- **Editing gaps.** LED string segments, effect colors and triggers, `game.yaml`'s `names` and
+- **Editing gaps.** `game.yaml`'s `names` and
   keys ppuc may add later are shown under Other fields or kept unseen. Switch groups keep switch
   numbers rather than references. Parts are duplicated within a game (tables), not copied
   between games; an output's effects are not duplicated with it. Undo labels, the labels of

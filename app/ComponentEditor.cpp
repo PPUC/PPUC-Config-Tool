@@ -165,6 +165,26 @@ QString fieldHelp(const std::string& key)
          QT_TRANSLATE_NOOP("ComponentEditor",
                            "Which list of its string the LED is in. A segment LED is described "
                            "by a segment of the string and not written on its own.")},
+        {"segment",
+         QT_TRANSLATE_NOOP("ComponentEditor",
+                           "The number of the string's segment the effect runs on; 0 on a "
+                           "string without segments.")},
+        {"segments",
+         QT_TRANSLATE_NOOP("ComponentEditor",
+                           "Parts of the string an effect can run on alone: a number, then the "
+                           "first and last LED position, as 1: 0-9, 2: 10-19.")},
+        {"simpleTrigger.source",
+         QT_TRANSLATE_NOOP("ComponentEditor",
+                           "The board starts the effect itself, without the host, when this "
+                           "switch or lamp goes to the value. Needs the number and the value "
+                           "too; none of the three for an effect only rules start.")},
+        {"name",
+         QT_TRANSLATE_NOOP("ComponentEditor",
+                           "The name rules start the effect by: ppuc.effectTrigger(name, value).")},
+        {"fadeRate",
+         QT_TRANSLATE_NOOP("ComponentEditor", "0 to 7: how slowly LEDs fade, for effects that fade.")},
+        {"size",
+         QT_TRANSLATE_NOOP("ComponentEditor", "0 to 3: the size of what moves, for effects that move.")},
         {"ioBoards.boardFlippers",
          QT_TRANSLATE_NOOP("ComponentEditor",
                            "The boards drive the flippers themselves from game start to game "
@@ -349,6 +369,15 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"color", QT_TRANSLATE_NOOP("ComponentEditor", "Color")},
         {"text", QT_TRANSLATE_NOOP("ComponentEditor", "Text")},
         {"cableColors", QT_TRANSLATE_NOOP("ComponentEditor", "Cable colors")},
+        {"colors", QT_TRANSLATE_NOOP("ComponentEditor", "Colors")},
+        {"gamma", QT_TRANSLATE_NOOP("ComponentEditor", "Gamma correction")},
+        {"fadeRate", QT_TRANSLATE_NOOP("ComponentEditor", "Fade rate")},
+        {"size", QT_TRANSLATE_NOOP("ComponentEditor", "Size")},
+        {"segment", QT_TRANSLATE_NOOP("ComponentEditor", "Segment")},
+        {"segments", QT_TRANSLATE_NOOP("ComponentEditor", "Segments")},
+        {"simpleTrigger.source", QT_TRANSLATE_NOOP("ComponentEditor", "Triggered by")},
+        {"simpleTrigger.number", QT_TRANSLATE_NOOP("ComponentEditor", "Trigger number")},
+        {"simpleTrigger.value", QT_TRANSLATE_NOOP("ComponentEditor", "Trigger when it goes to")},
         {"durationMs", QT_TRANSLATE_NOOP("ComponentEditor", "Shown for (ms)")},
         {"image", QT_TRANSLATE_NOOP("ComponentEditor", "Picture")},
         {"markers", QT_TRANSLATE_NOOP("ComponentEditor", "Markers")},

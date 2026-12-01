@@ -383,6 +383,76 @@ void testAssets()
            "file and title are one step");
 }
 
+std::vector<validate::Issue> effectIssues(const model::Game& game, const std::string& id)
+{
+    std::vector<validate::Issue> found;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        if (issue.componentId == id) {
+            found.push_back(issue);
+        }
+    }
+    return found;
+}
+
+void testEffects()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string string = game.ofKind(ComponentKind::LedString).front()->id;
+    history.apply(game, edit::setField(game, string, "amount", Value::integer(20)));
+    std::string effect;
+    history.apply(game, edit::addComponent(game, ComponentKind::LedEffect, string, &effect));
+    expect(effectIssues(game, effect).empty(), "a new LED effect is fine: one color, segment 0");
+
+    // Colors: one to three.
+    history.apply(game, edit::setField(game, effect, "colors", Value::list()));
+    expect(!effectIssues(game, effect).empty() &&
+               effectIssues(game, effect)[0].severity == validate::Severity::Error,
+           "an LED effect without colors is an error");
+    history.undo(game);
+
+    // A trigger is all three or none, and reaches io-boards.yaml as libppuc reads it.
+    history.apply(game, edit::setField(game, effect, "simpleTrigger.source", Value::string("switch")));
+    expect(!effectIssues(game, effect).empty(), "half a trigger is an error");
+    history.apply(game, edit::setField(game, effect, "simpleTrigger.number", Value::integer(22)));
+    history.apply(game, edit::setField(game, effect, "simpleTrigger.value", Value::integer(1)));
+    expect(effectIssues(game, effect).empty(), "a whole trigger is fine");
+
+    // Segments by number; an effect names one of them.
+    Value segments = Value::list();
+    Value segment = Value::map();
+    segment.set("number", Value::integer(3));
+    segment.set("from", Value::integer(5));
+    segment.set("to", Value::integer(9));
+    segments.push(segment);
+    history.apply(game, edit::setField(game, string, "segments", segments));
+    expect(effectIssues(game, effect).size() == 1 &&
+               effectIssues(game, effect)[0].severity == validate::Severity::Warning,
+           "segment 0 is not one of the string's segments");
+    history.apply(game, edit::setField(game, effect, "segment", Value::integer(3)));
+    expect(effectIssues(game, effect).empty(), "segment 3 is");
+    segment.set("to", Value::integer(25));
+    segments.push(segment);
+    history.apply(game, edit::setField(game, string, "segments", segments));
+    const std::vector<validate::Issue> stringIssues = effectIssues(game, string);
+    expect(stringIssues.size() == 2, "a segment beyond the string and a number used twice, not " +
+                                         std::to_string(stringIssues.size()));
+
+    const Value document = runtime::ioBoardsDocument(game);
+    const Value* stripes = document.find("ledStripes");
+    expect(stripes && stripes->isList(), "ledStripes");
+    const Value& generated = stripes->items().front();
+    const Value* effects = generated.find("effects");
+    expect(effects && effects->items().size() == 1, "the effect is generated");
+    const Value* trigger = effects->items()[0].find("simpleTrigger");
+    expect(trigger && model::textField(*trigger, "source") == "switch" &&
+               model::intField(*trigger, "number") == 22 && model::intField(*trigger, "value") == 1,
+           "with its trigger as a map");
+    expect(generated.find("segments") && generated.find("segments")->items().size() == 2 &&
+               model::intField(generated.find("segments")->items()[0], "number") == 3,
+           "and the string's segments with their numbers");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -393,4 +463,5 @@ void runEditTests()
     testMatrixChecks();
     testBulkEdits();
     testAssets();
+    testEffects();
 }
