@@ -5,6 +5,7 @@
 //                      [--author NAME] [--game TITLE|UUID]
 //   ppuc-config export <project> <folder | file.zip>
 //   ppuc-config check <project> [--libppuc-check PATH]
+//   ppuc-config wiring <project> [wiring.md]
 //
 // <project> is anything the editor opens: a .ppuc file, a zipped game folder, a game folder, or
 // config-tool's game folder archive (.tar.gz).
@@ -24,6 +25,7 @@
 #include "model/Game.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Wiring.h"
 #include "validate/Validation.h"
 
 namespace {
@@ -37,7 +39,8 @@ int usage()
                  "  ppuc-config import <game folder | zip | content folder | tar.gz> <new.ppuc>\n"
                  "                     [--author NAME] [--game TITLE|UUID]\n"
                  "  ppuc-config export <project> <folder | file.zip>\n"
-                 "  ppuc-config check <project> [--libppuc-check PATH]\n";
+                 "  ppuc-config check <project> [--libppuc-check PATH]\n"
+                 "  ppuc-config wiring <project> [wiring.md]\n";
     return 2;
 }
 
@@ -262,6 +265,24 @@ int main(int argc, char** argv)
     }
     if (command == "export" && positional.size() == 3) {
         return exportGame(path(1), path(2));
+    }
+    if (command == "wiring" && (positional.size() == 2 || positional.size() == 3)) {
+        const std::optional<model::Game> game = open(path(1));
+        if (!game) {
+            return 1;
+        }
+        const std::string markdown = runtime::wiringDocument(*game);
+        if (positional.size() == 2) {
+            std::cout << markdown;
+            return 0;
+        }
+        std::string error;
+        if (!io::writeTextFile(path(2), markdown, &error)) {
+            std::cerr << "error: " << error << '\n';
+            return 1;
+        }
+        std::cout << "wrote " << io::utf8FromPath(path(2)) << '\n';
+        return 0;
     }
     if (command == "check" && positional.size() == 2) {
         return check(path(1), checker);

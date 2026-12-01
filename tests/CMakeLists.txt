@@ -8,6 +8,7 @@ add_executable(ppuc_config_tests
     ProjectFileTests.cpp
     StackGameTests.cpp
     ValueTests.cpp
+    WiringTests.cpp
 )
 target_link_libraries(ppuc_config_tests PRIVATE ppuc_config_core)
 target_compile_definitions(ppuc_config_tests PRIVATE

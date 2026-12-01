@@ -39,6 +39,8 @@ enum class FieldType {
     IntegerList,
     // Text over several lines.
     LongText,
+    // Words, edited as "white-red, black": a device's cable colors.
+    TextList,
 };
 
 struct FieldSpec {

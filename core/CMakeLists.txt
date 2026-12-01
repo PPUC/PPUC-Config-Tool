@@ -18,6 +18,7 @@ add_library(ppuc_config_core STATIC
     project/ProjectFile.cpp
     runtime/GameFolderImport.cpp
     runtime/RuntimePart.cpp
+    runtime/Wiring.cpp
     validate/LuaCheck.cpp
     validate/Validation.cpp
     value/Value.cpp

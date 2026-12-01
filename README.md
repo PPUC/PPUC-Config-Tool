@@ -27,6 +27,7 @@ The command line tool works without a window:
 build/cli/ppuc-config import ../ppuc_games/emdemo emdemo.ppuc    # a game folder into a project
 build/cli/ppuc-config export emdemo.ppuc /Volumes/USB/ppuc       # the game folder, for a machine
 build/cli/ppuc-config check emdemo.ppuc                          # does libppuc accept the wiring?
+build/cli/ppuc-config wiring emdemo.ppuc wiring.md                # what goes on which connector
 ```
 
 ## Packages

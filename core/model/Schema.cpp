@@ -190,6 +190,9 @@ void common(std::vector<FieldSpec>& fields)
 std::vector<FieldSpec> build(ComponentKind kind)
 {
     std::vector<FieldSpec> fields;
+    // The two wires of a device, for wiring.md: a switch's input and ground, an output's driver
+    // and supply, a matrix switch's column and row.
+    const FieldSpec cables = authoring({"cableColors", T::TextList});
     const int64_t byte = 255;
     const int64_t number = 65535;
     switch (kind) {
@@ -232,6 +235,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("debounce", 0, byte),
             choice("debounceMode", {"standard", "fastFlip"}),
             flag("button"),
+            cables,
         };
         break;
     case K::Output:
@@ -253,6 +257,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             flag("holdWinding"),
             flag("ignoreGameOn"),
             flag("romSpeed"),
+            cables,
         };
         break;
     case K::PwmEffect:
@@ -304,6 +309,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
         fields = {
             text("description"), integer("number", 0, number), integer("port", 0, 255),
             flag("button"),
+            cables,
         };
         break;
     case K::LampMatrix:

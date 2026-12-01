@@ -348,6 +348,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"ledRole", QT_TRANSLATE_NOOP("ComponentEditor", "Role")},
         {"color", QT_TRANSLATE_NOOP("ComponentEditor", "Color")},
         {"text", QT_TRANSLATE_NOOP("ComponentEditor", "Text")},
+        {"cableColors", QT_TRANSLATE_NOOP("ComponentEditor", "Cable colors")},
         {"durationMs", QT_TRANSLATE_NOOP("ComponentEditor", "Shown for (ms)")},
         {"image", QT_TRANSLATE_NOOP("ComponentEditor", "Picture")},
         {"markers", QT_TRANSLATE_NOOP("ComponentEditor", "Markers")},

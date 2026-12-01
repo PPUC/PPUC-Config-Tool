@@ -126,6 +126,13 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     }
     case FieldType::IntegerList:
         return integerListText(value);
+    case FieldType::TextList: {
+        QStringList words;
+        for (const Value& item : value->isList() ? value->items() : std::vector<Value>()) {
+            words << fromUtf8(item.text());
+        }
+        return words.join(QStringLiteral(", "));
+    }
     case FieldType::LongText: {
         const QString text = value->isScalar() ? fromUtf8(value->text()) : QString();
         const qsizetype newline = text.indexOf(QLatin1Char('\n'));
@@ -177,6 +184,28 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             set(Value::string(toUtf8(text)));
         });
         widget = edit;
+        break;
+    }
+    case FieldType::TextList: {
+        auto* line = new QLineEdit(parent);
+        QStringList words;
+        if (value && value->isList()) {
+            for (const Value& item : value->items()) {
+                words << fromUtf8(item.text());
+            }
+        }
+        line->setText(words.join(QStringLiteral(", ")));
+        line->setPlaceholderText(fieldTr("Separated by commas"));
+        QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
+            Value list = Value::list();
+            for (const QString& word : text.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                if (!word.trimmed().isEmpty()) {
+                    list.push(Value::string(toUtf8(word.trimmed())));
+                }
+            }
+            set(list.items().empty() ? std::nullopt : std::optional<Value>(std::move(list)));
+        });
+        widget = line;
         break;
     }
     case FieldType::LongText: {

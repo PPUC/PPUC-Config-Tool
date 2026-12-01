@@ -29,6 +29,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- `wiring.md`, as config-tool wrote it: per board what is on which connector, the matrices'
+  lines, LED strings, free connectors and cable colors; shown in the window
+  (`File -> Wiring`), saved from there or with `ppuc-config wiring`. Cable colors are a field
+  of switches, outputs and matrix switches.
 - Slides for attract mode: title, text, duration, a picture several slides may share, and
   markers placed on it with the mouse (number, arrow start or side); generated as
   `slides/slides.yaml` with the music credits at the end, imported from game folders and from

@@ -4,6 +4,8 @@
 #include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QTextBrowser>
+#include <QAction>
 #include <QImage>
 #include <QTimer>
 #include <QDialog>
@@ -772,6 +774,33 @@ void testSlides()
     expect(!hasAsset(*window.game(), "slides/my-playfield.png"), "the picture goes with undo");
 }
 
+void testWiring()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    QAction* action = nullptr;
+    for (QAction* candidate : window.findChildren<QAction*>()) {
+        if (candidate->text().contains(QLatin1String("wiring.md"))) {
+            action = candidate;
+        }
+    }
+    expect(action != nullptr, "File has the wiring");
+    action->trigger();
+    settle();
+    auto* dialog = window.findChild<QDialog*>(QStringLiteral("wiringDialog"));
+    expect(dialog && dialog->isVisible(), "the wiring is shown");
+    auto* view = dialog->findChild<QTextBrowser*>(QStringLiteral("wiring"));
+    expect(view && view->toPlainText().contains(QLatin1String("Coin Door Closed")),
+           "rendered, with the switches");
+    dialog->close();
+    test::TemporaryFolder folder;
+    expect(window.saveWiring(folder.path() / "wiring.md"), "wiring.md is saved");
+    const std::optional<std::string> saved = io::readTextFile(folder.path() / "wiring.md");
+    expect(saved && saved->rfind("# Wiring: minimal", 0) == 0, "as Markdown");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -787,6 +816,7 @@ int main(int argc, char** argv)
     testTables();
     testMedia();
     testSlides();
+    testWiring();
     std::cout << "all widget tests passed\n";
     return 0;
 }

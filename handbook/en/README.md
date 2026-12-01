@@ -10,3 +10,4 @@ same change whenever a user-visible feature changes.
 - [Tables and Colors](05-tables.md)
 - [Media](06-media.md)
 - [Slides](07-slides.md)
+- [Wiring](08-wiring.md)

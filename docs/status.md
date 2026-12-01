@@ -48,6 +48,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- `wiring.md` (`runtime::wiringDocument()`, a port of config-tool's `WiringDocument`) from the
+  generated io-boards document and the devices' cable colors; `File -> Wiring`, `ppuc-config
+  wiring`. Matrix line geometry is config-tool's for IO_16x8_matrix, IO_16_8_1 and Out_8x10.
 - Slides (`ComponentKind::Slide`, `app/SlideEditor`): fields, picture, markers on a canvas;
   `runtime::slidesDocument()` writes `slides/slides.yaml` with the music credit slides as
   config-tool's `musicAttributionSlides()`; imported from `slides.yaml` (credits recognised and
@@ -87,7 +90,6 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - From config-tool's content: AltSound and PUP
   packs, manuals and location images (the project has no place for media outside the game
   folder yet). Each is reported on import.
-- `wiring.md`.
 - Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
   wizard.
 - Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.

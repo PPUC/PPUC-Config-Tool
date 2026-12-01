@@ -57,6 +57,8 @@ public:
     std::vector<std::string> duplicateComponents(const std::vector<std::string>& ids);
     // Shows the table of all components of the kind.
     void selectTable(model::ComponentKind kind);
+    // Saves wiring.md of the game; false (with a message) when it fails.
+    bool saveWiring(const std::filesystem::path& path);
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
@@ -87,6 +89,7 @@ private:
     bool saveAs();
     void exportToFolder();
     void exportToZip();
+    void showWiring();
     void exportTo(const std::filesystem::path& target);
     void showAbout();
     void showTreeMenu(const QPoint& position);

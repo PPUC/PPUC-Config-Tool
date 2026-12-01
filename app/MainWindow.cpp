@@ -1,6 +1,11 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QVBoxLayout>
+#include <QTextBrowser>
+#include <QPushButton>
+#include <QDialogButtonBox>
+#include <QDialog>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDockWidget>
@@ -30,10 +35,12 @@
 #include "import/ContentImport.h"
 #include "io/TarGz.h"
 #include "io/Utf8Path.h"
+#include "io/Yaml.h"
 #include "model/BoardTypes.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Wiring.h"
 
 namespace ppucconfig::app {
 
@@ -169,6 +176,7 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("Export Game To &Folder..."), this, &MainWindow::exportToFolder);
     file->addAction(tr("Export Game As &Zip..."), this, &MainWindow::exportToZip);
+    file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
@@ -703,6 +711,50 @@ void MainWindow::exportToFolder()
     if (!path.isEmpty()) {
         exportTo(toPath(path));
     }
+}
+
+void MainWindow::showWiring()
+{
+    if (!m_game) {
+        return;
+    }
+    auto* dialog = new QDialog(this);
+    dialog->setObjectName(QStringLiteral("wiringDialog"));
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Wiring of %1").arg(fromUtf8(m_game->title())));
+    auto* layout = new QVBoxLayout(dialog);
+    auto* view = new QTextBrowser(dialog);
+    view->setObjectName(QStringLiteral("wiring"));
+    view->setMarkdown(fromUtf8(runtime::wiringDocument(*m_game)));
+    layout->addWidget(view, 1);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+    QPushButton* save = buttons->addButton(tr("Save As..."), QDialogButtonBox::ActionRole);
+    connect(save, &QPushButton::clicked, dialog, [this, dialog] {
+        const QString path = QFileDialog::getSaveFileName(
+            dialog, tr("Save Wiring"), QString::fromLatin1(runtime::kWiringFile),
+            tr("Markdown (*.md)"));
+        if (!path.isEmpty()) {
+            saveWiring(toPath(path));
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
+    layout->addWidget(buttons);
+    dialog->resize(900, 700);
+    dialog->show();
+}
+
+bool MainWindow::saveWiring(const std::filesystem::path& path)
+{
+    if (!m_game) {
+        return false;
+    }
+    std::string error;
+    if (!io::writeTextFile(path, runtime::wiringDocument(*m_game), &error)) {
+        showMessages(tr("Cannot Save"), {error});
+        return false;
+    }
+    statusBar()->showMessage(tr("Saved %1").arg(fromUtf8(io::utf8FromPath(path))), 5000);
+    return true;
 }
 
 void MainWindow::exportToZip()
