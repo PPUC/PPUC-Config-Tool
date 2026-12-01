@@ -14,31 +14,7 @@ import sys
 
 # Keys ppuc reads (src/ppuc.cpp) that its reference does not list, with config-tool's default and
 # description. Remove an entry once the reference has the key: the tests then say so.
-SUPPLEMENT = [
-    ("Game", "Engine", "pinmame", "Text", ["pinmame", "script"],
-     "The engine the game runs on: pinmame runs the ROM, script a game without one (game.yaml's "
-     "emGame block and the Lua rules)."),
-    ("Paths", "Rom", "", "Text", [], "Optional ROM override in the Paths section."),
-    ("Runtime", "NoDisplay", "false", "Flag", [], "Run without any DMD or display output."),
-    ("Runtime", "DebugSoundCommands", "false", "Flag", [],
-     "Log the sound commands the game emits, which is how AltSound and PUP triggers are traced."),
-    ("Runtime", "DebugAudio", "false", "Flag", [], "Enable audio mixer and output debug messages."),
-    ("Runtime", "DebugSegments", "false", "Flag", [],
-     "Enable alphanumeric segment display debug output."),
-    ("Runtime", "SerumResolution", "0", "Integer", [],
-     "Requested Serum output height in pixels: 0 lets the colorization decide, otherwise 32 or 64."),
-    ("Runtime", "AltSoundMode", "0", "Integer", [],
-     "AltSound playback mode passed to the plugin. 0 keeps the mode the sound pack itself "
-     "specifies."),
-    ("Runtime", "PluginDir", "", "Text", [], "Optional VPX plugin directory."),
-    ("Runtime", "PUPFolder", "", "Text", [], "Optional PinUp Player folder containing pupvideos."),
-    ("Runtime", "AltSoundFolder", "", "Text", [], "Optional AltSound folder or base folder."),
-    ("Runtime", "BallTroughSwitch", "0", "Integer", [],
-     "The ball-trough safety net: a switch that holds a found ball in the trough while the ROM "
-     "does nothing. Unlike the ball search it fires no coils. 0 is off."),
-    ("Runtime", "BallTroughGraceMs", "5000", "Integer", [],
-     "How long a ball may sit on BallTroughSwitch before the safety net acts."),
-]
+SUPPLEMENT = []
 
 
 def kind_of(section, key, example):

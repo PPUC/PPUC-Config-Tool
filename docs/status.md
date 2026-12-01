@@ -48,9 +48,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   numbers rather than references. No copy and paste of parts. Undo labels, the labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through
-  `tools/generate-ini-keys.py`. The reference misses 13 keys ppuc reads (`[Game] Engine`,
-  `NoDisplay`, `AltSoundMode`, the plugin and pack folders, the ball trough safety net, ...);
-  they are in the generator's SUPPLEMENT until ppuc documents them.
+  `tools/generate-ini-keys.py`. It lists every key ppuc reads (ppuc 025a7cb), so the
+  generator's SUPPLEMENT is empty; a key ppuc reads but does not document goes there until
+  it does.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when
   saved; copying them as they are needs the entry renamed in miniz.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
