@@ -29,6 +29,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- The playfield: location pictures with the switches, lamps and coils placed on them by clicking
+  and dragging (`Settings -> Playfield`); manuals and other documents of the project
+  (`Settings -> Media`). Both are kept in the project file (`project/media/`), never in the
+  game folder; imported from config-tool.
 - AltSound and PUP packs: added from their zips on the media page and imported from
   config-tool's content, unpacked where config-tool put them (wrapper folders, ROM name,
   macOS metadata left out, an archive leaving its folder refused).

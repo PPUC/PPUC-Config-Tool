@@ -44,11 +44,16 @@ public:
     // Adds an AltSound or PUP pack from a zip, replacing the one in its folder.
     bool addPack(runtime::PackKind kind, const std::filesystem::path& zip);
     void removePack(const std::string& folder);
+    // Manuals and other documents of the project (project/media/manuals/), never in the game
+    // folder.
+    bool addDocument(const std::filesystem::path& file);
+    void openDocument(const std::string& path);
     void removeFiles(const std::vector<std::string>& paths);
 
     [[nodiscard]] QTableWidget* musicTable() const { return m_music; }
     [[nodiscard]] QListWidget* fileList() const { return m_files; }
     [[nodiscard]] QListWidget* packList() const { return m_packs; }
+    [[nodiscard]] QListWidget* documentList() const { return m_documents; }
     [[nodiscard]] QLabel* translitePreview(bool attract) const
     {
         return attract ? m_attractPreview : m_gamePreview;
@@ -59,6 +64,7 @@ private:
     QWidget* createMusic();
     QWidget* createFiles();
     QWidget* createPacks();
+    QWidget* createDocuments();
     void fillMusic();
     void fillFiles();
     void editAttribution(int row);
@@ -78,6 +84,7 @@ private:
     QTableWidget* m_music = nullptr;
     QListWidget* m_files = nullptr;
     QListWidget* m_packs = nullptr;
+    QListWidget* m_documents = nullptr;
 };
 
 } // namespace ppucconfig::app

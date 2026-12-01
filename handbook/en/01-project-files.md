@@ -47,8 +47,8 @@ titles and credits (see [Media](06-media.md)). The roles config-tool
 gave devices (trough, tilt, trough kick, ...) become the switches and coils `game.yaml` names.
 Every board, switch and LED keeps the ID it had in config-tool.
 
-What the project cannot hold yet is listed after the import: manuals and location images, and any field the import does not know
-(from an older config-tool, for example). Check that list before you rely on the game.
+What the import could not carry over is listed after it: any field it does not know (from an
+older config-tool, for example), and a file the content export has no data for. Check that list before you rely on the game.
 
 ## Exporting a game
 

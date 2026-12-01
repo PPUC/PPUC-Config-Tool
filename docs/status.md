@@ -48,6 +48,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project
+  file and left out of every export; manuals and location pictures from config-tool. The
+  playfield page (`app/PlayfieldPage`) places devices (`playfield` {x, y}, authoring).
 - AltSound and PUP packs (`runtime/Packs`, config-tool's extractReferencedArchives() rules):
   from a zip on disk as assets read on save, from config-tool's content unpacked into memory;
   `Settings -> Media`.
@@ -94,8 +97,6 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Not started
 
-- From config-tool's content: manuals and location images (the project has no place for media outside the game
-  folder yet). Each is reported on import.
 - Teams, Blockly (rules are edited as Lua; a rule builder in Qt Widgets may follow), the
   wizard.
 - Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.

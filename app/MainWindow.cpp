@@ -135,6 +135,8 @@ MainWindow::MainWindow()
         [this](edit::Command command) { applyEdit(std::move(command)); });
     connect(m_tableEditor, &TableEditor::openRequested, this,
             [this](const std::string& id) { selectComponent(id); });
+    connect(m_editor, &ComponentEditor::openRequested, this,
+            [this](const std::string& id) { selectComponent(id); });
     connect(m_tableEditor, &TableEditor::duplicateRequested, this,
             [this](const std::vector<std::string>& ids) { duplicateComponents(ids); });
     connect(m_tableEditor, &TableEditor::deleteRequested, this,

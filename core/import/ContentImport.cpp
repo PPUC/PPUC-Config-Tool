@@ -1996,14 +1996,17 @@ private:
                 }
             }
         }
-        for (const auto& [field, what] :
-             {std::pair{"field_manual", "manuals"},
-              std::pair{"field_switch_locations", "the switch location image"},
-              std::pair{"field_lamp_locations", "the lamp location image"},
-              std::pair{"field_solenoid_locations", "the solenoid location image"}}) {
-            if (!refsOf(node, field).empty()) {
-                m_messages.push_back(std::string(what) +
-                                     ": the project has no place for it yet; not imported");
+        // Not the game folder's: the project's own media.
+        const std::string media = model::kProjectMediaFolder;
+        for (const std::string& uuid : refsOf(node, "field_manual")) {
+            addMediaAsset(uuid, media + "manuals/");
+        }
+        for (const auto& [field, name] :
+             {std::pair{"field_switch_locations", "switches"},
+              std::pair{"field_lamp_locations", "lamps"},
+              std::pair{"field_solenoid_locations", "solenoids"}}) {
+            for (const std::string& uuid : refsOf(node, field)) {
+                addMediaAsset(uuid, media + "locations/", name);
             }
         }
     }

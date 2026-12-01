@@ -169,6 +169,10 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
                                          static_cast<int>(value->toInteger().value_or(-1))));
     }
     default:
+        if (value->isMap() && value->find("x") && value->find("y")) {
+            return QStringLiteral("%1, %2").arg(fromUtf8(model::textField(*value, "x")),
+                                                fromUtf8(model::textField(*value, "y")));
+        }
         if (value->isList()) {
             return QString::number(value->items().size());
         }

@@ -131,6 +131,7 @@ MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)>
     layout->addWidget(createMusic(), 1);
     layout->addWidget(createPacks());
     layout->addWidget(createFiles());
+    layout->addWidget(createDocuments());
     fillMusic();
     fillFiles();
 }
@@ -607,6 +608,93 @@ void MediaPage::removePack(const std::string& folder)
     emitEdit(edit::combine("Remove pack " + folder, std::move(commands)));
 }
 
+QWidget* MediaPage::createDocuments()
+{
+    const std::string folder = std::string(model::kProjectMediaFolder) + "manuals/";
+    auto* box = new QGroupBox(tr("Documents"), this);
+    auto* layout = new QVBoxLayout(box);
+    auto* note = new QLabel(tr("The game's manual and other documents, for whoever works on the "
+                               "game. They are kept in the project, not in the game folder."),
+                            box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    m_documents = new QListWidget(box);
+    m_documents->setObjectName(QStringLiteral("documents"));
+    m_documents->setMaximumHeight(80);
+    for (const Asset& asset : m_game->assets()) {
+        if (startsWith(asset.path, folder)) {
+            auto* item = new QListWidgetItem(fromUtf8(asset.path.substr(folder.size())), m_documents);
+            item->setData(kFileRole, fromUtf8(asset.path));
+        }
+    }
+    connect(m_documents, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        openDocument(toUtf8(item->data(kFileRole).toString()));
+    });
+    layout->addWidget(m_documents);
+    auto* buttons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("Add..."), box);
+    connect(add, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Add Document"), QString(),
+                                                          tr("Documents (*.pdf *.txt *.md "
+                                                             "*.png *.jpg);;All files (*)"));
+        if (!file.isEmpty()) {
+            addDocument(io::pathFromUtf8(toUtf8(file)));
+        }
+    });
+    auto* open = new QPushButton(tr("Open"), box);
+    connect(open, &QPushButton::clicked, this, [this] {
+        if (const QListWidgetItem* item = m_documents->currentItem()) {
+            openDocument(toUtf8(item->data(kFileRole).toString()));
+        }
+    });
+    auto* remove = new QPushButton(tr("Remove"), box);
+    connect(remove, &QPushButton::clicked, this, [this] {
+        if (const QListWidgetItem* item = m_documents->currentItem()) {
+            removeFiles({toUtf8(item->data(kFileRole).toString())});
+        }
+    });
+    buttons->addWidget(add);
+    buttons->addWidget(open);
+    buttons->addWidget(remove);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    return box;
+}
+
+bool MediaPage::addDocument(const std::filesystem::path& file)
+{
+    std::optional<Asset> asset = assetFromFile(file);
+    const std::string path = std::string(model::kProjectMediaFolder) + "manuals/" +
+                             io::utf8FromPath(file.filename());
+    if (!asset || !io::zipEntryIsSafe(path)) {
+        warn(this, tr("Cannot Add"), tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))));
+        return false;
+    }
+    emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    return true;
+}
+
+void MediaPage::openDocument(const std::string& path)
+{
+    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                    [&](const Asset& a) { return a.path == path; });
+    const std::optional<std::string> bytes =
+        asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+    if (!bytes) {
+        return;
+    }
+    // A copy for the system's viewer: the file may be inside the project's zip.
+    const QString folder = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
+                               .filePath(QStringLiteral("ppuc-config-documents"));
+    QDir().mkpath(folder);
+    const QString target =
+        QDir(folder).filePath(QFileInfo(fromUtf8(path)).fileName());
+    if (io::writeTextFile(io::pathFromUtf8(toUtf8(target)), *bytes)) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(target));
+    }
+}
+
 QWidget* MediaPage::createFiles()
 {
     auto* box = new QGroupBox(tr("Other Files"), this);
@@ -653,6 +741,7 @@ void MediaPage::fillFiles()
         // Slide pictures are chosen on their slides.
         if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
             !isMusicFile(asset.path) && !runtime::isPackFile(asset.path) &&
+            !model::isProjectMedia(asset.path) &&
             !startsWith(asset.path, std::string(runtime::kSlidesFolder) + "/")) {
             paths.push_back(asset.path);
         }

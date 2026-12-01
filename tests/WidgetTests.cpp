@@ -31,6 +31,7 @@
 #include "LuaEditor.h"
 #include "MainWindow.h"
 #include "MediaPage.h"
+#include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "TableEditor.h"
 #include "TestSupport.h"
@@ -883,6 +884,83 @@ void testEffectForm()
         (std::filesystem::temp_directory_path() / "ppuc-config-effect.png").string()));
 }
 
+void testPlayfield()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.selectPage("playfield");
+    settle();
+    auto page = [&window] {
+        app::PlayfieldPage* found = nullptr;
+        for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+            if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+                found = candidate;
+            }
+        }
+        expect(found != nullptr, "the playfield page");
+        return found;
+    };
+    page()->setShow(app::PlayfieldPage::Show::Switches);
+    expect(page()->devices()->count() == 5, "the five switches to place");
+
+    // A location picture of the project.
+    test::TemporaryFolder folder;
+    QImage image(100, 200, QImage::Format_RGB32);
+    image.fill(Qt::darkBlue);
+    const std::filesystem::path png = folder.path() / "switches.png";
+    expect(image.save(QString::fromStdString(png.string())), "a picture");
+    expect(page()->addPicture(png), "added");
+    settle();
+    expect(hasAsset(*window.game(), std::string(model::kProjectMediaFolder) + "locations/switches.png"),
+           "into project/media/locations/");
+    expect(page()->pictures().size() == 1, "and offered");
+
+    // Place a switch by clicking, move it, take it off.
+    const std::string coin = idOf(*window.game(), ComponentKind::Switch, 22);
+    page()->selectDevice(coin);
+    Q_EMIT page()->canvas()->placeRequested(0.25, 0.5);
+    settle();
+    const Value* position = window.game()->find(coin)->fields.find("playfield");
+    expect(position && model::textField(*position, "x") == "0.25" &&
+               model::textField(*position, "y") == "0.5",
+           "placed where clicked");
+    expect(page()->canvas()->dots().size() == 1, "a dot on the picture");
+    const std::string next = page()->devices()->currentItem()->data(Qt::UserRole + 1).toString().toStdString();
+    expect(next != coin, "the next device not placed is chosen");
+    Q_EMIT page()->canvas()->dotMoved(coin, 0.75, 0.125);
+    settle();
+    position = window.game()->find(coin)->fields.find("playfield");
+    expect(model::textField(*position, "x") == "0.75", "moved");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-playfield.png").string()));
+    Q_EMIT page()->canvas()->removeRequested(coin);
+    settle();
+    expect(!window.game()->find(coin)->fields.find("playfield"), "taken off");
+    window.undo();
+    settle();
+    expect(window.game()->find(coin)->fields.find("playfield") != nullptr, "and back with undo");
+    expect(page()->canvas()->dots().size() == 1, "the page shows it again");
+
+    // A document of the project.
+    window.selectPage("media");
+    settle();
+    app::MediaPage* media = nullptr;
+    for (app::MediaPage* candidate : window.editor()->findChildren<app::MediaPage*>()) {
+        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+            media = candidate;
+        }
+    }
+    expect(media != nullptr, "the media page");
+    const std::filesystem::path pdf = folder.path() / "Manual.pdf";
+    expect(io::writeTextFile(pdf, "%PDF"), "a manual");
+    expect(media->addDocument(pdf), "added");
+    settle();
+    expect(hasAsset(*window.game(), std::string(model::kProjectMediaFolder) + "manuals/Manual.pdf"),
+           "as a project document");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -900,6 +978,7 @@ int main(int argc, char** argv)
     testSlides();
     testWiring();
     testEffectForm();
+    testPlayfield();
     std::cout << "all widget tests passed\n";
     return 0;
 }

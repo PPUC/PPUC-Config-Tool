@@ -25,6 +25,7 @@
 #include "FieldWidgets.h"
 #include "LuaEditor.h"
 #include "MediaPage.h"
+#include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
@@ -253,6 +254,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     }
     if (page == "media") {
         return tr("Media");
+    }
+    if (page == "playfield") {
+        return tr("Playfield");
     }
     return tr("Game");
 }
@@ -545,6 +549,13 @@ void ComponentEditor::rebuild()
             addCoilGiMappings();
         } else if (m_page == "ini") {
             addIniSettings();
+        } else if (m_page == "playfield") {
+            auto* playfield = new PlayfieldPage(
+                m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
+                m_content);
+            connect(playfield, &PlayfieldPage::openRequested, this,
+                    &ComponentEditor::openRequested);
+            m_layout->addWidget(playfield, 1);
         } else if (m_page == "media") {
             m_layout->addWidget(new MediaPage(
                                     m_game, [this](edit::Command command) { emitEdit(std::move(command)); },

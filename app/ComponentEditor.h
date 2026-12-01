@@ -59,6 +59,10 @@ public:
     [[nodiscard]] static QString componentLabel(const model::Component& component);
     [[nodiscard]] static QString kindTitle(model::ComponentKind kind);
 
+Q_SIGNALS:
+    // A page asks for a component to be shown in its form.
+    void openRequested(const std::string& id);
+
 private:
     void rebuild();
     void addField(const struct FieldContext& context);

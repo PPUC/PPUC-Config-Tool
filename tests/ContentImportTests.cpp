@@ -199,6 +199,21 @@ void testFlashArchive()
     }
     expect(model::textField(music->items()[0], "title") == "Dramatic Sky", "with its title");
 
+    // Its manual and location pictures, in the project only.
+    for (const std::string& path :
+         {std::string(model::kProjectMediaFolder) + "locations/switches.png",
+          std::string(model::kProjectMediaFolder) + "locations/lamps.png"}) {
+        expect(std::any_of(imported.game->assets().begin(), imported.game->assets().end(),
+                           [&](const model::Asset& a) { return a.path == path; }),
+               "Flash has " + path);
+    }
+    expect(std::any_of(imported.game->assets().begin(), imported.game->assets().end(),
+                       [](const model::Asset& a) {
+                           return a.path.rfind(std::string(model::kProjectMediaFolder) + "manuals/",
+                                               0) == 0;
+                       }),
+           "and its manual");
+
     // Its slides: every one, its pictures once however many slides share them.
     const std::vector<const model::Component*> slides =
         imported.game->ofKind(model::ComponentKind::Slide);

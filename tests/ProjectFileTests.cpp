@@ -1,4 +1,6 @@
+#include <algorithm>
 #include "TestSupport.h"
+#include "runtime/GameFolderImport.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/ProjectFile.h"
@@ -184,6 +186,42 @@ void testNewerFormatIsRefused()
 
 } // namespace
 
+void testProjectMediaStayInTheProject()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    model::Asset manual;
+    manual.path = std::string(model::kProjectMediaFolder) + "manuals/manual.pdf";
+    manual.bytes = std::make_shared<const std::string>("%PDF");
+    game.assets().push_back(manual);
+
+    test::TemporaryFolder folder;
+    const project::SaveResult saved = project::saveProject(game, folder.path() / "m.ppuc", {});
+    expect(saved.ok && saved.issues.end() == std::find_if(saved.issues.begin(), saved.issues.end(),
+                                                          [](const std::string& issue) {
+                                                              return issue.find("manual") !=
+                                                                     std::string::npos;
+                                                          }),
+           "a project medium is saved without an issue");
+    const project::OpenResult opened = project::openProject(folder.path() / "m.ppuc");
+    expect(opened.game.has_value(), "reopened");
+    const auto found = std::find_if(opened.game->assets().begin(), opened.game->assets().end(),
+                                    [&](const model::Asset& a) { return a.path == manual.path; });
+    expect(found != opened.game->assets().end() && project::readAsset(*found) == std::string("%PDF"),
+           "and read back");
+    for (const std::string& message : opened.messages) {
+        expect(message.find("does not know") == std::string::npos, "no unknown entry: " + message);
+    }
+
+    // Neither a folder nor a zip export has it.
+    expect(project::exportForDistribution(*opened.game, folder.path() / "out").ok, "exported");
+    expect(!std::filesystem::exists(folder.path() / "out" / "project"), "not in the folder");
+    expect(project::exportForDistribution(*opened.game, folder.path() / "out.zip").ok, "zipped");
+    io::ZipReader zip(folder.path() / "out.zip");
+    expect(!zip.contains(manual.path), "not in the zip");
+}
+
 void runProjectFileTests()
 {
     testSaveAndOpen();
@@ -191,4 +229,5 @@ void runProjectFileTests()
     testEditsOutsideTheToolAreNoticed();
     testDistributionHasNoProject();
     testNewerFormatIsRefused();
+    testProjectMediaStayInTheProject();
 }

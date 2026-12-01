@@ -208,6 +208,9 @@ std::vector<FieldSpec> build(ComponentKind kind)
     // The two wires of a device, for wiring.md: a switch's input and ground, an output's driver
     // and supply, a matrix switch's column and row.
     const FieldSpec cables = authoring({"cableColors", T::TextList});
+    // Where a device sits on the playfield, 0 to 1 across the location pictures; placed on the
+    // playfield page.
+    const FieldSpec position = custom(authoring({"playfield", T::Text}));
     const int64_t byte = 255;
     const int64_t number = 65535;
     switch (kind) {
@@ -251,6 +254,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             choice("debounceMode", {"standard", "fastFlip"}),
             flag("button"),
             cables,
+            position,
         };
         break;
     case K::Output:
@@ -273,6 +277,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             flag("ignoreGameOn"),
             flag("romSpeed"),
             cables,
+            position,
         };
         break;
     case K::PwmEffect:
@@ -306,6 +311,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
             {"color", T::Color},
             authoring(text("ledKind")),
+            position,
         };
         break;
     case K::LedEffect:
@@ -330,13 +336,15 @@ std::vector<FieldSpec> build(ComponentKind kind)
             text("description"), integer("number", 0, number), integer("port", 0, 255),
             flag("button"),
             cables,
+            position,
         };
         break;
     case K::LampMatrix:
         fields = {text("description"), reference("board", K::Board), integer("rows", 1, 10)};
         break;
     case K::MatrixLamp:
-        fields = {text("description"), integer("number", 0, number), integer("port", 0, 255)};
+        fields = {text("description"), integer("number", 0, number), integer("port", 0, 255),
+                  position};
         break;
     case K::DipSwitch:
         fields = {text("description"), integer("number", 0, 255), boolean("on")};
@@ -444,7 +452,8 @@ const std::vector<std::string_view>& gamePages()
     // Besides the fields of the main page and the blocks: switch groups, coil-GI mappings and
     // ppuc.ini, which the window edits as tables, and the files of the game folder (media).
     static const std::vector<std::string_view> pages = {
-        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini", "media"};
+        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini", "media",
+        "playfield"};
     return pages;
 }
 

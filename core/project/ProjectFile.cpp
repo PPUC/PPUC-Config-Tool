@@ -186,7 +186,7 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
     const std::vector<std::string> names = reader.entryNames();
     for (const std::string& name : names) {
         if (!startsWith(name, kProjectFolder) || name == kManifest || name == kGameEntry ||
-            name == kOrderEntry) {
+            name == kOrderEntry || model::isProjectMedia(name)) {
             continue;
         }
         const std::size_t slash = name.rfind('/');
@@ -257,8 +257,8 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         }
     }
     for (const std::string& name : names) {
-        if (startsWith(name, kProjectFolder) || startsWith(name, kTeamFolder) ||
-            generated.count(name)) {
+        if ((startsWith(name, kProjectFolder) && !model::isProjectMedia(name)) ||
+            startsWith(name, kTeamFolder) || generated.count(name)) {
             continue;
         }
         model::Asset asset;
@@ -273,9 +273,11 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
 }
 
 // Writes the runtime part into a zip: the generated files and the assets.
+// The project's own media (model::isProjectMedia()) only with `projectMedia`: a project file has
+// them, an export does not.
 bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part,
                          const Game& game, AssetSources& sources, std::string* error,
-                         std::vector<std::string>* issues)
+                         std::vector<std::string>* issues, bool projectMedia)
 {
     std::set<std::string> written;
     for (const runtime::GeneratedFile& file : part.files) {
@@ -292,7 +294,11 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
     std::sort(assets.begin(), assets.end(),
               [](const model::Asset* a, const model::Asset* b) { return a->path < b->path; });
     for (const model::Asset* asset : assets) {
-        if (!io::zipEntryIsSafe(asset->path) || startsWith(asset->path, kProjectFolder) ||
+        const bool media = model::isProjectMedia(asset->path);
+        if (media && !projectMedia) {
+            continue;
+        }
+        if (!io::zipEntryIsSafe(asset->path) || (startsWith(asset->path, kProjectFolder) && !media) ||
             startsWith(asset->path, kTeamFolder) || !written.insert(asset->path).second) {
             issues->push_back("asset " + asset->path +
                               " was left out: its name is taken or not allowed");
@@ -346,7 +352,8 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
             result.error = writer.error();
             return result;
         }
-        if (!writeRuntimeEntries(writer, part, game, sources, &result.error, &result.issues)) {
+        if (!writeRuntimeEntries(writer, part, game, sources, &result.error, &result.issues,
+                                 true)) {
             return result;
         }
 
@@ -445,7 +452,7 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
             io::ZipWriter writer(temporary);
             if (!writer.isOpen() ||
                 !writeRuntimeEntries(writer, part, game, sources, &result.error,
-                                     &result.issues) ||
+                                     &result.issues, false) ||
                 !writer.finish()) {
                 if (result.error.empty()) {
                     result.error = writer.error();
@@ -499,6 +506,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         }
     }
     for (const model::Asset& asset : game.assets()) {
+        if (model::isProjectMedia(asset.path)) {
+            continue;
+        }
         const std::optional<std::filesystem::path> file = prepare(asset.path);
         if (!file) {
             continue;

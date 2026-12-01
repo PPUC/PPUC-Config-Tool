@@ -1,0 +1,36 @@
+# Playfield
+
+`Settings -> Playfield` shows where the devices are on the playfield: a picture of it, with a
+dot for each switch, lamp or coil that has a position. Positions are what a switch test, a slide
+or someone looking for a part can point at later. They run from 0 to 1 across the picture, so
+they stay where they are whatever picture size.
+
+## Pictures
+
+The location pages of the manual (switches, lamps, solenoids) or a photograph of the playfield.
+`Add Picture...` adds one to the project. They are kept in the project file
+(`project/media/locations/`), not in the game folder ppuc runs. A game imported from config-tool
+brings its switch, lamp and solenoid location pictures along.
+
+`Show` chooses what is placed: switches (with matrix switches), lamps and flashers (LEDs, matrix
+lamps, lamp outputs), coils and motors, or everything. The picture follows: the switch location
+page for switches, the lamp page for lamps, the solenoid page for coils, when the project has
+them.
+
+## Placing
+
+- Choose a device in the list on the left (grey: not placed yet) and click the picture where it
+  is. The next device not placed is chosen, so a row of them is placed click by click.
+- Drag a dot to move it.
+- Click a dot to choose its device in the list; double-click it to open the device's form.
+- Right-click a dot to take the device off the playfield.
+
+Each placing is one step for `Edit -> Undo`. In `Tables`, the `Playfield` column shows a
+device's position.
+
+## Documents
+
+`Settings -> Media -> Documents` keeps the game's manual and other documents in the project
+(`project/media/manuals/`): `Add...`, `Open` in the system's viewer, `Remove`. Like the
+pictures, they never go into the game folder or an export. A game imported from config-tool
+brings its manuals along.

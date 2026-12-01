@@ -12,3 +12,4 @@ same change whenever a user-visible feature changes.
 - [Slides](07-slides.md)
 - [Wiring](08-wiring.md)
 - [Effects](09-effects.md)
+- [Playfield](10-playfield.md)

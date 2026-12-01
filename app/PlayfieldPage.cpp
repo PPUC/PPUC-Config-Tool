@@ -1,0 +1,539 @@
+#include "PlayfieldPage.h"
+
+#include <QComboBox>
+#include <QContextMenuEvent>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPushButton>
+#include <QSplitter>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+
+#include "ComponentEditor.h"
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "project/ProjectFile.h"
+
+namespace ppucconfig::app {
+
+using model::Asset;
+using model::Component;
+using model::ComponentKind;
+using value::Value;
+
+namespace {
+
+constexpr int kIdRole = Qt::UserRole + 1;
+const std::string kLocations = std::string(model::kProjectMediaFolder) + "locations/";
+
+QString fromUtf8(const std::string& text)
+{
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+
+std::string toUtf8(const QString& text)
+{
+    const QByteArray bytes = text.toUtf8();
+    return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));
+}
+
+std::string lowerCase(std::string text)
+{
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+bool isPicture(const std::string& path)
+{
+    if (!model::isProjectMedia(path)) {
+        return false;
+    }
+    const std::string lower = lowerCase(path);
+    for (const std::string extension : {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif"}) {
+        if (lower.size() > extension.size() &&
+            lower.compare(lower.size() - extension.size(), extension.size(), extension) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::optional<QPointF> positionOf(const Component& component)
+{
+    const Value* position = component.fields.find("playfield");
+    if (!position || !position->isMap()) {
+        return std::nullopt;
+    }
+    const std::optional<double> x = position->find("x") ? position->find("x")->toDouble() : std::nullopt;
+    const std::optional<double> y = position->find("y") ? position->find("y")->toDouble() : std::nullopt;
+    if (!x || !y) {
+        return std::nullopt;
+    }
+    return QPointF(*x, *y);
+}
+
+Value coordinate(double value)
+{
+    QString text = QString::number(std::clamp(value, 0.0, 1.0), 'f', 4);
+    while (text.endsWith(QLatin1Char('0'))) {
+        text.chop(1);
+    }
+    if (text.endsWith(QLatin1Char('.'))) {
+        text.chop(1);
+    }
+    return Value::plain(toUtf8(text));
+}
+
+// The page's choices for this session, kept across the form being rebuilt.
+PlayfieldPage::Show& lastShow()
+{
+    static PlayfieldPage::Show show = PlayfieldPage::Show::Switches;
+    return show;
+}
+
+std::string& lastPicture()
+{
+    static std::string picture;
+    return picture;
+}
+
+} // namespace
+
+PlayfieldCanvas::PlayfieldCanvas(QWidget* parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("playfieldCanvas"));
+    setMinimumSize(240, 320);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+}
+
+void PlayfieldCanvas::setPicture(const QPixmap& picture)
+{
+    m_picture = picture;
+    update();
+}
+
+void PlayfieldCanvas::setDots(std::vector<Dot> dots)
+{
+    m_dots = std::move(dots);
+    update();
+}
+
+void PlayfieldCanvas::setSelected(const std::string& id)
+{
+    m_selected = id;
+    update();
+}
+
+QRectF PlayfieldCanvas::pictureRect() const
+{
+    const QRectF area = QRectF(rect()).adjusted(4, 4, -4, -4);
+    // Without a picture, a playfield's shape.
+    const QSizeF size = m_picture.isNull() ? QSizeF(1, 2) : QSizeF(m_picture.size());
+    const QSizeF fitted = size.scaled(area.size(), Qt::KeepAspectRatio);
+    return {area.center().x() - fitted.width() / 2, area.center().y() - fitted.height() / 2,
+            fitted.width(), fitted.height()};
+}
+
+QPointF PlayfieldCanvas::toWidget(double x, double y) const
+{
+    const QRectF picture = pictureRect();
+    return {picture.left() + x * picture.width(), picture.top() + y * picture.height()};
+}
+
+QPointF PlayfieldCanvas::toPicture(const QPointF& point) const
+{
+    const QRectF picture = pictureRect();
+    return {std::clamp((point.x() - picture.left()) / picture.width(), 0.0, 1.0),
+            std::clamp((point.y() - picture.top()) / picture.height(), 0.0, 1.0)};
+}
+
+int PlayfieldCanvas::dotAt(const QPointF& point) const
+{
+    for (int i = static_cast<int>(m_dots.size()) - 1; i >= 0; --i) {
+        const QPointF centre = toWidget(m_dots[static_cast<std::size_t>(i)].x,
+                                        m_dots[static_cast<std::size_t>(i)].y);
+        if (std::hypot(point.x() - centre.x(), point.y() - centre.y()) <= 9) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void PlayfieldCanvas::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.fillRect(rect(), QColor(0x20, 0x20, 0x20));
+    const QRectF picture = pictureRect();
+    if (m_picture.isNull()) {
+        painter.setPen(QColor(0xa0, 0xa0, 0xa0));
+        painter.drawRect(picture);
+        painter.drawText(picture.adjusted(10, 10, -10, -10), Qt::AlignCenter | Qt::TextWordWrap,
+                         tr("No picture of the playfield yet: add one (a location page of the "
+                            "manual, a photograph). Positions are kept without one."));
+    } else {
+        painter.drawPixmap(picture, m_picture, QRectF(m_picture.rect()));
+    }
+    QFont font = painter.font();
+    font.setPixelSize(10);
+    font.setBold(true);
+    painter.setFont(font);
+    for (const Dot& dot : m_dots) {
+        const QPointF centre = toWidget(dot.x, dot.y);
+        const bool selected = dot.id == m_selected;
+        painter.setPen(QPen(Qt::black, 1.5));
+        painter.setBrush(selected ? QColor(0xff, 0x40, 0x40) : QColor(0xff, 0xb0, 0x20));
+        painter.drawEllipse(centre, selected ? 8.0 : 6.0, selected ? 8.0 : 6.0);
+        const QRectF labelRect(centre.x() + 8, centre.y() - 8, 120, 16);
+        painter.setPen(Qt::black);
+        painter.drawText(labelRect.translated(1, 1), Qt::AlignLeft | Qt::AlignVCenter, dot.label);
+        painter.setPen(Qt::white);
+        painter.drawText(labelRect, Qt::AlignLeft | Qt::AlignVCenter, dot.label);
+    }
+}
+
+void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
+{
+    if (event->button() != Qt::LeftButton) {
+        return;
+    }
+    m_dragging = dotAt(event->position());
+    m_moved = false;
+    if (m_dragging >= 0) {
+        Q_EMIT dotSelected(m_dots[static_cast<std::size_t>(m_dragging)].id);
+    } else if (pictureRect().contains(event->position())) {
+        const QPointF at = toPicture(event->position());
+        Q_EMIT placeRequested(at.x(), at.y());
+    }
+}
+
+void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
+{
+    if (m_dragging < 0 || m_dragging >= static_cast<int>(m_dots.size())) {
+        return;
+    }
+    const QPointF at = toPicture(event->position());
+    m_dots[static_cast<std::size_t>(m_dragging)].x = at.x();
+    m_dots[static_cast<std::size_t>(m_dragging)].y = at.y();
+    m_moved = true;
+    update();
+}
+
+void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent*)
+{
+    if (m_dragging >= 0 && m_moved) {
+        const Dot& dot = m_dots[static_cast<std::size_t>(m_dragging)];
+        Q_EMIT dotMoved(dot.id, dot.x, dot.y);
+    }
+    m_dragging = -1;
+    m_moved = false;
+}
+
+void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    const int index = dotAt(event->position());
+    if (index >= 0) {
+        Q_EMIT openRequested(m_dots[static_cast<std::size_t>(index)].id);
+    }
+}
+
+void PlayfieldCanvas::contextMenuEvent(QContextMenuEvent* event)
+{
+    const int index = dotAt(event->pos());
+    if (index < 0) {
+        return;
+    }
+    const std::string id = m_dots[static_cast<std::size_t>(index)].id;
+    QMenu menu(this);
+    menu.addAction(tr("Open in Form"), this, [this, id] { Q_EMIT openRequested(id); });
+    menu.addAction(tr("Take Off the Playfield"), this, [this, id] { Q_EMIT removeRequested(id); });
+    menu.exec(event->globalPos());
+}
+
+PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::Command)> handler,
+                             QWidget* parent)
+    : QWidget(parent)
+    , m_game(game)
+    , m_handler(std::move(handler))
+    , m_show(lastShow())
+    , m_pictureBox(new QComboBox(this))
+    , m_showBox(new QComboBox(this))
+    , m_devices(new QListWidget(this))
+    , m_canvas(new PlayfieldCanvas(this))
+{
+    setObjectName(QStringLiteral("playfieldPage"));
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* note = new QLabel(tr("Where the devices are on the playfield, for the switch test, the "
+                               "slides and finding a part. Choose a device on the left and click "
+                               "the picture to place it; drag a dot to move it, double-click it "
+                               "to open the device, right-click it to take it off."),
+                            this);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+
+    auto* row = new QHBoxLayout;
+    row->addWidget(new QLabel(tr("Show"), this));
+    m_showBox->setObjectName(QStringLiteral("playfieldShow"));
+    m_showBox->addItem(tr("Switches"), static_cast<int>(Show::Switches));
+    m_showBox->addItem(tr("Lamps and flashers"), static_cast<int>(Show::Lamps));
+    m_showBox->addItem(tr("Coils and motors"), static_cast<int>(Show::Coils));
+    m_showBox->addItem(tr("Everything"), static_cast<int>(Show::All));
+    m_showBox->setCurrentIndex(m_showBox->findData(static_cast<int>(m_show)));
+    connect(m_showBox, &QComboBox::activated, this,
+            [this](int) { setShow(static_cast<Show>(m_showBox->currentData().toInt())); });
+    row->addWidget(m_showBox);
+    row->addSpacing(12);
+    row->addWidget(new QLabel(tr("Picture"), this));
+    m_pictureBox->setObjectName(QStringLiteral("playfieldPicture"));
+    connect(m_pictureBox, &QComboBox::activated, this,
+            [this](int) { usePicture(toUtf8(m_pictureBox->currentData().toString())); });
+    row->addWidget(m_pictureBox, 1);
+    auto* add = new QPushButton(tr("Add Picture..."), this);
+    connect(add, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(
+            this, tr("Add Playfield Picture"), QString(),
+            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"));
+        if (!file.isEmpty()) {
+            addPicture(io::pathFromUtf8(toUtf8(file)));
+        }
+    });
+    row->addWidget(add);
+    layout->addLayout(row);
+
+    auto* splitter = new QSplitter(this);
+    m_devices->setObjectName(QStringLiteral("playfieldDevices"));
+    splitter->addWidget(m_devices);
+    splitter->addWidget(m_canvas);
+    splitter->setStretchFactor(1, 3);
+    layout->addWidget(splitter, 1);
+    setMinimumHeight(520);
+
+    connect(m_devices, &QListWidget::currentItemChanged, this,
+            [this](QListWidgetItem* item, QListWidgetItem*) {
+                m_canvas->setSelected(item ? toUtf8(item->data(kIdRole).toString()) : std::string());
+            });
+    connect(m_devices, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        Q_EMIT openRequested(toUtf8(item->data(kIdRole).toString()));
+    });
+    connect(m_canvas, &PlayfieldCanvas::dotSelected, this, &PlayfieldPage::selectDevice);
+    connect(m_canvas, &PlayfieldCanvas::dotMoved, this,
+            [this](const std::string& id, double x, double y) { place(id, QPointF(x, y)); });
+    connect(m_canvas, &PlayfieldCanvas::placeRequested, this, [this](double x, double y) {
+        const std::string id = selectedDevice();
+        if (!id.empty()) {
+            place(id, QPointF(x, y));
+            // On to the next device not placed yet, for placing them one after the other.
+            for (int i = m_devices->currentRow() + 1; i < m_devices->count(); ++i) {
+                const std::string next = toUtf8(m_devices->item(i)->data(kIdRole).toString());
+                if (!m_positions[next]) {
+                    m_devices->setCurrentRow(i);
+                    break;
+                }
+            }
+        }
+    });
+    connect(m_canvas, &PlayfieldCanvas::openRequested, this, &PlayfieldPage::openRequested);
+    connect(m_canvas, &PlayfieldCanvas::removeRequested, this,
+            [this](const std::string& id) { place(id, std::nullopt); });
+
+    for (const Component& component : m_game->components()) {
+        m_positions[component.id] = positionOf(component);
+    }
+    for (const std::string& path : pictures()) {
+        m_pictureBox->addItem(fromUtf8(path.substr(std::string(model::kProjectMediaFolder).size())),
+                              fromUtf8(path));
+    }
+    fill();
+}
+
+std::vector<std::string> PlayfieldPage::pictures() const
+{
+    std::vector<std::string> paths;
+    for (const Asset& asset : m_game->assets()) {
+        if (isPicture(asset.path)) {
+            paths.push_back(asset.path);
+        }
+    }
+    std::sort(paths.begin(), paths.end());
+    return paths;
+}
+
+bool PlayfieldPage::shows(const Component& component) const
+{
+    const std::string type = model::textField(component.fields, "type");
+    const std::string role = model::textField(component.fields, "ledRole");
+    const bool isSwitch =
+        component.kind == ComponentKind::Switch || component.kind == ComponentKind::MatrixSwitch;
+    const bool isLamp = component.kind == ComponentKind::MatrixLamp ||
+                        (component.kind == ComponentKind::Led && role != "gi" && role != "segment") ||
+                        (component.kind == ComponentKind::Output &&
+                         (type == "lamp" || type == "flasher"));
+    const bool isCoil = component.kind == ComponentKind::Output && !isLamp;
+    switch (m_show) {
+    case Show::Switches:
+        return isSwitch;
+    case Show::Lamps:
+        return isLamp;
+    case Show::Coils:
+        return isCoil;
+    case Show::All:
+        return isSwitch || isLamp || isCoil;
+    }
+    return false;
+}
+
+void PlayfieldPage::setShow(Show show)
+{
+    m_show = show;
+    lastShow() = show;
+    m_showBox->setCurrentIndex(m_showBox->findData(static_cast<int>(show)));
+    fill();
+}
+
+void PlayfieldPage::usePicture(const std::string& path)
+{
+    m_picture = path;
+    lastPicture() = path;
+    m_pictureBox->setCurrentIndex(std::max(0, m_pictureBox->findData(fromUtf8(path))));
+    QPixmap pixmap;
+    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                    [&](const Asset& a) { return a.path == path; });
+    if (asset != m_game->assets().end()) {
+        if (const std::optional<std::string> bytes = project::readAsset(*asset)) {
+            pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
+                                static_cast<uint>(bytes->size()));
+        }
+    }
+    m_canvas->setPicture(pixmap);
+}
+
+void PlayfieldPage::fill()
+{
+    // The picture for what is shown: the location page of its kind, else the one chosen last.
+    const std::vector<std::string> paths = pictures();
+    const char* wanted = m_show == Show::Lamps ? "lamps" : m_show == Show::Coils ? "solenoids"
+                                                                                 : "switches";
+    std::string picture;
+    for (const std::string& path : paths) {
+        if (path.rfind(kLocations + wanted + ".", 0) == 0) {
+            picture = path;
+        }
+    }
+    if (picture.empty() && std::find(paths.begin(), paths.end(), lastPicture()) != paths.end()) {
+        picture = lastPicture();
+    }
+    if (picture.empty() && !paths.empty()) {
+        picture = paths.front();
+    }
+    usePicture(picture);
+
+    const std::string selected = selectedDevice();
+    m_devices->clear();
+    std::vector<PlayfieldCanvas::Dot> dots;
+    int placed = 0;
+    for (const Component& component : m_game->components()) {
+        if (!shows(component)) {
+            continue;
+        }
+        const std::optional<QPointF>& position = m_positions[component.id];
+        auto* item = new QListWidgetItem(ComponentEditor::componentLabel(component), m_devices);
+        item->setData(kIdRole, fromUtf8(component.id));
+        if (position) {
+            ++placed;
+            dots.push_back({component.id,
+                            QString::number(model::intField(component.fields, "number")),
+                            position->x(), position->y()});
+        } else {
+            item->setForeground(QColor(0x90, 0x90, 0x90));
+            item->setToolTip(tr("Not placed yet"));
+        }
+        if (component.id == selected) {
+            m_devices->setCurrentItem(item);
+        }
+    }
+    m_canvas->setDots(std::move(dots));
+    m_devices->setToolTip(tr("%1 of %2 placed").arg(placed).arg(m_devices->count()));
+}
+
+std::string PlayfieldPage::selectedDevice() const
+{
+    const QListWidgetItem* item = m_devices->currentItem();
+    return item ? toUtf8(item->data(kIdRole).toString()) : std::string();
+}
+
+void PlayfieldPage::selectDevice(const std::string& id)
+{
+    for (int i = 0; i < m_devices->count(); ++i) {
+        if (toUtf8(m_devices->item(i)->data(kIdRole).toString()) == id) {
+            m_devices->setCurrentRow(i);
+            return;
+        }
+    }
+}
+
+void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position)
+{
+    std::optional<Value> value;
+    if (position) {
+        Value map = Value::map();
+        map.set("x", coordinate(position->x()));
+        map.set("y", coordinate(position->y()));
+        value = std::move(map);
+        // As stored: rounded to four places.
+        position = QPointF(value->find("x")->toDouble().value_or(0),
+                           value->find("y")->toDouble().value_or(0));
+    }
+    m_positions[id] = position;
+    const std::string current = selectedDevice();
+    edit::Command command = edit::setField(*m_game, id, "playfield", std::move(value));
+    // Each placing its own step: not merged as typing into a field is. Still a field's edit, so
+    // the page is not built again for it.
+    static int placing = 0;
+    command.mergeKey = id + "/playfield/" + std::to_string(++placing);
+    command.label = "Place " + std::string(model::kindName(m_game->find(id)->kind));
+    emitEdit(std::move(command));
+    fill();
+    selectDevice(current.empty() ? id : current);
+}
+
+bool PlayfieldPage::addPicture(const std::filesystem::path& file)
+{
+    std::optional<std::string> bytes = io::readTextFile(file);
+    if (!bytes) {
+        auto* box = new QMessageBox(QMessageBox::Warning, tr("Cannot Read"),
+                                    tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))),
+                                    QMessageBox::Ok, this);
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        box->open();
+        return false;
+    }
+    std::string name = io::utf8FromPath(file.filename());
+    std::replace(name.begin(), name.end(), '/', '_');
+    const std::string path = kLocations + name;
+    Asset asset;
+    asset.bytes = std::make_shared<const std::string>(std::move(*bytes));
+    lastPicture() = path;
+    emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    return true;
+}
+
+void PlayfieldPage::emitEdit(edit::Command command)
+{
+    if (m_handler && !command.isEmpty()) {
+        m_handler(std::move(command));
+    }
+}
+
+} // namespace ppucconfig::app

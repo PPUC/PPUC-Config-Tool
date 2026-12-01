@@ -110,6 +110,14 @@ struct Asset {
     std::shared_ptr<const std::string> bytes;
 };
 
+// Files of the project that are not the game folder's: manuals, location images. Kept in the
+// project file under this folder, never in the game folder or an export.
+inline constexpr const char* kProjectMediaFolder = "project/media/";
+[[nodiscard]] inline bool isProjectMedia(const std::string& path)
+{
+    return path.rfind(kProjectMediaFolder, 0) == 0;
+}
+
 class Game {
 public:
     Game();
