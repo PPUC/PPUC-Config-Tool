@@ -49,6 +49,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
+  `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
 - The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform
   numbers, defaults, hardware allocator, game builder; `app/WizardDialog`). Location page
   corners are the game's `locationCorners`, also read from config-tool's media

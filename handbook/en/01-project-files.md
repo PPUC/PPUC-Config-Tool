@@ -12,6 +12,16 @@ Inside, it is a zip archive with two parts:
   its own, with an ID it keeps for its whole life, who changed it last and when. Working on a game
   together will be built on this.
 
+## Running it
+
+A machine runs the project file as it is: copy `flash.ppuc` into the games folder of the stick
+(`ppuc-menu` lists it as a game) or start `ppuc-pinmame --game flash.ppuc`. ppuc unpacks the game
+folder beside it, into a hidden folder `.flash.ppuc.game/`, and runs that; the project part stays
+in the file. Copying a new version over the old one keeps what the machine wrote while it ran
+(high scores, adjustments, PinMAME's memory): ppuc only replaces what changed in the package.
+`File -> Export Game To Folder` and `Export Game As Zip` are still there for a machine with an
+older ppuc, and for a game folder without the project.
+
 ## Opening
 
 `File -> Open...` opens a project file. It also opens a zipped game folder, and

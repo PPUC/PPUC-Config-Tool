@@ -448,9 +448,9 @@ shared through `libvpxhost` when that day comes.
 1. **Names.** Repository working name `config-tool-qt`; file extension `.ppuc`;
    CLI `ppuc-config`. Alternatives: `ppuc-config`, `ppuc-studio`, or taking
    over `config-tool` once Drupal is retired.
-2. **Where `ppuc-pinmame --game x.ppuc` unpacks to**: beside the file, under the
-   game's `state/`, or a cache directory. On the stick, space and wear matter
-   for gigabyte PUP packs.
+2. **Where `ppuc-pinmame --game x.ppuc` unpacks to**: answered (ppuc 05971bf):
+   beside the file, into `.x.ppuc.game/`, kept, writing only what changed, so a
+   gigabyte PUP pack is written once and the machine's state stays.
 3. **Git.** `ppuc_games` keeps games in git today. A zip in git is one binary
    blob per save, with no diff. Either the team feature replaces git for games,
    or the tool can also save the same layout unzipped as a folder for
