@@ -57,6 +57,10 @@ public:
     bool deleteComponents(const std::vector<std::string>& ids, bool ask = true);
     // Copies of the components; their IDs.
     std::vector<std::string> duplicateComponents(const std::vector<std::string>& ids);
+    // A run of LEDs on a string (Add GI Run...); false with a message when positions are taken.
+    bool addLedRun(const std::string& stringId, const edit::LedRun& run);
+    // Rules or slides in this order (Order...).
+    void orderComponents(const std::vector<std::string>& ids);
     // Shows the table of all components of the kind.
     void selectTable(model::ComponentKind kind);
     // Saves wiring.md of the game; false (with a message) when it fails.
@@ -100,6 +104,8 @@ private:
     void exportTo(const std::filesystem::path& target);
     void showAbout();
     void showTreeMenu(const QPoint& position);
+    void showLedRunDialog(const std::string& stringId);
+    void showOrderDialog(model::ComponentKind kind);
 
     void setGame(model::Game game, std::optional<std::filesystem::path> path, bool modified);
     void afterEdit(const std::string& changedKey);

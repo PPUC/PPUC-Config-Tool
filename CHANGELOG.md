@@ -29,6 +29,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.
+- From config-tool: runs of GI LEDs in one go (`Add GI Run...` on an LED string), the order of
+  rules and slides by dragging (`Order...`), segment LEDs kept in line with a string's
+  segments, shifting LEDs along their string and counting LEDs per kind in the LEDs' table.
 - The names rules call devices by (`emGame.names`) on the `Game Without ROM` page; switch groups
   and names follow their switches and coils when they are renumbered or deleted.
 - The handbook in the window: `Help -> Handbook`, F1 at the chapter about what is shown, with

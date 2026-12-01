@@ -119,6 +119,35 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 // A file of the runtime part: added or replaced with `asset` (its path is `path`), or removed.
 [[nodiscard]] Command setAsset(const model::Game& game, const std::string& path,
                                std::optional<model::Asset> asset);
+// A run of LEDs on a string in one go, as config-tool's GiStringForm: positions first to last
+// (inclusive), each named "<name> <position>", with the lamp number (the GI string's number),
+// color and role. Nothing when a position is taken by an LED that is not a segment LED (`error`
+// says which); the string grows when the run goes beyond it.
+struct LedRun {
+    int64_t first = 0;
+    int64_t last = 0;
+    int64_t number = 0;
+    std::string color = "FFFFFF";
+    std::string name = "GI";
+    std::string role = "gi";
+};
+[[nodiscard]] Command addLedRun(const model::Game& game, const std::string& stringId,
+                                const LedRun& run, std::string* error = nullptr);
+// The segment LEDs of a string as its segments say, as config-tool's SegmentLeds hook: one LED
+// with the role "segment" at every position a segment covers and no other LED has, and none
+// elsewhere. What is set on one (its kind) stays while its position does.
+[[nodiscard]] Command syncSegmentLeds(const model::Game& game, const std::string& stringId);
+// Every string's segment LEDs brought in line, for an importer.
+void addSegmentLeds(model::Game& game);
+// The command with the segment LEDs of the strings it changes brought in line, as one step.
+[[nodiscard]] Command withSegmentLeds(const model::Game& game, Command command);
+// The LEDs' positions on their string moved by `by`; nothing when one would go below 0.
+[[nodiscard]] Command shiftLedPositions(const model::Game& game,
+                                        const std::vector<std::string>& ids, int64_t by,
+                                        std::string* error = nullptr);
+// The components (rules, slides) in this order: their weights first, first + step, ...
+[[nodiscard]] Command reorder(const model::Game& game, const std::vector<std::string>& ids,
+                              int64_t first = 100, int64_t step = 100);
 // The commands as one step. Each must have been made from the game as the ones before it leave
 // it, and no two may change the same component.
 [[nodiscard]] Command combine(std::string label, std::vector<Command> commands);

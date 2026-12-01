@@ -1,6 +1,11 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QSpinBox>
+#include <QLineEdit>
+#include <QLabel>
+#include <QFormLayout>
+#include <QComboBox>
 #include <QVBoxLayout>
 #include <QTextBrowser>
 #include <QPushButton>
@@ -256,6 +261,8 @@ void MainWindow::applyEdit(edit::Command command)
         key = command.mergeKey.substr(slash + 1);
     }
     const bool structural = command.mergeKey.empty() || changesStructure(key);
+    // An LED string's segment LEDs follow its segments and LEDs, in the same step.
+    command = edit::withSegmentLeds(*m_game, std::move(command));
     m_history.apply(*m_game, std::move(command));
     afterEdit(structural ? std::string("*") : key);
 }
@@ -500,6 +507,15 @@ void MainWindow::showTreeMenu(const QPoint& position)
         menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
                        [this, kind, parent] { addComponent(kind, parent); });
     }
+    if (component && component->kind == ComponentKind::LedString) {
+        menu.addAction(tr("Add GI Run..."), this, [this, id] { showLedRunDialog(id); });
+    }
+    if (item->data(0, kHeadingRole).isValid()) {
+        const auto kind = static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt());
+        if (kind == ComponentKind::Rule || kind == ComponentKind::Slide) {
+            menu.addAction(tr("Order..."), this, [this, kind] { showOrderDialog(kind); });
+        }
+    }
     if (component && component->kind != ComponentKind::Game) {
         if (!menu.isEmpty()) {
             menu.addSeparator();
@@ -509,6 +525,135 @@ void MainWindow::showTreeMenu(const QPoint& position)
     if (!menu.isEmpty()) {
         menu.exec(m_tree->viewport()->mapToGlobal(position));
     }
+}
+
+bool MainWindow::addLedRun(const std::string& stringId, const edit::LedRun& run)
+{
+    if (!m_game) {
+        return false;
+    }
+    std::string error;
+    edit::Command command = edit::addLedRun(*m_game, stringId, run, &error);
+    if (command.isEmpty()) {
+        showMessages(tr("Cannot Add"), {error});
+        return false;
+    }
+    applyEdit(std::move(command));
+    return true;
+}
+
+void MainWindow::orderComponents(const std::vector<std::string>& ids)
+{
+    if (m_game) {
+        applyEdit(edit::reorder(*m_game, ids));
+    }
+}
+
+void MainWindow::showLedRunDialog(const std::string& stringId)
+{
+    const Component* string = m_game ? m_game->find(stringId) : nullptr;
+    if (!string) {
+        return;
+    }
+    // What the string has, so the run goes where it is free.
+    std::vector<int64_t> taken;
+    for (const Component* led : m_game->childrenOf(stringId, ComponentKind::Led)) {
+        if (model::textField(led->fields, "ledRole") != "segment") {
+            taken.push_back(model::intField(led->fields, "ledNumber"));
+        }
+    }
+    std::sort(taken.begin(), taken.end());
+    int64_t firstFree = 0;
+    while (std::binary_search(taken.begin(), taken.end(), firstFree)) {
+        ++firstFree;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Add GI Run to %1").arg(ComponentEditor::componentLabel(*string)));
+    auto* form = new QFormLayout(&dialog);
+    auto* note = new QLabel(
+        tr("A run of LEDs in one go: every position from the first to the last, each named after "
+           "its position. The string has %1 LEDs; %2 are taken.")
+            .arg(model::intField(string->fields, "amount"))
+            .arg(taken.size()),
+        &dialog);
+    note->setWordWrap(true);
+    form->addRow(note);
+    auto* first = new QSpinBox(&dialog);
+    first->setRange(0, 1023);
+    first->setValue(static_cast<int>(firstFree));
+    auto* last = new QSpinBox(&dialog);
+    last->setRange(0, 1023);
+    last->setValue(static_cast<int>(firstFree + 9));
+    auto* number = new QSpinBox(&dialog);
+    number->setRange(0, 65535);
+    number->setValue(1);
+    auto* color = new ColorEdit(&dialog);
+    color->setColor(QStringLiteral("FFFFFF"));
+    auto* name = new QLineEdit(QStringLiteral("GI"), &dialog);
+    auto* role = new QComboBox(&dialog);
+    role->addItem(tr("GI"), QStringLiteral("gi"));
+    role->addItem(tr("Lamp"), QStringLiteral("lamp"));
+    role->addItem(tr("Flasher"), QStringLiteral("flasher"));
+    form->addRow(tr("First LED"), first);
+    form->addRow(tr("Last LED"), last);
+    form->addRow(tr("GI string number"), number);
+    form->addRow(tr("Color"), color);
+    form->addRow(tr("Name"), name);
+    form->addRow(tr("Role"), role);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    edit::LedRun run;
+    run.first = first->value();
+    run.last = last->value();
+    run.number = number->value();
+    run.color = toUtf8(ColorEdit::toColor(color->color()).isValid() ? color->color()
+                                                                     : QStringLiteral("FFFFFF"));
+    run.name = toUtf8(name->text().trimmed().isEmpty() ? QStringLiteral("GI") : name->text().trimmed());
+    run.role = toUtf8(role->currentData().toString());
+    addLedRun(stringId, run);
+}
+
+void MainWindow::showOrderDialog(ComponentKind kind)
+{
+    if (!m_game) {
+        return;
+    }
+    std::vector<const Component*> items = m_game->ofKind(kind);
+    std::stable_sort(items.begin(), items.end(), [](const Component* a, const Component* b) {
+        return model::intField(a->fields, "weight") < model::intField(b->fields, "weight");
+    });
+    QDialog dialog(this);
+    dialog.setWindowTitle(kind == ComponentKind::Rule ? tr("Order of the Rules")
+                                                      : tr("Order of the Slides"));
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(tr("Drag them into the order they go in."), &dialog));
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("order"));
+    list->setDragDropMode(QAbstractItemView::InternalMove);
+    for (const Component* component : items) {
+        auto* item = new QListWidgetItem(
+            fromUtf8(model::textField(component->fields, "title")), list);
+        item->setData(kIdRole, fromUtf8(component->id));
+    }
+    layout->addWidget(list);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.resize(420, 520);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    std::vector<std::string> ids;
+    for (int i = 0; i < list->count(); ++i) {
+        ids.push_back(toUtf8(list->item(i)->data(kIdRole).toString()));
+    }
+    orderComponents(ids);
 }
 
 void MainWindow::newProject()

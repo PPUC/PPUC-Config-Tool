@@ -33,6 +33,16 @@ kept, and plain values can be changed there.
 A rule's Lua is edited below its fields, with colors, completion and checks; see
 [Rules](04-rules.md).
 
+## Runs of LEDs and the order of rules and slides
+
+Right-click an LED string for `Add GI Run...`: a run of LEDs in one go, every position from the
+first to the last, each named after its position ("GI 12"), with one GI string number, color and
+role. A run over a position another LED already has is refused; the string grows when the run
+goes beyond its end.
+
+Right-click `Rules` or `Slides` for `Order...`: drag them into the order they are loaded or
+shown in.
+
 ## Adding and deleting
 
 Right-click in the tree: a board offers to add a switch, an output, an LED string or a matrix; an

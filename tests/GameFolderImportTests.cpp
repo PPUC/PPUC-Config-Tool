@@ -283,7 +283,13 @@ void testNestedRoundTrip()
     expect(game.ofKind(ComponentKind::MatrixSwitch).size() == 2, "two matrix switches");
     expect(game.ofKind(ComponentKind::MatrixLamp).size() == 1, "one matrix lamp");
     expect(game.ofKind(ComponentKind::DipSwitch).size() == 1, "one DIP switch");
-    expect(game.ofKind(ComponentKind::Led).size() == 3, "three LEDs");
+    std::size_t leds = 0;
+    std::size_t segmentLeds = 0;
+    for (const Component* led : game.ofKind(ComponentKind::Led)) {
+        (model::textField(led->fields, "ledRole") == "segment" ? segmentLeds : leds) += 1;
+    }
+    expect(leds == 3, "three LEDs");
+    expect(segmentLeds > 0, "and the segment LEDs of the string's segments");
     expect(game.ofKind(ComponentKind::LedEffect).size() == 1, "one LED effect");
     expect(game.ofKind(ComponentKind::PwmEffect).size() == 1, "one PWM effect");
     expect(firstOfKind(game, ComponentKind::MatrixSwitch, 26)->fields.find("board")->isNull(),

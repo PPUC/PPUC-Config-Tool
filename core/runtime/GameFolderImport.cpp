@@ -5,6 +5,7 @@
 #include <memory>
 #include <set>
 
+#include "edit/History.h"
 #include "io/Ini.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -434,6 +435,7 @@ ImportResult importGameFolder(const FolderSource& source)
     }
 
     linkReferences(game);
+    edit::addSegmentLeds(game);
     result.game = std::move(game);
     return result;
 }

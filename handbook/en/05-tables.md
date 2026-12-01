@@ -23,6 +23,11 @@ field. Click a column's header to sort by it; drag a header to move the column.
 - **Open in Form** (right-click, or double-click a cell that cannot be edited here): the part
   in its form. Lists of switches (an output's stop switches) are edited there.
 
+- **Shift Positions...** (LEDs, right-click): moves the selected LEDs along their string, by as
+  many positions as you say: when a string got a few LEDs more at its start.
+- **Count LED Kinds...** (LEDs, right-click): how many LEDs of each kind the selected rows have,
+  or all LEDs of the game when one row or none is selected: what to buy.
+
 Each of these is one step for `Edit -> Undo`, however many parts it changed. Rows with an
 error are red; their issue is the first cell's tooltip.
 

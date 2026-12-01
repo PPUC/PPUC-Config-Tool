@@ -48,6 +48,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
+- config-tool's helpers: `edit::addLedRun` (GiStringForm), `edit::syncSegmentLeds` /
+  `withSegmentLeds` (the SegmentLeds hook; applied to every edit in the window and on import),
+  `edit::shiftLedPositions` (ShiftAddressableLedStringPositionAction), `edit::reorder`
+  (SlideOrderForm), the LED kind count (LedKindSummary).
 - The handbook in the window (`app/HandbookWindow`, `Help -> Handbook`, F1 at the chapter of
   what is shown): `handbook/en/*.md` built in as resources, links between chapters, search.
 - Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project

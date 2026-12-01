@@ -1,6 +1,7 @@
 #include "edit/History.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
 
 #include "model/Schema.h"
@@ -465,6 +466,240 @@ Command combine(std::string label, std::vector<Command> commands)
         }
     }
     return combined;
+}
+
+namespace {
+
+bool isSegmentLed(const Component& led)
+{
+    return model::textField(led.fields, "ledRole") == "segment";
+}
+
+// An LED inserted into the scratch game and the command, with the fields given over those
+// model::newFields() makes.
+void insertLed(Game& scratch, Command& command, const std::string& stringId, const Value& fields)
+{
+    Command added = addComponent(scratch, ComponentKind::Led, stringId);
+    if (added.changes.size() != 1) {
+        return;
+    }
+    Component& led = added.changes.front().after;
+    for (const Value::Member& member : fields.members()) {
+        led.fields.set(member.first, member.second);
+    }
+    applyChanges(scratch, added, false);
+    command.changes.push_back(std::move(added.changes.front()));
+}
+
+void append(Game& scratch, Command& command, Command more)
+{
+    applyChanges(scratch, more, false);
+    for (Change& change : more.changes) {
+        command.changes.push_back(std::move(change));
+    }
+}
+
+} // namespace
+
+Command addLedRun(const Game& game, const std::string& stringId, const LedRun& run,
+                  std::string* error)
+{
+    Command command;
+    const Component* string = game.find(stringId);
+    if (!string || string->kind != ComponentKind::LedString || run.first < 0 ||
+        run.last < run.first) {
+        if (error) {
+            *error = "the run needs a string and a first LED not after the last";
+        }
+        return command;
+    }
+    std::vector<std::string> clashes;
+    std::vector<std::string> segmentLeds;
+    for (const Component* led : game.childrenOf(stringId, ComponentKind::Led)) {
+        const int64_t position = model::intField(led->fields, "ledNumber", -1);
+        if (position < run.first || position > run.last) {
+            continue;
+        }
+        if (isSegmentLed(*led)) {
+            segmentLeds.push_back(led->id);
+        } else {
+            clashes.push_back(std::to_string(position) + " (" +
+                              model::textField(led->fields, "description") + ")");
+        }
+    }
+    if (!clashes.empty()) {
+        if (error) {
+            std::string list;
+            for (const std::string& clash : clashes) {
+                list += (list.empty() ? "" : ", ") + clash;
+            }
+            *error = "positions already taken: " + list;
+        }
+        return command;
+    }
+    Game scratch = game;
+    for (const std::string& id : segmentLeds) {
+        append(scratch, command, removeComponent(scratch, id));
+    }
+    for (int64_t position = run.first; position <= run.last; ++position) {
+        Value fields = Value::map();
+        fields.set("description", Value::string(run.name + " " + std::to_string(position)));
+        fields.set("number", Value::integer(run.number));
+        fields.set("ledNumber", Value::integer(position));
+        fields.set("ledRole", Value::string(run.role));
+        fields.set("color", Value::string(run.color));
+        insertLed(scratch, command, stringId, fields);
+    }
+    if (run.last >= model::intField(string->fields, "amount")) {
+        append(scratch, command, setField(scratch, stringId, "amount", Value::integer(run.last + 1)));
+    }
+    command.label = "Add " + std::to_string(run.last - run.first + 1) + " LEDs";
+    return command;
+}
+
+Command syncSegmentLeds(const Game& game, const std::string& stringId)
+{
+    Command command;
+    const Component* string = game.find(stringId);
+    if (!string || string->kind != ComponentKind::LedString) {
+        return command;
+    }
+    // Which segment covers each position.
+    std::map<int64_t, int64_t> covered;
+    if (const Value* segments = string->fields.find("segments"); segments && segments->isList()) {
+        for (const Value& segment : segments->items()) {
+            const int64_t number = model::intField(segment, "number");
+            const int64_t from = model::intField(segment, "from");
+            const int64_t to = std::min<int64_t>(model::intField(segment, "to"), from + 2047);
+            for (int64_t position = std::max<int64_t>(from, 0); position <= to; ++position) {
+                covered.emplace(position, number);
+            }
+        }
+    }
+    std::set<int64_t> others;
+    std::map<int64_t, std::vector<const Component*>> segmentLeds;
+    for (const Component* led : game.childrenOf(stringId, ComponentKind::Led)) {
+        const int64_t position = model::intField(led->fields, "ledNumber", -1);
+        if (isSegmentLed(*led)) {
+            segmentLeds[position].push_back(led);
+        } else {
+            others.insert(position);
+        }
+    }
+    Game scratch = game;
+    // Gone: outside every segment, under another LED, or a second one at a position.
+    for (const auto& [position, leds] : segmentLeds) {
+        for (std::size_t i = 0; i < leds.size(); ++i) {
+            if (i > 0 || !covered.count(position) || others.count(position)) {
+                append(scratch, command, removeComponent(scratch, leds[i]->id));
+            }
+        }
+    }
+    const std::string name = model::textField(string->fields, "description");
+    for (const auto& [position, segment] : covered) {
+        if (others.count(position) || segmentLeds.count(position)) {
+            continue;
+        }
+        Value fields = Value::map();
+        fields.set("description", Value::string(name + " segment " + std::to_string(segment) +
+                                                " LED " + std::to_string(position)));
+        fields.set("number", Value::integer(0));
+        fields.set("ledNumber", Value::integer(position));
+        fields.set("ledRole", Value::string("segment"));
+        fields.set("color", Value::string("000000"));
+        insertLed(scratch, command, stringId, fields);
+    }
+    command.label = "Segment LEDs";
+    return command;
+}
+
+void addSegmentLeds(Game& game)
+{
+    std::vector<std::string> strings;
+    for (const Component* string : game.ofKind(ComponentKind::LedString)) {
+        strings.push_back(string->id);
+    }
+    for (const std::string& id : strings) {
+        const Command sync = syncSegmentLeds(game, id);
+        applyChanges(game, sync, false);
+    }
+}
+
+Command withSegmentLeds(const Game& game, Command command)
+{
+    // The strings whose segments or LEDs the command changes, before and after.
+    std::set<std::string> strings;
+    auto note = [&](const Component& component) {
+        if (component.kind == ComponentKind::LedString) {
+            strings.insert(component.id);
+        } else if (component.kind == ComponentKind::Led) {
+            strings.insert(model::textField(component.fields, "string"));
+        }
+    };
+    for (const Change& change : command.changes) {
+        if (change.type != Change::Type::Insert) {
+            note(change.before);
+        }
+        if (change.type != Change::Type::Erase) {
+            note(change.after);
+        }
+    }
+    if (strings.empty()) {
+        return command;
+    }
+    Game scratch = game;
+    applyChanges(scratch, command, false);
+    for (const std::string& id : strings) {
+        Command sync = syncSegmentLeds(scratch, id);
+        if (!sync.isEmpty()) {
+            applyChanges(scratch, sync, false);
+            for (Change& change : sync.changes) {
+                command.changes.push_back(std::move(change));
+            }
+        }
+    }
+    return command;
+}
+
+Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids, int64_t by,
+                          std::string* error)
+{
+    Command command;
+    for (const std::string& id : ids) {
+        const Component* led = game.find(id);
+        if (!led || led->kind != ComponentKind::Led) {
+            continue;
+        }
+        const int64_t position = model::intField(led->fields, "ledNumber") + by;
+        if (position < 0) {
+            if (error) {
+                *error = model::textField(led->fields, "description") + " would be at " +
+                         std::to_string(position);
+            }
+            return {};
+        }
+        Command one = setField(game, id, "ledNumber", Value::integer(position));
+        for (Change& change : one.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
+    command.label = "Shift " + std::to_string(command.changes.size()) + " LEDs";
+    return command;
+}
+
+Command reorder(const Game& game, const std::vector<std::string>& ids, int64_t first, int64_t step)
+{
+    Command command;
+    int64_t weight = first;
+    for (const std::string& id : ids) {
+        Command one = setField(game, id, "weight", Value::integer(weight));
+        weight += step;
+        for (Change& change : one.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
+    command.label = "Reorder";
+    return command;
 }
 
 } // namespace ppucconfig::edit

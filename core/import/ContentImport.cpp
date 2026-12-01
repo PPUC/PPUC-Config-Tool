@@ -1,5 +1,6 @@
 #include "import/ContentImport.h"
 
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <regex>
 #include <set>
 
+#include "edit/History.h"
 #include "import/DrupalTerms.h"
 #include "io/Json.h"
 #include "io/Utf8Path.h"
@@ -884,6 +886,7 @@ public:
         reportLeftOut();
         reportUnknownFields();
         runtime::linkReferences(m_game);
+        edit::addSegmentLeds(m_game);
         return std::move(m_game);
     }
 

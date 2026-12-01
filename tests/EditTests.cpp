@@ -503,6 +503,87 @@ void testReferencesFollowRenumbering()
            "the others stay");
 }
 
+std::vector<const Component*> ledsAt(const model::Game& game, const std::string& string,
+                                     int64_t position)
+{
+    std::vector<const Component*> found;
+    for (const Component* led : game.childrenOf(string, ComponentKind::Led)) {
+        if (model::intField(led->fields, "ledNumber") == position) {
+            found.push_back(led);
+        }
+    }
+    return found;
+}
+
+void testLedHelpers()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string string = game.ofKind(ComponentKind::LedString).front()->id;
+    const int64_t amount = model::intField(game.find(string)->fields, "amount");
+
+    // A GI run: positions 1 to 30, the string grows; position 0 is taken, so 0-2 is refused.
+    edit::LedRun run;
+    run.first = 0;
+    run.last = 2;
+    run.number = 4;
+    std::string error;
+    expect(edit::addLedRun(game, string, run, &error).isEmpty() &&
+               error.find("0 (Shoot Again)") != std::string::npos,
+           "a run over a taken position is refused: " + error);
+    run.first = 1;
+    run.last = 30;
+    run.color = "80FFFFFF";
+    history.apply(game, edit::addLedRun(game, string, run, &error));
+    expect(game.childrenOf(string, ComponentKind::Led).size() == 31, "thirty GI LEDs and the lamp");
+    const Component* gi = ledsAt(game, string, 12).front();
+    expect(model::textField(gi->fields, "description") == "GI 12" &&
+               model::intField(gi->fields, "number") == 4 &&
+               model::textField(gi->fields, "ledRole") == "gi" &&
+               model::textField(gi->fields, "color") == "80FFFFFF",
+           "each named after its position, with the string's number, role and color");
+    expect(model::intField(game.find(string)->fields, "amount") == std::max<int64_t>(amount, 31),
+           "the string grows to the run");
+    expect(history.undoLabel() == "Add 30 LEDs", "one step");
+
+    // Segments bring segment LEDs where no other LED is, and take them away again.
+    Value segments = Value::list();
+    Value segment = Value::map();
+    segment.set("number", Value::integer(1));
+    segment.set("from", Value::integer(28));
+    segment.set("to", Value::integer(34));
+    segments.push(segment);
+    history.apply(game, edit::setField(game, string, "amount", Value::integer(40)));
+    history.apply(game, edit::withSegmentLeds(game, edit::setField(game, string, "segments", segments)));
+    expect(ledsAt(game, string, 33).size() == 1 &&
+               model::textField(ledsAt(game, string, 33).front()->fields, "ledRole") == "segment" &&
+               model::textField(ledsAt(game, string, 33).front()->fields, "description") ==
+                   "Playfield lamps segment 1 LED 33",
+           "a segment LED at 33");
+    expect(ledsAt(game, string, 29).size() == 1 &&
+               model::textField(ledsAt(game, string, 29).front()->fields, "ledRole") == "gi",
+           "none under the GI LED at 29");
+    history.apply(game, edit::withSegmentLeds(game, edit::setField(game, string, "segments",
+                                                                   std::nullopt)));
+    expect(ledsAt(game, string, 33).empty(), "gone with the segment");
+    expect(runtime::generateRuntimePart(game).issues.empty(), "segment LEDs are not written");
+
+    // Shifting positions, and not below 0.
+    const std::string lamp = ledsAt(game, string, 0).front()->id;
+    expect(edit::shiftLedPositions(game, {lamp}, -1, &error).isEmpty(), "not below 0");
+    history.apply(game, edit::shiftLedPositions(game, {gi->id}, 20, &error));
+    expect(model::intField(game.find(gi->id)->fields, "ledNumber") == 32, "shifted by 20");
+
+    // Rules in a new order.
+    std::string second;
+    history.apply(game, edit::addComponent(game, ComponentKind::Rule, {}, &second));
+    const std::string first = game.ofKind(ComponentKind::Rule).front()->id;
+    history.apply(game, edit::reorder(game, {second, first}));
+    expect(model::intField(game.find(second)->fields, "weight") == 100 &&
+               model::intField(game.find(first)->fields, "weight") == 200,
+           "reordered by weight");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -515,4 +596,5 @@ void runEditTests()
     testAssets();
     testEffects();
     testReferencesFollowRenumbering();
+    testLedHelpers();
 }

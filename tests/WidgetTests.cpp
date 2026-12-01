@@ -1016,6 +1016,82 @@ void testHandbook()
     expect(!handbook->chapterList()->item(0)->isHidden(), "and shows all again");
 }
 
+void testOldFeatures()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+
+    // Names on the Game Without ROM page: typed as numbers, kept as references.
+    window.selectPage("emGame");
+    settle();
+    auto* names = window.editor()->findChild<QTableWidget*>(QStringLiteral("emNames"));
+    expect(names != nullptr, "the names table");
+    QPushButton* addName = nullptr;
+    for (QPushButton* button : window.editor()->findChildren<QPushButton*>()) {
+        if (button->text() == QLatin1String("Add Name") && !button->isHidden()) {
+            addName = button;
+        }
+    }
+    expect(addName != nullptr, "Add Name");
+    addName->click();
+    settle();
+    names = window.editor()->findChild<QTableWidget*>(QStringLiteral("emNames"));
+    names->item(names->rowCount() - 1, 1)->setText(QStringLiteral("knocker"));
+    names->item(names->rowCount() - 1, 2)->setText(QStringLiteral("7"));
+    settle();
+    const Value* knocker = model::fieldAt(window.game()->game().fields,
+                                          "gameYaml.emGame.names.coils.knocker");
+    expect(knocker && knocker->isString() &&
+               window.game()->find(knocker->text())->kind == ComponentKind::Output,
+           "the knocker's name names output 7");
+
+    // A GI run on the string, segment LEDs, the LED table's tools.
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    edit::LedRun run;
+    run.first = 1;
+    run.last = 8;
+    run.number = 2;
+    expect(window.addLedRun(string, run), "a GI run");
+    settle();
+    expect(window.game()->childrenOf(string, ComponentKind::Led).size() == 9, "eight GI LEDs");
+    expect(!window.addLedRun(string, run), "not twice on the same positions");
+    window.selectComponent(string);
+    settle();
+    auto* segments = field<QLineEdit>(window, "segments");
+    segments->setText(QStringLiteral("1: 9-12"));
+    Q_EMIT segments->textEdited(segments->text());
+    settle();
+    expect(window.game()->childrenOf(string, ComponentKind::Led).size() == 13,
+           "a segment LED at each of 9 to 12, with the segment");
+
+    window.selectTable(ComponentKind::Led);
+    settle();
+    app::TableEditor& table = *window.tableEditor();
+    std::vector<std::string> gis;
+    for (const Component* led : window.game()->childrenOf(string, ComponentKind::Led)) {
+        if (model::textField(led->fields, "ledRole") == "gi") {
+            gis.push_back(led->id);
+        }
+    }
+    table.selectIds(gis);
+    expect(table.shiftSelected(10), "the GI LEDs shift along the string");
+    settle();
+    expect(model::intField(window.game()->find(gis.front())->fields, "ledNumber") == 11,
+           "from 1 to 11");
+    const auto kinds = table.ledKinds();
+    expect(!kinds.empty() && kinds.back().second == 8, "eight LEDs of no kind among the selected");
+
+    // The rules in a new order.
+    const std::string added = window.addComponent(ComponentKind::Rule, window.game()->game().id);
+    const std::string first = window.game()->ofKind(ComponentKind::Rule).front()->id;
+    window.orderComponents({added, first});
+    settle();
+    expect(fieldOf(*window.game(), added, "weight") < fieldOf(*window.game(), first, "weight"),
+           "the new rule first");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1035,6 +1111,7 @@ int main(int argc, char** argv)
     testEffectForm();
     testPlayfield();
     testHandbook();
+    testOldFeatures();
     std::cout << "all widget tests passed\n";
     return 0;
 }

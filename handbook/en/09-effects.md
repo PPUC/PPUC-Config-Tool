@@ -32,3 +32,9 @@ On an LED string, `Segments` divides it into parts an effect runs on alone, each
 and its first and last LED position: `1: 0-9, 2: 10-19`. A segment beyond the string's LEDs,
 or a number used twice, is an error; an effect naming a segment the string does not have is a
 warning.
+
+Every position a segment covers gets a **segment LED** under the string, as config-tool made
+them, so that nothing on the string is a gap and each can be given a kind: "Playfield segment 1
+LED 20". They come and go with the segments; an LED of its own at a position (a lamp, a GI LED)
+takes the place of the segment LED there. Segment LEDs are never written to the game folder:
+the segments describe them to the board.

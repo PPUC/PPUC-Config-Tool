@@ -52,6 +52,11 @@ public:
     // Opens the dialog that sets the column's field in all selected rows.
     void setFieldOfSelected(int column);
     void renumberSelected();
+    // LEDs: their positions on the string moved, as config-tool's "Shift string position".
+    bool shiftSelected(int64_t by);
+    // LEDs: how many of each kind, of the selected rows or of all.
+    [[nodiscard]] std::vector<std::pair<QString, int>> ledKinds() const;
+    void showLedKinds();
 
 Q_SIGNALS:
     void openRequested(const std::string& id);

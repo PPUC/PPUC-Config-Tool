@@ -11,6 +11,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QScrollBar>
 #include <QShortcut>
 #include <QStyledItemDelegate>
@@ -567,6 +568,91 @@ void TableEditor::renumberSelected()
     emitEdit(edit::renumber(*m_game, ids, start, step));
 }
 
+bool TableEditor::shiftSelected(int64_t by)
+{
+    if (!m_game) {
+        return false;
+    }
+    std::string error;
+    edit::Command command = edit::shiftLedPositions(*m_game, selectedIds(), by, &error);
+    if (command.isEmpty()) {
+        if (!error.empty()) {
+            auto* box = new QMessageBox(QMessageBox::Warning, tr("Cannot Shift"),
+                                        QString::fromStdString(error), QMessageBox::Ok, this);
+            box->setAttribute(Qt::WA_DeleteOnClose);
+            box->open();
+        }
+        return false;
+    }
+    emitEdit(std::move(command));
+    return true;
+}
+
+std::vector<std::pair<QString, int>> TableEditor::ledKinds() const
+{
+    std::vector<std::string> ids = selectedIds();
+    if (ids.size() < 2 && m_game) {
+        ids.clear();
+        for (const Component* led : m_game->ofKind(ComponentKind::Led)) {
+            ids.push_back(led->id);
+        }
+    }
+    std::map<QString, int> counts;
+    int without = 0;
+    for (const std::string& id : ids) {
+        const Component* led = m_game ? m_game->find(id) : nullptr;
+        if (!led || led->kind != ComponentKind::Led) {
+            continue;
+        }
+        const QString kind = fromUtf8(model::textField(led->fields, "ledKind")).trimmed();
+        if (kind.isEmpty()) {
+            ++without;
+        } else {
+            ++counts[kind];
+        }
+    }
+    std::vector<std::pair<QString, int>> result(counts.begin(), counts.end());
+    result.emplace_back(tr("No kind"), without);
+    return result;
+}
+
+void TableEditor::showLedKinds()
+{
+    const std::vector<std::pair<QString, int>> kinds = ledKinds();
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("LEDs per Kind"));
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(selectedIds().size() < 2
+                                     ? tr("All LEDs of the game, per kind: what to buy.")
+                                     : tr("The selected LEDs, per kind."),
+                                 &dialog));
+    auto* table = new QTableWidget(static_cast<int>(kinds.size()) + 1, 2, &dialog);
+    table->setHorizontalHeaderLabels({tr("Kind"), tr("LEDs")});
+    table->verticalHeader()->hide();
+    table->horizontalHeader()->setStretchLastSection(true);
+    int total = 0;
+    for (int row = 0; row < static_cast<int>(kinds.size()); ++row) {
+        table->setItem(row, 0, new QTableWidgetItem(kinds[static_cast<std::size_t>(row)].first));
+        table->setItem(row, 1, new QTableWidgetItem(QString::number(kinds[static_cast<std::size_t>(row)].second)));
+        total += kinds[static_cast<std::size_t>(row)].second;
+    }
+    auto* totalName = new QTableWidgetItem(tr("Total"));
+    QFont bold = totalName->font();
+    bold.setBold(true);
+    totalName->setFont(bold);
+    auto* totalCount = new QTableWidgetItem(QString::number(total));
+    totalCount->setFont(bold);
+    table->setItem(static_cast<int>(kinds.size()), 0, totalName);
+    table->setItem(static_cast<int>(kinds.size()), 1, totalCount);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    layout->addWidget(table);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.resize(360, 360);
+    dialog.exec();
+}
+
 void TableEditor::pickColor(int row, int column)
 {
     const std::string id = idOfRow(row);
@@ -620,6 +706,19 @@ void TableEditor::showMenu(const QPoint& position)
     }
     if (model::fieldSpec(m_kind, "number")) {
         menu.addAction(tr("Renumber..."), this, &TableEditor::renumberSelected);
+    }
+    if (m_kind == ComponentKind::Led) {
+        menu.addAction(tr("Shift Positions..."), this, [this] {
+            bool ok = false;
+            const int by = QInputDialog::getInt(
+                this, tr("Shift Positions"),
+                tr("Move the selected LEDs along their string by (negative: towards 0):"), 1,
+                -1023, 1023, 1, &ok);
+            if (ok && by != 0) {
+                shiftSelected(by);
+            }
+        });
+        menu.addAction(tr("Count LED Kinds..."), this, &TableEditor::showLedKinds);
     }
     menu.addAction(tr("Delete"), this, [this, ids] { Q_EMIT deleteRequested(ids); });
     menu.exec(m_table->viewport()->mapToGlobal(position));
