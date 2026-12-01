@@ -329,6 +329,14 @@ The GitHub code (`app/team/`) and the merge logic (`core/team/`) are the
 candidates for sharing with ColorizingDMD rather than copying (open question
 4).
 
+**As implemented (2026-12-01):** adapted from ColorizingDMD's design, not
+shared with it. Components are compared whole by revision; the game component
+carries the game's settings, so they merge as one part. Besides a GitHub
+repository, a team can share through a folder (a network drive, a synced cloud
+folder), which is what works so far and what the tests use. Merges judge saved
+revisions: the window saves before and after. Assets are not part of a change
+package.
+
 ## 6. Architecture
 
 Modelled on ColorizingDMD.

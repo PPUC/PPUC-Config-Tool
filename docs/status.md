@@ -35,6 +35,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - `ppuc-config` (`info`, `import`, `export`, `check`) and `libppuc-check`.
 - Round trips of emdemo, Time Warp's exported `io-boards.yaml` and Trinity's `config/` agree with
   the files; libppuc accepts what is generated for the fixture, emdemo and Time Warp.
+- Teams (`core/team/`, `app/team/`), after ColorizingDMD's: team state and base copies in the
+  project file, change packages (`.ppucchanges`), merge plans with conflicts per component,
+  claims and reservations, the history; shared through a folder (`FolderRemote`).
 - Editing: core edit commands with undo (`core/edit/`), the field schema (`model/Schema.h`), the
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
@@ -56,12 +59,23 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 
+## Teams: what is still missing
+
+- **GitHub as the remote**, as ColorizingDMD has it (device-flow sign-in, a repository per team,
+  invitations, packages over 20 MB as files). Needs a GitHub OAuth app for the tool (open
+  question). `TeamController` calls the remote as if it answered at once, which a folder does; a
+  network remote needs those steps made asynchronous.
+- A member working on several computers, breaking a stuck lock, avatars, the team side panel.
+- Assets are not shared; a merge cannot be undone.
+- The code is adapted from ColorizingDMD's `core/team` and `app/team`, not shared with it
+  (DESIGN open question 4).
+
 ## Not started
 
 - From config-tool's content: slides, music titles and credits (`tracks.yaml`), AltSound and PUP
   packs, manuals and location images (the project has no place for media outside the game
   folder yet), its archive (`.tar.gz`) without unpacking it first. Each is reported on import.
 - `wiring.md`.
-- Teams, Blockly, the wizard.
+- Blockly, the wizard.
 - Translations (the texts go through `tr()`), the handbook in the app (`Help -> Handbook`), icons.
 - CI (`.github/workflows`) and the packaging scripts; nothing has been built on Windows or Linux.

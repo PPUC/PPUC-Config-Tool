@@ -12,10 +12,14 @@
 #include <QTreeWidget>
 
 #include "ComponentEditor.h"
+#include "edit/History.h"
 #include "MainWindow.h"
 #include "TestSupport.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
+#include "team/Team.h"
+#include "team/TeamController.h"
+#include "team/TeamDialogs.h"
 
 using namespace ppucconfig;
 using model::Component;
@@ -252,16 +256,80 @@ void testSettingsPages()
            "and undone");
 }
 
+void testTeamThroughAFolder()
+{
+    test::TemporaryFolder folder;
+    const std::filesystem::path shared = folder.path() / "shared";
+    std::filesystem::create_directories(shared);
+
+    app::MainWindow alice;
+    alice.team()->setInteractive(false);
+    expect(alice.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "Alice opens the game");
+    expect(alice.saveTo(folder.path() / "alice.ppuc"), "Alice saves it");
+    expect(alice.team()->startTeamInFolder(QString::fromStdString(shared.string()),
+                                           QStringLiteral("alice"), {QStringLiteral("bob")}),
+           "Alice starts a team in the shared folder");
+
+    std::filesystem::copy_file(folder.path() / "alice.ppuc", folder.path() / "bob.ppuc");
+    app::MainWindow bob;
+    bob.team()->setInteractive(false);
+    expect(bob.openPath(QString::fromStdString((folder.path() / "bob.ppuc").string())),
+           "Bob opens the project file Alice gave him");
+    team::joinTeam(*bob.mutableGame(), "bob");
+    expect(bob.saveProject(), "and works in it as Bob");
+    settle();
+
+    const std::string knocker = idOf(*alice.game(), ComponentKind::Output, 7);
+    alice.applyEdit(edit::setField(*alice.game(), knocker, "maxPulseTime", value::Value::integer(25)));
+    expect(alice.team()->syncClaims(), "Alice's edit claims the knocker");
+
+    expect(bob.team()->syncClaims(), "Bob reads the claims");
+    bob.applyEdit(edit::setField(*bob.game(), knocker, "maxPulseTime", value::Value::integer(99)));
+    expect(fieldOf(*bob.game(), knocker, "maxPulseTime") == 30,
+           "Bob cannot change what Alice works on");
+
+    expect(alice.team()->shareChanges(QStringLiteral("a shorter knocker")), "Alice shares");
+    expect(bob.team()->syncClaims() && bob.team()->pendingCount() == 1,
+           "Bob sees one package waiting");
+    expect(bob.team()->mergeChanges() == 1, "Bob merges it");
+    expect(fieldOf(*bob.game(), knocker, "maxPulseTime") == 25, "Bob has Alice's knocker");
+    bob.applyEdit(edit::setField(*bob.game(), knocker, "maxPulseTime", value::Value::integer(28)));
+    expect(fieldOf(*bob.game(), knocker, "maxPulseTime") == 28,
+           "with her version merged, Bob may change it again");
+
+    // Both change the flipper; Alice takes Bob's in the merge.
+    const std::string flipper = idOf(*alice.game(), ComponentKind::Output, 45);
+    alice.applyEdit(edit::setField(*alice.game(), flipper, "minPulseTime", value::Value::integer(5)));
+    bob.applyEdit(edit::setField(*bob.game(), flipper, "minPulseTime", value::Value::integer(7)));
+    expect(bob.team()->shareChanges(QStringLiteral("flipper and knocker")), "Bob shares");
+    alice.team()->setAutomaticChoice(team::MergeChoice::Theirs);
+    expect(alice.team()->mergeChanges() == 1, "Alice merges Bob's package");
+    expect(fieldOf(*alice.game(), flipper, "minPulseTime") == 7 &&
+               fieldOf(*alice.game(), knocker, "maxPulseTime") == 28,
+           "Alice has Bob's flipper and knocker");
+    expect(!alice.isModified(), "a merge is saved");
+
+    const QString history = app::teamHistoryText(*alice.game());
+    expect(history.contains(QStringLiteral("a shorter knocker")) &&
+               history.contains(QStringLiteral("flipper and knocker")),
+           "the history has both packages with their comments");
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication application(argc, argv);
+    // Settings of their own: the tests must not touch the editor's.
+    QApplication::setOrganizationName(QStringLiteral("PPUC-tests"));
+    QApplication::setApplicationName(QStringLiteral("ppuc_config_widget_tests"));
     testEditThroughTheForm();
     testAddMoveDelete();
     testSaveAndReopen();
     testSettingsPages();
+    testTeamThroughAFolder();
     std::cout << "all widget tests passed\n";
     return 0;
 }

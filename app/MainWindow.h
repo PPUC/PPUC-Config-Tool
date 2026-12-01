@@ -22,6 +22,7 @@ class QTreeWidgetItem;
 namespace ppucconfig::app {
 
 class ComponentEditor;
+class TeamController;
 
 // The editor's window: the game's components as a tree on the left (boards with what is wired
 // to them, then the DIP switches and the rules), the selected one's fields on the right, and the
@@ -50,6 +51,15 @@ public:
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
+
+    // For the team controller: the game to change, a save to the project's file (or Save As
+    // when it has none), and the window brought up to date after a merge changed the game (undo
+    // does not reach back past a merge).
+    [[nodiscard]] model::Game* mutableGame() { return m_game ? &*m_game : nullptr; }
+    bool saveProject();
+    void reloadAfterMerge();
+    [[nodiscard]] std::string currentComponentId() const { return currentId(); }
+    [[nodiscard]] TeamController* team() const { return m_team; }
 
     // For the widget tests.
     [[nodiscard]] QTreeWidget* tree() const { return m_tree; }
@@ -101,6 +111,7 @@ private:
     QAction* m_undo = nullptr;
     QAction* m_redo = nullptr;
     QAction* m_delete = nullptr;
+    TeamController* m_team = nullptr;
 };
 
 } // namespace ppucconfig::app

@@ -7,6 +7,12 @@ add_library(ppuc_config_widgets STATIC
     ComponentEditor.h
     MainWindow.cpp
     MainWindow.h
+    team/TeamController.cpp
+    team/TeamController.h
+    team/TeamDialogs.cpp
+    team/TeamDialogs.h
+    team/TeamRemote.cpp
+    team/TeamRemote.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
