@@ -4,7 +4,9 @@ A rule is Lua that `ppuc-pinmame` loads from the game folder's `rules/`, in the 
 `Order` field. All rules of a game run in one Lua state: what one rule puts on the `ppuc` table,
 the others can call. A disabled rule, or one without Lua, is not written to the game folder.
 
-Select a rule in the tree; its Lua is edited below its fields.
+Select a rule in the tree: the page is its Lua. The rule's fields (title, order, kind, variants,
+description) are folded into `Details` above it, whose header sums them up ("Order 600 · game rule
+· Trinity"); a click unfolds them, and they stay unfolded for the next rule until folded again.
 
 ## Effects and game rules
 

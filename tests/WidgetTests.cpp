@@ -21,6 +21,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QTableWidget>
+#include <QToolButton>
 #include <QSpinBox>
 #include <QTreeWidget>
 
@@ -1613,6 +1614,31 @@ void testProjectFolderInTheWindow()
     expect(std::filesystem::exists(project / "project" / "manifest.json"), "into the folder");
 }
 
+// A rule's page is its Lua: the fields are folded into a box whose header sums them up.
+void testRuleDetailsFold()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string rule = window.game()->ofKind(ComponentKind::Rule).front()->id;
+    window.selectComponent(rule);
+    settle();
+    auto* toggle = window.editor()->findChild<QToolButton*>(QStringLiteral("ruleDetails"));
+    auto* box = window.editor()->findChild<QWidget*>(QStringLiteral("ruleDetailsBox"));
+    expect(toggle && box, "a rule has a box of details");
+    expect(!toggle->isChecked() && box->isHidden(), "folded at first");
+    expect(toggle->text().contains(QLatin1String("Order")), "its header says the order");
+    toggle->click();
+    expect(!box->isHidden(), "a click unfolds it");
+    window.selectTable(ComponentKind::Switch);
+    settle();
+    window.selectComponent(rule);
+    settle();
+    toggle = window.editor()->findChild<QToolButton*>(QStringLiteral("ruleDetails"));
+    expect(toggle && toggle->isChecked(), "and it stays unfolded for the next rule");
+}
+
 void testAddVariantFrom()
 {
     app::MainWindow window;
@@ -1830,6 +1856,7 @@ int main(int argc, char** argv)
     testHelpAndWires();
     testRunHelpers();
     testProjectFolderInTheWindow();
+    testRuleDetailsFold();
     std::cout << "all widget tests passed\n";
     return 0;
 }

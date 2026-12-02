@@ -1181,6 +1181,34 @@
         <translation>Farbe, etwa Gry-Yel</translation>
     </message>
     <message>
+        <source>Order %1</source>
+        <translation>Reihenfolge %1</translation>
+    </message>
+    <message>
+        <source>game rule</source>
+        <translation>Spielregel</translation>
+    </message>
+    <message>
+        <source>effect</source>
+        <translation>Effekt</translation>
+    </message>
+    <message>
+        <source>all variants</source>
+        <translation>alle Varianten</translation>
+    </message>
+    <message>
+        <source>disabled</source>
+        <translation>deaktiviert</translation>
+    </message>
+    <message>
+        <source>Details: %1</source>
+        <translation>Details: %1</translation>
+    </message>
+    <message>
+        <source>The rule&apos;s title, order, kind, variants and description</source>
+        <translation>Titel, Reihenfolge, Art, Varianten und Beschreibung der Regel</translation>
+    </message>
+    <message>
         <source>coil</source>
         <translation>Spule</translation>
     </message>

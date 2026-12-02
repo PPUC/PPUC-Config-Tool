@@ -5,7 +5,10 @@ Feldes `Reihenfolge`. Alle Regeln eines Spiels laufen in einem Lua-State: Was ei
 Tabelle `ppuc` legt, können die anderen aufrufen. Eine deaktivierte Regel oder eine ohne Lua wird
 nicht in den Spielordner geschrieben.
 
-Wähle eine Regel im Baum; ihr Lua bearbeitest du unter ihren Feldern.
+Wähle eine Regel im Baum: Die Seite ist ihr Lua. Die Felder der Regel (Titel, Reihenfolge, Art,
+Varianten, Beschreibung) sind in `Details` darüber eingeklappt, deren Kopfzeile sie zusammenfasst
+("Reihenfolge 600 · Spielregel · Trinity"); ein Klick klappt sie auf, und sie bleiben für die
+nächste Regel aufgeklappt, bis du sie wieder einklappst.
 
 ## Zusatzeffekte und Spielregeln
 

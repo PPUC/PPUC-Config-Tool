@@ -17,6 +17,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   A save rewrites only what changed and leaves the repository's other files alone.
 - `ppuc-config`: `export --variant`, `stick` (all variants for the start menu) and `vpx` (a
   custom game beside a table); `info` lists the variants.
+- A rule's page is its Lua: the rule's fields are folded into `Details`, whose header sums them
+  up.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.

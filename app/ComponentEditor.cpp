@@ -17,6 +17,7 @@
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTextBrowser>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -987,6 +988,7 @@ void ComponentEditor::rebuild()
     m_form = nullptr;
     m_others = nullptr;
     m_lua = nullptr;
+    m_fields = m_layout;
 
     const Component* component = m_game ? m_game->find(m_id) : nullptr;
     if (!component) {
@@ -1015,10 +1017,13 @@ void ComponentEditor::rebuild()
     m_issues->hide();
     m_layout->addWidget(m_issues);
 
+    if (component->kind == ComponentKind::Rule) {
+        m_fields = addRuleDetails(*component);
+    }
     auto* formWidget = new QWidget(m_content);
     m_form = new QFormLayout(formWidget);
     m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    m_layout->addWidget(formWidget);
+    m_fields->addWidget(formWidget);
     for (const FieldSpec& spec : model::fieldsOf(component->kind)) {
         if (spec.custom) {
             continue;
@@ -1198,7 +1203,7 @@ void ComponentEditor::addOtherFields()
     if (others.empty()) {
         return;
     }
-    m_layout->addWidget(new QLabel(tr("Other fields"), m_content));
+    m_fields->addWidget(new QLabel(tr("Other fields"), m_content));
     m_others = new QTableWidget(static_cast<int>(others.size()), 2, m_content);
     m_others->setHorizontalHeaderLabels({tr("Field"), tr("Value")});
     m_others->horizontalHeader()->setStretchLastSection(true);
@@ -1243,7 +1248,54 @@ void ComponentEditor::addOtherFields()
         emitEdit(edit::setField(*m_game, id, key,
                                 field->isString() ? Value::string(text) : Value::plain(text)));
     });
-    m_layout->addWidget(m_others);
+    m_fields->addWidget(m_others);
+}
+
+QVBoxLayout* ComponentEditor::addRuleDetails(const Component& rule)
+{
+    // Folded: "Order 530 · game · Trinity"; the variants by their titles, or all of them.
+    QStringList summary = {tr("Order %1").arg(model::intField(rule.fields, "weight")),
+                           runtime::ruleRole(rule) == runtime::kRuleGame ? tr("game rule")
+                                                                         : tr("effect")};
+    QStringList variants;
+    if (const Value* ids = rule.fields.find("variants"); ids && ids->isList()) {
+        for (const Value& id : ids->items()) {
+            const Component* variant = m_game->find(id.text());
+            variants << (variant ? fromUtf8(model::textField(variant->fields, "title"))
+                                 : fromUtf8(id.text()));
+        }
+    }
+    summary << (variants.isEmpty() ? tr("all variants") : variants.join(QStringLiteral(", ")));
+    if (!model::isEnabled(rule.fields)) {
+        summary << tr("disabled");
+    }
+
+    auto* toggle = new QToolButton(m_content);
+    toggle->setObjectName(QStringLiteral("ruleDetails"));
+    toggle->setCheckable(true);
+    toggle->setChecked(m_ruleDetailsOpen);
+    toggle->setAutoRaise(true);
+    toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    toggle->setText(tr("Details: %1").arg(summary.join(QStringLiteral(" · "))));
+    toggle->setToolTip(tr("The rule's title, order, kind, variants and description"));
+    m_layout->addWidget(toggle);
+
+    auto* box = new QWidget(m_content);
+    box->setObjectName(QStringLiteral("ruleDetailsBox"));
+    auto* layout = new QVBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    m_layout->addWidget(box);
+
+    auto show = [toggle, box](bool open) {
+        toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+        box->setVisible(open);
+    };
+    show(m_ruleDetailsOpen);
+    connect(toggle, &QToolButton::toggled, this, [this, show](bool open) {
+        m_ruleDetailsOpen = open;
+        show(open);
+    });
+    return layout;
 }
 
 void ComponentEditor::addRuleEditor()
