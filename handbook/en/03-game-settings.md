@@ -24,8 +24,8 @@ LED string's effect can be limited to some variants with `Variants`; left empty,
 them.
 
 Saving writes the game folder of the first enabled variant into the project file, as before; the
-checks look at every enabled variant. Exporting a chosen variant, or all of them for the start
-menu, comes next.
+checks look at every enabled variant. `File -> Export...` exports one variant, all of them for the
+start menu, or a custom game for Visual Pinball X ([Project Files](01-project-files.md)).
 
 ## Tilt, Ball Save, Game Without ROM
 

@@ -20,8 +20,8 @@ entpackt den Spielordner daneben, in einen versteckten Ordner `.flash.ppuc.game/
 diesen; der Projektteil bleibt in der Datei. Kopierst du eine neue Version über die alte, bleibt
 erhalten, was die Maschine im Betrieb geschrieben hat (Highscores, Einstellungen, PinMAMEs
 Speicher): ppuc ersetzt nur, was sich im Paket geändert hat.
-`Datei -> Spiel in Ordner exportieren` und `Spiel als Zip exportieren` gibt es weiterhin, für eine
-Maschine mit älterem ppuc und für einen Spielordner ohne das Projekt.
+`Datei -> Exportieren...` gibt es für eine Maschine mit älterem ppuc, einen Spielordner ohne das
+Projekt, das Startmenü mit allen Varianten und Visual Pinball X.
 
 ## Öffnen
 
@@ -83,11 +83,23 @@ Daten hat. Prüfe diese Liste, bevor du dich auf das Spiel verlässt.
 
 ## Ein Spiel exportieren
 
-`Datei -> Spiel in Ordner exportieren...` schreibt nur den Spielordner, zum Beispiel in den Ordner
-`ppuc` eines USB-Sticks: kein Projekt, keine Historie. Exportierst du in einen Ordner, der das
-Spiel schon enthält, werden die erzeugten Dateien und die Regeln ersetzt und alles andere, etwa
-das `state/` der Maschine, bleibt unberührt. `Datei -> Spiel als Zip exportieren...` schreibt
-dasselbe als Zip-Archiv.
+`Datei -> Exportieren...` (Ctrl/Cmd+E) schreibt nur Spielordner: kein Projekt, keine Historie. Es
+fragt, was exportiert werden soll:
+
+- **Eine Variante für die Maschine**: der Spielordner der gewählten Variante, in einen Ordner (zum
+  Beispiel den Ordner `ppuc` eines USB-Sticks) oder, mit `Als Zip`, als Zip-Archiv.
+- **Alle Varianten mit Startmenü**: ein Games-Ordner für `ppuc-menu`, ein Ordner je aktiver
+  Variante ("dirty-harry", "dirty-harry-trinity"). Alle haben dieselbe Verkabelung; jede hat ihre
+  Startmenü-Karte, und wo die Karte keinen Titel oder keine Reihenfolge hat, werden der Name der
+  Variante und ihr Platz im Projekt genommen.
+- **Ein Custom Game für Visual Pinball X**: wähle den Tisch (`.vpx`). Der Spielordner kommt nach
+  `ppuc/` neben den Tisch, und `<tisch>.ppuc.yaml` daneben lässt das VPX-Plugin von ppuc das Spiel
+  statt des ROMs des Tisches spielen. Das ROM, nach dem der Tisch fragt, seine AltSound-Hardware
+  und der Schalter der Münztür kommen aus der Original-ROM-Variante und der Maschine. Nur Custom
+  Games laufen in VPX: Dort lässt PinMAME das Original-ROM selbst laufen.
+
+Exportierst du in einen Ordner, der das Spiel schon enthält, werden die erzeugten Dateien und die
+Regeln ersetzt und alles andere, etwa das `state/` der Maschine, bleibt unberührt.
 
 ## Deaktivierte Geräte
 

@@ -19,8 +19,8 @@ A machine runs the project file as it is: copy `flash.ppuc` into the games folde
 folder beside it, into a hidden folder `.flash.ppuc.game/`, and runs that; the project part stays
 in the file. Copying a new version over the old one keeps what the machine wrote while it ran
 (high scores, adjustments, PinMAME's memory): ppuc only replaces what changed in the package.
-`File -> Export Game To Folder` and `Export Game As Zip` are still there for a machine with an
-older ppuc, and for a game folder without the project.
+`File -> Export...` is there for a machine with an older ppuc, a game folder without the project,
+the start menu with every variant, and Visual Pinball X.
 
 ## Opening
 
@@ -76,10 +76,23 @@ older config-tool, for example), and a file the content export has no data for. 
 
 ## Exporting a game
 
-`File -> Export Game To Folder...` writes the game folder alone, for example into the `ppuc`
-folder of a USB stick: no project, no history. Exporting into a folder that already holds the game
-replaces the generated files and the rules and leaves everything else, such as the machine's
-`state/`, alone. `File -> Export Game As Zip...` writes the same as a zip archive.
+`File -> Export...` (Ctrl/Cmd+E) writes game folders alone: no project, no history. It asks what
+to export:
+
+- **One variant for the machine**: the game folder of the chosen variant, into a folder (for
+  example the `ppuc` folder of a USB stick) or, with `As a zip`, a zip archive.
+- **All variants with the start menu**: a games folder for `ppuc-menu`, a folder for each enabled
+  variant ("dirty-harry", "dirty-harry-trinity"). All have the same wiring; each has its start menu
+  card, and where the card has no title or order, the variant's name and its place in the project
+  are used.
+- **A custom game for Visual Pinball X**: choose the table (`.vpx`). The game folder goes into
+  `ppuc/` beside the table, and `<table>.ppuc.yaml` beside it makes ppuc's VPX plugin play the
+  game in place of the table's ROM. The ROM the table asks for, its AltSound hardware and the coin
+  door switch come from the original ROM variant and the machine. Only custom games play in VPX:
+  there, PinMAME runs the original ROM itself.
+
+Exporting into a folder that already holds the game replaces the generated files and the rules and
+leaves everything else, such as the machine's `state/`, alone.
 
 ## Disabled devices
 

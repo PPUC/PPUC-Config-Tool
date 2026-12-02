@@ -72,8 +72,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   slides), Variants (pages by engine, `model::variantPages(engine)`, and the start menu card
   `menu`), Rules, Tables. Rules (step 3) have a `role`, effect or
   game (`runtime::ruleRole`, `ruleRunsIn`; a game rule only in a script variant), set on
-  opening by `ensureRuleRoles()`, and are under each variant they run in. Next: the export
-  dialog, importing a download as a variant.
+  opening by `ensureRuleRoles()`, and are under each variant they run in. The export dialog
+  (step 4, `project/VariantExport`): `exportVariant`, `exportStartMenu` (a folder per variant,
+  `[Menu]` Title and Order filled in), `exportForVpx` (`ppuc/<name>/` and `<table>.ppuc.yaml`).
+  Next: importing a download as a variant.
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings

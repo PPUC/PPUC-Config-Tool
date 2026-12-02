@@ -25,8 +25,9 @@ hinzu, ein Custom Game. Eine Regel oder ein Effekt eines Ausgangs oder LED-Strin
 `Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
 
 Speichern schreibt wie bisher den Spielordner der ersten aktiven Variante in die Projektdatei; die
-Prüfungen sehen sich jede aktive Variante an. Der Export einer gewählten Variante oder aller für
-das Startmenü kommt als Nächstes.
+Prüfungen sehen sich jede aktive Variante an. `Datei -> Exportieren...` exportiert eine Variante,
+alle für das Startmenü oder ein Custom Game für Visual Pinball X
+([Projektdateien](01-project-files.md)).
 
 ## Tilt, Ball Save, Spiel ohne ROM
 

@@ -15,7 +15,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.
-- Export of the game folder alone, to a folder or a zip, without the project.
+- Export of the game folder alone, without the project (`File -> Export...`): one variant to a
+  folder or a zip, all variants as a games folder for `ppuc-menu` with their start menu cards, or
+  a custom game for Visual Pinball X beside its table with `<table>.ppuc.yaml`.
 - `ppuc-config`: `info`, `import`, `export`, and `check`, which runs libppuc's own validator on
   the generated `io-boards.yaml`.
 - LEDs, effects, switch and lamp matrices and DIP switches are components of their own; the

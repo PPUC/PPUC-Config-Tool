@@ -1,6 +1,9 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QHBoxLayout>
+#include <QCheckBox>
+#include <QRadioButton>
 #include <functional>
 #include <QMimeData>
 #include <QGuiApplication>
@@ -58,6 +61,7 @@
 #include "model/BoardTypes.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
+#include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
@@ -228,8 +232,8 @@ void MainWindow::createMenus()
         }
     });
     file->addSeparator();
-    file->addAction(tr("Export Game To &Folder..."), this, &MainWindow::exportToFolder);
-    file->addAction(tr("Export Game As &Zip..."), this, &MainWindow::exportToZip);
+    file->addAction(tr("&Export..."), QKeySequence(Qt::CTRL | Qt::Key_E), this,
+                    &MainWindow::showExportDialog);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addSeparator();
     // On macOS Qt moves it to the application menu, by its role (set below).
@@ -1173,18 +1177,6 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     return true;
 }
 
-void MainWindow::exportToFolder()
-{
-    if (!m_game) {
-        return;
-    }
-    const QString path = QFileDialog::getExistingDirectory(
-        this, tr("Export Game To Folder (for example the 'ppuc' folder of a USB stick)"));
-    if (!path.isEmpty()) {
-        exportTo(toPath(path));
-    }
-}
-
 void MainWindow::showWiring()
 {
     if (!m_game) {
@@ -1229,24 +1221,115 @@ bool MainWindow::saveWiring(const std::filesystem::path& path)
     return true;
 }
 
-void MainWindow::exportToZip()
+void MainWindow::showExportDialog()
 {
     if (!m_game) {
         return;
     }
-    QString path = QFileDialog::getSaveFileName(this, tr("Export Game As Zip"),
-                                                fromUtf8(m_game->title()) + QLatin1String(".zip"),
-                                                tr("Zip archives (*.zip)"));
-    if (path.isEmpty()) {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Export"));
+    dialog.setObjectName(QStringLiteral("exportDialog"));
+    auto* layout = new QVBoxLayout(&dialog);
+
+    // What goes where.
+    auto* one = new QRadioButton(tr("One variant for the machine"), &dialog);
+    auto* variant = new QComboBox(&dialog);
+    auto* zip = new QCheckBox(tr("As a zip"), &dialog);
+    auto* all = new QRadioButton(tr("All variants with the start menu (a games folder for ppuc-menu)"),
+                                 &dialog);
+    auto* vpx = new QRadioButton(tr("A custom game for Visual Pinball X, beside its table"), &dialog);
+    auto* custom = new QComboBox(&dialog);
+    for (const Component* candidate : runtime::variants(*m_game)) {
+        variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
+        if (runtime::variantEngine(*candidate) == "script") {
+            custom->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
+        }
+    }
+    if (const Component* current = m_game->find(currentId());
+        current && current->kind == ComponentKind::Variant) {
+        variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
+        custom->setCurrentIndex(std::max(0, custom->findData(fromUtf8(current->id))));
+    }
+    one->setChecked(true);
+    vpx->setEnabled(custom->count() > 0);
+    if (custom->count() == 0) {
+        vpx->setToolTip(tr("The project has no custom game (a variant with the engine script)."));
+    }
+    auto* oneRow = new QHBoxLayout;
+    oneRow->addSpacing(24);
+    oneRow->addWidget(variant, 1);
+    oneRow->addWidget(zip);
+    auto* vpxRow = new QHBoxLayout;
+    vpxRow->addSpacing(24);
+    vpxRow->addWidget(custom, 1);
+    layout->addWidget(one);
+    layout->addLayout(oneRow);
+    layout->addWidget(all);
+    layout->addWidget(vpx);
+    layout->addLayout(vpxRow);
+    auto update = [&] {
+        variant->setEnabled(one->isChecked());
+        zip->setEnabled(one->isChecked());
+        custom->setEnabled(vpx->isChecked());
+    };
+    for (QRadioButton* button : {one, all, vpx}) {
+        connect(button, &QRadioButton::toggled, &dialog, update);
+    }
+    update();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
         return;
     }
-    if (!path.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)) {
-        path += QLatin1String(".zip");
+
+    const model::Game& game = *m_game;
+    if (one->isChecked()) {
+        const std::string id = toUtf8(variant->currentData().toString());
+        const Component* chosen = game.find(id);
+        if (!chosen) {
+            return;
+        }
+        QString path;
+        if (zip->isChecked()) {
+            path = QFileDialog::getSaveFileName(
+                this, tr("Export As Zip"),
+                fromUtf8(project::variantFolderName(game, *chosen)) + QLatin1String(".zip"),
+                tr("Zip archives (*.zip)"));
+            if (!path.isEmpty() && !path.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)) {
+                path += QLatin1String(".zip");
+            }
+        } else {
+            path = QFileDialog::getExistingDirectory(
+                this, tr("Export To Folder (for example the 'ppuc' folder of a USB stick)"));
+        }
+        if (!path.isEmpty()) {
+            const std::filesystem::path target = toPath(path);
+            runExport([&] { return project::exportVariant(game, id, target); }, target);
+        }
+    } else if (all->isChecked()) {
+        const QString path = QFileDialog::getExistingDirectory(
+            this, tr("Export To Games Folder (the folder ppuc-menu lists)"));
+        if (!path.isEmpty()) {
+            const std::filesystem::path target = toPath(path);
+            runExport([&] { return project::exportStartMenu(game, target); }, target);
+        }
+    } else {
+        const std::string id = toUtf8(custom->currentData().toString());
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Choose the Visual Pinball X Table"), QString(),
+            tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+        if (!path.isEmpty()) {
+            const std::filesystem::path table = toPath(path);
+            runExport([&] { return project::exportForVpx(game, id, table); },
+                      table.parent_path());
+        }
     }
-    exportTo(toPath(path));
 }
 
-void MainWindow::exportTo(const std::filesystem::path& target)
+void MainWindow::runExport(const std::function<project::ExportResult()>& exporter,
+                           const std::filesystem::path& target)
 {
     int errors = 0;
     for (const validate::Issue& issue : m_issues) {
@@ -1262,7 +1345,7 @@ void MainWindow::exportTo(const std::filesystem::path& target)
         return;
     }
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const project::ExportResult exported = project::exportForDistribution(*m_game, target);
+    const project::ExportResult exported = exporter();
     QApplication::restoreOverrideCursor();
     if (!exported.ok) {
         QMessageBox::critical(this, tr("Cannot Export"),

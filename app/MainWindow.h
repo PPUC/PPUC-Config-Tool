@@ -5,6 +5,7 @@
 #include <QString>
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <set>
 #include <string>
@@ -13,6 +14,7 @@
 #include "NavigationHistory.h"
 #include "edit/History.h"
 #include "model/Game.h"
+#include "project/ProjectFile.h"
 #include "validate/Validation.h"
 
 class QAction;
@@ -130,10 +132,13 @@ private:
                              std::vector<text::Message> messages = {});
     bool save();
     bool saveAs();
-    void exportToFolder();
-    void exportToZip();
+    // File -> Export...: one variant for the machine, all of them for the start menu, or a
+    // custom game for Visual Pinball X (project/VariantExport.h).
+    void showExportDialog();
     void showWiring();
-    void exportTo(const std::filesystem::path& target);
+    // Runs an export after asking about errors, and says how it went.
+    void runExport(const std::function<project::ExportResult()>& exporter,
+                   const std::filesystem::path& target);
     void showAbout();
     void showTreeMenu(const QPoint& position);
     void showLedRunDialog(const std::string& stringId);

@@ -1,0 +1,178 @@
+#include "project/VariantExport.h"
+
+#include <cctype>
+#include <set>
+
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "model/Schema.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+
+namespace ppucconfig::project {
+
+using model::Component;
+using model::ComponentKind;
+using model::Game;
+using value::Value;
+
+namespace {
+
+std::string slug(const std::string& text)
+{
+    std::string result;
+    bool dash = false;
+    for (const unsigned char c : text) {
+        if (std::isalnum(c) || c == '_') {
+            if (dash && !result.empty()) {
+                result += '-';
+            }
+            result += static_cast<char>(std::tolower(c));
+            dash = false;
+        } else {
+            dash = true;
+        }
+    }
+    return result;
+}
+
+const Component* variantOf(const Game& game, const std::string& id)
+{
+    const Component* variant = game.find(id);
+    return variant && variant->kind == ComponentKind::Variant ? variant : nullptr;
+}
+
+} // namespace
+
+std::string variantMenuTitle(const Game& game, const Component& variant)
+{
+    const std::string title = model::textField(variant.fields, "title");
+    if (!title.empty()) {
+        return title;
+    }
+    const std::string machine = game.title();
+    if (runtime::variantEngine(variant) == "script") {
+        return machine.empty() ? std::string("Custom Game") : machine + " (Custom Game)";
+    }
+    return machine.empty() ? runtime::variantRom(variant) : machine;
+}
+
+std::string variantFolderName(const Game& game, const Component& variant)
+{
+    std::string own = model::textField(variant.fields, "title");
+    if (own.empty()) {
+        own = runtime::variantEngine(variant) == "script" ? std::string("custom")
+                                                          : runtime::variantRom(variant);
+    }
+    const std::string machine = slug(game.title());
+    const std::string name = slug(own);
+    if (machine.empty()) {
+        return name.empty() ? std::string("game") : name;
+    }
+    return name.empty() || name == machine ? machine : machine + "-" + name;
+}
+
+ExportResult exportVariant(const Game& game, const std::string& variantId,
+                           const std::filesystem::path& target)
+{
+    if (!variantOf(game, variantId)) {
+        ExportResult result;
+        result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "no such variant")));
+        return result;
+    }
+    return exportForDistribution(runtime::resolveVariant(game, variantId), target);
+}
+
+ExportResult exportStartMenu(const Game& game, const std::filesystem::path& gamesFolder,
+                             std::vector<std::string>* folders)
+{
+    ExportResult result;
+    std::set<std::string> taken;
+    int order = 0;
+    for (const Component* variant : runtime::variants(game)) {
+        if (!game.isActive(*variant)) {
+            continue;
+        }
+        order += 10;
+        std::string name = variantFolderName(game, *variant);
+        for (int n = 2; !taken.insert(name).second; ++n) {
+            name = variantFolderName(game, *variant) + "-" + std::to_string(n);
+        }
+        // The card: what the variant does not say, from the variant and its place.
+        Game resolved = runtime::resolveVariant(game, variant->id);
+        Value& fields = resolved.game().fields;
+        if (!model::fieldAt(fields, "ini.Menu.Title")) {
+            model::setFieldAt(fields, "ini.Menu.Title",
+                              Value::string(variantMenuTitle(game, *variant)));
+        }
+        if (!model::fieldAt(fields, "ini.Menu.Order")) {
+            model::setFieldAt(fields, "ini.Menu.Order", Value::plain(std::to_string(order)));
+        }
+        ExportResult one = exportForDistribution(resolved, gamesFolder / io::pathFromUtf8(name));
+        for (std::size_t i = 0; i < one.issueTexts.size(); ++i) {
+            result.addIssue(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"), name,
+                                          one.issueTexts[i]));
+        }
+        if (!one.ok) {
+            result.setError(one.errorText);
+            result.error = one.error;
+            return result;
+        }
+        if (folders) {
+            folders->push_back(name);
+        }
+    }
+    if (taken.empty()) {
+        result.setError(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "the project has no enabled variant")));
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
+ExportResult exportForVpx(const Game& game, const std::string& variantId,
+                          const std::filesystem::path& table)
+{
+    ExportResult result;
+    const Component* variant = variantOf(game, variantId);
+    if (!variant || runtime::variantEngine(*variant) != "script") {
+        result.setError(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core", "only a custom game (engine script) plays in Visual Pinball X")));
+        return result;
+    }
+    const std::string name = variantFolderName(game, *variant);
+    const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
+    result = exportForDistribution(runtime::resolveVariant(game, variantId), folder);
+    if (!result.ok) {
+        return result;
+    }
+
+    // <table>.ppuc.yaml: the game, and what the table asks PinMAME for, from the original ROM.
+    Value sideLoad = Value::map();
+    sideLoad.set("game", Value::string("ppuc/" + name));
+    for (const Component* other : runtime::variants(game)) {
+        if (runtime::variantEngine(*other) == "pinmame" && !runtime::variantRom(*other).empty()) {
+            sideLoad.set("rom", Value::plain(runtime::variantRom(*other)));
+            if (const Value* hardware = model::fieldAt(other->fields, "ini.Game.AltSoundHardware");
+                hardware && hardware->isScalar() && !hardware->text().empty()) {
+                sideLoad.set("altsoundHardware", Value::plain(hardware->text()));
+            }
+            break;
+        }
+    }
+    if (const Value* coinDoor = model::fieldAt(game.game().fields, "ioBoards.coinDoorClosedSwitch");
+        coinDoor && coinDoor->toInteger().value_or(0) != 0) {
+        sideLoad.set("coinDoorClosedSwitch", Value::integer(*coinDoor->toInteger()));
+    }
+    std::filesystem::path yaml = table.parent_path() / table.stem();
+    yaml += ".ppuc.yaml";
+    std::string error;
+    if (!io::writeTextFile(yaml, io::writeYaml(sideLoad), &error)) {
+        result.ok = false;
+        result.setError(text::literal(error));
+    }
+    return result;
+}
+
+} // namespace ppucconfig::project

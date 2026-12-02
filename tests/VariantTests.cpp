@@ -6,6 +6,7 @@
 #include "io/Yaml.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
+#include "project/VariantExport.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -189,6 +190,74 @@ void testRuleRoles()
            "a ROM game's rule is an effect");
 }
 
+// The exports: one variant, all of them for the start menu, a custom game for VPX.
+void testExports()
+{
+    model::Game game = importMinimal();
+    game.game().fields.set("title", Value::string("Minimal"));
+    const std::string original = runtime::variants(game).front()->id;
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    apply(game, edit::setField(game, custom, "title", Value::string("Trinity")));
+    apply(game, edit::setField(game, custom, "ini.Game.AltSoundHardware", std::nullopt));
+    apply(game, edit::setField(game, original, "ini.Game.AltSoundHardware",
+                               Value::string("wpcs")));
+    apply(game, edit::setField(game, std::string(game.game().id), "ioBoards.coinDoorClosedSwitch",
+                               Value::integer(22)));
+    test::TemporaryFolder folder;
+
+    // One variant.
+    const std::filesystem::path one = folder.path() / "one";
+    expect(project::exportVariant(game, custom, one).ok, "a variant exports");
+    const std::optional<std::string> oneIni = io::readTextFile(one / runtime::kIniFile);
+    expect(oneIni && oneIni->find("Engine=script") != std::string::npos,
+           "as its own game folder");
+
+    // All of them for ppuc-menu.
+    std::vector<std::string> names;
+    const std::filesystem::path games = folder.path() / "games";
+    const project::ExportResult menu = project::exportStartMenu(game, games, &names);
+    expect(menu.ok && names.size() == 2 && names[0] == "minimal" && names[1] == "minimal-trinity",
+           "a folder for each variant: " + (names.empty() ? std::string() : names[0]));
+    const std::optional<std::string> firstIni = io::readTextFile(games / names[0] / runtime::kIniFile);
+    const std::optional<std::string> secondIni =
+        io::readTextFile(games / names[1] / runtime::kIniFile);
+    expect(firstIni && firstIni->find("Title=Minimal") != std::string::npos &&
+               firstIni->find("Order=10") != std::string::npos,
+           "the original's card: the machine's title, first");
+    expect(secondIni && secondIni->find("Title=Trinity") != std::string::npos &&
+               secondIni->find("Order=20") != std::string::npos,
+           "the custom game's card: its title, second");
+    // The same wiring in both; what differs is a game's (DIP switches, switch groups, mechs).
+    auto wiring = [&](const std::string& name) {
+        Value document = io::readYamlFile(games / name / runtime::kIoBoardsFile).document;
+        document.remove("dipSwitches");
+        for (const std::string& key : runtime::variantIoBoardsKeys()) {
+            document.remove(key);
+        }
+        return document;
+    };
+    std::string where;
+    expect(test::sameDocument(wiring(names[0]), wiring(names[1]), &where),
+           "the same wiring in both: " + where);
+
+    // VPX: the custom game beside the table, and the side-load file.
+    const std::filesystem::path tables = folder.path() / "tables";
+    std::filesystem::create_directories(tables);
+    const std::filesystem::path table = tables / "Dirty Harry.vpx";
+    expect(!project::exportForVpx(game, original, table).ok, "a ROM game does not go to VPX");
+    expect(project::exportForVpx(game, custom, table).ok, "a custom game does");
+    expect(std::filesystem::exists(tables / "ppuc" / "minimal-trinity" / runtime::kIniFile),
+           "its game folder is in ppuc/ beside the table");
+    const io::YamlParseResult sideLoad = io::readYamlFile(tables / "Dirty Harry.ppuc.yaml");
+    expect(sideLoad.error.empty() &&
+               model::textField(sideLoad.document, "game") == "ppuc/minimal-trinity" &&
+               model::textField(sideLoad.document, "rom") == "minimal" &&
+               model::textField(sideLoad.document, "altsoundHardware") == "wpcs" &&
+               model::textField(sideLoad.document, "coinDoorClosedSwitch") == "22",
+           "and <table>.ppuc.yaml names it, with the ROM the table asks for");
+}
+
 // A project file from before variants opens as a machine with one.
 void testOlderProjectGetsAVariant()
 {
@@ -218,5 +287,6 @@ void runVariantTests()
     testImportIsOneVariant();
     testTwoVariants();
     testRuleRoles();
+    testExports();
     testOlderProjectGetsAVariant();
 }

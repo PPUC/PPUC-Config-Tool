@@ -850,14 +850,6 @@
         <translation>Speichern &amp;unter...</translation>
     </message>
     <message>
-        <source>Export Game To &amp;Folder...</source>
-        <translation>Spiel in &amp;Ordner exportieren...</translation>
-    </message>
-    <message>
-        <source>Export Game As &amp;Zip...</source>
-        <translation>Spiel als &amp;Zip exportieren...</translation>
-    </message>
-    <message>
         <source>&amp;Wiring (wiring.md)...</source>
         <translation>&amp;Verkabelung (wiring.md)...</translation>
     </message>
@@ -1014,6 +1006,10 @@
         <translation>Projekt &amp;schließen</translation>
     </message>
     <message>
+        <source>&amp;Export...</source>
+        <translation>&amp;Exportieren...</translation>
+    </message>
+    <message>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -1161,10 +1157,6 @@
         </translation>
     </message>
     <message>
-        <source>Export Game To Folder (for example the &apos;ppuc&apos; folder of a USB stick)</source>
-        <translation>Spiel in Ordner exportieren (zum Beispiel den Ordner &apos;ppuc&apos; eines USB-Sticks)</translation>
-    </message>
-    <message>
         <source>Wiring of %1</source>
         <translation>Verkabelung von %1</translation>
     </message>
@@ -1183,10 +1175,6 @@
     <message>
         <source>Saved %1</source>
         <translation>%1 gespeichert</translation>
-    </message>
-    <message>
-        <source>Export Game As Zip</source>
-        <translation>Spiel als Zip exportieren</translation>
     </message>
     <message>
         <source>Zip archives (*.zip)</source>
@@ -1250,6 +1238,46 @@
     <message>
         <source>Variants</source>
         <translation>Varianten</translation>
+    </message>
+    <message>
+        <source>One variant for the machine</source>
+        <translation>Eine Variante für die Maschine</translation>
+    </message>
+    <message>
+        <source>As a zip</source>
+        <translation>Als Zip</translation>
+    </message>
+    <message>
+        <source>All variants with the start menu (a games folder for ppuc-menu)</source>
+        <translation>Alle Varianten mit Startmenü (ein Games-Ordner für ppuc-menu)</translation>
+    </message>
+    <message>
+        <source>A custom game for Visual Pinball X, beside its table</source>
+        <translation>Ein Custom Game für Visual Pinball X, neben seinem Tisch</translation>
+    </message>
+    <message>
+        <source>The project has no custom game (a variant with the engine script).</source>
+        <translation>Das Projekt hat kein Custom Game (eine Variante mit der Engine script).</translation>
+    </message>
+    <message>
+        <source>Export As Zip</source>
+        <translation>Als Zip exportieren</translation>
+    </message>
+    <message>
+        <source>Export To Folder (for example the &apos;ppuc&apos; folder of a USB stick)</source>
+        <translation>In Ordner exportieren (zum Beispiel den Ordner „ppuc“ eines USB-Sticks)</translation>
+    </message>
+    <message>
+        <source>Export To Games Folder (the folder ppuc-menu lists)</source>
+        <translation>In Games-Ordner exportieren (den Ordner, den ppuc-menu auflistet)</translation>
+    </message>
+    <message>
+        <source>Choose the Visual Pinball X Table</source>
+        <translation>Tisch für Visual Pinball X wählen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
+        <translation>Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
     </message>
     <message>
         <source>Not placed</source>
@@ -2979,6 +3007,18 @@
     <message>
         <source>Add slide picture</source>
         <translation>Folienbild hinzufügen</translation>
+    </message>
+    <message>
+        <source>no such variant</source>
+        <translation>diese Variante gibt es nicht</translation>
+    </message>
+    <message>
+        <source>the project has no enabled variant</source>
+        <translation>das Projekt hat keine aktive Variante</translation>
+    </message>
+    <message>
+        <source>only a custom game (engine script) plays in Visual Pinball X</source>
+        <translation>nur ein Custom Game (Engine script) läuft in Visual Pinball X</translation>
     </message>
 </context>
 </TS>

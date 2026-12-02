@@ -17,6 +17,7 @@ add_library(ppuc_config_core STATIC
     model/LuaApi.cpp
     model/Schema.cpp
     project/ProjectFile.cpp
+    project/VariantExport.cpp
     runtime/GameFolderImport.cpp
     runtime/Packs.cpp
     runtime/RuntimePart.cpp

@@ -5,8 +5,9 @@ switches, coils, lamps and LEDs wired to them, the game's settings and its Lua r
 the Drupal web application `config-tool`.
 
 A game is one file, `<game>.ppuc`. Unzipped, it is a game folder `ppuc-pinmame --game` runs;
-beside the game folder it holds the project the editor works on. `File -> Export Game` writes
-the game folder alone, for a machine or for distribution.
+beside the game folder it holds the project the editor works on. `File -> Export...` writes
+the game folder alone, for a machine or for distribution: one variant, all of them for the start
+menu, or a custom game for Visual Pinball X.
 
 **Status: early.** The design is under review (`docs/DESIGN.md`); what works and what does not
 yet is in `docs/status.md`.

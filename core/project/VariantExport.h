@@ -1,0 +1,43 @@
+#pragma once
+
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "model/Game.h"
+#include "project/ProjectFile.h"
+
+namespace ppucconfig::project {
+
+// Exports of a project with variants (runtime/Variants.h, docs/VARIANTS.md).
+
+// The game folder of one variant, to a folder or, for a target ending in .zip, a zip.
+[[nodiscard]] ExportResult exportVariant(const model::Game& game, const std::string& variantId,
+                                         const std::filesystem::path& target);
+
+// Every enabled variant into a games folder for ppuc-menu: a subfolder each
+// (variantFolderName()), with the same io-boards.yaml, and its start menu card: the [Menu]
+// title and order the variant does not set are filled in (the title from the variant, the order
+// from its place). `folders` receives the subfolders' names.
+[[nodiscard]] ExportResult exportStartMenu(const model::Game& game,
+                                           const std::filesystem::path& gamesFolder,
+                                           std::vector<std::string>* folders = nullptr);
+
+// A custom game for Visual Pinball X: its game folder in ppuc/<name>/ beside the table, and
+// <table>.ppuc.yaml beside it, which makes ppuc's VPX plugin play the game in place of the
+// table's ROM (ppuc/docs/VPX_PLUGIN.md, "The table"). The ROM the table asks for, its AltSound
+// hardware and the coin door switch are the original ROM variant's and the machine's. Only a
+// variant with the script engine can be exported so.
+[[nodiscard]] ExportResult exportForVpx(const model::Game& game, const std::string& variantId,
+                                        const std::filesystem::path& table);
+
+// The name of a variant's folder: the machine's title and the variant's (or its ROM), in lower
+// case with dashes ("dirty-harry-trinity").
+[[nodiscard]] std::string variantFolderName(const model::Game& game,
+                                            const model::Component& variant);
+
+// The variant's name as the start menu shows it when its card has no title.
+[[nodiscard]] std::string variantMenuTitle(const model::Game& game,
+                                           const model::Component& variant);
+
+} // namespace ppucconfig::project
