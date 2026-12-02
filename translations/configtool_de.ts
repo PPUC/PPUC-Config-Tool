@@ -1578,6 +1578,22 @@
         <translation>&amp;Exportieren...</translation>
     </message>
     <message>
+        <source>Export To USB &amp;Stick...</source>
+        <translation>Auf USB-&amp;Stick exportieren...</translation>
+    </message>
+    <message>
+        <source>&amp;Run</source>
+        <translation>&amp;Ausführen</translation>
+    </message>
+    <message>
+        <source>Play With &amp;ppuc-pinmame...</source>
+        <translation>Mit &amp;ppuc-pinmame spielen...</translation>
+    </message>
+    <message>
+        <source>Play In &amp;Visual Pinball X...</source>
+        <translation>In &amp;Visual Pinball X spielen...</translation>
+    </message>
+    <message>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -1763,6 +1779,82 @@
     <message>
         <source>Added as a Variant</source>
         <translation>Als Variante hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Play With ppuc-pinmame</source>
+        <translation>Mit ppuc-pinmame spielen</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame was not found. Set where it is in Settings, under Run.</source>
+        <translation>ppuc-pinmame wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>On the boards, through a USB-RS485 adapter:</source>
+        <translation>Auf den Boards, über einen USB-RS485-Adapter:</translation>
+    </message>
+    <message>
+        <source>The adapter&apos;s serial port; empty: the one the game&apos;s ppuc.ini names.</source>
+        <translation>Der serielle Port des Adapters; leer: der, den die ppuc.ini des Spiels nennt.</translation>
+    </message>
+    <message>
+        <source>On the desk: no boards, a ball model answers the coils (a custom game)</source>
+        <translation>Am Schreibtisch: keine Boards, ein Ballmodell antwortet den Spulen (ein Custom Game)</translation>
+    </message>
+    <message>
+        <source>No boards at all</source>
+        <translation>Gar keine Boards</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Spielen</translation>
+    </message>
+    <message>
+        <source>Cannot Play</source>
+        <translation>Kann nicht spielen</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame: %1</source>
+        <translation>ppuc-pinmame: %1</translation>
+    </message>
+    <message>
+        <source>Play In Visual Pinball X</source>
+        <translation>In Visual Pinball X spielen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X was not found. Set where it is in Settings, under Run.</source>
+        <translation>Visual Pinball X wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
+    </message>
+    <message>
+        <source>Only a custom game (a variant with the engine script) plays in Visual Pinball X; the project has none.</source>
+        <translation>Nur ein Custom Game (eine Variante mit der Engine script) läuft in Visual Pinball X; das Projekt hat keins.</translation>
+    </message>
+    <message>
+        <source>Custom game</source>
+        <translation>Custom Game</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tisch</translation>
+    </message>
+    <message>
+        <source>The game goes into ppuc/ beside the table with &lt;table&gt;.ppuc.yaml, and the table plays it in place of its ROM. VPX&apos;s PPUC plugin must be enabled.</source>
+        <translation>Das Spiel kommt nach ppuc/ neben den Tisch, mit &lt;tisch&gt;.ppuc.yaml, und der Tisch spielt es statt seines ROMs. Das PPUC-Plugin von VPX muss aktiviert sein.</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X: %1</source>
+        <translation>Visual Pinball X: %1</translation>
+    </message>
+    <message>
+        <source>Choose the USB Stick (its top folder)</source>
+        <translation>USB-Stick wählen (seinen obersten Ordner)</translation>
     </message>
     <message>
         <source>Zip archives (*.zip)</source>
@@ -2242,6 +2334,33 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::RunWindow</name>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>Running.</source>
+        <translation>Läuft.</translation>
+    </message>
+    <message>
+        <source>Cannot start %1: %2</source>
+        <translation>%1 kann nicht gestartet werden: %2</translation>
+    </message>
+    <message>
+        <source>Ended: it crashed or was stopped.</source>
+        <translation>Beendet: abgestürzt oder gestoppt.</translation>
+    </message>
+    <message>
+        <source>Ended with exit code %1.</source>
+        <translation>Beendet mit Exit-Code %1.</translation>
+    </message>
+    <message>
+        <source>Starting...</source>
+        <translation>Startet...</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::SettingsDialog</name>
     <message>
         <source>Settings</source>
@@ -2278,6 +2397,42 @@
     <message>
         <source>Language</source>
         <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Ausführen</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Choose the Program</source>
+        <translation>Programm wählen</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame</source>
+        <translation>ppuc-pinmame</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame&apos;s executable, for Run -&gt; Play With ppuc-pinmame. Empty: the one on the PATH.</source>
+        <translation>Die ausführbare Datei von ppuc-pinmame, für Ausführen -&gt; Mit ppuc-pinmame spielen. Leer: die im PATH.</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X</source>
+        <translation>Visual Pinball X</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X (on macOS its .app), for Run -&gt; Play In Visual Pinball X. Empty: the one in Applications or on the PATH. Its PPUC plugin must be enabled.</source>
+        <translation>Visual Pinball X (unter macOS seine .app), für Ausführen -&gt; In Visual Pinball X spielen. Leer: das unter Programme oder im PATH. Sein PPUC-Plugin muss aktiviert sein.</translation>
+    </message>
+    <message>
+        <source>The folder on the USB stick ppuc-menu lists the games of: on zedmdos the stick is /userdata, and ppuc-menu runs with --games-dir /userdata/ppuc.</source>
+        <translation>Der Ordner auf dem USB-Stick, dessen Spiele ppuc-menu auflistet: Unter zedmdos ist der Stick /userdata, und ppuc-menu läuft mit --games-dir /userdata/ppuc.</translation>
+    </message>
+    <message>
+        <source>Games folder on the stick</source>
+        <translation>Spieleordner auf dem Stick</translation>
     </message>
 </context>
 <context>

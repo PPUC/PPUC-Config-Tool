@@ -1,0 +1,86 @@
+#pragma once
+
+#include <QProcess>
+#include <QString>
+#include <QStringList>
+#include <QWidget>
+
+class QLabel;
+class QPlainTextEdit;
+class QPushButton;
+
+namespace ppucconfig::app {
+
+// Running a variant from the tool: with ppuc-pinmame, on the boards through a USB-RS485 adapter
+// or on the desk, or a custom game in Visual Pinball X. Where the programs are is a setting
+// (Settings -> Run), found on the PATH and in the usual places when it is not set.
+
+struct RunSettings {
+    // ppuc-pinmame's executable.
+    QString ppucPinmame;
+    // Visual Pinball X: its executable or, on macOS, its .app.
+    QString vpx;
+    // The folder of the USB stick ppuc-menu lists, relative to the stick ("ppuc": the stick
+    // is /userdata on zedmdos, and ppuc-menu runs with --games-dir /userdata/ppuc).
+    QString stickGamesFolder;
+    // The stick last exported to.
+    QString lastStick;
+};
+
+[[nodiscard]] RunSettings loadRunSettings();
+void saveRunSettings(const RunSettings& settings);
+
+// The program to start: the setting, else one found on the PATH or where it is usually
+// installed; empty when there is none. A macOS .app is its executable inside.
+[[nodiscard]] QString findPpucPinmame(const RunSettings& settings);
+[[nodiscard]] QString findVpx(const RunSettings& settings);
+[[nodiscard]] QString appExecutable(const QString& path);
+
+// The serial ports a USB-RS485 adapter shows up as: /dev/cu.usbserial*, /dev/ttyUSB*, ...
+[[nodiscard]] QStringList serialPorts();
+
+// How ppuc-pinmame talks to the boards.
+enum class Connection {
+    // On the boards, through the serial port.
+    Boards,
+    // No boards: a ball model answers the coils (--bench).
+    Bench,
+    // No boards and nothing answering (--no-serial).
+    None,
+};
+
+// ppuc-pinmame's arguments for the game folder.
+[[nodiscard]] QStringList ppucArguments(const QString& gameFolder, Connection connection,
+                                        const QString& serialPort);
+// Visual Pinball X's, to play the table.
+[[nodiscard]] QStringList vpxArguments(const QString& table);
+
+// A window that runs a program and shows what it writes, until it ends or Stop ends it.
+// Closing the window stops the program.
+class RunWindow : public QWidget {
+    Q_OBJECT
+
+public:
+    RunWindow(const QString& title, QWidget* parent = nullptr);
+    ~RunWindow() override;
+
+    void start(const QString& program, const QStringList& arguments,
+               const QString& workingDirectory = {});
+    [[nodiscard]] bool isRunning() const;
+    [[nodiscard]] QString log() const;
+    [[nodiscard]] QProcess* process() const { return m_process; }
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private:
+    void append(const QString& text);
+    void stop();
+
+    QProcess* m_process = nullptr;
+    QPlainTextEdit* m_log = nullptr;
+    QLabel* m_status = nullptr;
+    QPushButton* m_stop = nullptr;
+};
+
+} // namespace ppucconfig::app

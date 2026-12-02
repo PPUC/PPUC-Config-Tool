@@ -1,6 +1,11 @@
 #include "SettingsDialog.h"
 
 #include <QComboBox>
+#include <QPushButton>
+#include <QLineEdit>
+#include <QLabel>
+#include <QHBoxLayout>
+#include <QFileDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -40,15 +45,57 @@ SettingsDialog::SettingsDialog(Theme theme, const QString& language, QWidget* pa
     form->addRow(tr("Theme"), m_theme);
     form->addRow(tr("Language"), m_language);
 
+    // Run: the programs and the USB stick.
+    auto* run = new QGroupBox(tr("Run"), this);
+    auto* runForm = new QFormLayout(run);
+    runForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto pathRow = [this, run, runForm](QLineEdit*& edit, const QString& label,
+                                       const QString& help, bool bundle) {
+        edit = new QLineEdit(run);
+        edit->setToolTip(help);
+        auto* browse = new QPushButton(tr("Choose..."), run);
+        connect(browse, &QPushButton::clicked, this, [this, edit, bundle] {
+            const QString path =
+                bundle ? QFileDialog::getOpenFileName(this, tr("Choose the Program"),
+                                                      QStringLiteral("/Applications"))
+                       : QFileDialog::getOpenFileName(this, tr("Choose the Program"));
+            if (!path.isEmpty()) {
+                edit->setText(path);
+            }
+        });
+        auto* row = new QHBoxLayout;
+        row->addWidget(edit, 1);
+        row->addWidget(browse);
+        auto* name = new QLabel(label, run);
+        name->setToolTip(help);
+        runForm->addRow(name, row);
+    };
+    pathRow(m_ppuc, tr("ppuc-pinmame"),
+            tr("ppuc-pinmame's executable, for Run -> Play With ppuc-pinmame. Empty: the one "
+               "on the PATH."),
+            false);
+    pathRow(m_vpx, tr("Visual Pinball X"),
+            tr("Visual Pinball X (on macOS its .app), for Run -> Play In Visual Pinball X. "
+               "Empty: the one in Applications or on the PATH. Its PPUC plugin must be "
+               "enabled."),
+            true);
+    m_stickFolder = new QLineEdit(run);
+    m_stickFolder->setToolTip(tr("The folder on the USB stick ppuc-menu lists the games of: on "
+                                 "zedmdos the stick is /userdata, and ppuc-menu runs with "
+                                 "--games-dir /userdata/ppuc."));
+    runForm->addRow(tr("Games folder on the stick"), m_stickFolder);
+
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(appearance);
+    layout->addWidget(run);
     layout->addStretch(1);
     layout->addWidget(buttons);
-    resize(420, sizeHint().height());
+    resize(560, sizeHint().height());
+    setRunSettings(loadRunSettings());
 }
 
 Theme SettingsDialog::theme() const
@@ -59,6 +106,26 @@ Theme SettingsDialog::theme() const
 QString SettingsDialog::language() const
 {
     return m_language->currentData().toString();
+}
+
+void SettingsDialog::setRunSettings(const RunSettings& run)
+{
+    m_run = run;
+    m_ppuc->setText(run.ppucPinmame);
+    m_vpx->setText(run.vpx);
+    m_stickFolder->setText(run.stickGamesFolder);
+    // What would be used when left empty.
+    m_ppuc->setPlaceholderText(findPpucPinmame(RunSettings{}));
+    m_vpx->setPlaceholderText(findVpx(RunSettings{}));
+}
+
+RunSettings SettingsDialog::runSettings() const
+{
+    RunSettings run = m_run;
+    run.ppucPinmame = m_ppuc->text().trimmed();
+    run.vpx = m_vpx->text().trimmed();
+    run.stickGamesFolder = m_stickFolder->text().trimmed();
+    return run;
 }
 
 } // namespace ppucconfig::app

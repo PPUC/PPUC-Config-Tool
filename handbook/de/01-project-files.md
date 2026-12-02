@@ -23,6 +23,34 @@ Speicher): ppuc ersetzt nur, was sich im Paket geändert hat.
 `Datei -> Exportieren...` gibt es für eine Maschine mit älterem ppuc, einen Spielordner ohne das
 Projekt, das Startmenü mit allen Varianten und Visual Pinball X.
 
+## Auf dem USB-Stick der Maschine
+
+Auf einem Gehäuse mit zedmdos ist alles außer dem USB-Stick schreibgeschützt, und ppuc schreibt in
+den Ordner des Spiels (sein `state/`, PinMAMEs Speicher, ein entpacktes Paket): Die Spiele gehören
+auf den Stick. `Datei -> Auf USB-Stick exportieren...` fragt nach dem obersten Ordner des Sticks
+und schreibt jede aktive Variante in seinen Spieleordner, je einen Ordner mit seiner
+Startmenü-Karte, für `ppuc-menu`. Der Spieleordner ist `ppuc`, wenn `Einstellungen -> Ausführen`
+nichts anderes sagt (zedmdos hängt den Stick als `/userdata` ein und startet
+`ppuc-menu --games-dir /userdata/ppuc`). Ein erneuter Export ersetzt, was das Tool schreibt, und
+behält, was die Maschine geschrieben hat.
+
+## Aus dem Tool spielen
+
+`Ausführen -> Mit ppuc-pinmame spielen...` (Ctrl/Cmd+R) lässt eine Variante auf diesem Computer
+laufen: auf den Boards über einen USB-RS485-Adapter (wähle seinen seriellen Port, unter macOS
+`/dev/cu.usbserial-...`), am Schreibtisch (keine Boards, ein Ballmodell antwortet den Spulen; für
+ein Custom Game) oder ganz ohne Boards. Das Tool exportiert die Variante in einen eigenen Ordner,
+der zwischen den Läufen bleibt, damit ihr `state/` erhalten bleibt, und startet `ppuc-pinmame`.
+Seine Ausgabe erscheint in einem Fenster; `Stopp` oder das Schließen des Fensters beendet es.
+
+`Ausführen -> In Visual Pinball X spielen...` spielt ein Custom Game auf einem VPX-Tisch: Wähle den
+Tisch (das Tool merkt ihn sich für die Variante). Das Spiel kommt nach `ppuc/` neben den Tisch, mit
+`<tisch>.ppuc.yaml` (siehe Exportieren), und VPX startet mit dem Tisch. Das PPUC-Plugin von VPX muss
+dort aktiviert sein.
+
+Wo `ppuc-pinmame` und Visual Pinball X liegen, steht in `Einstellungen -> Ausführen`; leer nimmt
+das Tool die im PATH, und unter macOS Visual Pinball X aus Programme.
+
 ## Öffnen
 
 `Datei -> Öffnen...` öffnet eine Projektdatei. Es öffnet auch einen gezippten Spielordner, und

@@ -22,6 +22,8 @@ add_library(ppuc_config_widgets STATIC
     NavigationHistory.h
     PlayfieldPage.cpp
     PlayfieldPage.h
+    Run.cpp
+    Run.h
     SettingsDialog.cpp
     SettingsDialog.h
     SlideEditor.cpp

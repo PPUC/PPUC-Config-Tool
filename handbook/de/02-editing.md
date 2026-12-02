@@ -61,7 +61,9 @@ Ein zwischendurch gelöschter Teil wird übersprungen.
 ## Einstellungen
 
 `Datei -> Einstellungen...` (unter macOS `PPUC Config Tool -> Einstellungen...`, Cmd+,) enthält die
-Einstellungen des Tools selbst, nicht die des Spiels:
+Einstellungen des Tools selbst, nicht die des Spiels (und unter `Ausführen`, wo ppuc-pinmame und
+Visual Pinball X liegen und welcher Spieleordner auf dem USB-Stick ist; siehe
+[Projektdateien](01-project-files.md)):
 
 - **Design**: hell, dunkel oder wie das Betriebssystem. Es wechselt sofort.
 - **Sprache**: Das Tool spricht die Sprache des Betriebssystems, wenn es sie hat (Englisch,

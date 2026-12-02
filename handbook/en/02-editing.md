@@ -58,7 +58,8 @@ deleted in between is skipped.
 ## Settings
 
 `File -> Settings...` (on macOS `PPUC Config Tool -> Settings...`, Cmd+,) holds the tool's own
-settings, not the game's:
+settings, not the game's (and, under `Run`, where ppuc-pinmame and Visual Pinball X are and the
+games folder on the USB stick; see [Project Files](01-project-files.md)):
 
 - **Theme**: light, dark, or as the operating system has it. It changes at once.
 - **Language**: the tool speaks the language of the operating system when it has it (English,

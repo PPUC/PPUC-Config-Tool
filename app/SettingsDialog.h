@@ -4,8 +4,10 @@
 #include <QString>
 
 #include "Appearance.h"
+#include "Run.h"
 
 class QComboBox;
+class QLineEdit;
 
 namespace ppucconfig::app {
 
@@ -21,6 +23,9 @@ public:
 
     [[nodiscard]] Theme theme() const;
     [[nodiscard]] QString language() const;
+    // Where the programs Run starts are, and the USB stick's games folder (Run.h).
+    void setRunSettings(const RunSettings& run);
+    [[nodiscard]] RunSettings runSettings() const;
 
     // For the tests.
     [[nodiscard]] QComboBox* themeBox() const { return m_theme; }
@@ -29,6 +34,10 @@ public:
 private:
     QComboBox* m_theme = nullptr;
     QComboBox* m_language = nullptr;
+    QLineEdit* m_ppuc = nullptr;
+    QLineEdit* m_vpx = nullptr;
+    QLineEdit* m_stickFolder = nullptr;
+    RunSettings m_run;
 };
 
 } // namespace ppucconfig::app

@@ -1,0 +1,246 @@
+#include "Run.h"
+
+#include <QCloseEvent>
+#include <QDir>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QVBoxLayout>
+
+namespace ppucconfig::app {
+
+namespace {
+
+const QString kPpucKey = QStringLiteral("run/ppucPinmame");
+const QString kVpxKey = QStringLiteral("run/vpx");
+const QString kStickFolderKey = QStringLiteral("run/stickGamesFolder");
+const QString kLastStickKey = QStringLiteral("run/lastStick");
+
+QString firstExisting(const QStringList& candidates)
+{
+    for (const QString& candidate : candidates) {
+        const QString executable = appExecutable(candidate);
+        if (!executable.isEmpty() && QFileInfo(executable).isExecutable()) {
+            return executable;
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+RunSettings loadRunSettings()
+{
+    const QSettings settings;
+    RunSettings run;
+    run.ppucPinmame = settings.value(kPpucKey).toString();
+    run.vpx = settings.value(kVpxKey).toString();
+    run.stickGamesFolder = settings.value(kStickFolderKey, QStringLiteral("ppuc")).toString();
+    run.lastStick = settings.value(kLastStickKey).toString();
+    return run;
+}
+
+void saveRunSettings(const RunSettings& run)
+{
+    QSettings settings;
+    settings.setValue(kPpucKey, run.ppucPinmame);
+    settings.setValue(kVpxKey, run.vpx);
+    settings.setValue(kStickFolderKey, run.stickGamesFolder);
+    settings.setValue(kLastStickKey, run.lastStick);
+}
+
+QString appExecutable(const QString& path)
+{
+    // A macOS bundle: Contents/MacOS/<its name>, or the one executable there.
+    if (path.endsWith(QLatin1String(".app")) && QFileInfo(path).isDir()) {
+        const QString macos = path + QStringLiteral("/Contents/MacOS/");
+        const QString named = macos + QFileInfo(path).completeBaseName();
+        if (QFileInfo(named).isExecutable()) {
+            return named;
+        }
+        const QStringList entries = QDir(macos).entryList(QDir::Files | QDir::Executable);
+        return entries.isEmpty() ? QString() : macos + entries.first();
+    }
+    return path;
+}
+
+QString findPpucPinmame(const RunSettings& settings)
+{
+    if (!settings.ppucPinmame.isEmpty()) {
+        return appExecutable(settings.ppucPinmame);
+    }
+    const QString onPath = QStandardPaths::findExecutable(QStringLiteral("ppuc-pinmame"));
+    if (!onPath.isEmpty()) {
+        return onPath;
+    }
+    return firstExisting({QStringLiteral("/usr/local/bin/ppuc-pinmame"),
+                          QStringLiteral("/usr/bin/ppuc-pinmame"),
+                          QStringLiteral("/opt/ppuc/ppuc-pinmame")});
+}
+
+QString findVpx(const RunSettings& settings)
+{
+    if (!settings.vpx.isEmpty()) {
+        return appExecutable(settings.vpx);
+    }
+    for (const char* name : {"VPinballX_GL", "VPinballX_BGFX", "VPinballX"}) {
+        const QString onPath = QStandardPaths::findExecutable(QString::fromLatin1(name));
+        if (!onPath.isEmpty()) {
+            return onPath;
+        }
+    }
+    return firstExisting({QStringLiteral("/Applications/VPinballX_GL.app"),
+                          QStringLiteral("/Applications/VPinballX_BGFX.app"),
+                          QStringLiteral("/Applications/VPinballX.app")});
+}
+
+QStringList serialPorts()
+{
+    QStringList ports;
+    const QDir dev(QStringLiteral("/dev"));
+    for (const QString& name :
+         dev.entryList({QStringLiteral("cu.usbserial*"), QStringLiteral("cu.usbmodem*"),
+                        QStringLiteral("cu.SLAB_USBtoUART*"), QStringLiteral("cu.wchusbserial*"),
+                        QStringLiteral("ttyUSB*"), QStringLiteral("ttyACM*")},
+                       QDir::System | QDir::Files | QDir::Readable | QDir::Writable, QDir::Name)) {
+        ports << dev.filePath(name);
+    }
+#ifdef Q_OS_WIN
+    for (int n = 1; n <= 20; ++n) {
+        ports << QStringLiteral("COM%1").arg(n);
+    }
+#endif
+    return ports;
+}
+
+QStringList ppucArguments(const QString& gameFolder, Connection connection,
+                          const QString& serialPort)
+{
+    QStringList arguments = {QStringLiteral("--game"), gameFolder};
+    switch (connection) {
+    case Connection::Boards:
+        if (!serialPort.isEmpty()) {
+            arguments << QStringLiteral("-s") << serialPort;
+        }
+        break;
+    case Connection::Bench:
+        arguments << QStringLiteral("--bench");
+        break;
+    case Connection::None:
+        arguments << QStringLiteral("--no-serial");
+        break;
+    }
+    return arguments;
+}
+
+QStringList vpxArguments(const QString& table)
+{
+    return {QStringLiteral("-Play"), table};
+}
+
+RunWindow::RunWindow(const QString& title, QWidget* parent)
+    : QWidget(parent, Qt::Window)
+{
+    setAttribute(Qt::WA_DeleteOnClose);
+    setObjectName(QStringLiteral("runWindow"));
+    setWindowTitle(title);
+    resize(820, 520);
+    auto* layout = new QVBoxLayout(this);
+    m_status = new QLabel(this);
+    layout->addWidget(m_status);
+    m_log = new QPlainTextEdit(this);
+    m_log->setReadOnly(true);
+    m_log->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    m_log->setMaximumBlockCount(20000);
+    layout->addWidget(m_log, 1);
+    auto* buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    m_stop = new QPushButton(tr("Stop"), this);
+    buttons->addWidget(m_stop);
+    layout->addLayout(buttons);
+    connect(m_stop, &QPushButton::clicked, this, &RunWindow::stop);
+
+    m_process = new QProcess(this);
+    m_process->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_process, &QProcess::readyReadStandardOutput, this,
+            [this] { append(QString::fromLocal8Bit(m_process->readAllStandardOutput())); });
+    connect(m_process, &QProcess::started, this, [this] {
+        m_status->setText(tr("Running."));
+        m_stop->setEnabled(true);
+    });
+    connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            m_status->setText(tr("Cannot start %1: %2")
+                                  .arg(m_process->program(), m_process->errorString()));
+            m_stop->setEnabled(false);
+        }
+    });
+    connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        m_status->setText(status == QProcess::CrashExit ? tr("Ended: it crashed or was stopped.")
+                                                        : tr("Ended with exit code %1.").arg(code));
+        m_stop->setEnabled(false);
+    });
+}
+
+RunWindow::~RunWindow()
+{
+    if (m_process->state() != QProcess::NotRunning) {
+        m_process->kill();
+        m_process->waitForFinished(3000);
+    }
+}
+
+void RunWindow::start(const QString& program, const QStringList& arguments,
+                      const QString& workingDirectory)
+{
+    append(QStringLiteral("$ %1 %2\n").arg(program, arguments.join(QLatin1Char(' '))));
+    m_status->setText(tr("Starting..."));
+    if (!workingDirectory.isEmpty()) {
+        m_process->setWorkingDirectory(workingDirectory);
+    } else {
+        m_process->setWorkingDirectory(QFileInfo(program).absolutePath());
+    }
+    m_process->start(program, arguments);
+}
+
+bool RunWindow::isRunning() const
+{
+    return m_process->state() != QProcess::NotRunning;
+}
+
+QString RunWindow::log() const
+{
+    return m_log->toPlainText();
+}
+
+void RunWindow::append(const QString& text)
+{
+    m_log->moveCursor(QTextCursor::End);
+    m_log->insertPlainText(text);
+    m_log->moveCursor(QTextCursor::End);
+}
+
+void RunWindow::stop()
+{
+    if (m_process->state() == QProcess::NotRunning) {
+        return;
+    }
+    // Asked to end first, as Ctrl+C would, so that it leaves the boards and its state in order.
+    m_process->terminate();
+    if (!m_process->waitForFinished(4000)) {
+        m_process->kill();
+    }
+}
+
+void RunWindow::closeEvent(QCloseEvent* event)
+{
+    stop();
+    event->accept();
+}
+
+} // namespace ppucconfig::app

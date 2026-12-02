@@ -22,6 +22,32 @@ in the file. Copying a new version over the old one keeps what the machine wrote
 `File -> Export...` is there for a machine with an older ppuc, a game folder without the project,
 the start menu with every variant, and Visual Pinball X.
 
+## On the machine's USB stick
+
+On a cabinet with zedmdos, everything but the USB stick is read-only, and ppuc writes into the
+game's folder (its `state/`, PinMAME's memory, an unpacked package): the games belong on the stick.
+`File -> Export To USB Stick...` asks for the stick's top folder and writes every enabled variant
+into its games folder, a folder each with its start menu card, for `ppuc-menu`. The games folder is
+`ppuc` unless `Settings -> Run` says otherwise (zedmdos mounts the stick as `/userdata` and runs
+`ppuc-menu --games-dir /userdata/ppuc`). Exporting again replaces what the tool writes and keeps
+what the machine wrote.
+
+## Playing from the tool
+
+`Run -> Play With ppuc-pinmame...` (Ctrl/Cmd+R) runs a variant on this computer: on the boards
+through a USB-RS485 adapter (choose its serial port, `/dev/cu.usbserial-...` on macOS), on the desk
+(no boards, a ball model answers the coils; for a custom game), or with no boards at all. The tool
+exports the variant into a folder of its own, kept between runs so that its `state/` stays, and
+starts `ppuc-pinmame`. Its output shows in a window; `Stop`, or closing the window, ends it.
+
+`Run -> Play In Visual Pinball X...` plays a custom game on a VPX table: choose the table (the tool
+remembers it for the variant). The game goes into `ppuc/` beside the table with
+`<table>.ppuc.yaml` (see Exporting), and VPX starts with the table. VPX's PPUC plugin must be
+enabled there.
+
+Where `ppuc-pinmame` and Visual Pinball X are is set in `Settings -> Run`; left empty, the tool
+takes the ones on the PATH, and Visual Pinball X from Applications on macOS.
+
 ## Opening
 
 `File -> Open...` opens a project file. It also opens a zipped game folder, and

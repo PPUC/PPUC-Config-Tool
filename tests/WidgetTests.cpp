@@ -37,6 +37,7 @@
 #include "HandbookWindow.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
+#include "Run.h"
 #include "SettingsDialog.h"
 #include "SlideEditor.h"
 #include "TableEditor.h"
@@ -1647,6 +1648,44 @@ void testHelpAndWires()
            "the ground wire stays the second when the first has no color");
 }
 
+// Run: the arguments, a macOS .app's executable, and the window that runs a program.
+void testRunHelpers()
+{
+    using app::Connection;
+    expect(app::ppucArguments("/g", Connection::Boards, "/dev/cu.usbserial-1") ==
+                   QStringList({"--game", "/g", "-s", "/dev/cu.usbserial-1"}) &&
+               app::ppucArguments("/g", Connection::Boards, "") == QStringList({"--game", "/g"}) &&
+               app::ppucArguments("/g", Connection::Bench, "x") ==
+                   QStringList({"--game", "/g", "--bench"}) &&
+               app::ppucArguments("/g", Connection::None, "x") ==
+                   QStringList({"--game", "/g", "--no-serial"}),
+           "ppuc-pinmame's arguments for the boards, the desk and none");
+    expect(app::vpxArguments("/t/Dirty Harry.vpx") == QStringList({"-Play", "/t/Dirty Harry.vpx"}),
+           "VPX plays the table");
+
+    test::TemporaryFolder folder;
+    const std::filesystem::path bundle = folder.path() / "VPinballX_GL.app" / "Contents" / "MacOS";
+    std::filesystem::create_directories(bundle);
+    const std::filesystem::path binary = bundle / "VPinballX_GL";
+    expect(io::writeTextFile(binary, "#!/bin/sh\n"), "a fake executable");
+    std::filesystem::permissions(binary, std::filesystem::perms::owner_all);
+    expect(app::appExecutable(QString::fromStdString((folder.path() / "VPinballX_GL.app").string())) ==
+               QString::fromStdString(binary.string()),
+           "a .app is its executable inside");
+    app::RunSettings settings;
+    settings.vpx = QString::fromStdString((folder.path() / "VPinballX_GL.app").string());
+    expect(app::findVpx(settings) == QString::fromStdString(binary.string()), "the set one wins");
+
+    auto* window = new app::RunWindow(QStringLiteral("echo"));
+    window->start(QStringLiteral("/bin/echo"), {QStringLiteral("hello from ppuc")});
+    expect(window->process()->waitForFinished(5000), "the program ran");
+    settle();
+    expect(window->log().contains(QLatin1String("hello from ppuc")) && !window->isRunning(),
+           "what it wrote is shown");
+    window->close();
+    settle();
+}
+
 // Several projects in one window, closing one, and opening them again at the next start.
 void testSeveralProjects()
 {
@@ -1768,6 +1807,7 @@ int main(int argc, char** argv)
     testMachineAndVariantPages();
     testAddVariantFrom();
     testHelpAndWires();
+    testRunHelpers();
     std::cout << "all widget tests passed\n";
     return 0;
 }

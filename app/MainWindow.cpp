@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QStandardPaths>
 #include <QHBoxLayout>
 #include <QCheckBox>
 #include <QRadioButton>
@@ -50,6 +51,7 @@
 #include "edit/Clipboard.h"
 #include "edit/VariantImport.h"
 #include "HandbookWindow.h"
+#include "Run.h"
 #include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
@@ -237,6 +239,8 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("&Export..."), QKeySequence(Qt::CTRL | Qt::Key_E), this,
                     &MainWindow::showExportDialog);
+    m_exportStick =
+        file->addAction(tr("Export To USB &Stick..."), this, &MainWindow::exportToStick);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addSeparator();
     // On macOS Qt moves it to the application menu, by its role (set below).
@@ -268,6 +272,12 @@ void MainWindow::createMenus()
     deleteKey->setShortcutContext(Qt::WidgetShortcut);
     connect(deleteKey, &QAction::triggered, m_delete, &QAction::trigger);
     m_tree->addAction(deleteKey);
+
+    // Run: a variant with ppuc-pinmame, or a custom game in Visual Pinball X.
+    QMenu* run = menuBar()->addMenu(tr("&Run"));
+    m_playPpuc = run->addAction(tr("Play With &ppuc-pinmame..."), QKeySequence(Qt::CTRL | Qt::Key_R),
+                                this, &MainWindow::playWithPpuc);
+    m_playVpx = run->addAction(tr("Play In &Visual Pinball X..."), this, &MainWindow::playInVpx);
 
     // Back and forward through what the window showed, as in a web browser (after
     // ColorizingDMD): in the View menu and as the toolbar's first buttons.
@@ -734,6 +744,7 @@ void MainWindow::editSettings()
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
+    saveRunSettings(dialog.runSettings());
     if (dialog.theme() != loadTheme()) {
         saveTheme(dialog.theme());
         applyTheme(dialog.theme());
@@ -1271,6 +1282,216 @@ bool MainWindow::addVariantFromPath(const QString& path)
     report.insert(report.end(), imported.notes.begin(), imported.notes.end());
     showMessages(tr("Added as a Variant"), report);
     return true;
+}
+
+std::filesystem::path MainWindow::runFolder(const std::string& variantId) const
+{
+    const Component* variant = m_game ? m_game->find(variantId) : nullptr;
+    const std::string name = variant ? project::variantFolderName(*m_game, *variant) : "game";
+    return toPath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)) / "run" /
+           io::pathFromUtf8(m_game ? m_game->projectId() : std::string("project")) /
+           io::pathFromUtf8(name);
+}
+
+void MainWindow::playWithPpuc()
+{
+    if (!m_game) {
+        return;
+    }
+    const RunSettings settings = loadRunSettings();
+    const QString program = findPpucPinmame(settings);
+    if (program.isEmpty()) {
+        QMessageBox::warning(this, tr("Play With ppuc-pinmame"),
+                             tr("ppuc-pinmame was not found. Set where it is in Settings, under "
+                                "Run."));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Play With ppuc-pinmame"));
+    dialog.setObjectName(QStringLiteral("playPpucDialog"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto* variant = new QComboBox(&dialog);
+    for (const Component* candidate : runtime::variants(*m_game)) {
+        variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
+    }
+    if (const Component* current = m_game->find(currentId());
+        current && current->kind == ComponentKind::Variant) {
+        variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
+    }
+    form->addRow(tr("Variant"), variant);
+    layout->addLayout(form);
+    auto* boards = new QRadioButton(tr("On the boards, through a USB-RS485 adapter:"), &dialog);
+    auto* port = new QComboBox(&dialog);
+    port->setEditable(true);
+    port->addItems(serialPorts());
+    const QString lastPort = QSettings().value(QStringLiteral("run/serialPort")).toString();
+    if (!lastPort.isEmpty()) {
+        if (port->findText(lastPort) < 0) {
+            port->addItem(lastPort);
+        }
+        port->setCurrentText(lastPort);
+    }
+    port->setToolTip(tr("The adapter's serial port; empty: the one the game's ppuc.ini names."));
+    auto* bench = new QRadioButton(tr("On the desk: no boards, a ball model answers the coils "
+                                      "(a custom game)"),
+                                   &dialog);
+    auto* none = new QRadioButton(tr("No boards at all"), &dialog);
+    boards->setChecked(true);
+    auto* portRow = new QHBoxLayout;
+    portRow->addSpacing(24);
+    portRow->addWidget(port, 1);
+    layout->addWidget(boards);
+    layout->addLayout(portRow);
+    layout->addWidget(bench);
+    layout->addWidget(none);
+    connect(boards, &QRadioButton::toggled, port, &QWidget::setEnabled);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(tr("Play"));
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (variant->count() == 0 || dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const std::string id = toUtf8(variant->currentData().toString());
+    const std::filesystem::path folder = runFolder(id);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const project::ExportResult exported = project::exportVariant(*m_game, id, folder);
+    QApplication::restoreOverrideCursor();
+    if (!exported.ok) {
+        QMessageBox::critical(this, tr("Cannot Play"), translated(exported.errorText, exported.error));
+        return;
+    }
+    const Connection connection = boards->isChecked() ? Connection::Boards
+                                  : bench->isChecked() ? Connection::Bench
+                                                       : Connection::None;
+    if (connection == Connection::Boards) {
+        QSettings().setValue(QStringLiteral("run/serialPort"), port->currentText().trimmed());
+    }
+    auto* window = new RunWindow(tr("ppuc-pinmame: %1").arg(variant->currentText()), this);
+    window->show();
+    window->start(program, ppucArguments(fromUtf8(io::utf8FromPath(folder)), connection,
+                                         port->currentText().trimmed()));
+}
+
+void MainWindow::playInVpx()
+{
+    if (!m_game) {
+        return;
+    }
+    const RunSettings settings = loadRunSettings();
+    const QString program = findVpx(settings);
+    if (program.isEmpty()) {
+        QMessageBox::warning(this, tr("Play In Visual Pinball X"),
+                             tr("Visual Pinball X was not found. Set where it is in Settings, "
+                                "under Run."));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Play In Visual Pinball X"));
+    dialog.setObjectName(QStringLiteral("playVpxDialog"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto* variant = new QComboBox(&dialog);
+    for (const Component* candidate : runtime::variants(*m_game)) {
+        if (runtime::variantEngine(*candidate) == "script") {
+            variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
+        }
+    }
+    if (variant->count() == 0) {
+        QMessageBox::information(this, tr("Play In Visual Pinball X"),
+                                 tr("Only a custom game (a variant with the engine script) plays "
+                                    "in Visual Pinball X; the project has none."));
+        return;
+    }
+    if (const Component* current = m_game->find(currentId());
+        current && current->kind == ComponentKind::Variant) {
+        variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
+    }
+    form->addRow(tr("Custom game"), variant);
+    // The table, remembered for each variant.
+    auto tableKey = [](const QString& id) { return QStringLiteral("run/vpxTable/") + id; };
+    auto* table = new QLineEdit(&dialog);
+    table->setText(QSettings().value(tableKey(variant->currentData().toString())).toString());
+    connect(variant, &QComboBox::currentIndexChanged, table, [table, variant, tableKey](int) {
+        table->setText(QSettings().value(tableKey(variant->currentData().toString())).toString());
+    });
+    auto* browse = new QPushButton(tr("Choose..."), &dialog);
+    connect(browse, &QPushButton::clicked, &dialog, [&dialog, table] {
+        const QString path = QFileDialog::getOpenFileName(
+            &dialog, tr("Choose the Visual Pinball X Table"), table->text(),
+            tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+        if (!path.isEmpty()) {
+            table->setText(path);
+        }
+    });
+    auto* tableRow = new QHBoxLayout;
+    tableRow->addWidget(table, 1);
+    tableRow->addWidget(browse);
+    form->addRow(tr("Table"), tableRow);
+    layout->addLayout(form);
+    auto* note = new QLabel(tr("The game goes into ppuc/ beside the table with <table>.ppuc.yaml, "
+                               "and the table plays it in place of its ROM. VPX's PPUC plugin "
+                               "must be enabled."),
+                            &dialog);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(tr("Play"));
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.resize(560, dialog.sizeHint().height());
+    if (dialog.exec() != QDialog::Accepted || table->text().trimmed().isEmpty()) {
+        return;
+    }
+    const QString tablePath = table->text().trimmed();
+    const QString id = variant->currentData().toString();
+    QSettings().setValue(tableKey(id), tablePath);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const project::ExportResult exported =
+        project::exportForVpx(*m_game, toUtf8(id), toPath(tablePath));
+    QApplication::restoreOverrideCursor();
+    if (!exported.ok) {
+        QMessageBox::critical(this, tr("Cannot Play"), translated(exported.errorText, exported.error));
+        return;
+    }
+    auto* window = new RunWindow(tr("Visual Pinball X: %1").arg(variant->currentText()), this);
+    window->show();
+    window->start(program, vpxArguments(tablePath));
+}
+
+void MainWindow::exportToStick()
+{
+    if (!m_game) {
+        return;
+    }
+    RunSettings settings = loadRunSettings();
+    QString start = settings.lastStick;
+    if (start.isEmpty() || !QFileInfo(start).isDir()) {
+#ifdef Q_OS_MACOS
+        start = QStringLiteral("/Volumes");
+#else
+        start = QStringLiteral("/media");
+#endif
+    }
+    const QString stick = QFileDialog::getExistingDirectory(
+        this, tr("Choose the USB Stick (its top folder)"), start);
+    if (stick.isEmpty()) {
+        return;
+    }
+    settings.lastStick = stick;
+    saveRunSettings(settings);
+    const QString folder = settings.stickGamesFolder.isEmpty() ? QStringLiteral("ppuc")
+                                                               : settings.stickGamesFolder;
+    const std::filesystem::path target = toPath(stick) / toPath(folder);
+    const model::Game& game = *m_game;
+    std::vector<std::string> names;
+    runExport([&] { return project::exportStartMenu(game, target, &names); }, target);
 }
 
 void MainWindow::showExportDialog()
@@ -1966,6 +2187,9 @@ void MainWindow::updateActions()
     if (m_closeProject) {
         m_closeProject->setEnabled(m_game.has_value());
         m_addVariant->setEnabled(m_game.has_value());
+        m_playPpuc->setEnabled(m_game.has_value());
+        m_playVpx->setEnabled(m_game.has_value());
+        m_exportStick->setEnabled(m_game.has_value());
     }
     if (m_back) {
         m_back->setEnabled(m_navigation.canGoBack());

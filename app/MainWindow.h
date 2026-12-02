@@ -62,6 +62,9 @@ public:
     // shows where its machine differs from the project's (edit/VariantImport.h). False when
     // nothing was added.
     bool addVariantFromPath(const QString& path);
+    // The folder a variant runs in from the tool, kept between runs (its state/ stays): in the
+    // tool's data folder, by project and variant.
+    [[nodiscard]] std::filesystem::path runFolder(const std::string& variantId) const;
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
     [[nodiscard]] bool isModified() const;
@@ -139,6 +142,11 @@ private:
     // File -> Export...: one variant for the machine, all of them for the start menu, or a
     // custom game for Visual Pinball X (project/VariantExport.h).
     void showExportDialog();
+    // Run: the chosen variant with ppuc-pinmame (boards, desk), or a custom game in VPX (Run.h).
+    void playWithPpuc();
+    void playInVpx();
+    // Every variant onto a USB stick, into the games folder ppuc-menu lists there.
+    void exportToStick();
     void addVariantFrom();
     void showWiring();
     // Runs an export after asking about errors, and says how it went.
@@ -230,6 +238,9 @@ private:
     QAction* m_duplicate = nullptr;
     QAction* m_closeProject = nullptr;
     QAction* m_addVariant = nullptr;
+    QAction* m_playPpuc = nullptr;
+    QAction* m_playVpx = nullptr;
+    QAction* m_exportStick = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
 };
