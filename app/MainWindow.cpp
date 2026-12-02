@@ -24,6 +24,7 @@
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QDir>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -221,6 +222,7 @@ void MainWindow::createMenus()
     file->addAction(tr("&New Project"), QKeySequence::New, this, &MainWindow::newProject);
     file->addAction(tr("New Game From the &Manual..."), this, &MainWindow::newGameFromManual);
     file->addAction(tr("&Open..."), QKeySequence::Open, this, &MainWindow::openProjectFile);
+    file->addAction(tr("Open Project &Folder..."), this, &MainWindow::openProjectFolder);
     file->addAction(tr("&Import Game Folder..."), this, &MainWindow::importGameFolder);
     file->addAction(tr("Import config-tool &Download (.tar.gz)..."), this,
                     &MainWindow::importDownload);
@@ -231,6 +233,7 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, [this] { save(); });
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, [this] { saveAs(); });
+    file->addAction(tr("Save As Project Fo&lder..."), this, [this] { saveAsFolder(); });
     m_closeProject = file->addAction(tr("&Close Project"), QKeySequence::Close, this, [this] {
         if (m_active >= 0) {
             closeProject(m_active);
@@ -1027,6 +1030,23 @@ void MainWindow::openProjectFile()
     }
 }
 
+void MainWindow::openProjectFolder()
+{
+    const QString path = QFileDialog::getExistingDirectory(
+        this, tr("Open Project Folder (the folder with project/manifest.json)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (!QFileInfo::exists(QDir(path).filePath(QStringLiteral("project/manifest.json")))) {
+        QMessageBox::warning(this, tr("Cannot Open"),
+                             tr("%1 is no project folder. A game folder is imported with "
+                                "File -> Import Game Folder.")
+                                 .arg(QDir::toNativeSeparators(path)));
+        return;
+    }
+    openPath(path);
+}
+
 void MainWindow::importGameFolder()
 {
     const QString path = QFileDialog::getExistingDirectory(
@@ -1164,6 +1184,19 @@ bool MainWindow::saveAs()
     }
     if (!project::hasProjectExtension(toPath(path))) {
         path += QLatin1String(project::kProjectExtension);
+    }
+    return saveTo(toPath(path));
+}
+
+bool MainWindow::saveAsFolder()
+{
+    if (!m_game) {
+        return false;
+    }
+    const QString path = QFileDialog::getExistingDirectory(
+        this, tr("Save As Project Folder (an empty folder, or a project folder)"));
+    if (path.isEmpty()) {
+        return false;
     }
     return saveTo(toPath(path));
 }

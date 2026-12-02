@@ -1,14 +1,15 @@
 // ppuc-config: the config tool without its window, for scripts and CI.
 //
 //   ppuc-config info <project>
-//   ppuc-config import <game folder | zipped game folder | content folder | .tar.gz> <new.ppuc>
+//   ppuc-config import <game folder | zipped game folder | content folder | .tar.gz | project>
+//                      <new.ppuc | project folder>
 //                      [--author NAME] [--game TITLE|UUID]
 //   ppuc-config export <project> <folder | file.zip>
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
 //
-// <project> is anything the editor opens: a .ppuc file, a zipped game folder, a game folder, or
-// config-tool's game folder archive (.tar.gz).
+// <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
+// game folder, or config-tool's game folder archive (.tar.gz).
 
 #include <cstdio>
 #include <cstdlib>
@@ -36,7 +37,8 @@ int usage()
 {
     std::cerr << "usage:\n"
                  "  ppuc-config info <project>\n"
-                 "  ppuc-config import <game folder | zip | content folder | tar.gz> <new.ppuc>\n"
+                 "  ppuc-config import <game folder | zip | content folder | tar.gz | project>\n"
+                 "                     <new.ppuc | project folder>\n"
                  "                     [--author NAME] [--game TITLE|UUID]\n"
                  "  ppuc-config export <project> <folder | file.zip>\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
@@ -165,11 +167,6 @@ int info(const std::filesystem::path& path)
 int importGame(const std::filesystem::path& source, const std::filesystem::path& target,
                const std::string& author, const std::string& contentGame)
 {
-    if (!project::hasProjectExtension(target)) {
-        std::cerr << "error: the project file has to end in " << project::kProjectExtension
-                  << '\n';
-        return 2;
-    }
     std::optional<model::Game> game = open(source, contentGame);
     if (!game) {
         return 1;

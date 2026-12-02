@@ -12,6 +12,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   a revision).
 - Import of a game folder (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, assets), plain or
   zipped. An empty list written as `{  }`, as PHP's YAML writes it, is imported as the list it is.
+- Project folders: a project unpacked into a folder, for a git repository (`File -> Save As
+  Project Folder...`, `File -> Open Project Folder...`, `ppuc-config import <project> <folder>`).
+  A save rewrites only what changed and leaves the repository's other files alone.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.

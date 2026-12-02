@@ -210,6 +210,16 @@ Observations that matter for the format decision:
 - **A file without `project/`** — a distribution export, or a hand-written game
   folder zipped up — opens by importing its runtime part (§4.5). Saving then
   adds the project part.
+- **A project folder is the same, unpacked** (2026-12-02, for games kept in
+  git: a zip's every save is one opaque blob). Saving to a path without the
+  `.ppuc` extension writes the entries as files into that folder; opening a
+  folder with `project/manifest.json` reads them back. The manifest lists every
+  entry the save wrote (`entries`): opening takes only those as assets, and the
+  next save removes those the project no longer has. Everything else in the
+  folder (a repository's README, its tools, `.git`, hidden files) is not the
+  project's and is left alone. A file that would not change is not rewritten,
+  so a save that changes one rule changes one file. A non-empty folder without
+  a manifest is never written into.
 - **Hand edits of the runtime part are noticed.** `manifest.json` records a hash
   of each generated runtime file; one that differs on opening is reported, and
   the editor offers to import the change rather than overwrite it silently.

@@ -143,7 +143,241 @@ private:
     std::map<std::filesystem::path, std::unique_ptr<io::ZipReader>> m_readers;
 };
 
-OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& path)
+// What a project is read from: its project file, or its project folder.
+class EntrySource {
+public:
+    virtual ~EntrySource() = default;
+    [[nodiscard]] virtual std::vector<std::string> entryNames() const = 0;
+    [[nodiscard]] virtual std::optional<std::string> read(const std::string& name) = 0;
+    // An entry as an asset: where it is copied from when the project is saved or exported.
+    [[nodiscard]] virtual model::Asset asset(const std::string& name) const = 0;
+    [[nodiscard]] virtual std::string error() const = 0;
+};
+
+class ZipEntrySource final : public EntrySource {
+public:
+    explicit ZipEntrySource(io::ZipReader& reader)
+        : m_reader(reader)
+    {
+    }
+    std::vector<std::string> entryNames() const override { return m_reader.entryNames(); }
+    std::optional<std::string> read(const std::string& name) override
+    {
+        return m_reader.read(name);
+    }
+    model::Asset asset(const std::string& name) const override
+    {
+        model::Asset asset;
+        asset.path = name;
+        asset.sourceZip = m_reader.path();
+        asset.sourceEntry = name;
+        return asset;
+    }
+    std::string error() const override { return m_reader.error(); }
+
+private:
+    io::ZipReader& m_reader;
+};
+
+// A project folder: the project file's entries as files. Hidden files and folders (.git) are
+// not the project's.
+class FolderEntrySource final : public EntrySource {
+public:
+    explicit FolderEntrySource(std::filesystem::path root)
+        : m_root(std::move(root))
+    {
+        std::error_code code;
+        auto it = std::filesystem::recursive_directory_iterator(
+            m_root, std::filesystem::directory_options::skip_permission_denied, code);
+        for (; !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+            const std::string name = io::utf8FromPath(it->path().filename());
+            if (!name.empty() && name.front() == '.') {
+                if (it->is_directory(code)) {
+                    it.disable_recursion_pending();
+                }
+                continue;
+            }
+            if (it->is_regular_file(code)) {
+                m_names.push_back(io::utf8FromPath(it->path().lexically_relative(m_root)));
+            }
+        }
+        std::sort(m_names.begin(), m_names.end());
+    }
+    std::vector<std::string> entryNames() const override { return m_names; }
+    std::optional<std::string> read(const std::string& name) override
+    {
+        std::optional<std::string> bytes = io::readTextFile(m_root / io::pathFromUtf8(name));
+        if (!bytes) {
+            m_error = "cannot read " + name;
+        }
+        return bytes;
+    }
+    model::Asset asset(const std::string& name) const override
+    {
+        model::Asset asset;
+        asset.path = name;
+        asset.sourceFile = m_root / io::pathFromUtf8(name);
+        return asset;
+    }
+    std::string error() const override { return m_error; }
+
+private:
+    std::filesystem::path m_root;
+    std::vector<std::string> m_names;
+    std::string m_error;
+};
+
+// What a project or an export is written into: a zip, or a project folder. Remembers what it
+// wrote.
+class EntrySink {
+public:
+    virtual ~EntrySink() = default;
+    [[nodiscard]] bool add(const std::string& name, const std::string& bytes)
+    {
+        const bool ok = addBytes(name, bytes);
+        if (ok) {
+            m_written.insert(name);
+        }
+        return ok;
+    }
+    [[nodiscard]] bool addAsset(const model::Asset& asset, AssetSources& sources)
+    {
+        const bool ok = copyAsset(asset, sources);
+        if (ok) {
+            m_written.insert(asset.path);
+        }
+        return ok;
+    }
+    [[nodiscard]] const std::set<std::string>& written() const { return m_written; }
+    [[nodiscard]] virtual std::string error() const = 0;
+
+protected:
+    virtual bool addBytes(const std::string& name, const std::string& bytes) = 0;
+    virtual bool copyAsset(const model::Asset& asset, AssetSources& sources) = 0;
+
+private:
+    std::set<std::string> m_written;
+};
+
+class ZipEntrySink final : public EntrySink {
+public:
+    explicit ZipEntrySink(io::ZipWriter& writer)
+        : m_writer(writer)
+    {
+    }
+    std::string error() const override { return m_writer.error(); }
+
+protected:
+    bool addBytes(const std::string& name, const std::string& bytes) override
+    {
+        return m_writer.add(name, bytes);
+    }
+    bool copyAsset(const model::Asset& asset, AssetSources& sources) override
+    {
+        if (asset.bytes) {
+            return m_writer.add(asset.path, *asset.bytes);
+        }
+        if (!asset.sourceZip.empty()) {
+            io::ZipReader* source = sources.zip(asset.sourceZip);
+            return source && m_writer.copyFrom(*source, asset.sourceEntry, asset.path);
+        }
+        return m_writer.addFile(asset.path, asset.sourceFile);
+    }
+
+private:
+    io::ZipWriter& m_writer;
+};
+
+// Writes each file through a temporary file beside it. A file that would not change is left
+// as it is, and so is an asset that is the file itself.
+class FolderEntrySink final : public EntrySink {
+public:
+    explicit FolderEntrySink(std::filesystem::path root)
+        : m_root(std::move(root))
+    {
+    }
+    std::string error() const override { return m_error; }
+
+protected:
+    bool addBytes(const std::string& name, const std::string& bytes) override
+    {
+        const std::optional<std::filesystem::path> file = target(name);
+        if (!file) {
+            return false;
+        }
+        if (const std::optional<std::string> old = io::readTextFile(*file); old && *old == bytes) {
+            return true;
+        }
+        return replace(*file, [&](const std::filesystem::path& temporary) {
+            return io::writeTextFile(temporary, bytes);
+        });
+    }
+    bool copyAsset(const model::Asset& asset, AssetSources& sources) override
+    {
+        const std::optional<std::filesystem::path> file = target(asset.path);
+        if (!file) {
+            return false;
+        }
+        std::error_code code;
+        if (!asset.bytes && asset.sourceZip.empty() && std::filesystem::exists(*file, code) &&
+            std::filesystem::equivalent(asset.sourceFile, *file, code)) {
+            return true;
+        }
+        return replace(*file, [&](const std::filesystem::path& temporary) {
+            if (asset.bytes) {
+                return io::writeTextFile(temporary, *asset.bytes);
+            }
+            if (!asset.sourceZip.empty()) {
+                io::ZipReader* source = sources.zip(asset.sourceZip);
+                return source != nullptr && source->extractTo(asset.sourceEntry, temporary);
+            }
+            std::error_code copyCode;
+            return std::filesystem::copy_file(asset.sourceFile, temporary,
+                                              std::filesystem::copy_options::overwrite_existing,
+                                              copyCode);
+        });
+    }
+
+private:
+    std::optional<std::filesystem::path> target(const std::string& name)
+    {
+        if (!io::zipEntryIsSafe(name)) {
+            m_error = "not allowed: " + name;
+            return std::nullopt;
+        }
+        const std::filesystem::path file = m_root / io::pathFromUtf8(name);
+        std::error_code code;
+        std::filesystem::create_directories(file.parent_path(), code);
+        if (code) {
+            m_error = "cannot create " + io::utf8FromPath(file.parent_path());
+            return std::nullopt;
+        }
+        return file;
+    }
+    template <typename Write> bool replace(const std::filesystem::path& file, Write write)
+    {
+        std::filesystem::path temporary = file;
+        temporary += ".saving";
+        std::error_code code;
+        if (!write(temporary)) {
+            std::filesystem::remove(temporary, code);
+            m_error = "cannot write " + io::utf8FromPath(file);
+            return false;
+        }
+        std::filesystem::rename(temporary, file, code);
+        if (code) {
+            std::filesystem::remove(temporary, code);
+            m_error = "cannot replace " + io::utf8FromPath(file);
+            return false;
+        }
+        return true;
+    }
+
+    std::filesystem::path m_root;
+    std::string m_error;
+};
+
+OpenResult readProjectPart(EntrySource& reader, const std::filesystem::path& path)
 {
     OpenResult result;
     auto fail = [&](text::Message message) {
@@ -276,16 +510,22 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
             }
         }
     }
+    // The files it wrote, when the save said so: a project folder may hold other files too
+    // (a repository's README, its tools), which are not the project's.
+    std::optional<std::set<std::string>> listed;
+    if (const Value* entries = manifest.document.find("entries"); entries && entries->isList()) {
+        listed.emplace();
+        for (const Value& entry : entries->items()) {
+            listed->insert(entry.text());
+        }
+    }
     for (const std::string& name : names) {
         if ((startsWith(name, kProjectFolder) && !model::isProjectMedia(name)) ||
-            startsWith(name, kTeamFolder) || generated.count(name)) {
+            startsWith(name, kTeamFolder) || generated.count(name) ||
+            (listed && !listed->count(name))) {
             continue;
         }
-        model::Asset asset;
-        asset.path = name;
-        asset.sourceZip = path;
-        asset.sourceEntry = name;
-        game.assets().push_back(std::move(asset));
+        game.assets().push_back(reader.asset(name));
     }
 
     // A project file from before variants: its game becomes a machine with one variant.
@@ -317,7 +557,7 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
 // them, an export does not.
 // `Result` is a SaveResult or an ExportResult: its error and issues are set.
 template <typename Result>
-bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part, const Game& game,
+bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part, const Game& game,
                          AssetSources& sources, Result& result, bool projectMedia)
 {
     std::set<std::string> written;
@@ -364,16 +604,7 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
                 asset->path));
             continue;
         }
-        bool ok = false;
-        if (asset->bytes) {
-            ok = writer.add(asset->path, *asset->bytes);
-        } else if (!asset->sourceZip.empty()) {
-            io::ZipReader* source = sources.zip(asset->sourceZip);
-            ok = source && writer.copyFrom(*source, asset->sourceEntry, asset->path);
-        } else {
-            ok = writer.addFile(asset->path, asset->sourceFile);
-        }
-        if (!ok) {
+        if (!writer.addAsset(*asset, sources)) {
             result.setError(
                 writer.error().empty()
                     ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot read asset %1"),
@@ -427,6 +658,158 @@ bool hasProjectExtension(const std::filesystem::path& path)
     return extension == kProjectExtension;
 }
 
+namespace {
+
+// The project part's entries: the game, the order, a file per component and its attachments.
+std::vector<std::pair<std::string, std::string>> projectEntries(const Game& game)
+{
+    Value order = Value::map();
+    Value ids = Value::list();
+    for (const Component& component : game.components()) {
+        ids.push(Value::string(component.id));
+    }
+    order.set("components", std::move(ids));
+
+    std::vector<std::pair<std::string, std::string>> entries = {
+        {kGameEntry, io::writeJson(componentDocument(game.game()))},
+        {kOrderEntry, io::writeJson(order)},
+    };
+    for (const Component& component : game.components()) {
+        const std::string base = entryFolder(component) + component.id;
+        entries.emplace_back(base + ".json", io::writeJson(componentDocument(component)));
+        for (const auto& [name, bytes] : component.attachments) {
+            entries.emplace_back(base + "." + name, bytes);
+        }
+    }
+    return entries;
+}
+
+// The manifest, written last: it lists the generated files with their hashes, and every entry
+// written, by which a project folder knows its own files from the rest.
+std::string manifestEntry(const Game& game, const runtime::RuntimePart& part,
+                          const SaveOptions& options, const std::set<std::string>& written)
+{
+    Value manifest = Value::map();
+    manifest.set("format", Value::string(kProjectFormatName));
+    manifest.set("formatVersion", Value::integer(kProjectFormatVersion));
+    manifest.set("toolVersion", Value::string(options.toolVersion));
+    manifest.set("projectId", Value::string(game.projectId()));
+    Value generated = Value::map();
+    for (const runtime::GeneratedFile& file : part.files) {
+        generated.set(file.path, Value::string(hex(bytesHash(file.bytes))));
+    }
+    manifest.set("generated", std::move(generated));
+    Value entries = Value::list();
+    for (const std::string& name : written) {
+        entries.push(Value::string(name));
+    }
+    manifest.set("entries", std::move(entries));
+    return io::writeJson(manifest);
+}
+
+template <typename Write>
+bool writeProject(EntrySink& sink, Game& game, const runtime::RuntimePart& part,
+                  const SaveOptions& options, AssetSources& sources, SaveResult& result,
+                  Write finish)
+{
+    if (!writeRuntimeEntries(sink, part, game, sources, result, true)) {
+        return false;
+    }
+    for (const auto& [name, bytes] : projectEntries(game)) {
+        if (!sink.add(name, bytes)) {
+            result.setError(text::literal(sink.error()));
+            return false;
+        }
+    }
+    if (!sink.add(kManifest, manifestEntry(game, part, options, sink.written())) || !finish()) {
+        result.setError(text::literal(sink.error()));
+        return false;
+    }
+    return true;
+}
+
+// What a project folder's last save wrote: its manifest's list, or, from a project file
+// unpacked by hand, the project part and the generated files.
+std::set<std::string> folderEntries(const std::filesystem::path& folder)
+{
+    std::set<std::string> entries;
+    FolderEntrySource source(folder);
+    const std::optional<std::string> text = source.read(kManifest);
+    const io::YamlParseResult manifest =
+        text ? io::parseJson(*text) : io::YamlParseResult{{}, "missing"};
+    if (const Value* listed = manifest.document.find("entries"); listed && listed->isList()) {
+        for (const Value& entry : listed->items()) {
+            entries.insert(entry.text());
+        }
+        return entries;
+    }
+    for (const std::string& name : source.entryNames()) {
+        if (startsWith(name, kProjectFolder)) {
+            entries.insert(name);
+        }
+    }
+    if (const Value* generated = manifest.document.find("generated")) {
+        for (const Value::Member& member : generated->members()) {
+            entries.insert(member.first);
+        }
+    }
+    return entries;
+}
+
+SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
+                             const SaveOptions& options, const runtime::RuntimePart& part,
+                             SaveResult result)
+{
+    std::error_code code;
+    if (std::filesystem::exists(folder, code) && !std::filesystem::is_directory(folder, code)) {
+        result.setError(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is a file, not a folder"), folder.string()));
+        return result;
+    }
+    const bool isProject = std::filesystem::exists(folder / io::pathFromUtf8(kManifest), code);
+    if (!isProject && std::filesystem::is_directory(folder, code) &&
+        !FolderEntrySource(folder).entryNames().empty()) {
+        result.setError(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "%1 holds files but no project: choose an empty folder or a "
+                              "project folder"),
+            folder.string()));
+        return result;
+    }
+    const std::set<std::string> before = isProject ? folderEntries(folder) : std::set<std::string>();
+    std::filesystem::create_directories(folder, code);
+
+    AssetSources sources;
+    FolderEntrySink sink(folder);
+    if (!writeProject(sink, game, part, options, sources, result, [] { return true; })) {
+        return result;
+    }
+    sources.closeAll();
+
+    // What the project no longer has: a removed component, rule or file.
+    for (const std::string& name : before) {
+        if (sink.written().count(name) || !io::zipEntryIsSafe(name)) {
+            continue;
+        }
+        std::filesystem::path file = folder / io::pathFromUtf8(name);
+        std::filesystem::remove(file, code);
+        for (file = file.parent_path(); file != folder && std::filesystem::is_empty(file, code);
+             file = file.parent_path()) {
+            std::filesystem::remove(file, code);
+        }
+    }
+    for (model::Asset& asset : game.assets()) {
+        asset.sourceFile = folder / io::pathFromUtf8(asset.path);
+        asset.sourceZip.clear();
+        asset.sourceEntry.clear();
+        asset.bytes.reset();
+    }
+    result.ok = true;
+    return result;
+}
+
+} // namespace
+
 SaveResult saveProject(Game& game, const std::filesystem::path& path, const SaveOptions& options)
 {
     SaveResult result;
@@ -440,6 +823,10 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
     result.issues = part.issues;
     result.issueTexts = part.issueTexts;
 
+    if (!hasProjectExtension(path)) {
+        return saveProjectFolder(game, path, options, part, std::move(result));
+    }
+
     std::filesystem::path temporary = path;
     temporary += ".saving";
     AssetSources sources;
@@ -449,48 +836,9 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
             result.setError(text::literal(writer.error()));
             return result;
         }
-        if (!writeRuntimeEntries(writer, part, game, sources, result, true)) {
-            return result;
-        }
-
-        Value manifest = Value::map();
-        manifest.set("format", Value::string(kProjectFormatName));
-        manifest.set("formatVersion", Value::integer(kProjectFormatVersion));
-        manifest.set("toolVersion", Value::string(options.toolVersion));
-        manifest.set("projectId", Value::string(game.projectId()));
-        Value generated = Value::map();
-        for (const runtime::GeneratedFile& file : part.files) {
-            generated.set(file.path, Value::string(hex(bytesHash(file.bytes))));
-        }
-        manifest.set("generated", std::move(generated));
-
-        Value order = Value::map();
-        Value ids = Value::list();
-        for (const Component& component : game.components()) {
-            ids.push(Value::string(component.id));
-        }
-        order.set("components", std::move(ids));
-
-        std::vector<std::pair<std::string, std::string>> entries = {
-            {kManifest, io::writeJson(manifest)},
-            {kGameEntry, io::writeJson(componentDocument(game.game()))},
-            {kOrderEntry, io::writeJson(order)},
-        };
-        for (const Component& component : game.components()) {
-            const std::string base = entryFolder(component) + component.id;
-            entries.emplace_back(base + ".json", io::writeJson(componentDocument(component)));
-            for (const auto& [name, bytes] : component.attachments) {
-                entries.emplace_back(base + "." + name, bytes);
-            }
-        }
-        for (const auto& [name, bytes] : entries) {
-            if (!writer.add(name, bytes)) {
-                result.setError(text::literal(writer.error()));
-                return result;
-            }
-        }
-        if (!writer.finish()) {
-            result.setError(text::literal(writer.error()));
+        ZipEntrySink sink(writer);
+        if (!writeProject(sink, game, part, options, sources, result,
+                          [&] { return writer.finish(); })) {
             return result;
         }
     }
@@ -517,6 +865,11 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
 OpenResult openProject(const std::filesystem::path& path)
 {
     std::error_code code;
+    if (std::filesystem::is_directory(path, code) &&
+        std::filesystem::exists(path / io::pathFromUtf8(kManifest), code)) {
+        FolderEntrySource source(path);
+        return readProjectPart(source, path);
+    }
     if (std::filesystem::is_directory(path, code)) {
         runtime::ImportResult imported = runtime::importGameFolder(path);
         return {std::move(imported.game), std::move(imported.messages), true,
@@ -529,7 +882,8 @@ OpenResult openProject(const std::filesystem::path& path)
         return result;
     }
     if (reader.contains(kManifest)) {
-        return readProjectPart(reader, path);
+        ZipEntrySource source(reader);
+        return readProjectPart(source, path);
     }
     runtime::ImportResult imported = runtime::importZippedGameFolder(path);
     return {std::move(imported.game), std::move(imported.messages), true,
@@ -557,8 +911,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         temporary += ".saving";
         {
             io::ZipWriter writer(temporary);
+            ZipEntrySink sink(writer);
             if (!writer.isOpen() ||
-                !writeRuntimeEntries(writer, part, game, sources, result, false) ||
+                !writeRuntimeEntries(sink, part, game, sources, result, false) ||
                 !writer.finish()) {
                 if (result.error.empty()) {
                     result.setError(text::literal(writer.error()));

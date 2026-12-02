@@ -12,6 +12,25 @@ Inside, it is a zip archive with two parts:
   its own, with an ID it keeps for its whole life, who changed it last and when. Working on a game
   together will be built on this.
 
+### Project folders
+
+A project can also be a folder: the project file unpacked, the same entries as files. It is meant
+for keeping a game in a git repository, where each change shows as a readable diff, and a rule
+is a `.lua` file of its own in `project/rules/`.
+
+- `File -> Save As Project Folder...` saves into an empty folder, or into a project folder again.
+  `Save` then writes into the folder.
+- `File -> Open Project Folder...` opens it (the folder with `project/manifest.json`).
+- The tool knows its own files by the list in `project/manifest.json`. Everything else in the
+  folder is left alone: a repository's README and tools, `.git`, hidden files. What the project no
+  longer has (a removed rule, a file) is deleted on the next save. A file whose content is the same
+  is not written again.
+- A rule's Lua edited in the folder, with an editor or by a script, is what the next opening
+  reads. The generated files (`io-boards.yaml`, `rules/`, ...) are written again from the project,
+  as in a project file.
+- `ppuc-config import <project file> <folder>` turns a project file into a project folder, and
+  `ppuc-config import <folder> <file>.ppuc` the other way round.
+
 ## Running it
 
 A machine runs the project file as it is: copy `flash.ppuc` into the games folder of the stick

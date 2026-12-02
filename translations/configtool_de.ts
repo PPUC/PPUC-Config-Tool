@@ -1566,8 +1566,16 @@
         <translation>Einfügen</translation>
     </message>
     <message>
+        <source>Open Project &amp;Folder...</source>
+        <translation>&amp;Projektordner öffnen...</translation>
+    </message>
+    <message>
         <source>Add &amp;Variant From...</source>
         <translation>&amp;Variante hinzufügen aus...</translation>
+    </message>
+    <message>
+        <source>Save As Project Fo&amp;lder...</source>
+        <translation>Als Projekt&amp;ordner speichern...</translation>
     </message>
     <message>
         <source>&amp;Close Project</source>
@@ -1682,6 +1690,14 @@
         <translation>Projekte und Spiele (*.ppuc *.zip *.tar.gz *.tgz *.gz);;PPUC-Projekte (*.ppuc);;Gezippte Spielordner (*.zip);;config-tool-Downloads (*.tar.gz *.tgz *.gz);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>Open Project Folder (the folder with project/manifest.json)</source>
+        <translation>Projektordner öffnen (der Ordner mit project/manifest.json)</translation>
+    </message>
+    <message>
+        <source>%1 is no project folder. A game folder is imported with File -&gt; Import Game Folder.</source>
+        <translation>%1 ist kein Projektordner. Einen Spielordner importiert Datei -&gt; Spielordner importieren.</translation>
+    </message>
+    <message>
         <source>Import Game Folder (the folder with io-boards.yaml)</source>
         <translation>Spielordner importieren (der Ordner mit io-boards.yaml)</translation>
     </message>
@@ -1728,6 +1744,10 @@
     <message>
         <source>PPUC projects (*.ppuc)</source>
         <translation>PPUC-Projekte (*.ppuc)</translation>
+    </message>
+    <message>
+        <source>Save As Project Folder (an empty folder, or a project folder)</source>
+        <translation>Als Projektordner speichern (ein leerer Ordner oder ein Projektordner)</translation>
     </message>
     <message>
         <source>Cannot Save</source>
@@ -3158,6 +3178,14 @@
     <message>
         <source>cannot read asset %1</source>
         <translation>Datei %1 kann nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>%1 is a file, not a folder</source>
+        <translation>%1 ist eine Datei, kein Ordner</translation>
+    </message>
+    <message>
+        <source>%1 holds files but no project: choose an empty folder or a project folder</source>
+        <translation>%1 enthält Dateien, aber kein Projekt: Wähle einen leeren Ordner oder einen Projektordner</translation>
     </message>
     <message>
         <source>cannot replace %1</source>

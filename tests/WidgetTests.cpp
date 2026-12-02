@@ -1592,6 +1592,27 @@ void testMachineAndVariantPages()
 }
 
 // File -> Add Variant From...: another game of the machine joins the active project, as one step.
+// A project folder opens as the project it is, and Save writes back into it.
+void testProjectFolderInTheWindow()
+{
+    test::TemporaryFolder folder;
+    const std::filesystem::path project = folder.path() / "game";
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+               "opens");
+        settle();
+        expect(window.saveTo(project) && !window.isModified(), "saves as a project folder");
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(project.string())), "the folder opens");
+    settle();
+    expect(!window.isModified(), "as a saved project, not as an import");
+    expect(window.saveTo(project), "and saving writes it back");
+    expect(std::filesystem::exists(project / "project" / "manifest.json"), "into the folder");
+}
+
 void testAddVariantFrom()
 {
     app::MainWindow window;
@@ -1808,6 +1829,7 @@ int main(int argc, char** argv)
     testAddVariantFrom();
     testHelpAndWires();
     testRunHelpers();
+    testProjectFolderInTheWindow();
     std::cout << "all widget tests passed\n";
     return 0;
 }

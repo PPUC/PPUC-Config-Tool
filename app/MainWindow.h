@@ -129,6 +129,8 @@ private:
     void newProject();
     void newGameFromManual();
     void openProjectFile();
+    // A project folder (project/ProjectFile.h): the project file unpacked, for a repository.
+    void openProjectFolder();
     void importGameFolder();
     void importContent();
     void importDownload();
@@ -139,6 +141,7 @@ private:
                              std::vector<text::Message> messages = {});
     bool save();
     bool saveAs();
+    bool saveAsFolder();
     // File -> Export...: one variant for the machine, all of them for the start menu, or a
     // custom game for Visual Pinball X (project/VariantExport.h).
     void showExportDialog();

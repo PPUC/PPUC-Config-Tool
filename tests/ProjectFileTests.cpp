@@ -222,6 +222,97 @@ void testProjectMediaStayInTheProject()
     expect(!zip.contains(manual.path), "not in the zip");
 }
 
+// A project folder: the project file's entries as files, for a git repository.
+void testProjectFolder()
+{
+    test::TemporaryFolder folder;
+    const std::filesystem::path project = folder.path() / "repo" / "game";
+    model::Game imported = openGame(test::fixture("minimal-game"));
+    project::SaveResult saved = project::saveProject(imported, project, options("alice"));
+    expect(saved.ok, "saves into a new folder: " + saved.error);
+    expect(std::filesystem::exists(project / "project" / "manifest.json") &&
+               std::filesystem::exists(project / "io-boards.yaml") &&
+               std::filesystem::exists(project / "pinmame" / "roms" / "minimal.zip"),
+           "the folder holds what the project file would");
+
+    model::Game opened = openGame(project);
+    expect(opened.projectId() == imported.projectId() &&
+               opened.components().size() == imported.components().size() &&
+               opened.assets().size() == imported.assets().size(),
+           "it opens as the project it is");
+    for (std::size_t i = 0; i < opened.components().size(); ++i) {
+        expect(opened.components()[i].fields == imported.components()[i].fields &&
+                   opened.components()[i].attachments == imported.components()[i].attachments,
+               "every component as it was");
+    }
+
+    // A repository's own files are not the project's, and a save leaves them alone.
+    std::string error;
+    std::filesystem::create_directories(project / ".git");
+    std::filesystem::create_directories(project / "tools");
+    expect(io::writeTextFile(project / "README.md", "# The game\n", &error) &&
+               io::writeTextFile(project / ".git" / "HEAD", "ref: refs/heads/main\n", &error) &&
+               io::writeTextFile(project / "tools" / "build.sh", "#!/bin/sh\n", &error),
+           "foreign files written: " + error);
+    model::Game again = openGame(project);
+    expect(again.assets().size() == imported.assets().size(), "foreign files are no assets");
+
+    // A rule's Lua edited in the folder is what the project has.
+    const Component* rule = nullptr;
+    for (const Component& component : again.components()) {
+        if (component.kind == ComponentKind::Rule) {
+            rule = &component;
+        }
+    }
+    expect(rule != nullptr, "the game has a rule");
+    const std::filesystem::path lua =
+        project / "project" / std::string(model::kindFolder(ComponentKind::Rule)) / (rule->id + ".lua");
+    expect(io::writeTextFile(lua, "-- edited in the repository\n"), "the rule edited");
+    model::Game edited = openGame(project);
+    const Component* editedRule = edited.find(rule->id);
+    expect(editedRule && editedRule->attachments.at("lua") == "-- edited in the repository\n",
+           "the edit is read");
+
+    // What the project no longer has goes; the rest stays.
+    const auto removed =
+        std::find_if(edited.components().begin(), edited.components().end(),
+                     [](const Component& c) { return c.kind == ComponentKind::Switch; });
+    expect(removed != edited.components().end(), "the game has a switch");
+    const std::string removedId = removed->id;
+    const std::string removedFolder = std::string(model::kindFolder(ComponentKind::Switch));
+    edited.components().erase(removed);
+    saved = project::saveProject(edited, project, options("bob"));
+    expect(saved.ok, "saves again: " + saved.error);
+    expect(!std::filesystem::exists(project / "project" / removedFolder / (removedId + ".json")),
+           "a removed component's file is removed");
+    expect(std::filesystem::exists(project / "README.md") &&
+               std::filesystem::exists(project / ".git" / "HEAD") &&
+               std::filesystem::exists(project / "tools" / "build.sh"),
+           "the repository's files stay");
+    expect(!std::filesystem::exists(project / "README.md.saving"), "no temporary file is left");
+    expect(*io::readTextFile(lua) == "-- edited in the repository\n", "the edited rule is kept");
+
+    // As a project file again, with its assets read from the folder.
+    model::Game fromFolder = openGame(project);
+    saved = project::saveProject(fromFolder, folder.path() / "game.ppuc", options("bob"));
+    expect(saved.ok, "saves as a project file: " + saved.error);
+    model::Game zipped = openGame(folder.path() / "game.ppuc");
+    expect(zipped.components().size() == edited.components().size() &&
+               zipped.assets().size() == imported.assets().size(),
+           "the project file has it all");
+    io::ZipReader zip(folder.path() / "game.ppuc");
+    expect(!zip.contains("README.md") && !zip.contains("tools/build.sh"),
+           "but not the repository's files");
+
+    // A folder with other files and no project is not written into.
+    const std::filesystem::path occupied = folder.path() / "occupied";
+    std::filesystem::create_directories(occupied);
+    expect(io::writeTextFile(occupied / "notes.txt", "mine\n"), "an occupied folder");
+    saved = project::saveProject(fromFolder, occupied, options("bob"));
+    expect(!saved.ok && *io::readTextFile(occupied / "notes.txt") == "mine\n",
+           "an occupied folder that is no project is refused");
+}
+
 void runProjectFileTests()
 {
     testSaveAndOpen();
@@ -230,4 +321,5 @@ void runProjectFileTests()
     testDistributionHasNoProject();
     testNewerFormatIsRefused();
     testProjectMediaStayInTheProject();
+    testProjectFolder();
 }

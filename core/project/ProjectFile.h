@@ -64,6 +64,9 @@ struct SaveResult {
 
 // Writes the project file through a temporary file beside it, then replaces the file. Gives
 // changed components a new revision, and the assets their new place in the written file.
+// A path without the .ppuc extension is a project folder: the same entries as files, written
+// into the folder (docs/DESIGN.md, 4.3). Files of the folder that are not the project's are left
+// alone; a non-empty folder that holds no project is refused.
 SaveResult saveProject(model::Game& game, const std::filesystem::path& path,
                        const SaveOptions& options);
 
@@ -79,7 +82,7 @@ struct OpenResult {
     void add(text::Message message) { text::add(messages, messageTexts, std::move(message)); }
 };
 
-// A project file, a zipped game folder or a game folder.
+// A project file, a project folder, a zipped game folder or a game folder.
 [[nodiscard]] OpenResult openProject(const std::filesystem::path& path);
 
 struct ExportResult {
