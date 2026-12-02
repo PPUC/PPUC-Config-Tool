@@ -4,16 +4,19 @@ A project is one machine that can run several games: the original ROM and custom
 Lua, each a **variant**. The machine is the same for all of them: boards, switches, outputs, LEDs,
 their numbers and wiring. What differs is each variant's.
 
-The machine's settings are under `Settings` at the top of the tree, a page each, and the project's
-top entry has the main ones: title, platform, the coin door switch, the game-on solenoid, whether
-the boards drive the flippers, and the serial port.
+The machine's settings are under `Machine` at the top of the tree, a page each, and `Machine`
+itself has the main ones: title, platform, the coin door switch, the game-on solenoid, whether the
+boards drive the flippers, and the serial port.
 
 ## Variants
 
 `Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
 (`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
-loaded; below it are its pages: tilt, ball save, the game without a ROM, switch groups, coil-GI
-mappings and its part of `ppuc.ini`. Its DIP switches are under it too.
+loaded; below it are its pages and its DIP switches. An original ROM has tilt, ball save, switch
+groups, coil-GI mappings (which follow the ROM's coil numbers), its part of `ppuc.ini` (the ROM,
+its packs, AltSound, PUP, colorization) and its start menu card; a custom game has the game
+without a ROM instead of the coil-GI mappings. The **start menu card** is `ppuc.ini`'s `[Menu]`:
+the title, text and pictures `ppuc-menu` shows for the game, and its place among the others.
 
 An imported game, an older project and a new game are one variant. `Add Variant` in the menu of
 `Variants` (or of the project's top entry) adds another, a custom game. A rule or an output's or

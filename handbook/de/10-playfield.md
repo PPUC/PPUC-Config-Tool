@@ -1,6 +1,6 @@
 # Spielfeld
 
-`Einstellungen -> Spielfeld` zeigt, wo die Geräte auf dem Spielfeld sind: ein Bild davon, mit
+`Maschine -> Spielfeld` zeigt, wo die Geräte auf dem Spielfeld sind: ein Bild davon, mit
 einem Punkt für jeden Schalter, jede Lampe oder Spule, die eine Position hat. Auf Positionen
 können später ein Schaltertest, eine Folie oder jemand, der ein Teil sucht, zeigen. Es sind
 Spielfeld-Positionen, wie config-tool sie geführt hat: von 0 bis 1 quer über das Spielfeld und
@@ -43,7 +43,7 @@ Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Tabellen
 
 ## Dokumente
 
-`Einstellungen -> Medien -> Dokumente` bewahrt die Anleitung des Spiels und andere Dokumente im
+`Maschine -> Medien -> Dokumente` bewahrt die Anleitung des Spiels und andere Dokumente im
 Projekt auf (`project/media/manuals/`): `Hinzufügen...`, `Öffnen` im Viewer des Systems,
 `Entfernen`. Wie die Bilder kommen sie nie in den Spielordner oder einen Export. Ein aus
 config-tool importiertes Spiel bringt seine Handbücher mit.

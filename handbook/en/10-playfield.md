@@ -1,6 +1,6 @@
 # Playfield
 
-`Settings -> Playfield` shows where the devices are on the playfield: a picture of it, with a
+`Machine -> Playfield` shows where the devices are on the playfield: a picture of it, with a
 dot for each switch, lamp or coil that has a position. Positions are what a switch test, a slide
 or someone looking for a part can point at later. They are playfield positions, as config-tool
 kept them: from 0 to 1 across the playfield, and from the flipper end (0) to the top arch (1).
@@ -40,7 +40,7 @@ device's position.
 
 ## Documents
 
-`Settings -> Media -> Documents` keeps the game's manual and other documents in the project
+`Machine -> Media -> Documents` keeps the game's manual and other documents in the project
 (`project/media/manuals/`): `Add...`, `Open` in the system's viewer, `Remove`. Like the
 pictures, they never go into the game folder or an export. A game imported from config-tool
 brings its manuals along.

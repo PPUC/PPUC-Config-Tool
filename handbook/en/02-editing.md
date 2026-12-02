@@ -3,9 +3,19 @@
 `Help -> Handbook` (F1) opens this handbook beside the window, at the chapter about what is
 shown: a rule's, a table's, the playfield's. Search it at the top.
 
-The window shows the game on the left: its boards, with every switch, output, LED string and
-matrix on them, the DIP switches and the rules. LEDs and effects are under their string or output,
-matrix switches and lamps under their matrix. Choose one, and its fields are on the right.
+The window shows each open project on the left, in four parts:
+
+- `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
+  door and serial port; below it are its `ppuc.ini`, the playfield, the wiring (`wiring.md`) and
+  the media, then the boards with every switch, output, LED string and matrix on them, and the
+  attract slides. LEDs and effects are under their string or output, matrix switches and lamps
+  under their matrix.
+- `Variants`: the games the machine runs, the original ROM and custom games, each with its pages
+  and DIP switches ([Game Settings](03-game-settings.md)).
+- `Rules`: the Lua rules.
+- `Tables`: every part of a kind in one table.
+
+Choose an entry, and its fields are on the right.
 
 ## Fields
 

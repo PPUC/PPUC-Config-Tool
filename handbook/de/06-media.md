@@ -1,6 +1,6 @@
 # Medien
 
-`Einstellungen -> Medien` enthält die Dateien des Spielordners, die das Tool nicht selbst
+`Maschine -> Medien` enthält die Dateien des Spielordners, die das Tool nicht selbst
 schreibt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
 Speichern in die Projektdatei.
 

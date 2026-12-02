@@ -41,7 +41,7 @@ Positionen laufen von 0 bis 1 über das Bild, so bleiben sie auf jedem Bildschir
 
 ## Musik-Credits
 
-Die Credits der Musik des Spiels (`Einstellungen -> Medien`) werden am Ende als Folien
+Die Credits der Musik des Spiels (`Maschine -> Medien`) werden am Ende als Folien
 angehängt, zwei Tracks pro Folie, wie config-tool es gemacht hat. Sie sind keine Folien im Baum:
 Bearbeite die Credits bei der Musik, und ein entfernter Track nimmt seinen Credit mit.
 

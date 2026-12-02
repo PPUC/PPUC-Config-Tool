@@ -751,14 +751,19 @@ void MainWindow::showTreeMenu(const QPoint& position)
         menu.exec(m_tree->viewport()->mapToGlobal(position));
         return;
     }
-    if (item->data(0, kPageRole).isValid()) {
+    // The machine adds boards and slides; another page adds nothing.
+    const bool machinePage = item->data(0, kPageRole).toString() == QLatin1String("machine");
+    if (item->data(0, kPageRole).isValid() && !machinePage) {
         return;
     }
     const std::string id = toUtf8(item->data(0, kIdRole).toString());
     const Component* component = id.empty() ? nullptr : m_game->find(id);
     std::vector<ComponentKind> kinds;
     std::string parent = id;
-    if (component) {
+    if (machinePage) {
+        kinds = {ComponentKind::Board, ComponentKind::Slide};
+        component = nullptr;
+    } else if (component) {
         kinds = childKinds(component->kind);
     } else if (item->data(0, kHeadingRole).isValid()) {
         // A heading ("Rules") adds what it lists, to the game.
@@ -1240,6 +1245,9 @@ QString MainWindow::contextChapter() const
     if (page == "playfield") {
         return QStringLiteral("10-playfield.md");
     }
+    if (page == "wiring") {
+        return QStringLiteral("08-wiring.md");
+    }
     if (!page.empty()) {
         return QStringLiteral("03-game-settings.md");
     }
@@ -1533,29 +1541,18 @@ void MainWindow::rebuildTree()
     root->setFont(0, bold);
     m_tree->insertTopLevelItem(position, root);
 
-    // The game's settings, a page each.
-    auto* settings = new QTreeWidgetItem(root, {tr("Settings")});
-    // Keyed "<id>/<page>": the game's pages and each variant's.
+    // The machine: its own fields, its settings, the boards with everything on them, the
+    // slides. Keyed "<id>/<page>": the machine's pages and each variant's.
     std::map<std::string, QTreeWidgetItem*> pages;
+    auto* machine = new QTreeWidgetItem(root, {ComponentEditor::pageTitle("machine")});
+    machine->setData(0, kIdRole, fromUtf8(m_game->game().id));
+    machine->setData(0, kPageRole, QStringLiteral("machine"));
+    pages[m_game->game().id + "/machine"] = machine;
     for (const std::string_view page : model::gamePages()) {
-        auto* item = new QTreeWidgetItem(settings, {ComponentEditor::pageTitle(std::string(page))});
+        auto* item = new QTreeWidgetItem(machine, {ComponentEditor::pageTitle(std::string(page))});
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
         pages[m_game->game().id + "/" + std::string(page)] = item;
-    }
-
-    // All components of a kind as a table, for changing many at once.
-    auto* tables = new QTreeWidgetItem(root, {tr("Tables")});
-    std::map<ComponentKind, QTreeWidgetItem*> tableItems;
-    for (const ComponentKind kind : TableEditor::tableKinds()) {
-        const std::size_t count = m_game->ofKind(kind).size();
-        if (count == 0) {
-            continue;
-        }
-        auto* item = new QTreeWidgetItem(
-            tables, {tr("%1 (%2)").arg(TableEditor::tableTitle(kind)).arg(count)});
-        item->setData(0, kTableRole, static_cast<int>(kind));
-        tableItems[kind] = item;
     }
 
     // Every component under what it belongs to (a switch under its board, an LED under its
@@ -1563,14 +1560,17 @@ void MainWindow::rebuildTree()
     // heading of its own, so that nothing disappears from view.
     std::map<std::string, QTreeWidgetItem*> items;
     std::map<ComponentKind, QTreeWidgetItem*> headings;
-    auto heading = [&](ComponentKind kind, const QString& title) {
+    auto heading = [&](ComponentKind kind, const QString& title, QTreeWidgetItem* under) {
         QTreeWidgetItem*& item = headings[kind];
         if (!item) {
-            item = new QTreeWidgetItem(root, {title});
+            item = new QTreeWidgetItem(under, {title});
             item->setData(0, kHeadingRole, static_cast<int>(kind));
         }
         return item;
     };
+    // The games of the machine and the rules are there even when empty, to add to.
+    heading(ComponentKind::Variant, tr("Variants"), root);
+    heading(ComponentKind::Rule, tr("Rules"), root);
     QTreeWidgetItem* orphans = nullptr;
     std::vector<const Component*> pending;
     for (const Component& component : m_game->components()) {
@@ -1583,15 +1583,15 @@ void MainWindow::rebuildTree()
             QTreeWidgetItem* parent = nullptr;
             if (parentKey.empty()) {
                 if (component->kind == ComponentKind::DipSwitch) {
-                    parent = heading(ComponentKind::DipSwitch, tr("DIP Switches"));
+                    parent = heading(ComponentKind::DipSwitch, tr("DIP Switches"), root);
                 } else if (component->kind == ComponentKind::Rule) {
-                    parent = heading(ComponentKind::Rule, tr("Rules"));
+                    parent = heading(ComponentKind::Rule, tr("Rules"), root);
                 } else if (component->kind == ComponentKind::Slide) {
-                    parent = heading(ComponentKind::Slide, tr("Slides"));
+                    parent = heading(ComponentKind::Slide, tr("Slides"), machine);
                 } else if (component->kind == ComponentKind::Variant) {
-                    parent = heading(ComponentKind::Variant, tr("Variants"));
+                    parent = heading(ComponentKind::Variant, tr("Variants"), root);
                 } else {
-                    parent = root;
+                    parent = machine;
                 }
             } else {
                 const Value* reference = component->fields.find(parentKey);
@@ -1611,9 +1611,10 @@ void MainWindow::rebuildTree()
             }
             QTreeWidgetItem* item = addItem(parent, *component);
             items[component->id] = item;
-            // A variant's settings, a page each, before its DIP switches.
+            // A variant's settings, a page each, before its DIP switches: those of its engine.
             if (component->kind == ComponentKind::Variant) {
-                for (const std::string_view page : model::variantPages()) {
+                for (const std::string_view page :
+                     model::variantPages(runtime::variantEngine(*component))) {
                     auto* pageItem = new QTreeWidgetItem(
                         item, {ComponentEditor::pageTitle(std::string(page))});
                     pageItem->setData(0, kIdRole, fromUtf8(component->id));
@@ -1636,6 +1637,20 @@ void MainWindow::rebuildTree()
         pending = std::move(later);
     }
 
+    // All components of a kind as a table, for changing many at once.
+    auto* tables = new QTreeWidgetItem(root, {tr("Tables")});
+    std::map<ComponentKind, QTreeWidgetItem*> tableItems;
+    for (const ComponentKind kind : TableEditor::tableKinds()) {
+        const std::size_t count = m_game->ofKind(kind).size();
+        if (count == 0) {
+            continue;
+        }
+        auto* item = new QTreeWidgetItem(
+            tables, {tr("%1 (%2)").arg(TableEditor::tableTitle(kind)).arg(count)});
+        item->setData(0, kTableRole, static_cast<int>(kind));
+        tableItems[kind] = item;
+    }
+
     const std::function<void(QTreeWidgetItem*)> reopen = [&](QTreeWidgetItem* item) {
         if (!fresh && expanded.count(keyOf(item))) {
             item->setExpanded(true);
@@ -1647,6 +1662,8 @@ void MainWindow::rebuildTree()
     reopen(root);
     if (fresh) {
         root->setExpanded(true);
+        machine->setExpanded(true);
+        headings[ComponentKind::Variant]->setExpanded(true);
     }
     if (selectedTable && tableItems.count(*selectedTable)) {
         m_tree->setCurrentItem(tableItems[*selectedTable]);

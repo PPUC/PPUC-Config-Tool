@@ -4,17 +4,20 @@ Ein Projekt ist eine Maschine, die mehrere Spiele laufen lassen kann: das Origin
 Games in Lua, jedes eine **Variante**. Die Maschine ist für alle gleich: Boards, Schalter,
 Ausgänge, LEDs, ihre Nummern und ihre Verkabelung. Was sich unterscheidet, gehört der Variante.
 
-Die Einstellungen der Maschine stehen unter `Einstellungen` oben im Baum, je eine Seite, und der
-oberste Eintrag des Projekts hat die wichtigsten: Titel, Plattform, den Schalter der Münztür, die
-Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen Port.
+Die Einstellungen der Maschine stehen unter `Maschine` oben im Baum, je eine Seite, und `Maschine`
+selbst hat die wichtigsten: Titel, Plattform, den Schalter der Münztür, die Game-On-Spule, ob die
+Boards die Flipper steuern, und den seriellen Port.
 
 ## Varianten
 
 `Varianten` im Baum listet die Spiele des Projekts. Der Eintrag einer Variante hat ihren Titel,
 ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
-Game-Kit geladen wird; darunter stehen ihre Seiten: Tilt, Ball Save, Spiel ohne ROM,
-Schaltergruppen, Spule-GI-Zuordnungen und ihr Teil der `ppuc.ini`. Auch ihre DIP-Schalter stehen
-darunter.
+Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Ein Original-ROM hat
+Tilt, Ball Save, Schaltergruppen, Spule-GI-Zuordnungen (die den Spulennummern des ROMs folgen),
+seinen Teil der `ppuc.ini` (das ROM, seine Packs, AltSound, PUP, Einfärbung) und seine
+Startmenü-Karte; ein Custom Game hat statt der Spule-GI-Zuordnungen das Spiel ohne ROM. Die
+**Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
+`ppuc-menu` für das Spiel zeigt, und sein Platz unter den anderen.
 
 Ein importiertes Spiel, ein älteres Projekt und ein neues Spiel sind eine Variante. `Variante
 hinzufügen` im Menü von `Varianten` (oder des obersten Eintrags des Projekts) fügt eine weitere

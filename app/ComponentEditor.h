@@ -72,6 +72,7 @@ private:
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
+    void addWiring();
     void emitEdit(edit::Command command);
 
     const model::Game* m_game = nullptr;

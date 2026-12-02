@@ -37,7 +37,7 @@ Positions run from 0 to 1 across the picture, so they stay on the targets on any
 
 ## Music credits
 
-The credits of the game's music (`Settings -> Media`) are added as slides at the end, two
+The credits of the game's music (`Machine -> Media`) are added as slides at the end, two
 tracks to a slide, as config-tool did. They are not slides in the tree: edit the credits on the
 music, and a track removed takes its credit with it.
 

@@ -107,8 +107,20 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 7,
-           "the settings, the tables, three boards, the variants and the rules under the game");
+    expect(root && root->childCount() == 4 && root->child(0)->text(0) == QLatin1String("Machine") &&
+               root->child(1)->text(0) == QLatin1String("Variants") &&
+               root->child(2)->text(0) == QLatin1String("Rules") &&
+               root->child(3)->text(0) == QLatin1String("Tables"),
+           "the machine, the variants, the rules and the tables under the game");
+    QTreeWidgetItem* machine = root->child(0);
+    int boards = 0;
+    for (int i = 0; i < machine->childCount(); ++i) {
+        const QString id = machine->child(i)->data(0, Qt::UserRole).toString();
+        const model::Component* component = window.game()->find(id.toStdString());
+        boards += component && component->kind == ComponentKind::Board ? 1 : 0;
+    }
+    expect(machine->childCount() == static_cast<int>(model::gamePages().size()) + 3 && boards == 3,
+           "the machine's pages and its three boards");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();
@@ -246,7 +258,8 @@ void testSettingsPages()
     }
     expect(variantItem && variantItem->parent() &&
                variantItem->parent()->text(0) == QLatin1String("Variants") &&
-               variantItem->childCount() >= static_cast<int>(model::variantPages().size()),
+               variantItem->childCount() ==
+                   static_cast<int>(model::variantPages("pinmame").size()),
            "the variant is under Variants, with its pages");
     window.selectComponent(variantId);
     settle();
@@ -1106,7 +1119,12 @@ void testOldFeatures()
            "the window opens the minimal game");
     settle();
 
-    // Names on the Game Without ROM page: typed as numbers, kept as references.
+    // Names on the Game Without ROM page, which a custom game has: typed as numbers, kept as
+    // references.
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    window.applyEdit(edit::setField(*window.game(), variant, "ini.Game.Engine",
+                                    value::Value::string("script")));
+    settle();
     window.selectPage("emGame");
     settle();
     auto* names = window.editor()->findChild<QTableWidget*>(QStringLiteral("emNames"));
@@ -1461,6 +1479,47 @@ void testNavigationAndSettings()
     app::applyTheme(app::Theme::System);
 }
 
+// The machine's pages and a variant's: who has which fields.
+void testMachineAndVariantPages()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+
+    window.selectPage("machine");
+    settle();
+    expect(window.editor()->fieldWidget("ioBoards.platform") != nullptr &&
+               window.editor()->fieldWidget("ini.Game.Rom") == nullptr,
+           "the machine's page has the platform, not the ROM");
+
+    window.selectPage("ini");
+    settle();
+    expect(window.editor()->shownId() == window.game()->game().id &&
+               window.editor()->fieldWidget("ini.Paths.Serial") != nullptr &&
+               window.editor()->fieldWidget("ini.Game.Rom") == nullptr &&
+               window.editor()->fieldWidget("ini.Menu.Title") == nullptr,
+           "the machine's ppuc.ini has the serial line, not the game's keys");
+
+    window.selectPage("wiring");
+    settle();
+    auto* wiring = window.editor()->findChild<QTextBrowser*>(QStringLiteral("wiring"));
+    expect(wiring && wiring->toPlainText().contains(QLatin1String("Wiring")),
+           "the wiring page shows wiring.md");
+
+    window.selectComponent(variant);
+    settle();
+    window.selectPage("menu");
+    settle();
+    // The previous form's widgets go later.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownId() == variant &&
+               window.editor()->fieldWidget("ini.Menu.Title") != nullptr &&
+               window.editor()->fieldWidget("ini.Game.Rom") == nullptr,
+           "the variant's start menu card has the [Menu] keys only");
+}
+
 // Several projects in one window, closing one, and opening them again at the next start.
 void testSeveralProjects()
 {
@@ -1579,6 +1638,7 @@ int main(int argc, char** argv)
     testClipboard();
     testNavigationAndSettings();
     testSeveralProjects();
+    testMachineAndVariantPages();
     std::cout << "all widget tests passed\n";
     return 0;
 }

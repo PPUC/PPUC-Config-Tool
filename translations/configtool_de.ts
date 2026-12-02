@@ -51,6 +51,18 @@
         <translation>Spielfeld</translation>
     </message>
     <message>
+        <source>Wiring</source>
+        <translation>Verkabelung</translation>
+    </message>
+    <message>
+        <source>Start Menu Card</source>
+        <translation>Startmenü-Karte</translation>
+    </message>
+    <message>
+        <source>Machine</source>
+        <translation>Maschine</translation>
+    </message>
+    <message>
         <source>Game</source>
         <translation>Spiel</translation>
     </message>
@@ -125,6 +137,10 @@
     <message>
         <source>Original ROM %1</source>
         <translation>Original-ROM %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>(disabled)</source>
@@ -1198,10 +1214,6 @@
     <message>
         <source>&lt;b&gt;PPUC Config Tool&lt;/b&gt; %1&lt;br&gt;Configures PPUC machines: the boards, what is wired to them, and the game&apos;s rules.&lt;br&gt;&lt;a href=&quot;https://github.com/PPUC&quot;&gt;github.com/PPUC&lt;/a&gt;</source>
         <translation>&lt;b&gt;PPUC Config Tool&lt;/b&gt; %1&lt;br&gt;Konfiguriert PPUC-Maschinen: die Boards, was an ihnen hängt, und die Regeln des Spiels.&lt;br&gt;&lt;a href=&quot;https://github.com/PPUC&quot;&gt;github.com/PPUC&lt;/a&gt;</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>Einstellungen</translation>
     </message>
     <message>
         <source>Tables</source>

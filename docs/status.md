@@ -67,9 +67,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   coilGiMappings, mechs); DIP switches belong to a variant, rules and board effects name theirs
   (`variants`, none: all). `resolveVariant()` lays a variant over the machine for the generator and
   the checks; `generateRuntimePart()` and friends take the default variant of a game that has
-  variants. `ensureVariant()` runs on every import, project open, wizard and new game. Next: the
-  tree as Machine/Variants, rules grouped as effects and game rules, the export dialog, importing
-  a download as a variant.
+  variants. `ensureVariant()` runs on every import, project open, wizard and new game. The tree
+  (step 2) is Machine (page `machine`, its ini, playfield, wiring and media pages, the boards, the
+  slides), Variants (pages by engine, `model::variantPages(engine)`, and the start menu card
+  `menu`), Rules, Tables. Next: rules grouped as effects and game rules, the export dialog,
+  importing a download as a variant.
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings

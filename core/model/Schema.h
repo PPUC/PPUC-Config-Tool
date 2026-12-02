@@ -93,10 +93,14 @@ struct FieldSpec {
 [[nodiscard]] const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes();
 
 // The pages of the game's settings, in the tree's order.
+// The pages of the machine's settings: its part of ppuc.ini, the playfield, the wiring and the
+// media. The machine's own fields are on its page "machine".
 [[nodiscard]] const std::vector<std::string_view>& gamePages();
 // The pages of a variant's settings, the same way: game.yaml's blocks, the switch groups, the
 // coil-GI mappings and its part of ppuc.ini.
 [[nodiscard]] const std::vector<std::string_view>& variantPages();
+// Those a variant of the engine shows ("pinmame" or "script").
+[[nodiscard]] std::vector<std::string_view> variantPages(std::string_view engine);
 
 [[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
 [[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);

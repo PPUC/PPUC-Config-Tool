@@ -16,6 +16,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QTextBrowser>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -33,6 +34,7 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "runtime/Wiring.h"
 
 namespace ppucconfig::app {
 
@@ -260,6 +262,15 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "playfield") {
         return tr("Playfield");
     }
+    if (page == "wiring") {
+        return tr("Wiring");
+    }
+    if (page == "menu") {
+        return tr("Start Menu Card");
+    }
+    if (page == "machine") {
+        return tr("Machine");
+    }
     return tr("Game");
 }
 
@@ -319,14 +330,13 @@ QString ComponentEditor::componentLabel(const Component& component)
     const Value& fields = component.fields;
     if (component.kind == ComponentKind::Variant) {
         // Its title, else what it is: "Original ROM dh_lx2", "Custom Game".
-        QString label = fromUtf8(model::textField(fields, "title"));
-        if (label.isEmpty()) {
-            const std::string rom = runtime::variantRom(component);
-            label = runtime::variantEngine(component) == "script"
-                        ? tr("Custom Game")
-                        : rom.empty() ? tr("Original ROM")
-                                      : tr("Original ROM %1").arg(fromUtf8(rom));
-        }
+        const std::string rom = runtime::variantRom(component);
+        const QString what = runtime::variantEngine(component) == "script"
+                                 ? tr("Custom Game")
+                                 : rom.empty() ? tr("Original ROM")
+                                               : tr("Original ROM %1").arg(fromUtf8(rom));
+        const QString title = fromUtf8(model::textField(fields, "title"));
+        QString label = title.isEmpty() ? what : tr("%1 (%2)").arg(title, what);
         if (!model::isEnabled(fields)) {
             label += QLatin1Char(' ') + tr("(disabled)");
         }
@@ -537,7 +547,9 @@ void ComponentEditor::rebuild()
         component->kind == ComponentKind::Game || component->kind == ComponentKind::Variant;
     QString heading = component->kind == ComponentKind::Game ? fromUtf8(m_game->title())
                                                              : componentLabel(*component);
-    if (paged && !m_page.empty()) {
+    // The machine's page has the game's own fields, as its entry at the top does.
+    const std::string fieldPage = m_page == "machine" ? std::string() : m_page;
+    if (paged && !fieldPage.empty()) {
         heading = pageTitle(m_page) + QStringLiteral(" - ") + heading;
     }
     auto* title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped()), m_content);
@@ -556,7 +568,7 @@ void ComponentEditor::rebuild()
         if (spec.custom) {
             continue;
         }
-        if (paged && spec.page != m_page) {
+        if (paged && spec.page != fieldPage) {
             continue;
         }
         addField({spec, *component, model::fieldAt(component->fields, spec.key)});
@@ -575,8 +587,10 @@ void ComponentEditor::rebuild()
             addSwitchGroups();
         } else if (m_page == "coilGiMappings") {
             addCoilGiMappings();
-        } else if (m_page == "ini") {
+        } else if (m_page == "ini" || m_page == "menu") {
             addIniSettings();
+        } else if (m_page == "wiring") {
+            addWiring();
         } else if (m_page == "playfield") {
             auto* playfield = new PlayfieldPage(
                 m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
@@ -1018,6 +1032,16 @@ void ComponentEditor::addCoilGiMappings()
     m_layout->addWidget(buttons);
 }
 
+void ComponentEditor::addWiring()
+{
+    // wiring.md of the machine, as File -> Wiring saves it.
+    auto* view = new QTextBrowser(m_content);
+    view->setObjectName(QStringLiteral("wiring"));
+    view->setMarkdown(fromUtf8(runtime::wiringDocument(*m_game)));
+    view->setOpenExternalLinks(false);
+    m_layout->addWidget(view, 1);
+}
+
 void ComponentEditor::addIniSettings()
 {
     auto* note = new QLabel(tr("The settings ppuc-pinmame reads from the game folder's ppuc.ini. "
@@ -1096,6 +1120,8 @@ void ComponentEditor::addIniSettings()
 
     // The machine's keys on the game, a game's on its variant (runtime/Variants.h).
     const bool variantKeys = m_game->find(m_id)->kind == ComponentKind::Variant;
+    // A variant's start menu card is a page of its own.
+    const bool menuOnly = m_page == "menu";
     for (const model::IniSection& section : model::iniSections()) {
         auto* box = new QGroupBox(fromView(section.name), m_content);
         box->setToolTip(fromView(section.description));
@@ -1103,7 +1129,8 @@ void ComponentEditor::addIniSettings()
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
             if (key.section == section.name &&
-                runtime::isVariantIniKey(key.section, key.key) == variantKeys) {
+                runtime::isVariantIniKey(key.section, key.key) == variantKeys &&
+                (!variantKeys || (key.section == "Menu") == menuOnly)) {
                 addKey(form, std::string(key.section), std::string(key.key), &key);
             }
         }

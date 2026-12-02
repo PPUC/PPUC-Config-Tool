@@ -3,10 +3,19 @@
 `Hilfe -> Handbuch` (F1) öffnet dieses Handbuch neben dem Fenster, bei dem Kapitel zu dem, was
 gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es oben.
 
-Das Fenster zeigt links das Spiel: seine Boards, mit jedem Schalter, Ausgang, LED-String und jeder
-Matrix darauf, die DIP-Schalter und die Regeln. LEDs und Effekte stehen unter ihrem String oder
-Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix. Wähle einen Eintrag, und seine Felder stehen
-rechts.
+Das Fenster zeigt links jedes offene Projekt, in vier Teilen:
+
+- `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
+  Plattform, Münztür und seriellen Port; darunter stehen ihre `ppuc.ini`, das Spielfeld, die
+  Verkabelung (`wiring.md`) und die Medien, dann die Boards mit jedem Schalter, Ausgang, LED-String
+  und jeder Matrix darauf, und die Attract-Folien. LEDs und Effekte stehen unter ihrem String oder
+  Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.
+- `Varianten`: die Spiele, die die Maschine laufen lässt, das Original-ROM und Custom Games, jedes
+  mit seinen Seiten und DIP-Schaltern ([Spieleinstellungen](03-game-settings.md)).
+- `Regeln`: die Lua-Regeln.
+- `Tabellen`: alle Teile einer Art in einer Tabelle.
+
+Wähle einen Eintrag, und seine Felder stehen rechts.
 
 ## Felder
 

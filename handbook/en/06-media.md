@@ -1,6 +1,6 @@
 # Media
 
-`Settings -> Media` holds the files of the game folder the tool does not write itself. Every
+`Machine -> Media` holds the files of the game folder the tool does not write itself. Every
 change here is one step for `Edit -> Undo` and goes into the project file when it is saved.
 
 ## Translite

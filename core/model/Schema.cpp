@@ -470,15 +470,25 @@ const std::vector<std::string_view>& gamePages()
     // Besides the fields of the main page and the blocks: switch groups, coil-GI mappings and
     // ppuc.ini, which the window edits as tables, and the files of the game folder (media).
     static const std::vector<std::string_view> pages = {
-        "ini", "media", "playfield"};
+        "ini", "playfield", "wiring", "media"};
     return pages;
 }
 
 const std::vector<std::string_view>& variantPages()
 {
     static const std::vector<std::string_view> pages = {
-        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini"};
+        "emGame", "tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "menu"};
     return pages;
+}
+
+std::vector<std::string_view> variantPages(std::string_view engine)
+{
+    // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
+    // follow its coil numbers.
+    if (engine == "script") {
+        return {"emGame", "tilt", "ballSave", "switchGroups", "ini", "menu"};
+    }
+    return {"tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "menu"};
 }
 
 const std::vector<std::string_view>& platforms()
