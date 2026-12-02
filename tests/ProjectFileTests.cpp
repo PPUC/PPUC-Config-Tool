@@ -257,6 +257,15 @@ void testProjectFolder()
     model::Game again = openGame(project);
     expect(again.assets().size() == imported.assets().size(), "foreign files are no assets");
 
+    // A file put into the project's media folder by hand is the project's.
+    const std::filesystem::path manuals = project / "project" / "media" / "manuals";
+    std::filesystem::create_directories(manuals);
+    expect(io::writeTextFile(manuals / "notes.md", "# Notes\n"), "a manual written by hand");
+    model::Game withManual = openGame(project);
+    expect(withManual.assets().size() == imported.assets().size() + 1,
+           "a file in the project's media folder is an asset");
+    std::filesystem::remove(manuals / "notes.md");
+
     // A rule's Lua edited in the folder is what the project has.
     const Component* rule = nullptr;
     for (const Component& component : again.components()) {

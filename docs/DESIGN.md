@@ -214,7 +214,8 @@ Observations that matter for the format decision:
   git: a zip's every save is one opaque blob). Saving to a path without the
   `.ppuc` extension writes the entries as files into that folder; opening a
   folder with `project/manifest.json` reads them back. The manifest lists every
-  entry the save wrote (`entries`): opening takes only those as assets, and the
+  entry the save wrote (`entries`): opening takes only those as assets (and
+  whatever is in `project/media/`, put there by hand or a script), and the
   next save removes those the project no longer has. Everything else in the
   folder (a repository's README, its tools, `.git`, hidden files) is not the
   project's and is left alone. A file that would not change is not rewritten,

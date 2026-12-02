@@ -15,6 +15,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Project folders: a project unpacked into a folder, for a git repository (`File -> Save As
   Project Folder...`, `File -> Open Project Folder...`, `ppuc-config import <project> <folder>`).
   A save rewrites only what changed and leaves the repository's other files alone.
+- `ppuc-config`: `export --variant`, `stick` (all variants for the start menu) and `vpx` (a
+  custom game beside a table); `info` lists the variants.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.

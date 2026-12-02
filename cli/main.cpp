@@ -4,7 +4,9 @@
 //   ppuc-config import <game folder | zipped game folder | content folder | .tar.gz | project>
 //                      <new.ppuc | project folder>
 //                      [--author NAME] [--game TITLE|UUID]
-//   ppuc-config export <project> <folder | file.zip>
+//   ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]
+//   ppuc-config stick <project> <games folder>
+//   ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
 //
@@ -25,7 +27,9 @@
 #include "io/Yaml.h"
 #include "model/Game.h"
 #include "project/ProjectFile.h"
+#include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "runtime/Wiring.h"
 #include "validate/Validation.h"
 
@@ -40,7 +44,9 @@ int usage()
                  "  ppuc-config import <game folder | zip | content folder | tar.gz | project>\n"
                  "                     <new.ppuc | project folder>\n"
                  "                     [--author NAME] [--game TITLE|UUID]\n"
-                 "  ppuc-config export <project> <folder | file.zip>\n"
+                 "  ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]\n"
+                 "  ppuc-config stick <project> <games folder>\n"
+                 "  ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
                  "  ppuc-config wiring <project> [wiring.md]\n";
     return 2;
@@ -148,6 +154,10 @@ int info(const std::filesystem::path& path)
               << "LED strings: " << game->ofKind(model::ComponentKind::LedString).size() << '\n'
               << "rules:     " << game->ofKind(model::ComponentKind::Rule).size() << '\n'
               << "assets:    " << game->assets().size() << '\n';
+    for (const model::Component* variant : runtime::variants(*game)) {
+        std::cout << "variant:   " << model::textField(variant->fields, "title") << " ("
+                  << variant->id << (game->isActive(*variant) ? "" : ", disabled") << ")\n";
+    }
     for (const validate::Issue& issue : validate::validate(*game)) {
         const model::Component* component = game->find(issue.componentId);
         std::string where;
@@ -184,20 +194,84 @@ int importGame(const std::filesystem::path& source, const std::filesystem::path&
     return 0;
 }
 
-int exportGame(const std::filesystem::path& source, const std::filesystem::path& target)
+// The variant a title or an ID names; empty with an error when none does.
+std::string variantNamed(const model::Game& game, const std::string& name)
 {
-    const std::optional<model::Game> game = open(source);
-    if (!game) {
-        return 1;
+    for (const model::Component* variant : runtime::variants(game)) {
+        if (variant->id == name || model::textField(variant->fields, "title") == name) {
+            return variant->id;
+        }
     }
-    const project::ExportResult exported = project::exportForDistribution(*game, target);
+    std::cerr << "error: no variant " << name << "; the project has:";
+    for (const model::Component* variant : runtime::variants(game)) {
+        std::cerr << " \"" << model::textField(variant->fields, "title") << "\"";
+    }
+    std::cerr << '\n';
+    return {};
+}
+
+int finished(const project::ExportResult& exported, const std::filesystem::path& target)
+{
     printAll("issue: ", exported.issues);
     if (!exported.ok) {
         std::cerr << "error: " << exported.error << '\n';
         return 1;
     }
-    std::cout << "wrote " << target.string() << '\n';
+    std::cout << "wrote " << io::utf8FromPath(target) << '\n';
     return 0;
+}
+
+// The game folder of the default variant, or of the one named.
+int exportGame(const std::filesystem::path& source, const std::filesystem::path& target,
+               const std::string& variant)
+{
+    const std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    if (variant.empty()) {
+        return finished(project::exportForDistribution(*game, target), target);
+    }
+    const std::string id = variantNamed(*game, variant);
+    if (id.empty()) {
+        return 1;
+    }
+    return finished(project::exportVariant(*game, id, target), target);
+}
+
+// Every enabled variant into a games folder for ppuc-menu, with its start menu card.
+int exportStick(const std::filesystem::path& source, const std::filesystem::path& target)
+{
+    const std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    std::vector<std::string> folders;
+    const int status = finished(project::exportStartMenu(*game, target, &folders), target);
+    for (const std::string& folder : folders) {
+        std::cout << "  " << folder << '\n';
+    }
+    return status;
+}
+
+// A custom game beside a Visual Pinball X table: the default variant, or the one named.
+int exportVpx(const std::filesystem::path& source, const std::filesystem::path& table,
+              const std::string& variant)
+{
+    const std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    std::string id;
+    if (!variant.empty()) {
+        id = variantNamed(*game, variant);
+    } else if (const model::Component* fallback = runtime::defaultVariant(*game)) {
+        id = fallback->id;
+    }
+    if (id.empty()) {
+        return 1;
+    }
+    return finished(project::exportForVpx(*game, id, table), table);
 }
 
 int check(const std::filesystem::path& source, std::filesystem::path checker)
@@ -236,6 +310,7 @@ int main(int argc, char** argv)
     std::vector<std::string> args(argv + 1, argv + argc);
     std::string author;
     std::string contentGame;
+    std::string variant;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -243,6 +318,8 @@ int main(int argc, char** argv)
             author = args[++i];
         } else if (args[i] == "--game" && i + 1 < args.size()) {
             contentGame = args[++i];
+        } else if (args[i] == "--variant" && i + 1 < args.size()) {
+            variant = args[++i];
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
             checker = args[++i];
         } else {
@@ -261,7 +338,13 @@ int main(int argc, char** argv)
         return importGame(path(1), path(2), author, contentGame);
     }
     if (command == "export" && positional.size() == 3) {
-        return exportGame(path(1), path(2));
+        return exportGame(path(1), path(2), variant);
+    }
+    if (command == "stick" && positional.size() == 3) {
+        return exportStick(path(1), path(2));
+    }
+    if (command == "vpx" && positional.size() == 3) {
+        return exportVpx(path(1), path(2), variant);
     }
     if (command == "wiring" && (positional.size() == 2 || positional.size() == 3)) {
         const std::optional<model::Game> game = open(path(1));

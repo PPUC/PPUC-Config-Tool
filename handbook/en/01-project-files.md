@@ -21,8 +21,9 @@ is a `.lua` file of its own in `project/rules/`.
 - `File -> Save As Project Folder...` saves into an empty folder, or into a project folder again.
   `Save` then writes into the folder.
 - `File -> Open Project Folder...` opens it (the folder with `project/manifest.json`).
-- The tool knows its own files by the list in `project/manifest.json`. Everything else in the
-  folder is left alone: a repository's README and tools, `.git`, hidden files. What the project no
+- The tool knows its own files by the list in `project/manifest.json`, and takes everything in
+  `project/media/` as the project's too (a manual or a variant's file added there by hand or by a
+  script). Everything else in the folder is left alone: a repository's README and tools, `.git`, hidden files. What the project no
   longer has (a removed rule, a file) is deleted on the next save. A file whose content is the same
   is not written again.
 - A rule's Lua edited in the folder, with an editor or by a script, is what the next opening
@@ -30,6 +31,11 @@ is a `.lua` file of its own in `project/rules/`.
   as in a project file.
 - `ppuc-config import <project file> <folder>` turns a project file into a project folder, and
   `ppuc-config import <folder> <file>.ppuc` the other way round.
+
+On the command line, `ppuc-config export <project> <folder> --variant <title>` writes one
+variant's game folder, `ppuc-config stick <project> <games folder>` what `Export To USB Stick`
+writes, and `ppuc-config vpx <project> <table.vpx> --variant <title>` a custom game beside a
+Visual Pinball X table.
 
 ## Running it
 

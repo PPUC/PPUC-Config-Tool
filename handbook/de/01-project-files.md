@@ -21,8 +21,9 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
 - `Datei -> Als Projektordner speichern...` speichert in einen leeren Ordner oder erneut in einen
   Projektordner. `Speichern` schreibt danach in den Ordner.
 - `Datei -> Projektordner öffnen...` öffnet ihn (den Ordner mit `project/manifest.json`).
-- Das Tool erkennt seine eigenen Dateien an der Liste in `project/manifest.json`. Alles andere im
-  Ordner bleibt unberührt: README und Werkzeuge eines Repositorys, `.git`, versteckte Dateien. Was
+- Das Tool erkennt seine eigenen Dateien an der Liste in `project/manifest.json` und nimmt alles in
+  `project/media/` ebenfalls als Teil des Projekts (ein Handbuch oder eine Datei einer Variante, von
+  Hand oder per Skript dort abgelegt). Alles andere im Ordner bleibt unberührt: README und Werkzeuge eines Repositorys, `.git`, versteckte Dateien. Was
   das Projekt nicht mehr hat (eine entfernte Regel, eine Datei), löscht das nächste Speichern. Eine
   Datei mit unverändertem Inhalt wird nicht neu geschrieben.
 - Eine im Ordner bearbeitete Lua-Datei einer Regel, im Editor oder per Skript, liest das nächste
@@ -30,6 +31,11 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
   aus dem Projekt neu geschrieben.
 - `ppuc-config import <Projektdatei> <Ordner>` macht aus einer Projektdatei einen Projektordner,
   `ppuc-config import <Ordner> <Datei>.ppuc` umgekehrt.
+
+Auf der Kommandozeile schreibt `ppuc-config export <Projekt> <Ordner> --variant <Titel>` den
+Spielordner einer Variante, `ppuc-config stick <Projekt> <Spieleordner>` das, was `Auf USB-Stick
+exportieren` schreibt, und `ppuc-config vpx <Projekt> <Tisch.vpx> --variant <Titel>` ein Custom
+Game neben einen Tisch von Visual Pinball X.
 
 ## Ausführen
 

@@ -511,7 +511,8 @@ OpenResult readProjectPart(EntrySource& reader, const std::filesystem::path& pat
         }
     }
     // The files it wrote, when the save said so: a project folder may hold other files too
-    // (a repository's README, its tools), which are not the project's.
+    // (a repository's README, its tools), which are not the project's. What is in the project's
+    // own media folder is the project's, also when it was put there by hand or by a script.
     std::optional<std::set<std::string>> listed;
     if (const Value* entries = manifest.document.find("entries"); entries && entries->isList()) {
         listed.emplace();
@@ -522,7 +523,7 @@ OpenResult readProjectPart(EntrySource& reader, const std::filesystem::path& pat
     for (const std::string& name : names) {
         if ((startsWith(name, kProjectFolder) && !model::isProjectMedia(name)) ||
             startsWith(name, kTeamFolder) || generated.count(name) ||
-            (listed && !listed->count(name))) {
+            (listed && !listed->count(name) && !model::isProjectMedia(name))) {
             continue;
         }
         game.assets().push_back(reader.asset(name));
