@@ -134,6 +134,7 @@ QWidget* WizardDialog::createInputPage()
     layout->addWidget(m_json, 3);
 
     auto* locations = new QFormLayout;
+    locations->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     for (const wizard::DiagramKind& kind : wizard::diagramKinds()) {
         auto* row = new QHBoxLayout;
         auto* edit = new QLineEdit(page);

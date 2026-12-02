@@ -529,6 +529,7 @@ void TableEditor::setFieldOfSelected(int column)
     dialog.setObjectName(QStringLiteral("setFieldDialog"));
     dialog.setWindowTitle(tr("Set %1").arg(m_columns[static_cast<std::size_t>(column)].title));
     auto* layout = new QFormLayout(&dialog);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     QWidget* widget = createFieldWidget(*m_game, spec, *first, current, &dialog,
                                         [chosen](std::optional<Value> value) {
                                             *chosen = std::move(value);

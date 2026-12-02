@@ -33,7 +33,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   (`Edit -> Copy`, `Paste`, `Duplicate`); duplicating an output takes its effects along, and
   boards, strings and matrices can be duplicated too.
 - The handbook in German too, shown in the language of the user interface.
-- The user interface in German, chosen in `Language` or by the system's language.
+- The user interface in German, chosen in `Settings` or by the system's language.
+- Settings (`File -> Settings...`, on macOS in the application menu): the theme (light, dark or
+  as the system has it) and the language.
+- Back and forward through what was shown, as in a web browser: the arrows at the top of the
+  window and `View -> Back`, `View -> Forward`.
 - The checks' issues, undo labels, import and save messages and the wizard's errors and notes
   in the language of the user interface too; `ppuc-config` stays English.
 - A project file runs as it is: `ppuc-pinmame --game flash.ppuc`, or the file in `ppuc-menu`'s

@@ -4,6 +4,7 @@
 
 #include <cstdio>
 
+#include "Appearance.h"
 #include "MainWindow.h"
 #include "Translations.h"
 
@@ -20,6 +21,7 @@ int main(int argc, char** argv)
     }
     QApplication::setWindowIcon(icon);
     ppucconfig::app::installTranslations();
+    ppucconfig::app::applyTheme(ppucconfig::app::loadTheme());
 
     // --version, for the packaging scripts and for support: the packaged app starts and says
     // which it is.

@@ -35,12 +35,23 @@ in der Datei stehen. Sie bleiben erhalten, und einfache Werte kannst du dort än
 Das Lua einer Regel bearbeitest du unter ihren Feldern, mit Farben, Vervollständigung und
 Prüfungen; siehe [Regeln](04-rules.md).
 
-## Sprache
+## Zurück und vor
 
-Das Tool spricht die Sprache des Betriebssystems, wenn es sie hat (Englisch, Deutsch), sonst
-Englisch. `Sprache` in der Menüleiste wählt eine andere; sie wechselt beim nächsten Start. Dieses
-Handbuch gibt es auf Englisch und Deutsch; die Meldungen der Prüfungen und die Beschreibungen der
-`ppuc.ini`-Einstellungen sind Englisch.
+Die Pfeile oben im Fenster gehen wie in einem Webbrowser zurück zu dem, was vorher gezeigt wurde,
+und wieder vor: ein Teil, eine Seite der Spieleinstellungen oder eine Tabelle. `Ansicht -> Zurück`
+und `Ansicht -> Vor` tun dasselbe (Cmd+[ und Cmd+] unter macOS, sonst Alt+Links und Alt+Rechts).
+Ein zwischendurch gelöschter Teil wird übersprungen.
+
+## Einstellungen
+
+`Datei -> Einstellungen...` (unter macOS `PPUC Config Tool -> Einstellungen...`, Cmd+,) enthält die
+Einstellungen des Tools selbst, nicht die des Spiels:
+
+- **Design**: hell, dunkel oder wie das Betriebssystem. Es wechselt sofort.
+- **Sprache**: Das Tool spricht die Sprache des Betriebssystems, wenn es sie hat (Englisch,
+  Deutsch), sonst Englisch; hier wählst du eine andere. Sie wechselt beim nächsten Start. Dieses
+  Handbuch gibt es auf Englisch und Deutsch; die Meldungen der Prüfungen und die Beschreibungen
+  der `ppuc.ini`-Einstellungen sind Englisch.
 
 ## Kopieren und Einfügen
 

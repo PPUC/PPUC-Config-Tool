@@ -33,12 +33,23 @@ kept, and plain values can be changed there.
 A rule's Lua is edited below its fields, with colors, completion and checks; see
 [Rules](04-rules.md).
 
-## Language
+## Back and forward
 
-The tool speaks the language of the operating system when it has it (English, German), else
-English. `Language` in the menu bar chooses another; it changes at the next start. This handbook
-is in English and German; the checks' messages and the descriptions of `ppuc.ini` settings are
-English.
+The arrows at the top of the window, as in a web browser, go back to what was shown before and
+forward again: a part, a page of the game's settings or a table. `View -> Back` and
+`View -> Forward` do the same (Cmd+[ and Cmd+] on macOS, Alt+Left and Alt+Right elsewhere). A part
+deleted in between is skipped.
+
+## Settings
+
+`File -> Settings...` (on macOS `PPUC Config Tool -> Settings...`, Cmd+,) holds the tool's own
+settings, not the game's:
+
+- **Theme**: light, dark, or as the operating system has it. It changes at once.
+- **Language**: the tool speaks the language of the operating system when it has it (English,
+  German), else English; here you choose another. It changes at the next start. This handbook is
+  in English and German; the checks' messages and the descriptions of `ppuc.ini` settings are
+  English.
 
 ## Copy and paste
 

@@ -62,8 +62,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Copy and paste (`edit/Clipboard`): parts with their descendants as JSON on the clipboard
   (`application/x-ppuc-config-components`), pasted with new IDs, free numbers and places,
   references among them remapped; duplicating is copy and paste in place.
-- German user interface (`translations/configtool_de.ts`, `app/Translations`, `Language` in the
-  menu bar, the system's language by default) and German handbook (`handbook/de/`, shown in
+- German user interface (`translations/configtool_de.ts`, `app/Translations`, `Settings` (`app/SettingsDialog`, the theme in `app/Appearance`, after
+  ColorizingDMD), the system's language by default) and German handbook (`handbook/de/`, shown in
   the interface's language, English where a chapter is missing). The core's texts (issues, undo
   labels, import, open and save messages, the wizard's errors and notes) are kept in English and
   as `text::Message` (`core/text/Message.h`: an English pattern with %1 to %9 and its

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "NavigationHistory.h"
 #include "edit/History.h"
 #include "model/Game.h"
 #include "validate/Validation.h"
@@ -79,6 +80,12 @@ public:
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
+    // Back and forward through what the window showed, as in a web browser.
+    void goBack();
+    void goForward();
+    [[nodiscard]] const NavigationHistory& navigation() const { return m_navigation; }
+    // The settings (Settings...): the theme at once, the language from the next start.
+    void editSettings();
 
     // For the widget tests.
     [[nodiscard]] QTreeWidget* tree() const { return m_tree; }
@@ -133,11 +140,18 @@ private:
     [[nodiscard]] std::optional<model::ComponentKind> currentTable() const;
     // The game's LED colors for the color picker.
     void updateGameColors();
+    // The key of a tree item for the history (NavigationHistory.h), or empty; and back.
+    [[nodiscard]] std::string placeOf(const QTreeWidgetItem* item) const;
+    [[nodiscard]] QTreeWidgetItem* itemOf(const std::string& place) const;
+    void goBackOrForward(bool back);
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.
     std::optional<std::filesystem::path> m_path;
     edit::History m_history;
+    NavigationHistory m_navigation;
+    // While going back or forward: the place shown is not noted.
+    bool m_navigating = false;
     std::vector<validate::Issue> m_issues;
     // Where config-tool downloads were unpacked; removed with the window.
     std::vector<std::filesystem::path> m_unpacked;
@@ -154,6 +168,8 @@ private:
     QAction* m_copy = nullptr;
     QAction* m_paste = nullptr;
     QAction* m_duplicate = nullptr;
+    QAction* m_back = nullptr;
+    QAction* m_forward = nullptr;
 };
 
 } // namespace ppucconfig::app

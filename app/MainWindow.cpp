@@ -34,14 +34,17 @@
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
+#include <QToolBar>
 #include <QTreeWidget>
 
 #include <map>
 
+#include "Appearance.h"
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "edit/Clipboard.h"
 #include "HandbookWindow.h"
+#include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
 #include "WizardDialog.h"
@@ -161,7 +164,10 @@ MainWindow::MainWindow()
     connect(m_tableEditor, &TableEditor::deleteRequested, this,
             [this](const std::vector<std::string>& ids) { deleteComponents(ids, true); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this,
-            [this](QTreeWidgetItem*, QTreeWidgetItem*) {
+            [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
+                if (!m_navigating) {
+                    m_navigation.note(placeOf(current));
+                }
                 refreshEditor();
                 updateActions();
             });
@@ -200,6 +206,10 @@ void MainWindow::createMenus()
     file->addAction(tr("Export Game As &Zip..."), this, &MainWindow::exportToZip);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addSeparator();
+    // On macOS Qt moves it to the application menu, by its role (set below).
+    QAction* settings = file->addAction(tr("Se&ttings..."), QKeySequence::Preferences, this,
+                                        &MainWindow::editSettings);
+    file->addSeparator();
     QAction* quit = file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
     QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
@@ -226,27 +236,21 @@ void MainWindow::createMenus()
     connect(deleteKey, &QAction::triggered, m_delete, &QAction::trigger);
     m_tree->addAction(deleteKey);
 
-    // The language of the user interface (Translations.h): from the next start.
-    QMenu* language = menuBar()->addMenu(tr("&Language"));
-    auto* languages = new QActionGroup(language);
-    auto addLanguage = [this, language, languages](const QString& code, const QString& label) {
-        QAction* action = language->addAction(label);
-        action->setCheckable(true);
-        action->setChecked(loadLanguage() == code);
-        languages->addAction(action);
-        connect(action, &QAction::triggered, this, [this, code] {
-            if (code == loadLanguage()) {
-                return;
-            }
-            saveLanguage(code);
-            QMessageBox::information(this, tr("Language"),
-                                     tr("The language changes when the tool is started again."));
-        });
-    };
-    addLanguage(QString(), tr("As the System"));
-    for (const QString& code : availableLanguages()) {
-        addLanguage(code, languageName(code));
-    }
+    // Back and forward through what the window showed, as in a web browser (after
+    // ColorizingDMD): in the View menu and as the toolbar's first buttons.
+    QMenu* view = menuBar()->addMenu(tr("&View"));
+    m_back = view->addAction(style()->standardIcon(QStyle::SP_ArrowBack), tr("&Back"),
+                             QKeySequence::Back, this, &MainWindow::goBack);
+    m_back->setToolTip(tr("Back to what was shown before"));
+    m_forward = view->addAction(style()->standardIcon(QStyle::SP_ArrowForward), tr("&Forward"),
+                                QKeySequence::Forward, this, &MainWindow::goForward);
+    m_forward->setToolTip(tr("Forward again"));
+    auto* toolbar = addToolBar(tr("Navigation"));
+    toolbar->setObjectName(QStringLiteral("navigation"));
+    toolbar->setMovable(false);
+    toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    toolbar->addAction(m_back);
+    toolbar->addAction(m_forward);
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });
@@ -270,6 +274,7 @@ void MainWindow::createMenus()
         }
     }
     quit->setMenuRole(QAction::QuitRole);
+    settings->setMenuRole(QAction::PreferencesRole);
     about->setMenuRole(QAction::AboutRole);
 }
 
@@ -529,6 +534,80 @@ void MainWindow::selectComponent(const std::string& id)
     }
 }
 
+std::string MainWindow::placeOf(const QTreeWidgetItem* item) const
+{
+    if (!item) {
+        return {};
+    }
+    if (const QVariant page = item->data(0, kPageRole); page.isValid()) {
+        return "p:" + toUtf8(page.toString());
+    }
+    if (const QVariant table = item->data(0, kTableRole); table.isValid()) {
+        return "t:" + std::to_string(table.toInt());
+    }
+    if (const QVariant heading = item->data(0, kHeadingRole); heading.isValid()) {
+        return "h:" + std::to_string(heading.toInt());
+    }
+    const std::string id = toUtf8(item->data(0, kIdRole).toString());
+    return id.empty() ? std::string() : "c:" + id;
+}
+
+QTreeWidgetItem* MainWindow::itemOf(const std::string& place) const
+{
+    QTreeWidgetItemIterator it(m_tree);
+    while (*it) {
+        if (placeOf(*it) == place) {
+            return *it;
+        }
+        ++it;
+    }
+    return nullptr;
+}
+
+void MainWindow::goBack()
+{
+    goBackOrForward(true);
+}
+
+void MainWindow::goForward()
+{
+    goBackOrForward(false);
+}
+
+void MainWindow::goBackOrForward(bool back)
+{
+    const auto exists = [this](const std::string& place) { return itemOf(place) != nullptr; };
+    const std::optional<std::string> place =
+        back ? m_navigation.back(exists) : m_navigation.forward(exists);
+    if (QTreeWidgetItem* item = place ? itemOf(*place) : nullptr) {
+        m_navigating = true;
+        for (QTreeWidgetItem* parent = item->parent(); parent; parent = parent->parent()) {
+            parent->setExpanded(true);
+        }
+        m_tree->setCurrentItem(item);
+        m_tree->scrollToItem(item);
+        m_navigating = false;
+    }
+    updateActions();
+}
+
+void MainWindow::editSettings()
+{
+    SettingsDialog dialog(loadTheme(), loadLanguage(), this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    if (dialog.theme() != loadTheme()) {
+        saveTheme(dialog.theme());
+        applyTheme(dialog.theme());
+    }
+    if (dialog.language() != loadLanguage()) {
+        saveLanguage(dialog.language());
+        QMessageBox::information(this, tr("Language"),
+                                 tr("The language changes when the tool is started again."));
+    }
+}
+
 std::string MainWindow::currentPage() const
 {
     const QTreeWidgetItem* item = m_tree->currentItem();
@@ -641,6 +720,7 @@ void MainWindow::showLedRunDialog(const std::string& stringId)
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Add GI Run to %1").arg(ComponentEditor::componentLabel(*string)));
     auto* form = new QFormLayout(&dialog);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     auto* note = new QLabel(
         tr("A run of LEDs in one go: every position from the first to the last, each named after "
            "its position. The string has %1 LEDs; %2 are taken.")
@@ -1106,6 +1186,7 @@ void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> 
     m_game = std::move(game);
     m_path = std::move(path);
     m_history.clear(modified);
+    m_navigation.clear();
     m_tree->clear();
     rebuildTree();
     refreshIssues();
@@ -1336,6 +1417,10 @@ void MainWindow::updateActions()
     m_copy->setEnabled(m_game.has_value());
     m_paste->setEnabled(m_game.has_value());
     m_duplicate->setEnabled(m_game.has_value());
+    if (m_back) {
+        m_back->setEnabled(m_navigation.canGoBack());
+        m_forward->setEnabled(m_navigation.canGoForward());
+    }
 }
 
 std::vector<std::string> MainWindow::selectedParts() const

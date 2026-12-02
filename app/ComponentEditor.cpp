@@ -405,7 +405,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"weight", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Order")},
         {"editorMode", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Edited as")},
         {"enabled", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Enabled")},
-        {"notes", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Notes")},
+        {"notes", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Description")},
         {"ioBoards.platform", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Platform")},
         {"ini.Game.Rom", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "ROM")},
         {"ini.Game.Engine", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Engine")},
@@ -527,6 +527,7 @@ void ComponentEditor::rebuild()
 
     auto* formWidget = new QWidget(m_content);
     m_form = new QFormLayout(formWidget);
+    m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_layout->addWidget(formWidget);
     for (const FieldSpec& spec : model::fieldsOf(component->kind)) {
         if (spec.custom) {
@@ -1073,6 +1074,7 @@ void ComponentEditor::addIniSettings()
         auto* box = new QGroupBox(fromView(section.name), m_content);
         box->setToolTip(fromView(section.description));
         auto* form = new QFormLayout(box);
+        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
             if (key.section == section.name) {
                 addKey(form, std::string(key.section), std::string(key.key), &key);
@@ -1101,6 +1103,7 @@ void ComponentEditor::addIniSettings()
                 if (!others) {
                     others = new QGroupBox(tr("Not in ppuc's reference"), m_content);
                     form = new QFormLayout(others);
+                    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
                 }
                 addKey(form, section.first, entry.first, nullptr);
                 form->labelForField(form->itemAt(form->rowCount() - 1, QFormLayout::FieldRole)

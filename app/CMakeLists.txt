@@ -3,6 +3,8 @@ set(CMAKE_AUTOMOC ON)
 # The window, as a library of its own so that widget tests can link it (as ColorizingDMD's
 # colorizing_qt_v2_widgets).
 add_library(ppuc_config_widgets STATIC
+    Appearance.cpp
+    Appearance.h
     ColorEdit.cpp
     ColorEdit.h
     ComponentEditor.cpp
@@ -17,8 +19,11 @@ add_library(ppuc_config_widgets STATIC
     MainWindow.h
     MediaPage.cpp
     MediaPage.h
+    NavigationHistory.h
     PlayfieldPage.cpp
     PlayfieldPage.h
+    SettingsDialog.cpp
+    SettingsDialog.h
     SlideEditor.cpp
     SlideEditor.h
     TableEditor.cpp

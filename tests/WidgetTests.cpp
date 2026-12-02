@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QImage>
 #include <QTimer>
+#include <QToolBar>
 #include <QDialog>
 #include <QCompleter>
 #include <QKeyEvent>
@@ -28,6 +29,7 @@
 #include <filesystem>
 #include <set>
 
+#include "Appearance.h"
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
@@ -35,6 +37,7 @@
 #include "HandbookWindow.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
+#include "SettingsDialog.h"
 #include "SlideEditor.h"
 #include "TableEditor.h"
 #include "WizardDialog.h"
@@ -1319,6 +1322,90 @@ void testClipboard()
 
 } // namespace
 
+// Back and forward through what was shown, the Settings dialog and the theme.
+void testNavigationAndSettings()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string gameId = window.game()->game().id;
+    std::vector<std::string> parts;
+    for (const model::Component& component : window.game()->components()) {
+        if (component.kind != ComponentKind::Game) {
+            parts.push_back(component.id);
+        }
+    }
+    expect(parts.size() >= 2, "the fixture has parts");
+    expect(!window.navigation().canGoBack(), "nothing to go back to after opening");
+
+    window.selectPage("tilt");
+    window.selectComponent(parts[0]);
+    settle();
+    expect(window.navigation().canGoBack() && !window.navigation().canGoForward(),
+           "back after choosing");
+    window.goBack();
+    settle();
+    expect(window.editor()->shownPage() == "tilt", "back to the tilt page");
+    window.goBack();
+    settle();
+    expect(window.editor()->shownId() == gameId && window.editor()->shownPage().empty() &&
+               !window.navigation().canGoBack(),
+           "back to the game");
+    window.goForward();
+    settle();
+    expect(window.editor()->shownPage() == "tilt" && window.navigation().canGoForward(),
+           "forward to the tilt page");
+    window.selectComponent(parts[1]);
+    settle();
+    expect(!window.navigation().canGoForward(), "a new place drops the ones ahead");
+    // A deleted part is skipped on the way back.
+    window.selectComponent(parts[0]);
+    window.selectComponent(parts[1]);
+    settle();
+    const std::size_t before = window.navigation().size();
+    expect(window.deleteComponent(parts[0], false), "deleted");
+    settle();
+    window.goBack();
+    settle();
+    expect(window.navigation().size() < before && window.editor()->shownId() != parts[0],
+           "the deleted part is skipped");
+
+    auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("navigation"));
+    expect(toolbar && toolbar->actions().size() == 2, "the toolbar has back and forward");
+
+    // Settings, in the application menu on macOS by its role; nothing else gets a role but
+    // Quit and About.
+    QAction* settings = nullptr;
+    int otherRoles = 0;
+    for (QAction* menu : window.menuBar()->actions()) {
+        for (QAction* action : menu->menu() ? menu->menu()->actions() : QList<QAction*>()) {
+            if (action->menuRole() == QAction::PreferencesRole) {
+                settings = action;
+            } else if (action->menuRole() != QAction::NoRole &&
+                       action->menuRole() != QAction::QuitRole &&
+                       action->menuRole() != QAction::AboutRole) {
+                ++otherRoles;
+            }
+        }
+    }
+    expect(settings != nullptr && otherRoles == 0, "Settings is the one Preferences action");
+
+    app::SettingsDialog dialog(app::Theme::Dark, QStringLiteral("de"));
+    expect(dialog.theme() == app::Theme::Dark && dialog.language() == QLatin1String("de"),
+           "the dialog shows what is set");
+    dialog.themeBox()->setCurrentIndex(dialog.themeBox()->findData(static_cast<int>(app::Theme::Light)));
+    dialog.languageBox()->setCurrentIndex(0);
+    expect(dialog.theme() == app::Theme::Light && dialog.language().isEmpty(),
+           "and returns what is chosen");
+
+    app::applyTheme(app::Theme::Dark);
+    expect(app::isDarkThemeShown(), "dark");
+    app::applyTheme(app::Theme::Light);
+    expect(!app::isDarkThemeShown(), "light");
+    app::applyTheme(app::Theme::System);
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -1341,6 +1428,7 @@ int main(int argc, char** argv)
     testGerman();
     testGermanCoreTexts();
     testClipboard();
+    testNavigationAndSettings();
     std::cout << "all widget tests passed\n";
     return 0;
 }
