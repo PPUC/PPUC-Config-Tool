@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <functional>
 #include <QMimeData>
 #include <QGuiApplication>
 #include <QClipboard>
@@ -199,7 +200,7 @@ void MainWindow::createMenus()
     file->addAction(tr("Export Game As &Zip..."), this, &MainWindow::exportToZip);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addSeparator();
-    file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
+    QAction* quit = file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
 
     QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
     m_undo = editMenu->addAction(tr("&Undo"), QKeySequence::Undo, this, &MainWindow::undo);
@@ -250,7 +251,26 @@ void MainWindow::createMenus()
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });
     handbook->setShortcuts({QKeySequence::HelpContents, QKeySequence(Qt::Key_F1)});
-    help->addAction(tr("&About"), this, &MainWindow::showAbout);
+    QAction* about = help->addAction(tr("&About"), this, &MainWindow::showAbout);
+
+    // On macOS Qt moves actions whose text looks like "config", "settings" or "about" into the
+    // application menu; "Import config-tool Download" ended up as Preferences there. Only Quit
+    // and About belong in that menu.
+    const std::function<void(QMenu*)> noRoles = [&noRoles](QMenu* menu) {
+        for (QAction* action : menu->actions()) {
+            action->setMenuRole(QAction::NoRole);
+            if (action->menu()) {
+                noRoles(action->menu());
+            }
+        }
+    };
+    for (QAction* action : menuBar()->actions()) {
+        if (action->menu()) {
+            noRoles(action->menu());
+        }
+    }
+    quit->setMenuRole(QAction::QuitRole);
+    about->setMenuRole(QAction::AboutRole);
 }
 
 MainWindow::~MainWindow()
