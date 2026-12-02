@@ -96,6 +96,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    // A new theme or palette: the arrows are drawn in the text color again.
+    void changeEvent(QEvent* event) override;
 
 private:
     void createMenus();
@@ -144,6 +146,8 @@ private:
     [[nodiscard]] std::string placeOf(const QTreeWidgetItem* item) const;
     [[nodiscard]] QTreeWidgetItem* itemOf(const std::string& place) const;
     void goBackOrForward(bool back);
+    // The back and forward arrows in the palette's text color, so they show in a dark theme.
+    void updateArrowIcons();
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.

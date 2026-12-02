@@ -168,6 +168,9 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
         return ranges.join(QStringLiteral(", "));
     }
     case FieldType::Integer:
+        if (spec.percent && value->toInteger()) {
+            return QStringLiteral("%1 %").arg(model::byteToPercent(*value->toInteger()));
+        }
         for (const auto& [number, name] : spec.named) {
             if (value->toInteger() == number) {
                 return fromView(name);
@@ -231,6 +234,30 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
                 const QVariant data = box->currentData();
                 set(data.isValid() ? std::optional<Value>(Value::integer(data.toLongLong()))
                                    : std::nullopt);
+            });
+            widget = box;
+            break;
+        }
+        if (spec.percent) {
+            // 0 to 100 %, written as 0 to 255; what is not touched keeps its byte.
+            auto* box = new QSpinBox(parent);
+            box->setRange(0, 100);
+            box->setSuffix(QStringLiteral(" %"));
+            const std::optional<int64_t> current = value ? value->toInteger() : std::nullopt;
+            if (current) {
+                box->setValue(model::byteToPercent(*current));
+            } else {
+                box->setSpecialValueText(ComponentEditor::tr("(not set)"));
+                box->setMinimum(-1);
+                box->setValue(-1);
+            }
+            box->setToolTip(ComponentEditor::tr("0 to 100 %, written as 0 to 255"));
+            QObject::connect(box, &QSpinBox::valueChanged, box, [set](int percent) {
+                if (percent < 0) {
+                    set(std::nullopt);
+                } else {
+                    set(Value::integer(model::percentToByte(percent)));
+                }
             });
             widget = box;
             break;

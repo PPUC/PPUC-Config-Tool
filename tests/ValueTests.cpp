@@ -2,6 +2,7 @@
 #include "io/Ini.h"
 #include "io/Json.h"
 #include "io/Yaml.h"
+#include "model/Schema.h"
 
 using namespace ppucconfig;
 using test::expect;
@@ -78,8 +79,25 @@ void testIni()
 
 } // namespace
 
+// 8-bit levels as percentages: 0 is 0 %, 255 is 100 %, and every percentage survives the
+// trip to a byte and back.
+void testLevelPercent()
+{
+    expect(model::byteToPercent(0) == 0 && model::byteToPercent(255) == 100 &&
+               model::percentToByte(0) == 0 && model::percentToByte(100) == 255 &&
+               model::percentToByte(50) == 128,
+           "0 and 255 are 0 and 100 %");
+    for (int percent = 0; percent <= 100; ++percent) {
+        expect(model::byteToPercent(model::percentToByte(percent)) == percent,
+               "the percentage " + std::to_string(percent) + " survives");
+    }
+    const model::FieldSpec* power = model::fieldSpec(model::ComponentKind::Output, "power");
+    expect(power && power->percent, "an output's power is a percentage");
+}
+
 void runValueTests()
 {
+    testLevelPercent();
     testYamlKeepsStringsAndOrder();
     testYamlQuoting();
     testJsonRoundTrip();

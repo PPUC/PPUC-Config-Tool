@@ -139,8 +139,8 @@
         <translation>Gehäusetaste</translation>
     </message>
     <message>
-        <source>Power (0-255)</source>
-        <translation>Leistung (0-255)</translation>
+        <source>Power</source>
+        <translation>Leistung</translation>
     </message>
     <message>
         <source>Minimum pulse (ms)</source>
@@ -151,8 +151,8 @@
         <translation>Maximaler Puls (ms)</translation>
     </message>
     <message>
-        <source>Hold power (0-255)</source>
-        <translation>Haltestrom (0-255)</translation>
+        <source>Hold power</source>
+        <translation>Haltestrom</translation>
     </message>
     <message>
         <source>Hold power after (ms)</source>
@@ -207,8 +207,8 @@
         <translation>LED-Typ</translation>
     </message>
     <message>
-        <source>Brightness (0-255)</source>
-        <translation>Helligkeit (0-255)</translation>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
     </message>
     <message>
         <source>Number of LEDs</source>
@@ -667,6 +667,10 @@
     <message>
         <source>Number %1</source>
         <translation>Nummer %1</translation>
+    </message>
+    <message>
+        <source>0 to 100 %, written as 0 to 255</source>
+        <translation>0 bis 100 %, geschrieben als 0 bis 255</translation>
     </message>
     <message>
         <source>number: first-last LED, as 1: 0-9, 2: 10-19</source>

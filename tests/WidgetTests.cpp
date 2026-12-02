@@ -123,6 +123,16 @@ void testEditThroughTheForm()
     expect(field<QComboBox>(window, "port")->currentText().startsWith("Out_1"),
            "the port shows the connector");
 
+    // Power as a percentage, written as a byte.
+    auto* power = field<QSpinBox>(window, "power");
+    expect(power->suffix() == QLatin1String(" %") && power->maximum() == 100 &&
+               power->value() == model::byteToPercent(fieldOf(*window.game(), flipper, "power")),
+           "power is shown in percent");
+    power->setValue(50);
+    expect(fieldOf(*window.game(), flipper, "power") == 128, "50 % is written as 128");
+    window.undo();
+    settle();
+
     auto* maxPulse = field<QSpinBox>(window, "maxPulseTime");
     maxPulse->setValue(35);
     expect(fieldOf(*window.game(), flipper, "maxPulseTime") == 35, "the edit reaches the game");
@@ -1399,10 +1409,29 @@ void testNavigationAndSettings()
     expect(dialog.theme() == app::Theme::Light && dialog.language().isEmpty(),
            "and returns what is chosen");
 
+    // The arrows are drawn in the text color: light on a dark theme, dark on a light one.
+    auto arrowLightness = [&] {
+        settle();
+        const QImage image = toolbar->actions().first()->icon().pixmap(32).toImage();
+        int lightest = 0;
+        int darkest = 255;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor color = image.pixelColor(x, y);
+                if (color.alpha() > 200) {
+                    lightest = std::max(lightest, color.lightness());
+                    darkest = std::min(darkest, color.lightness());
+                }
+            }
+        }
+        return std::pair{darkest, lightest};
+    };
     app::applyTheme(app::Theme::Dark);
     expect(app::isDarkThemeShown(), "dark");
+    expect(arrowLightness().first > 150, "the arrows are light on dark");
     app::applyTheme(app::Theme::Light);
     expect(!app::isDarkThemeShown(), "light");
+    expect(arrowLightness().second < 100, "the arrows are dark on light");
     app::applyTheme(app::Theme::System);
 }
 

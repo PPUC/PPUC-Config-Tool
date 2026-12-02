@@ -94,6 +94,14 @@ void triggerFields(std::vector<FieldSpec>& fields)
     fields.push_back(optionalInteger("simpleTrigger.value", 0, 1));
 }
 
+// An 8-bit level, shown as a percentage.
+FieldSpec level(std::string_view key)
+{
+    FieldSpec spec{key, FieldType::Integer, 0, 255};
+    spec.percent = true;
+    return spec;
+}
+
 FieldSpec authoring(FieldSpec spec)
 {
     spec.authoring = true;
@@ -264,10 +272,10 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("number", 0, number),
             reference("board", K::Board),
             port(DeviceUse::Output),
-            integer("power", 0, byte),
+            level("power"),
             integer("minPulseTime", 0, number),
             integer("maxPulseTime", 0, number),
-            integer("holdPower", 0, byte),
+            level("holdPower"),
             integer("holdPowerActivationTime", 0, number),
             reference("fastFlipSwitch", K::Switch, true),
             references("stopSwitches", K::Switch),
@@ -284,7 +292,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
         fields = {
             text("description"), text("name"), named(integer("effect", 0, byte), pwmEffectModes()),
             integer("duration", 0, number), integer("frequency", 0, number),
-            integer("minIntensity", 0, byte), integer("maxIntensity", 0, byte),
+            level("minIntensity"), level("maxIntensity"),
             integer("mode", 0, byte), integer("priority", 0, byte),
             integer("repeat", -1, 32767),
         };
@@ -296,7 +304,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             reference("board", K::Board),
             port(DeviceUse::LedString),
             choice("ledType", ledTypes()),
-            integer("brightness", 0, byte),
+            level("brightness"),
             integer("amount", 0, 1024),
             integer("lightUp", 0, number),
             integer("afterGlow", 0, number),

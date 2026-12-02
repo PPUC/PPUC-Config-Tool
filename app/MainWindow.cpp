@@ -35,6 +35,8 @@
 #include <QStyle>
 #include <QTimer>
 #include <QToolBar>
+#include <QPainter>
+#include <QPainterPath>
 #include <QTreeWidget>
 
 #include <map>
@@ -239,11 +241,10 @@ void MainWindow::createMenus()
     // Back and forward through what the window showed, as in a web browser (after
     // ColorizingDMD): in the View menu and as the toolbar's first buttons.
     QMenu* view = menuBar()->addMenu(tr("&View"));
-    m_back = view->addAction(style()->standardIcon(QStyle::SP_ArrowBack), tr("&Back"),
-                             QKeySequence::Back, this, &MainWindow::goBack);
+    m_back = view->addAction(tr("&Back"), QKeySequence::Back, this, &MainWindow::goBack);
     m_back->setToolTip(tr("Back to what was shown before"));
-    m_forward = view->addAction(style()->standardIcon(QStyle::SP_ArrowForward), tr("&Forward"),
-                                QKeySequence::Forward, this, &MainWindow::goForward);
+    m_forward = view->addAction(tr("&Forward"), QKeySequence::Forward, this,
+                                &MainWindow::goForward);
     m_forward->setToolTip(tr("Forward again"));
     auto* toolbar = addToolBar(tr("Navigation"));
     toolbar->setObjectName(QStringLiteral("navigation"));
@@ -251,6 +252,7 @@ void MainWindow::createMenus()
     toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     toolbar->addAction(m_back);
     toolbar->addAction(m_forward);
+    updateArrowIcons();
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });
@@ -562,6 +564,62 @@ QTreeWidgetItem* MainWindow::itemOf(const std::string& place) const
         ++it;
     }
     return nullptr;
+}
+
+void MainWindow::changeEvent(QEvent* event)
+{
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange ||
+        event->type() == QEvent::ThemeChange) {
+        updateArrowIcons();
+    }
+}
+
+void MainWindow::updateArrowIcons()
+{
+    if (!m_back) {
+        return;
+    }
+    auto arrow = [this](bool back) {
+        QIcon icon;
+        for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Disabled}) {
+            QColor color = palette().color(
+                mode == QIcon::Disabled ? QPalette::Disabled : QPalette::Active,
+                QPalette::WindowText);
+            if (mode == QIcon::Disabled) {
+                color.setAlphaF(0.35);
+            }
+            for (const int size : {16, 32, 48}) {
+                QPixmap pixmap(size, size);
+                pixmap.fill(Qt::transparent);
+                QPainter painter(&pixmap);
+                painter.setRenderHint(QPainter::Antialiasing);
+                painter.setPen(QPen(color, size / 8.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                const double s = size;
+                QPainterPath path;
+                // A chevron with a shaft: "<-" or "->".
+                if (back) {
+                    path.moveTo(s * 0.45, s * 0.22);
+                    path.lineTo(s * 0.18, s * 0.5);
+                    path.lineTo(s * 0.45, s * 0.78);
+                    path.moveTo(s * 0.2, s * 0.5);
+                    path.lineTo(s * 0.82, s * 0.5);
+                } else {
+                    path.moveTo(s * 0.55, s * 0.22);
+                    path.lineTo(s * 0.82, s * 0.5);
+                    path.lineTo(s * 0.55, s * 0.78);
+                    path.moveTo(s * 0.8, s * 0.5);
+                    path.lineTo(s * 0.18, s * 0.5);
+                }
+                painter.drawPath(path);
+                painter.end();
+                icon.addPixmap(pixmap, mode);
+            }
+        }
+        return icon;
+    };
+    m_back->setIcon(arrow(true));
+    m_forward->setIcon(arrow(false));
 }
 
 void MainWindow::goBack()

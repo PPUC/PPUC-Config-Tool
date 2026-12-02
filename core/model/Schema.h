@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -70,7 +71,21 @@ struct FieldSpec {
     // An integer whose values have names (an effect's mode): offered by name, written as the
     // number.
     std::vector<std::pair<int64_t, std::string_view>> named = {};
+    // An 8-bit level (an output's power, an effect's intensity, a string's brightness): shown
+    // and entered as 0 to 100 %, written as 0 to 255.
+    bool percent = false;
 };
+
+// An 8-bit level as a percentage and back; percentToByte(byteToPercent(b)) keeps every
+// percentage it is given, and a byte that is not edited is not rewritten.
+[[nodiscard]] inline int byteToPercent(int64_t level)
+{
+    return static_cast<int>((std::clamp<int64_t>(level, 0, 255) * 100 + 127) / 255);
+}
+[[nodiscard]] inline int64_t percentToByte(int percent)
+{
+    return (static_cast<int64_t>(std::clamp(percent, 0, 100)) * 255 + 50) / 100;
+}
 
 // The modes of an LED effect and of an output's effect, as libppuc names them
 // (ResolveLedEffectMode, ResolvePwmEffectMode).

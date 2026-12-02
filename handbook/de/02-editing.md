@@ -23,6 +23,11 @@ Feld einen anderen Teil des Spiels nennt, bietet die Liste diese nach Nummer und
 - `Fast-Flip-Schalter` und `Stopp-Schalter`: der Schalter, der einen Ausgang direkt auf dem Board
   auslöst, und die Schalter, die ihn abschalten.
 
+Stufen sind Prozente: `Leistung` und `Haltestrom` eines Ausgangs, die minimale und maximale
+Intensität eines Effekts und die `Helligkeit` eines LED-Strings gibst du als 0 bis 100 % ein; in
+den Spielordner werden sie so geschrieben, wie ppuc sie liest, als 0 bis 255 (50 % ist 128). Eine
+Stufe, die du nicht änderst, behält ihren Wert.
+
 Einen Schalter umzunummerieren ändert sonst nichts: Alles, was ihn nennt, die Fast-Flip- und
 Stopp-Schalter der Ausgänge und die Schalter, die `game.yaml` nennt, folgt von selbst.
 

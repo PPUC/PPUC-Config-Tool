@@ -21,6 +21,10 @@ field names another part of the game, the list offers them by number and name:
 - `Fast-flip switch` and `Stop switches`: the switch that fires an output on the board itself,
   and the switches that cut it.
 
+Levels are percentages: an output's `Power` and `Hold power`, an effect's minimum and maximum
+intensity and an LED string's `Brightness` are entered as 0 to 100 % and written to the game
+folder as ppuc reads them, 0 to 255 (50 % is 128). A level that is not changed keeps its value.
+
 Renumbering a switch changes nothing else: everything that names it, the outputs' fast-flip and
 stop switches and the switches `game.yaml` names, follows by itself.
 
