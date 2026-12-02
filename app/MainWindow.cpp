@@ -1603,15 +1603,16 @@ void MainWindow::rebuildTree()
             }
             QTreeWidgetItem* item = addItem(parent, *component);
             items[component->id] = item;
-            // The connector a device is on, as printed on the board.
+            // The connector a device is on, by its number as config-tool counts them.
             const Value* board = component->fields.find("board");
             const Component* boardComponent =
                 board && board->isString() ? m_game->find(board->text()) : nullptr;
             if (boardComponent && component->fields.find("port")) {
                 item->setToolTip(
-                    0, fromUtf8(model::portLabel(
-                           model::textField(boardComponent->fields, "type"),
-                           static_cast<int>(model::intField(component->fields, "port")))));
+                    0, tr("Connector %1")
+                           .arg(fromUtf8(model::portLabel(
+                               model::textField(boardComponent->fields, "type"),
+                               static_cast<int>(model::intField(component->fields, "port"))))));
             }
         }
         pending = std::move(later);

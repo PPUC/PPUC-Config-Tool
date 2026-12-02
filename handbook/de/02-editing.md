@@ -15,8 +15,9 @@ Feld einen anderen Teil des Spiels nennt, bietet die Liste diese nach Nummer und
 
 - `Board`: das Board, auf dem ein Gerät sitzt. Änderst du es, wandert das Gerät im Baum, und
   `Anschluss` bietet dann die Anschlüsse dieses Boards an.
-- `Anschluss`: die Anschlüsse des Boards, die ein Gerät dieser Art nutzen kann, mit den
-  Beschriftungen, die auf dem Board aufgedruckt sind (`In_3 (GPIO 5)`). Ein Schalter bekommt die
+- `Anschluss`: die Anschlüsse des Boards, die ein Gerät dieser Art nutzen kann, mit ihren
+  Nummern, wie config-tool sie zählt (1 bis 25: auf einem IO_16_8_1 die Eingänge 1 bis 16, die
+  Ausgänge 17 bis 24, der LED-Anschluss 25). Ein Schalter bekommt die
   Eingänge, ein Ausgang die Ausgänge (auf einem IO_16_8_1 auch die Eingänge, für wenig Leistung),
   ein LED-String den LED-Anschluss, eine Lampe auf einem Out_8x10 die Lampentreiber. Ein Anschluss,
   den ein Gerät nicht nutzen kann, wird als "hier nicht verwendbar" angezeigt.

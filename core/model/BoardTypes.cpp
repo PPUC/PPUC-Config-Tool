@@ -6,15 +6,12 @@ namespace ppucconfig::model {
 
 namespace {
 
-// Pins labelled prefix1, prefix2, ... whose config-tool numbers start at firstConnector.
-std::vector<BoardPin> numbered(const std::string& prefix, int firstConnector,
-                               const std::vector<int>& gpios, PinRole role)
+// Pins whose config-tool numbers start at firstConnector, on these GPIOs.
+std::vector<BoardPin> numbered(int firstConnector, const std::vector<int>& gpios, PinRole role)
 {
     std::vector<BoardPin> pins;
     for (std::size_t i = 0; i < gpios.size(); ++i) {
-        const int index = static_cast<int>(i);
-        pins.push_back(
-            {firstConnector + index, gpios[i], prefix + std::to_string(index + 1), role});
+        pins.push_back({firstConnector + static_cast<int>(i), gpios[i], role});
     }
     return pins;
 }
@@ -30,7 +27,7 @@ std::vector<BoardPin> joined(std::initializer_list<std::vector<BoardPin>> groups
 
 const std::vector<int> kInputs = {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
 // The WS2812 connector every board carries, config-tool's pin 25.
-const std::vector<BoardPin> kLed = {{25, 29, "LED", PinRole::Led}};
+const std::vector<BoardPin> kLed = {{25, 29, PinRole::Led}};
 
 } // namespace
 
@@ -38,21 +35,21 @@ const std::vector<BoardType>& boardTypes()
 {
     static const std::vector<BoardType> types = {
         {"IO_16_8_1",
-         joined({numbered("In_", 1, kInputs, PinRole::Input),
-                 numbered("Out_", 17, {19, 20, 21, 22, 23, 24, 26, 27}, PinRole::Output),
+         joined({numbered(1, kInputs, PinRole::Input),
+                 numbered(17, {19, 20, 21, 22, 23, 24, 26, 27}, PinRole::Output),
                  kLed}),
          MatrixCapacity{4, 4, 8, {4, 8}}, std::nullopt, true},
         // The outputs run the other way round than on IO_16_8_1 (boards/IO_16x8_matrix.php).
         {"IO_16x8_matrix",
-         joined({numbered("In_", 1, kInputs, PinRole::Input),
-                 numbered("Out_", 17, {27, 26, 24, 23, 22, 21, 20, 19}, PinRole::Output),
+         joined({numbered(1, kInputs, PinRole::Input),
+                 numbered(17, {27, 26, 24, 23, 22, 21, 20, 19}, PinRole::Output),
                  kLed}),
          MatrixCapacity{8, 1, 16, {}}, std::nullopt, false},
         {"Out_8x10",
-         joined({numbered("Lo_", 1, {12, 11, 10, 9, 8, 7, 6, 5, 4, 3}, PinRole::Lamp),
-                 numbered("Hi_", 11, {24, 23, 22, 21, 20, 19, 18, 17}, PinRole::Lamp), kLed}),
+         joined({numbered(1, {12, 11, 10, 9, 8, 7, 6, 5, 4, 3}, PinRole::Lamp),
+                 numbered(11, {24, 23, 22, 21, 20, 19, 18, 17}, PinRole::Lamp), kLed}),
          std::nullopt, MatrixCapacity{8, 1, 10, {}}, false},
-        {"Opto_16", joined({numbered("In_", 1, kInputs, PinRole::Input), kLed}), std::nullopt,
+        {"Opto_16", joined({numbered(1, kInputs, PinRole::Input), kLed}), std::nullopt,
          std::nullopt, false},
     };
     return types;
@@ -106,25 +103,25 @@ bool pinAllows(const BoardType& type, const BoardPin& pin, DeviceUse use)
 }
 
 // Why the pin is not one for the use, whole sentences so that a translation can order them.
-text::Message wrongPin(DeviceUse use, const std::string& label, int gpio, const std::string& type)
+text::Message wrongPin(DeviceUse use, int connector, const std::string& type)
 {
     const char* pattern = "";
     switch (use) {
     case DeviceUse::Switch:
-        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not a switch input on %3");
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "connector %1 is not a switch input on %2");
         break;
     case DeviceUse::Output:
-        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not an output on %3");
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "connector %1 is not an output on %2");
         break;
     case DeviceUse::Lamp:
-        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not a lamp output on %3");
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core", "connector %1 is not a lamp output on %2");
         break;
     case DeviceUse::LedString:
-        pattern =
-            QT_TRANSLATE_NOOP("ppucconfig::core", "%1 (GPIO %2) is not the LED connector on %3");
+        pattern = QT_TRANSLATE_NOOP("ppucconfig::core",
+                                    "connector %1 is not the LED connector on %2");
         break;
     }
-    return text::message(pattern, label, gpio, type);
+    return text::message(pattern, connector, type);
 }
 
 } // namespace
@@ -149,7 +146,7 @@ text::Message pinRefusal(std::string_view boardTypeName, DeviceUse use, int gpio
             return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 drives lamps only"),
                                  type->name);
         }
-        return wrongPin(use, pin.label, gpio, type->name);
+        return wrongPin(use, pin.connector, type->name);
     }
     return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "GPIO %1 is no connector of %2"),
                          gpio, type->name);
@@ -228,7 +225,7 @@ std::string portLabel(std::string_view boardTypeName, int gpio)
     if (const BoardType* type = boardType(boardTypeName)) {
         for (const BoardPin& pin : type->pins) {
             if (pin.gpio == gpio) {
-                return pin.label + " (GPIO " + std::to_string(gpio) + ")";
+                return std::to_string(pin.connector);
             }
         }
     }

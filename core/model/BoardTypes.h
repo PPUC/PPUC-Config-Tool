@@ -10,7 +10,7 @@
 namespace ppucconfig::model {
 
 // A connector pin of a board type and the RP2040 GPIO behind it. The runtime files name a
-// device's GPIO ("port"); people wire by the label printed on the board.
+// device's GPIO ("port"); the tool shows the connector number, as config-tool does (1 to 25).
 // What a pin can carry (config-tool's BoardCapacity, from io-boards/src/PPUCBoardTypes.h).
 enum class PinRole {
     // A switch input; on an IO_16_8_1 also a low-power output.
@@ -27,7 +27,6 @@ struct BoardPin {
     // config-tool's pin number: the connector position its forms and content count by.
     int connector = 0;
     int gpio = 0;
-    std::string label;
     PinRole role = PinRole::Input;
 };
 
@@ -70,7 +69,8 @@ enum class DeviceUse { Switch, Output, Lamp, LedString };
                                           int rows);
 // How many positions such a matrix has; 0 when the board type cannot run it.
 [[nodiscard]] int matrixPositions(std::string_view boardTypeName, bool lampMatrix, int rows);
-// "In_3 (GPIO 5)", or "GPIO 5" for a GPIO the board type does not bring out.
+// The connector number of the GPIO, as config-tool counts them ("3"), or "GPIO 5" for a GPIO
+// the board type does not bring out.
 [[nodiscard]] std::string portLabel(std::string_view boardTypeName, int gpio);
 
 } // namespace ppucconfig::model

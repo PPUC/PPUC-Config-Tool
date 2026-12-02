@@ -25,7 +25,7 @@ tagged; the changes since the last tag are listed under *Next version*.
   effects, matrices, DIP switches, rules, ppuc settings and the ROM, translites, colorization and
   music; what is not carried over is listed.
 - The editor window: the game's boards with everything on them, the DIP switches and the rules;
-  a form per part with the fields it has (connectors by their labels, references by name), Lua
+  a form per part with the fields it has (connectors by their numbers, as config-tool counts them, references by name), Lua
   for rules, add and delete from the tree, undo and redo.
 - The game's settings as pages: tilt, ball save and the game without a ROM (`game.yaml`), switch
   groups, coil-GI mappings, and every `ppuc.ini` setting with ppuc's own description.

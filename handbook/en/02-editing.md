@@ -14,8 +14,9 @@ field names another part of the game, the list offers them by number and name:
 
 - `Board`: the board a device is on. Changing it moves the device in the tree, and `Connector`
   then offers that board's connectors.
-- `Connector`: the board's connectors a device of this kind can use, by the labels printed on the
-  board (`In_3 (GPIO 5)`). A switch gets the inputs, an output the outputs (on an IO_16_8_1 the
+- `Connector`: the board's connectors a device of this kind can use, by their numbers as
+  config-tool counts them (1 to 25: on an IO_16_8_1 the inputs 1 to 16, the outputs 17 to 24,
+  the LED connector 25). A switch gets the inputs, an output the outputs (on an IO_16_8_1 the
   inputs as well, for low power), an LED string the LED connector, a lamp on an Out_8x10 the lamp
   drivers. A connector a device cannot use is shown as "not usable here".
 - `Fast-flip switch` and `Stop switches`: the switch that fires an output on the board itself,

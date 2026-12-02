@@ -120,8 +120,8 @@ void testEditThroughTheForm()
     expect(window.editor()->shownId() == flipper, "the form shows the selected output");
     expect(field<QComboBox>(window, "fastFlipSwitch")->currentText().startsWith("Switch 112"),
            "a reference shows the switch it names");
-    expect(field<QComboBox>(window, "port")->currentText().startsWith("Out_1"),
-           "the port shows the connector");
+    expect(field<QComboBox>(window, "port")->currentText() == QLatin1String("17"),
+           "the port shows the connector number, as config-tool does");
 
     // Power as a percentage, written as a byte.
     auto* power = field<QSpinBox>(window, "power");

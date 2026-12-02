@@ -1204,6 +1204,10 @@
         <translation>Nicht zugeordnet</translation>
     </message>
     <message>
+        <source>Connector %1</source>
+        <translation>Anschluss %1</translation>
+    </message>
+    <message>
         <source>No issues.</source>
         <translation>Keine Meldungen.</translation>
     </message>
@@ -2173,20 +2177,20 @@
         <translation>%1 ist unvollständig oder beschädigt</translation>
     </message>
     <message>
-        <source>%1 (GPIO %2) is not a switch input on %3</source>
-        <translation>%1 (GPIO %2) ist kein Schaltereingang auf %3</translation>
+        <source>connector %1 is not a switch input on %2</source>
+        <translation>Anschluss %1 ist kein Schaltereingang auf %2</translation>
     </message>
     <message>
-        <source>%1 (GPIO %2) is not an output on %3</source>
-        <translation>%1 (GPIO %2) ist kein Ausgang auf %3</translation>
+        <source>connector %1 is not an output on %2</source>
+        <translation>Anschluss %1 ist kein Ausgang auf %2</translation>
     </message>
     <message>
-        <source>%1 (GPIO %2) is not a lamp output on %3</source>
-        <translation>%1 (GPIO %2) ist kein Lampenausgang auf %3</translation>
+        <source>connector %1 is not a lamp output on %2</source>
+        <translation>Anschluss %1 ist kein Lampenausgang auf %2</translation>
     </message>
     <message>
-        <source>%1 (GPIO %2) is not the LED connector on %3</source>
-        <translation>%1 (GPIO %2) ist nicht der LED-Anschluss auf %3</translation>
+        <source>connector %1 is not the LED connector on %2</source>
+        <translation>Anschluss %1 ist nicht der LED-Anschluss auf %2</translation>
     </message>
     <message>
         <source>%1 drives lamps only</source>
