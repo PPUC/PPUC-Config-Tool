@@ -36,6 +36,35 @@ std::optional<int64_t> numberOf(const Value& fields, const char* key = "number")
     return field ? field->toInteger() : std::nullopt;
 }
 
+// io-boards.yaml's lists, wherever they are. PHP's YAML writes an empty one as an empty map
+// ("effects: {  }"), as config-tool's exports and the game folders made from them have it.
+bool isListKey(const std::string& key)
+{
+    static const std::set<std::string> keys = {"boards",  "dipSwitches", "switches", "ledStripes",
+                                               "pwmOutput", "lamps",     "flashers", "gi",
+                                               "effects", "segments"};
+    return keys.count(key) > 0;
+}
+
+// The document with such an empty map an empty list again.
+void emptyListsAsLists(Value& value)
+{
+    if (value.isMap()) {
+        for (Value::Member& member : value.members()) {
+            if (isListKey(member.first) && member.second.isMap() &&
+                member.second.members().empty()) {
+                member.second = Value::list();
+            } else {
+                emptyListsAsLists(member.second);
+            }
+        }
+    } else if (value.isList()) {
+        for (Value& item : value.items()) {
+            emptyListsAsLists(item);
+        }
+    }
+}
+
 class WiringImport {
 public:
     WiringImport(Game& game, ImportResult& result)
@@ -45,8 +74,10 @@ public:
     }
 
     // io-boards.yaml into components; the game blocks it carries into `gameYaml`.
-    void run(const Value& document, Value& gameYaml)
+    void run(const Value& original, Value& gameYaml)
     {
+        Value document = original;
+        emptyListsAsLists(document);
         Value ioBoards = Value::map();
         for (const Value::Member& member : document.members()) {
             if (isGameBlock(member.first)) {

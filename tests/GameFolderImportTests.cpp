@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "edit/VariantImport.h"
 #include "io/Yaml.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
@@ -359,6 +360,60 @@ void testGameBlockReferences()
     expect(reported, "a reference to a disabled switch is reported");
 }
 
+
+// PHP's YAML writes an empty list as "{  }": config-tool's exports and Trinity's io-boards.yaml
+// have it so. It is imported as the empty list it is.
+model::Game importWiring(const std::string& wiring)
+{
+    runtime::FolderSource source;
+    source.files = {runtime::kIoBoardsFile};
+    source.read = [wiring](const std::string& name) -> std::optional<std::string> {
+        if (name == runtime::kIoBoardsFile) {
+            return wiring;
+        }
+        return std::nullopt;
+    };
+    source.asset = [](const std::string& name) { return model::Asset{name, {}, {}, {}, {}}; };
+    runtime::ImportResult imported = runtime::importGameFolder(source);
+    expect(imported.game.has_value(), "the wiring imports");
+    return std::move(*imported.game);
+}
+
+void testEmptyMapsAreEmptyLists()
+{
+    const std::string wiring = R"YAML(
+ppucVersion: 1
+rom: dummy
+platform: WPC
+boards:
+  - { description: 'Board', number: 0, pollEvents: true }
+dipSwitches: {  }
+switches: []
+ledStripes:
+  - { description: 'GI', board: 0, port: 29, ledType: WS2812, amount: 1, lamps: {  }, gi: {  }, effects: {  }, segments: {  } }
+pwmOutput:
+  - { description: 'Coil', number: 1, board: 0, port: 24, type: coil, effects: {  } }
+)YAML";
+    std::string lists = wiring;
+    for (std::size_t at = lists.find("{  }"); at != std::string::npos; at = lists.find("{  }")) {
+        lists.replace(at, 4, "[]");
+    }
+    const model::Game braces = importWiring(wiring);
+    const model::Game brackets = importWiring(lists);
+
+    const Value generated = runtime::ioBoardsDocument(braces);
+    expect(generated.find("dipSwitches")->isList(), "dipSwitches is a list");
+    const Value& string = generated.find("ledStripes")->items()[0];
+    for (const char* key : {"lamps", "gi", "effects", "segments"}) {
+        expect(string.find(key) && string.find(key)->isList(),
+               std::string("the LED string's ") + key + " is a list");
+    }
+    expect(generated.find("pwmOutput")->items()[0].find("effects")->isList(),
+           "the output's effects is a list");
+    expect(edit::compareMachines(braces, brackets).empty(),
+           "the two spellings are the same machine");
+}
+
 } // namespace
 
 void runGameFolderImportTests()
@@ -371,4 +426,5 @@ void runGameFolderImportTests()
     testRuntimePart();
     testNestedRoundTrip();
     testGameBlockReferences();
+    testEmptyMapsAreEmptyLists();
 }

@@ -11,7 +11,7 @@ tagged; the changes since the last tag are listed under *Next version*.
   project (one entry per board, switch, output, LED string and rule, each with an ID for life and
   a revision).
 - Import of a game folder (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, assets), plain or
-  zipped.
+  zipped. An empty list written as `{  }`, as PHP's YAML writes it, is imported as the list it is.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.
