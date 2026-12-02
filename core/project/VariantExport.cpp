@@ -143,23 +143,33 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
     }
     const std::string name = variantFolderName(game, *variant);
     const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
-    result = exportForDistribution(runtime::resolveVariant(game, variantId), folder);
+    const Game resolved = runtime::resolveVariant(game, variantId);
+    result = exportForDistribution(resolved, folder);
     if (!result.ok) {
         return result;
     }
 
     // <table>.ppuc.yaml: the game, and what the table asks PinMAME for, from the original ROM.
+    // The sound board the AltSound pack was recorded from: the custom game's own setting, else
+    // the ROM variant's.
+    auto hardwareOf = [](const Value& fields) -> std::string {
+        const Value* hardware = model::fieldAt(fields, "ini.Game.AltSoundHardware");
+        return hardware && hardware->isScalar() ? hardware->text() : std::string();
+    };
     Value sideLoad = Value::map();
     sideLoad.set("game", Value::string("ppuc/" + name));
+    std::string hardware = hardwareOf(resolved.game().fields);
     for (const Component* other : runtime::variants(game)) {
         if (runtime::variantEngine(*other) == "pinmame" && !runtime::variantRom(*other).empty()) {
             sideLoad.set("rom", Value::plain(runtime::variantRom(*other)));
-            if (const Value* hardware = model::fieldAt(other->fields, "ini.Game.AltSoundHardware");
-                hardware && hardware->isScalar() && !hardware->text().empty()) {
-                sideLoad.set("altsoundHardware", Value::plain(hardware->text()));
+            if (hardware.empty()) {
+                hardware = hardwareOf(other->fields);
             }
             break;
         }
+    }
+    if (!hardware.empty()) {
+        sideLoad.set("altsoundHardware", Value::plain(hardware));
     }
     if (const Value* coinDoor = model::fieldAt(game.game().fields, "ioBoards.coinDoorClosedSwitch");
         coinDoor && coinDoor->toInteger().value_or(0) != 0) {

@@ -257,6 +257,11 @@ void testExports()
                model::textField(sideLoad.document, "altsoundHardware") == "wpcs" &&
                model::textField(sideLoad.document, "coinDoorClosedSwitch") == "22",
            "and <table>.ppuc.yaml names it, with the ROM the table asks for");
+    apply(game, edit::setField(game, custom, "ini.Game.AltSoundHardware", Value::string("wpc95")));
+    expect(project::exportForVpx(game, custom, table).ok, "again");
+    expect(model::textField(io::readYamlFile(tables / "Dirty Harry.ppuc.yaml").document,
+                            "altsoundHardware") == "wpc95",
+           "the custom game's own sound board comes first");
 }
 
 // Another game of the machine added as a variant: its settings follow the project's devices, and
