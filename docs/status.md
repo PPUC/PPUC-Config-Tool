@@ -75,7 +75,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   opening by `ensureRuleRoles()`, and are under each variant they run in. The export dialog
   (step 4, `project/VariantExport`): `exportVariant`, `exportStartMenu` (a folder per variant,
   `[Menu]` Title and Order filled in), `exportForVpx` (`ppuc/<name>/` and `<table>.ppuc.yaml`).
-  Next: importing a download as a variant.
+  Another game as a variant (step 5, `edit/VariantImport`): `importAsVariant()` makes one
+  command of its variants, DIP switches, rules and new files, references followed by number;
+  `compareMachines()` lists where the wiring differs. All five steps of docs/VARIANTS.md are done.
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings

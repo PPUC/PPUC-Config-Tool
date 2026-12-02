@@ -24,6 +24,15 @@ hinzufügen` im Menü von `Varianten` (oder des obersten Eintrags des Projekts) 
 hinzu, ein Custom Game. Eine Regel oder ein Effekt eines Ausgangs oder LED-Strings lässt sich mit
 `Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
 
+`Datei -> Variante hinzufügen aus...` fügt dem Projekt ein weiteres Spiel derselben Maschine hinzu:
+einen config-tool-Download, einen gezippten Spielordner oder eine Projektdatei, etwa das Custom
+Game für eine Maschine, deren Projekt das Original-ROM enthält. Seine Variante kommt mit ihren
+DIP-Schaltern, ihren Regeln und den Dateien, die das Projekt noch nicht hat (ihr ROM, ihre Packs);
+die Schalter und Spulen, die ihre Einstellungen nennen, werden die des Projekts mit denselben
+Nummern. Die Maschine des Projekts bleibt, wie sie ist: Wo die Verkabelung des Imports abweicht
+(ein Gerät, das nur eins von beiden hat, ein Debounce, eine Leistung), wird es danach aufgelistet,
+damit du es prüfen kannst. Es ist ein Schritt, den `Bearbeiten -> Rückgängig` zurücknimmt.
+
 Speichern schreibt wie bisher den Spielordner der ersten aktiven Variante in die Projektdatei; die
 Prüfungen sehen sich jede aktive Variante an. `Datei -> Exportieren...` exportiert eine Variante,
 alle für das Startmenü oder ein Custom Game für Visual Pinball X

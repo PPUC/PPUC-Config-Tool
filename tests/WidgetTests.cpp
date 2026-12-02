@@ -1546,6 +1546,25 @@ void testMachineAndVariantPages()
            "chosen under the variant's game rules");
 }
 
+// File -> Add Variant From...: another game of the machine joins the active project, as one step.
+void testAddVariantFrom()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    expect(window.addVariantFromPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the same game is added as a variant");
+    settle();
+    expect(window.projectCount() == 1 && runtime::variants(*window.game()).size() == 2,
+           "to the open project, not as a project of its own");
+    const model::Component* current = window.game()->find(window.editor()->shownId());
+    expect(current && current->kind == ComponentKind::Variant, "the new variant is shown");
+    window.undo();
+    settle();
+    expect(runtime::variants(*window.game()).size() == 1, "and undone in one step");
+}
+
 // Several projects in one window, closing one, and opening them again at the next start.
 void testSeveralProjects()
 {
@@ -1665,6 +1684,7 @@ int main(int argc, char** argv)
     testNavigationAndSettings();
     testSeveralProjects();
     testMachineAndVariantPages();
+    testAddVariantFrom();
     std::cout << "all widget tests passed\n";
     return 0;
 }

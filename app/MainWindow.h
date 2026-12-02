@@ -58,6 +58,10 @@ public:
     // Off until main() turns it on, so that the tests leave the user's list alone.
     void setSessionEnabled(bool enabled) { m_sessionEnabled = enabled; }
     void restoreSession();
+    // Adds the game at the path (what openPath() opens) to the active project as a variant, and
+    // shows where its machine differs from the project's (edit/VariantImport.h). False when
+    // nothing was added.
+    bool addVariantFromPath(const QString& path);
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
     [[nodiscard]] bool isModified() const;
@@ -135,6 +139,7 @@ private:
     // File -> Export...: one variant for the machine, all of them for the start menu, or a
     // custom game for Visual Pinball X (project/VariantExport.h).
     void showExportDialog();
+    void addVariantFrom();
     void showWiring();
     // Runs an export after asking about errors, and says how it went.
     void runExport(const std::function<project::ExportResult()>& exporter,
@@ -196,6 +201,9 @@ private:
     int m_active = -1;
     int m_nextSerial = 1;
     bool m_sessionEnabled = false;
+    // While addVariantFromPath() loads a game: setGame() keeps it here instead of opening it.
+    bool m_loadingVariant = false;
+    std::optional<model::Game> m_loadedVariant;
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.
@@ -221,6 +229,7 @@ private:
     QAction* m_paste = nullptr;
     QAction* m_duplicate = nullptr;
     QAction* m_closeProject = nullptr;
+    QAction* m_addVariant = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
 };

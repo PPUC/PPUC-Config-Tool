@@ -48,6 +48,7 @@
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "edit/Clipboard.h"
+#include "edit/VariantImport.h"
 #include "HandbookWindow.h"
 #include "SettingsDialog.h"
 #include "TableEditor.h"
@@ -224,6 +225,8 @@ void MainWindow::createMenus()
     file->addAction(tr("Import From config-tool &Content Folder..."), this,
                     &MainWindow::importContent);
     file->addSeparator();
+    m_addVariant = file->addAction(tr("Add &Variant From..."), this, &MainWindow::addVariantFrom);
+    file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, [this] { save(); });
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, [this] { saveAs(); });
     m_closeProject = file->addAction(tr("&Close Project"), QKeySequence::Close, this, [this] {
@@ -325,7 +328,7 @@ bool MainWindow::openPath(const QString& path)
         return importContentFolder(toPath(path));
     }
     // A project file that is open already is selected, not opened twice.
-    for (int index = 0; index < projectCount(); ++index) {
+    for (int index = 0; !m_loadingVariant && index < projectCount(); ++index) {
         const std::optional<std::filesystem::path>& open =
             index == m_active ? m_path : m_projects[static_cast<std::size_t>(index)].path;
         std::error_code code;
@@ -1221,6 +1224,55 @@ bool MainWindow::saveWiring(const std::filesystem::path& path)
     return true;
 }
 
+void MainWindow::addVariantFrom()
+{
+    if (!m_game) {
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Add Variant From"), QString(),
+        tr("Projects and games (*.ppuc *.zip *.tar.gz *.tgz *.gz);;All files (*)"));
+    if (!path.isEmpty()) {
+        addVariantFromPath(path);
+    }
+}
+
+bool MainWindow::addVariantFromPath(const QString& path)
+{
+    if (!m_game) {
+        return false;
+    }
+    m_loadingVariant = true;
+    m_loadedVariant.reset();
+    const bool loaded = openPath(path);
+    m_loadingVariant = false;
+    if (!loaded || !m_loadedVariant) {
+        return false;
+    }
+    edit::VariantImport imported = edit::importAsVariant(*m_game, *m_loadedVariant);
+    m_loadedVariant.reset();
+    if (imported.variantId.empty()) {
+        QMessageBox::information(this, tr("Add Variant"), tr("The game has no enabled variant."));
+        return false;
+    }
+    applyEdit(std::move(imported.command));
+    selectComponent(imported.variantId);
+    // Where the machines differ: the project's stays as it is.
+    std::vector<text::Message> report;
+    if (imported.differences.empty()) {
+        report.push_back(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core", "the import's wiring is the same as the project's")));
+    } else {
+        report.push_back(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core",
+            "the import's machine differs from the project's; the project's stays as it is:")));
+        report.insert(report.end(), imported.differences.begin(), imported.differences.end());
+    }
+    report.insert(report.end(), imported.notes.begin(), imported.notes.end());
+    showMessages(tr("Added as a Variant"), report);
+    return true;
+}
+
 void MainWindow::showExportDialog()
 {
     if (!m_game) {
@@ -1423,6 +1475,11 @@ void MainWindow::showAbout()
 void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> path,
                          bool modified)
 {
+    // Loaded to become a variant of the active project, not a project of its own.
+    if (m_loadingVariant) {
+        m_loadedVariant = std::move(game);
+        return;
+    }
     parkActive();
     OpenProject added;
     added.serial = m_nextSerial++;
@@ -1908,6 +1965,7 @@ void MainWindow::updateActions()
     m_duplicate->setEnabled(m_game.has_value());
     if (m_closeProject) {
         m_closeProject->setEnabled(m_game.has_value());
+        m_addVariant->setEnabled(m_game.has_value());
     }
     if (m_back) {
         m_back->setEnabled(m_navigation.canGoBack());

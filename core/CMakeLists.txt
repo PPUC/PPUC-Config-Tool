@@ -3,6 +3,7 @@
 add_library(ppuc_config_core STATIC
     edit/Clipboard.cpp
     edit/History.cpp
+    edit/VariantImport.cpp
     import/Archive.cpp
     import/ContentImport.cpp
     import/DrupalTerms.cpp

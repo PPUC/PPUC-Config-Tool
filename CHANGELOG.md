@@ -47,6 +47,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   its engine, its start menu card and its rules) and `Tables`. Rules are effects, which run beside
   any game, or game rules, which run only in custom games; each is under the variants it runs
   in.
+- Another game of the same machine added as a variant (`File -> Add Variant From...`): a
+  download, a game folder or a project, with its DIP switches, rules and files; where its wiring
+  differs from the project's is listed.
 - Several projects open at once, each under a root of its own in the tree; `File -> Close
   Project` closes one. The project files open at quit are opened again at the next start.
 - Levels (an output's power, an effect's intensity, an LED string's brightness) in percent,

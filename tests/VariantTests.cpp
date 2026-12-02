@@ -3,6 +3,7 @@
 #include "TestSupport.h"
 
 #include "edit/History.h"
+#include "edit/VariantImport.h"
 #include "io/Yaml.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
@@ -258,6 +259,59 @@ void testExports()
            "and <table>.ppuc.yaml names it, with the ROM the table asks for");
 }
 
+// Another game of the machine added as a variant: its settings follow the project's devices, and
+// where its machine differs is listed.
+void testImportAsVariant()
+{
+    model::Game project = importMinimal();
+    project.game().fields.set("title", Value::string("Minimal"));
+    model::Game other = importMinimal();
+    other.game().fields.set("title", Value::string("Trinity"));
+    const std::string otherVariant = runtime::variants(other).front()->id;
+    apply(other, edit::setField(other, otherVariant, "ini.Game.Engine", Value::string("script")));
+    // One switch wired differently.
+    Component* sw = nullptr;
+    for (Component& component : other.components()) {
+        if (component.kind == ComponentKind::Switch &&
+            model::intField(component.fields, "number") == 13) {
+            sw = &component;
+        }
+    }
+    expect(sw != nullptr, "switch 13 in the import");
+    sw->fields.set("debounce", Value::integer(25));
+
+    const edit::VariantImport imported = edit::importAsVariant(project, other);
+    expect(!imported.variantId.empty(), "a new variant");
+    bool listed = false;
+    for (const text::Message& difference : imported.differences) {
+        const std::string text = text::render(difference);
+        listed = listed || (text.find("switches 13") != std::string::npos &&
+                            text.find("debounce") != std::string::npos);
+    }
+    expect(listed && imported.differences.size() == 1,
+           "the one difference is listed: switch 13's debounce");
+
+    apply(project, imported.command);
+    expect(runtime::variants(project).size() == 2, "the project has two variants");
+    const Component* added = project.find(imported.variantId);
+    expect(added && model::textField(added->fields, "title") == "Trinity" &&
+               runtime::variantEngine(*added) == "script",
+           "the import's, named after it, a custom game");
+    // game.yaml's tilt switches now name the project's switches.
+    const Value* tilt = model::fieldAt(added->fields, "gameYaml.tilt.switches");
+    expect(tilt && tilt->isList() && !tilt->items().empty(), "its tilt switches");
+    for (const Value& item : tilt->items()) {
+        expect(!item.isString() || project.find(item.text()) != nullptr,
+               "name the project's devices");
+    }
+    bool ruleCopied = false;
+    for (const Component* rule : project.ofKind(ComponentKind::Rule)) {
+        ruleCopied = ruleCopied || runtime::ruleRunsIn(project, *rule, imported.variantId);
+    }
+    expect(ruleCopied, "its rule came along");
+    expect(imported.command.assets.empty(), "the files the project has already are not added");
+}
+
 // A project file from before variants opens as a machine with one.
 void testOlderProjectGetsAVariant()
 {
@@ -288,5 +342,6 @@ void runVariantTests()
     testTwoVariants();
     testRuleRoles();
     testExports();
+    testImportAsVariant();
     testOlderProjectGetsAVariant();
 }

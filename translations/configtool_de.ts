@@ -1002,6 +1002,10 @@
         <translation>Einfügen</translation>
     </message>
     <message>
+        <source>Add &amp;Variant From...</source>
+        <translation>&amp;Variante hinzufügen aus...</translation>
+    </message>
+    <message>
         <source>&amp;Close Project</source>
         <translation>Projekt &amp;schließen</translation>
     </message>
@@ -1175,6 +1179,26 @@
     <message>
         <source>Saved %1</source>
         <translation>%1 gespeichert</translation>
+    </message>
+    <message>
+        <source>Add Variant From</source>
+        <translation>Variante hinzufügen aus</translation>
+    </message>
+    <message>
+        <source>Projects and games (*.ppuc *.zip *.tar.gz *.tgz *.gz);;All files (*)</source>
+        <translation>Projekte und Spiele (*.ppuc *.zip *.tar.gz *.tgz *.gz);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Add Variant</source>
+        <translation>Variante hinzufügen</translation>
+    </message>
+    <message>
+        <source>The game has no enabled variant.</source>
+        <translation>Das Spiel hat keine aktive Variante.</translation>
+    </message>
+    <message>
+        <source>Added as a Variant</source>
+        <translation>Als Variante hinzugefügt</translation>
     </message>
     <message>
         <source>Zip archives (*.zip)</source>
@@ -3019,6 +3043,46 @@
     <message>
         <source>only a custom game (engine script) plays in Visual Pinball X</source>
         <translation>nur ein Custom Game (Engine script) läuft in Visual Pinball X</translation>
+    </message>
+    <message>
+        <source>%1 is %2 in the project, %3 in the import</source>
+        <translation>%1 ist %2 im Projekt, %3 im Import</translation>
+    </message>
+    <message>
+        <source>%1 %2 is only in the project</source>
+        <translation>%1 %2 gibt es nur im Projekt</translation>
+    </message>
+    <message>
+        <source>%1 %2 is only in the import</source>
+        <translation>%1 %2 gibt es nur im Import</translation>
+    </message>
+    <message>
+        <source>%1 %2: %3 is %4 in the project, %5 in the import</source>
+        <translation>%1 %2: %3 ist %4 im Projekt, %5 im Import</translation>
+    </message>
+    <message>
+        <source>%1 %2: %3 differs</source>
+        <translation>%1 %2: %3 unterscheidet sich</translation>
+    </message>
+    <message>
+        <source>and %1 more differences</source>
+        <translation>und %1 weitere Unterschiede</translation>
+    </message>
+    <message>
+        <source>%1 slide(s) of the import were not taken over: the slides are the machine&apos;s</source>
+        <translation>%1 Folie(n) des Imports wurden nicht übernommen: Die Folien gehören der Maschine</translation>
+    </message>
+    <message>
+        <source>Add variant %1</source>
+        <translation>Variante %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>the import&apos;s wiring is the same as the project&apos;s</source>
+        <translation>die Verkabelung des Imports ist dieselbe wie die des Projekts</translation>
+    </message>
+    <message>
+        <source>the import&apos;s machine differs from the project&apos;s; the project&apos;s stays as it is:</source>
+        <translation>die Maschine des Imports unterscheidet sich von der des Projekts; die des Projekts bleibt, wie sie ist:</translation>
     </message>
 </context>
 </TS>

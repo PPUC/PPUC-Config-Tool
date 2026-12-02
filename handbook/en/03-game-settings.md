@@ -23,6 +23,14 @@ An imported game, an older project and a new game are one variant. `Add Variant`
 LED string's effect can be limited to some variants with `Variants`; left empty, it is in all of
 them.
 
+`File -> Add Variant From...` adds another game of the same machine to the project: a config-tool
+download, a zipped game folder or a project file, say the custom game for a machine whose project
+holds the original ROM. Its variant comes along with its DIP switches, its rules and the files the
+project does not have yet (its ROM, its packs); the switches and coils its settings name become the
+project's with the same numbers. The project's machine stays as it is: where the import's wiring
+differs (a device only one of them has, a debounce, a power), it is listed afterwards, for you to
+check. It is one step, which `Edit -> Undo` takes back.
+
 Saving writes the game folder of the first enabled variant into the project file, as before; the
 checks look at every enabled variant. `File -> Export...` exports one variant, all of them for the
 start menu, or a custom game for Visual Pinball X ([Project Files](01-project-files.md)).
