@@ -19,8 +19,9 @@ Wähle einen Eintrag, und seine Felder stehen rechts.
 
 ## Felder
 
-Zahlen änderst du in ihren Feldern, Optionen durch Ankreuzen, Auswahlen aus ihren Listen. Wo ein
-Feld einen anderen Teil des Spiels nennt, bietet die Liste diese nach Nummer und Name an:
+Zahlen änderst du in ihren Feldern, Optionen durch Ankreuzen, Auswahlen aus ihren Listen. Halte
+die Maus über ein Feld oder seinen Namen, um zu sehen, was es bedeutet. Wo ein Feld einen anderen
+Teil des Spiels nennt, bietet die Liste diese nach Nummer und Name an:
 
 - `Board`: das Board, auf dem ein Gerät sitzt. Änderst du es, wandert das Gerät im Baum, und
   `Anschluss` bietet dann die Anschlüsse dieses Boards an.

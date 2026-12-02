@@ -20,10 +20,14 @@ stehen nicht darin.
 - **Matrizen:** welche Anschlüsse die Spalten und Zeilen führen, und für jeden Schalter und jede
   Lampe Spalte, Zeile und Position. Eine Position jenseits der Leitungen des Boards wird markiert.
 - **LED-Strings:** die Position jeder LED auf dem String, ihre Nummer und ihre Rolle.
-- **Kabelfarben:** Trage sie bei einem Schalter, einem Ausgang oder einem Matrix-Schalter ein
-  (`Kabelfarben`, zwei Wörter, durch ein Komma getrennt: bei einem Schalter Eingang und Masse,
-  bei einem Ausgang Treiber (-) und Versorgung (+), bei einem Matrix-Schalter Spalte und Zeile).
-  Eine Tabelle bekommt Kabel-Spalten, sobald eines ihrer Geräte eine Farbe hat. Wähle in
-  `Tabellen` viele Geräte aus, um ihnen ihre Farben auf einmal zu geben.
+- **Kabelfarben:** Trage sie bei einem Schalter, einem Ausgang oder einem Matrix-Schalter ein,
+  jedes Kabel in einem eigenen Feld: bei einem Schalter `Kabel zum Eingang` und `Kabel zur
+  Masse`, bei einem Ausgang `Kabel zur Versorgung (+)` (die Versorgungsseite, wo die Diode einer
+  Spule ihren Ring hat) und `Kabel zur Masse (Treiber)` (die DRIVE WIRE einer WPC-Anleitung), bei
+  einem Matrix-Schalter `Kabel zur Zeile` und `Kabel zur Spalte`; so wie die Anleitung sie
+  schreibt, Grundfarbe zuerst (Gry-Yel). Es sind die Kabelfarben 1 und 2 von config-tool. Eine
+  Tabelle bekommt Kabel-Spalten, sobald eines ihrer Geräte eine Farbe hat. Wähle in `Tabellen`
+  viele Geräte aus, um ihnen ihre Farben auf einmal zu geben (die Spalte nimmt beide, durch ein
+  Komma getrennt).
 
 Ein Board ohne Typ wird als IO_16_8_1 angezeigt, so wie libppuc es liest, und sagt das auch.

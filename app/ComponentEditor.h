@@ -73,6 +73,7 @@ private:
     void addCoilGiMappings();
     void addIniSettings();
     void addWiring();
+    void addCableColors(const model::Component& component, const value::Value* value);
     void emitEdit(edit::Command command);
 
     const model::Game* m_game = nullptr;

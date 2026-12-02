@@ -47,6 +47,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   its engine, its start menu card and its rules) and `Tables`. Rules are effects, which run beside
   any game, or game rules, which run only in custom games; each is under the variants it runs
   in.
+- Every field explains itself in a tooltip, on its name too. A device's two wires are fields of
+  their own (an output's power and ground, a switch's input and ground, a matrix switch's row and
+  column), and wiring.md shows them under the right headings.
 - A variant's own files (`Media` of a variant): its ROM, packs, backglass, scoreboard or
   translite, in its game folder only, over the machine's file of the same name; imports put the
   game's files on its variant.

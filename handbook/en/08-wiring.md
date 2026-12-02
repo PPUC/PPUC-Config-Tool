@@ -17,9 +17,12 @@ the boards are configured for, no more and no fewer. Disabled devices are not in
 - **Matrices:** which connectors carry the columns and rows, and for each switch or lamp its
   column, row and position. A position beyond the board's lines is marked.
 - **LED strings:** each LED's position on the string, its number and role.
-- **Cable colors:** enter them on a switch, an output or a matrix switch (`Cable colors`, two
-  words separated by a comma: a switch's input and ground, an output's driver (-) and supply
-  (+), a matrix switch's column and row). A table gets wire columns as soon as one of its
-  devices has a color. In `Tables`, select many devices to give them their colors at once.
+- **Cable colors:** enter them on a switch, an output or a matrix switch, each wire in a field of
+  its own: a switch's `Wire to the input` and `Wire to ground`, an output's `Wire to power (+)`
+  (the supply side, where a coil's diode has its band) and `Wire to ground (driver)` (a WPC
+  manual's DRIVE WIRE), a matrix switch's `Wire to the row` and `Wire to the column`; as the
+  manual writes them, base color first (Gry-Yel). They are config-tool's cable color 1 and 2. A
+  table gets wire columns as soon as one of its devices has a color. In `Tables`, select many
+  devices to give them their colors at once (the column takes both, separated by a comma).
 
 A board without a type is shown as an IO_16_8_1, as libppuc reads it, and says so.

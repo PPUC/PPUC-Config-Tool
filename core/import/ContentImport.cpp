@@ -943,14 +943,13 @@ private:
 
     void addAuthoring(Value& fields, const Value& node) const
     {
-        Value cables = Value::list();
-        for (const char* key : {"field_cable_color_1", "field_cable_color_2"}) {
-            const std::string color = textOf(node, key);
-            if (!color.empty()) {
-                cables.push(Value::string(color));
-            }
-        }
-        if (!cables.isEmpty()) {
+        // Both places: the second wire stays the second when the first has no color.
+        const std::string first = textOf(node, "field_cable_color_1");
+        const std::string second = textOf(node, "field_cable_color_2");
+        if (!first.empty() || !second.empty()) {
+            Value cables = Value::list();
+            cables.push(Value::string(first));
+            cables.push(Value::string(second));
             fields.set("cableColors", std::move(cables));
         }
         const Value* x = scalar(node, "field_playfield_x");

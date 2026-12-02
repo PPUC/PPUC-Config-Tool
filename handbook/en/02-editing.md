@@ -18,8 +18,9 @@ Choose an entry, and its fields are on the right.
 
 ## Fields
 
-Numbers are changed in their boxes, flags by checking them, choices from their lists. Where a
-field names another part of the game, the list offers them by number and name:
+Numbers are changed in their boxes, flags by checking them, choices from their lists. Hold the
+mouse over a field or its name for what it means. Where a field names another part of the game,
+the list offers them by number and name:
 
 - `Board`: the board a device is on. Changing it moves the device in the tree, and `Connector`
   then offers that board's connectors.

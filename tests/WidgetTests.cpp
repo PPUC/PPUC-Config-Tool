@@ -1609,6 +1609,44 @@ void testAddVariantFrom()
     expect(runtime::variants(*window.game()).size() == 1, "and undone in one step");
 }
 
+// Every field says what it is, on its label too; an output's two wires are kept apart.
+void testHelpAndWires()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string button = idOf(*window.game(), ComponentKind::Switch, 13);
+    window.selectComponent(button);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QWidget* buttonField = window.editor()->fieldWidget("button");
+    QLabel* buttonLabel = nullptr;
+    for (QLabel* label : window.editor()->findChildren<QLabel*>()) {
+        if (label->buddy() == buttonField) {
+            buttonLabel = label;
+        }
+    }
+    expect(buttonField && buttonLabel && buttonLabel->toolTip().contains(QLatin1String("cabinet")) &&
+               buttonField->toolTip() == buttonLabel->toolTip(),
+           "the cabinet button's label and box say what it is");
+
+    const std::string flipper = idOf(*window.game(), ComponentKind::Output, 45);
+    window.selectComponent(flipper);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* power = qobject_cast<QLineEdit*>(window.editor()->fieldWidget("cableColors.0"));
+    auto* ground = qobject_cast<QLineEdit*>(window.editor()->fieldWidget("cableColors.1"));
+    expect(power && ground && power->toolTip().contains(QLatin1String("supply")),
+           "an output has a wire to power and one to ground");
+    ground->setText(QStringLiteral("Blk"));
+    Q_EMIT ground->textEdited(QStringLiteral("Blk"));
+    const value::Value* wires = window.game()->find(flipper)->fields.find("cableColors");
+    expect(wires && wires->items().size() == 2 && wires->items()[0].text().empty() &&
+               wires->items()[1].text() == "Blk",
+           "the ground wire stays the second when the first has no color");
+}
+
 // Several projects in one window, closing one, and opening them again at the next start.
 void testSeveralProjects()
 {
@@ -1729,6 +1767,7 @@ int main(int argc, char** argv)
     testSeveralProjects();
     testMachineAndVariantPages();
     testAddVariantFrom();
+    testHelpAndWires();
     std::cout << "all widget tests passed\n";
     return 0;
 }

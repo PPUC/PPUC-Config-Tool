@@ -393,7 +393,9 @@ private:
                 wires.push_back(portWires(n, device));
             }
             table({"Port", "Number", "Type", "Description", "Stop switches"}, rows,
-                  {"Wire (−, driver)", "Wire (+, supply)"}, wires);
+                  // A device's first wire is its supply side, the second its driver's
+                  // (config-tool's cable color 1 and 2).
+                  {"Wire (+, supply)", "Wire (−, driver)"}, wires);
         }
 
         renderLampMatrix(n, type);
@@ -523,7 +525,8 @@ private:
             wires.push_back(found == m_matrixWires.end() ? Wires{} : found->second);
         }
         this->table({"Switch", "Description", "Column", "Row", "Position"}, table,
-                    {"Wire (column)", "Wire (row)"}, wires);
+                    // A matrix switch's first wire goes to its row, the second to its column.
+                    {"Wire (row)", "Wire (column)"}, wires);
     }
 
     void renderLampMatrix(int64_t board, const model::BoardType* type)

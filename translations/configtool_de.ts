@@ -613,8 +613,572 @@
         <translation>Die Boards steuern die Flipper selbst, vom Spielstart bis Game Over. Taste, End-of-Stroke-Schalter und Wicklungen jedes Flippers müssen auf einem Board liegen.</translation>
     </message>
     <message>
+        <source>The name the tree, the tables and wiring.md show.</source>
+        <translation>Der Name, den Baum, Tabellen und wiring.md zeigen.</translation>
+    </message>
+    <message>
+        <source>The name the tree shows.</source>
+        <translation>Der Name, den der Baum zeigt.</translation>
+    </message>
+    <message>
+        <source>The I/O board it is wired to.</source>
+        <translation>Das I/O-Board, an dem es angeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>How long the switch must hold its new state before it counts, in ms (0 to 255): 1-3 for microswitches and optos, more for leaf switches, 20-50 for tilt and slam tilt.</source>
+        <translation>Wie lange der Schalter seinen neuen Zustand halten muss, bevor er zählt, in ms (0 bis 255): 1-3 für Mikroschalter und Optos, mehr für Blattkontakte, 20-50 für Tilt und Slam-Tilt.</translation>
+    </message>
+    <message>
+        <source>The output&apos;s power while on, 0 to 100 %. A 25 V device on a board powered with 48 V must not go above 50 %.</source>
+        <translation>Die Leistung des Ausgangs, solange er an ist, 0 bis 100 %. Ein 25-V-Gerät an einem Board mit 48 V darf nicht über 50 % gehen.</translation>
+    </message>
+    <message>
+        <source>The reduced power the output drops to after the time below, to hold a flipper up or a magnet on; 0: none.</source>
+        <translation>Die reduzierte Leistung, auf die der Ausgang nach der Zeit darunter sinkt, um einen Flipper oben oder einen Magneten an zu halten; 0: keine.</translation>
+    </message>
+    <message>
+        <source>How long the output runs at full power before it drops to the hold power, in ms.</source>
+        <translation>Wie lange der Ausgang mit voller Leistung läuft, bevor er auf die Halteleistung sinkt, in ms.</translation>
+    </message>
+    <message>
+        <source>The order of the colors the LEDs of the string take, as their datasheet gives it (WS2812B: GRB).</source>
+        <translation>Die Reihenfolge der Farben, die die LEDs des Strings erwarten, wie ihr Datenblatt sie angibt (WS2812B: GRB).</translation>
+    </message>
+    <message>
+        <source>The brightness of the whole string, 0 to 100 %.</source>
+        <translation>Die Helligkeit des ganzen Strings, 0 bis 100 %.</translation>
+    </message>
+    <message>
+        <source>How many LEDs the string has.</source>
+        <translation>Wie viele LEDs der String hat.</translation>
+    </message>
+    <message>
+        <source>How long an LED takes to light up, in ms, to look like a bulb.</source>
+        <translation>Wie lange eine LED zum Aufleuchten braucht, in ms, damit sie wie eine Glühbirne wirkt.</translation>
+    </message>
+    <message>
+        <source>How long an LED takes to go dark, in ms, to look like a bulb.</source>
+        <translation>Wie lange eine LED zum Erlöschen braucht, in ms, damit sie wie eine Glühbirne wirkt.</translation>
+    </message>
+    <message>
+        <source>The LED&apos;s position in its string, counting from 0.</source>
+        <translation>Die Position der LED in ihrem String, ab 0 gezählt.</translation>
+    </message>
+    <message>
+        <source>The LED&apos;s color when the game turns it on and no effect runs.</source>
+        <translation>Die Farbe der LED, wenn das Spiel sie einschaltet und kein Effekt läuft.</translation>
+    </message>
+    <message>
+        <source>The effect&apos;s colors, up to three; most effects use the first.</source>
+        <translation>Die Farben des Effekts, bis zu drei; die meisten Effekte nutzen die erste.</translation>
+    </message>
+    <message>
+        <source>What the LED physically is, for the tables and the playfield; not written to the game folder.</source>
+        <translation>Was die LED physisch ist, für Tabellen und Spielfeld; wird nicht in den Spielordner geschrieben.</translation>
+    </message>
+    <message>
+        <source>How many rows of the matrix are in use.</source>
+        <translation>Wie viele Zeilen der Matrix belegt sind.</translation>
+    </message>
+    <message>
+        <source>Whether the DIP switch is on.</source>
+        <translation>Ob der DIP-Schalter an ist.</translation>
+    </message>
+    <message>
+        <source>The variant (the ROM) this DIP switch belongs to.</source>
+        <translation>Die Variante (das ROM), zu der dieser DIP-Schalter gehört.</translation>
+    </message>
+    <message>
+        <source>The order: lower runs or shows first.</source>
+        <translation>Die Reihenfolge: niedriger läuft oder erscheint zuerst.</translation>
+    </message>
+    <message>
+        <source>Whether the rule is written in Lua or was made with config-tool&apos;s Blockly.</source>
+        <translation>Ob die Regel in Lua geschrieben ist oder mit Blockly von config-tool erstellt wurde.</translation>
+    </message>
+    <message>
+        <source>The effect the board runs.</source>
+        <translation>Der Effekt, den das Board ausführt.</translation>
+    </message>
+    <message>
+        <source>How long the effect runs, in ms; 0: as long as it is triggered.</source>
+        <translation>Wie lange der Effekt läuft, in ms; 0: solange er ausgelöst ist.</translation>
+    </message>
+    <message>
+        <source>The frequency of the effect, in Hz.</source>
+        <translation>Die Frequenz des Effekts, in Hz.</translation>
+    </message>
+    <message>
+        <source>The lowest power the effect goes down to, 0 to 100 %.</source>
+        <translation>Die niedrigste Leistung, auf die der Effekt sinkt, 0 bis 100 %.</translation>
+    </message>
+    <message>
+        <source>The highest power the effect goes up to, 0 to 100 %.</source>
+        <translation>Die höchste Leistung, auf die der Effekt steigt, 0 bis 100 %.</translation>
+    </message>
+    <message>
+        <source>The game mode the effect runs in; 0: any.</source>
+        <translation>Der Spielmodus, in dem der Effekt läuft; 0: jeder.</translation>
+    </message>
+    <message>
+        <source>An effect of a higher priority ends one of a lower priority that runs on the same output or string.</source>
+        <translation>Ein Effekt höherer Priorität beendet einen niedrigerer Priorität, der auf demselben Ausgang oder String läuft.</translation>
+    </message>
+    <message>
+        <source>How often the effect repeats; -1: until another of higher priority ends it.</source>
+        <translation>Wie oft der Effekt wiederholt wird; -1: bis ein anderer höherer Priorität ihn beendet.</translation>
+    </message>
+    <message>
+        <source>The effect&apos;s speed, in ms for one cycle: lower is faster.</source>
+        <translation>Die Geschwindigkeit des Effekts, in ms für einen Durchlauf: niedriger ist schneller.</translation>
+    </message>
+    <message>
+        <source>1 runs the effect the other way along the string.</source>
+        <translation>1 lässt den Effekt andersherum über den String laufen.</translation>
+    </message>
+    <message>
+        <source>Corrects the colors for the eye (gamma), so that dim colors look right.</source>
+        <translation>Korrigiert die Farben fürs Auge (Gamma), damit gedimmte Farben richtig aussehen.</translation>
+    </message>
+    <message>
+        <source>The switch or lamp number whose change starts the effect on the board itself.</source>
+        <translation>Die Schalter- oder Lampennummer, deren Änderung den Effekt direkt auf dem Board startet.</translation>
+    </message>
+    <message>
+        <source>On: when the switch closes or the lamp goes on. Off: when it opens or goes off.</source>
+        <translation>An: wenn der Schalter schließt oder die Lampe angeht. Aus: wenn er öffnet oder sie ausgeht.</translation>
+    </message>
+    <message>
+        <source>How long the slide stays on the screen, in ms; empty: as ppuc.ini says.</source>
+        <translation>Wie lange die Folie auf dem Bildschirm bleibt, in ms; leer: wie die ppuc.ini sagt.</translation>
+    </message>
+    <message>
+        <source>A line or two under the picture. Keep it short: it is read from across a room.</source>
+        <translation>Eine oder zwei Zeilen unter dem Bild. Halte sie kurz: Sie wird quer durch den Raum gelesen.</translation>
+    </message>
+    <message>
+        <source>The machine&apos;s platform, as PinMAME knows it (WPC, SYS11, ...). It decides the numbering of switches, coils and lamps.</source>
+        <translation>Die Plattform der Maschine, wie PinMAME sie kennt (WPC, SYS11, ...). Sie bestimmt die Nummerierung von Schaltern, Spulen und Lampen.</translation>
+    </message>
+    <message>
+        <source>The switch that tells the coin door is closed (WPC: 22); 0: none.</source>
+        <translation>Der Schalter, der meldet, dass die Münztür zu ist (WPC: 22); 0: keiner.</translation>
+    </message>
+    <message>
+        <source>The solenoid the ROM turns on while a game runs (WPC: 31, System 3-11 and Data East: 23); the boards fire coils only while it is on.</source>
+        <translation>Die Spule, die das ROM einschaltet, solange ein Spiel läuft (WPC: 31, System 3-11 und Data East: 23); die Boards feuern Spulen nur, solange sie an ist.</translation>
+    </message>
+    <message>
+        <source>The serial port of the RS485 adapter; ppuc.ini&apos;s [Paths] Serial wins over it.</source>
+        <translation>Der serielle Port des RS485-Adapters; [Paths] Serial in der ppuc.ini hat Vorrang.</translation>
+    </message>
+    <message>
+        <source>pinmame runs the original ROM. script runs a custom game in Lua with ppuc&apos;s game core, without a ROM.</source>
+        <translation>pinmame lässt das Original-ROM laufen. script lässt ein Custom Game in Lua mit dem Game-Core von ppuc laufen, ohne ROM.</translation>
+    </message>
+    <message>
+        <source>The ROM&apos;s name, as PinMAME knows it (dh_lx2); its zip is pinmame/roms/&lt;name&gt;.zip.</source>
+        <translation>Der Name des ROMs, wie PinMAME ihn kennt (dh_lx2); sein Zip ist pinmame/roms/&lt;name&gt;.zip.</translation>
+    </message>
+    <message>
+        <source>The sound board of the ROM for AltSound packs that do not say it (wpcs, dcs, ...).</source>
+        <translation>Die Soundkarte des ROMs für AltSound-Packs, die sie nicht angeben (wpcs, dcs, ...).</translation>
+    </message>
+    <message>
+        <source>Loads PPUC&apos;s game kit (lua/kit) before the rules: a ready-made scoring, mode and lamp toolkit for custom games.</source>
+        <translation>Lädt das Game-Kit von PPUC (lua/kit) vor den Regeln: ein fertiger Baukasten für Punkte, Modi und Lampen in Custom Games.</translation>
+    </message>
+    <message>
+        <source>The plumb bob and other tilt switches.</source>
+        <translation>Das Tilt-Pendel und andere Tilt-Schalter.</translation>
+    </message>
+    <message>
+        <source>The slam tilt switches, which end the game.</source>
+        <translation>Die Slam-Tilt-Schalter, die das Spiel beenden.</translation>
+    </message>
+    <message>
+        <source>Warnings before the machine tilts: 2 means the third hit tilts. Works under both engines.</source>
+        <translation>Warnungen, bevor die Maschine tiltet: 2 heißt, der dritte Stoß tiltet. Gilt unter beiden Engines.</translation>
+    </message>
+    <message>
+        <source>One shove swings the bob through the ring several times; within this many ms that is one warning.</source>
+        <translation>Ein Stoß schwingt das Pendel mehrmals durch den Ring; innerhalb dieser ms ist das eine Warnung.</translation>
+    </message>
+    <message>
+        <source>After a warning, the tilt switches are ignored this long, so that the swinging bob does not use up the rest.</source>
+        <translation>Nach einer Warnung werden die Tilt-Schalter so lange ignoriert, damit das schwingende Pendel nicht den Rest verbraucht.</translation>
+    </message>
+    <message>
+        <source>A lamp flashed on a warning; 0: none.</source>
+        <translation>Eine Lampe, die bei einer Warnung blinkt; 0: keine.</translation>
+    </message>
+    <message>
+        <source>How long the warning lamp flashes, in ms.</source>
+        <translation>Wie lange die Warnlampe blinkt, in ms.</translation>
+    </message>
+    <message>
+        <source>Gives a drained ball back within the time below. Works under both engines, also on a ROM that never had a ball save.</source>
+        <translation>Gibt einen verlorenen Ball innerhalb der Zeit darunter zurück. Gilt unter beiden Engines, auch bei einem ROM, das nie einen Ball Save hatte.</translation>
+    </message>
+    <message>
+        <source>How long the ball save lasts, in seconds.</source>
+        <translation>Wie lange der Ball Save dauert, in Sekunden.</translation>
+    </message>
+    <message>
+        <source>When the time starts: when the ball leaves the shooter lane (best where there is a lane switch), leaves the trough, or hits the first playfield switch.</source>
+        <translation>Wann die Zeit startet: wenn der Ball die Shooter Lane verlässt (am besten, wo es einen Lane-Schalter gibt), den Trough verlässt oder den ersten Spielfeldschalter trifft.</translation>
+    </message>
+    <message>
+        <source>The switches a drained ball passes: the outhole, the trough.</source>
+        <translation>Die Schalter, die ein verlorener Ball passiert: das Outhole, der Trough.</translation>
+    </message>
+    <message>
+        <source>The coil that serves the saved ball again.</source>
+        <translation>Die Spule, die den geretteten Ball wieder ausgibt.</translation>
+    </message>
+    <message>
+        <source>How long that coil is pulsed, in ms; the board&apos;s own limits still apply.</source>
+        <translation>Wie lange diese Spule gepulst wird, in ms; die eigenen Grenzen des Boards gelten weiter.</translation>
+    </message>
+    <message>
+        <source>The shooter lane switch, for starting the time when the ball leaves the lane.</source>
+        <translation>Der Shooter-Lane-Schalter, um die Zeit zu starten, wenn der Ball die Lane verlässt.</translation>
+    </message>
+    <message>
+        <source>Switches that mean the ball is in play, for starting the time on the first one.</source>
+        <translation>Schalter, die bedeuten, dass der Ball im Spiel ist, um die Zeit beim ersten davon zu starten.</translation>
+    </message>
+    <message>
+        <source>The lamp that shows the ball save (shoot again); 0: none.</source>
+        <translation>Die Lampe, die den Ball Save anzeigt (Shoot Again); 0: keine.</translation>
+    </message>
+    <message>
+        <source>How often one ball can be saved; 0: as often as the time allows.</source>
+        <translation>Wie oft ein Ball gerettet werden kann; 0: so oft die Zeit es zulässt.</translation>
+    </message>
+    <message>
+        <source>The balls of a game the save is given on (1, 2, ...); empty: every ball.</source>
+        <translation>Die Bälle eines Spiels, bei denen der Save gilt (1, 2, ...); leer: jeder Ball.</translation>
+    </message>
+    <message>
+        <source>Runs the game core (players, balls, scoring, tilt, attract) for this custom game.</source>
+        <translation>Lässt den Game-Core (Spieler, Bälle, Punkte, Tilt, Attract) für dieses Custom Game laufen.</translation>
+    </message>
+    <message>
+        <source>How many balls a game has.</source>
+        <translation>Wie viele Bälle ein Spiel hat.</translation>
+    </message>
+    <message>
+        <source>How many balls are in the machine; tilt clears when this many are back in the trough.</source>
+        <translation>Wie viele Bälle in der Maschine sind; ein Tilt ist vorbei, wenn so viele wieder im Trough sind.</translation>
+    </message>
+    <message>
+        <source>How many players a game can have.</source>
+        <translation>Wie viele Spieler ein Spiel haben kann.</translation>
+    </message>
+    <message>
+        <source>A player can still join while the first player is on this ball or before; 1 is the classic rule.</source>
+        <translation>Ein Spieler kann noch einsteigen, solange der erste Spieler auf diesem Ball oder davor ist; 1 ist die klassische Regel.</translation>
+    </message>
+    <message>
+        <source>No credits needed: start always starts a game.</source>
+        <translation>Keine Credits nötig: Start startet immer ein Spiel.</translation>
+    </message>
+    <message>
+        <source>Credits a coin gives.</source>
+        <translation>Credits je Münze.</translation>
+    </message>
+    <message>
+        <source>The most credits the machine keeps.</source>
+        <translation>Die meisten Credits, die die Maschine behält.</translation>
+    </message>
+    <message>
+        <source>The start button.</source>
+        <translation>Die Starttaste.</translation>
+    </message>
+    <message>
+        <source>The coin switches.</source>
+        <translation>Die Münzschalter.</translation>
+    </message>
+    <message>
+        <source>A service button that adds a credit.</source>
+        <translation>Eine Service-Taste, die einen Credit hinzufügt.</translation>
+    </message>
+    <message>
+        <source>The game-on relay, on while a game runs: it lets the boards fire the flippers and coils.</source>
+        <translation>Das Game-On-Relais, an solange ein Spiel läuft: Es erlaubt den Boards, Flipper und Spulen zu feuern.</translation>
+    </message>
+    <message>
+        <source>The knocker, fired for a replay.</source>
+        <translation>Der Knocker, der bei einem Replay feuert.</translation>
+    </message>
+    <message>
+        <source>How long the knocker is pulsed, in ms.</source>
+        <translation>Wie lange der Knocker gepulst wird, in ms.</translation>
+    </message>
+    <message>
+        <source>The game over lamp; 0: none.</source>
+        <translation>Die Game-Over-Lampe; 0: keine.</translation>
+    </message>
+    <message>
+        <source>The tilt lamp; 0: none.</source>
+        <translation>Die Tilt-Lampe; 0: keine.</translation>
+    </message>
+    <message>
+        <source>The ball in play lamp; 0: none.</source>
+        <translation>Die Ball-in-Play-Lampe; 0: keine.</translation>
+    </message>
+    <message>
+        <source>The shoot again lamp; 0: none.</source>
+        <translation>Die Shoot-Again-Lampe; 0: keine.</translation>
+    </message>
+    <message>
+        <source>The match lamp; 0: none.</source>
+        <translation>Die Match-Lampe; 0: keine.</translation>
+    </message>
+    <message>
+        <source>The player up lamps, player 1 first.</source>
+        <translation>Die Player-Up-Lampen, Spieler 1 zuerst.</translation>
+    </message>
+    <message>
+        <source>The GI strings the game turns on while it runs.</source>
+        <translation>Die GI-Strings, die das Spiel einschaltet, solange es läuft.</translation>
+    </message>
+    <message>
+        <source>The GI brightness while the game runs, 0 to 8.</source>
+        <translation>Die GI-Helligkeit, solange das Spiel läuft, 0 bis 8.</translation>
+    </message>
+    <message>
+        <source>The score rolls over at this many digits, as an electro-mechanical reel does.</source>
+        <translation>Der Punktestand läuft nach so vielen Stellen über, wie bei einem elektromechanischen Zählwerk.</translation>
+    </message>
+    <message>
+        <source>A bonus rule that never finishes must not hang the machine: the ball goes on after this many ms.</source>
+        <translation>Eine Bonus-Regel, die nie fertig wird, darf die Maschine nicht aufhängen: Der Ball geht nach so vielen ms weiter.</translation>
+    </message>
+    <message>
+        <source>How long the last scores stay after a game, in ms.</source>
+        <translation>Wie lange die letzten Punktestände nach einem Spiel stehen bleiben, in ms.</translation>
+    </message>
+    <message>
+        <source>How long each attract page shows, in ms.</source>
+        <translation>Wie lange jede Attract-Seite angezeigt wird, in ms.</translation>
+    </message>
+    <message>
+        <source>The trough&apos;s switches, one per ball place.</source>
+        <translation>Die Schalter des Troughs, einer je Ballplatz.</translation>
+    </message>
+    <message>
+        <source>The coil that serves a ball from the trough.</source>
+        <translation>Die Spule, die einen Ball aus dem Trough ausgibt.</translation>
+    </message>
+    <message>
+        <source>How long the trough coil is pulsed, in ms; the board&apos;s own limits still apply.</source>
+        <translation>Wie lange die Trough-Spule gepulst wird, in ms; die eigenen Grenzen des Boards gelten weiter.</translation>
+    </message>
+    <message>
+        <source>How long the trough count must hold before it is believed, in ms: a shorter closure does not end the ball.</source>
+        <translation>Wie lange der Trough-Zählerstand halten muss, bevor er geglaubt wird, in ms: Ein kürzeres Schließen beendet den Ball nicht.</translation>
+    </message>
+    <message>
+        <source>How long to wait for a served ball to leave before serving again, in ms.</source>
+        <translation>Wie lange auf das Verlassen eines ausgegebenen Balls gewartet wird, bevor erneut ausgegeben wird, in ms.</translation>
+    </message>
+    <message>
+        <source>How often a serve is tried again.</source>
+        <translation>Wie oft eine Ausgabe wiederholt wird.</translation>
+    </message>
+    <message>
+        <source>The shooter lane switch.</source>
+        <translation>Der Shooter-Lane-Schalter.</translation>
+    </message>
+    <message>
+        <source>How long a served ball needs to settle in the lane, in ms.</source>
+        <translation>Wie lange ein ausgegebener Ball braucht, um in der Lane zur Ruhe zu kommen, in ms.</translation>
+    </message>
+    <message>
+        <source>How long a ball may wait in the lane before the game takes it as launched, in ms.</source>
+        <translation>Wie lange ein Ball in der Lane warten darf, bevor das Spiel ihn als abgeschossen nimmt, in ms.</translation>
+    </message>
+    <message>
+        <source>A switch of the host&apos;s (on a virtual board) that keeps the flippers off while tilted.</source>
+        <translation>Ein Schalter des Hosts (auf einem virtuellen Board), der die Flipper während eines Tilts aus lässt.</translation>
+    </message>
+    <message>
+        <source>Keeps the flippers off between balls too.</source>
+        <translation>Lässt die Flipper auch zwischen den Bällen aus.</translation>
+    </message>
+    <message>
+        <source>Turns the GI off while tilted.</source>
+        <translation>Schaltet die GI während eines Tilts aus.</translation>
+    </message>
+    <message>
+        <source>A tilt ends the ball; off: the player stays tilted for the rest of the game.</source>
+        <translation>Ein Tilt beendet den Ball; aus: Der Spieler bleibt für den Rest des Spiels getiltet.</translation>
+    </message>
+    <message>
+        <source>A slam tilt ends the game.</source>
+        <translation>Ein Slam-Tilt beendet das Spiel.</translation>
+    </message>
+    <message>
+        <source>A tilted ball gets no bonus, as usual.</source>
+        <translation>Ein getilteter Ball bekommt keinen Bonus, wie üblich.</translation>
+    </message>
+    <message>
+        <source>An extra ball is not lost by a tilt.</source>
+        <translation>Ein Extraball geht durch einen Tilt nicht verloren.</translation>
+    </message>
+    <message>
+        <source>How long to wait for the balls to come back after a tilt, in ms.</source>
+        <translation>Wie lange nach einem Tilt auf die Rückkehr der Bälle gewartet wird, in ms.</translation>
+    </message>
+    <message>
+        <source>The scores that award a replay, each once per game.</source>
+        <translation>Die Punktestände, die ein Replay geben, jeder einmal pro Spiel.</translation>
+    </message>
+    <message>
+        <source>A replay gives a credit.</source>
+        <translation>Ein Replay gibt einen Credit.</translation>
+    </message>
+    <message>
+        <source>A replay gives an extra ball.</source>
+        <translation>Ein Replay gibt einen Extraball.</translation>
+    </message>
+    <message>
+        <source>Plays the match at the end of a game.</source>
+        <translation>Spielt am Ende eines Spiels das Match.</translation>
+    </message>
+    <message>
+        <source>A match gives a credit.</source>
+        <translation>Ein Match gibt einen Credit.</translation>
+    </message>
+    <message>
+        <source>The switch&apos;s number in the machine&apos;s switch matrix, as the manual gives it: column x 10 + row. WPC Fliptronic flipper buttons are 112 to 118, their end-of-stroke switches 111 to 117. Above 200: a switch of your own the ROM never sees.</source>
+        <translation>Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. WPC-Fliptronic-Flippertasten sind 112 bis 118, ihre End-of-Stroke-Schalter 111 bis 117. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s connector the switch is wired to.</source>
+        <translation>Der Anschluss des Boards, an dem der Schalter angeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>A cabinet or player switch: flipper, start, coin and service buttons. ppuc leaves them out of the ball search and idle detection, and the start menu uses the flipper and start buttons.</source>
+        <translation>Ein Gehäuse- oder Spielerschalter: Flipper-, Start-, Münz- und Service-Tasten. ppuc lässt sie bei der Ballsuche und der Leerlauferkennung aus, und das Startmenü nutzt die Flipper- und Starttasten.</translation>
+    </message>
+    <message>
+        <source>The switch&apos;s number in the machine&apos;s switch matrix, as the manual gives it: column x 10 + row. Above 200: a switch of your own the ROM never sees.</source>
+        <translation>Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
+    </message>
+    <message>
+        <source>The position in the matrix, from 0: column x rows + row.</source>
+        <translation>Die Position in der Matrix, ab 0: Spalte x Zeilen + Zeile.</translation>
+    </message>
+    <message>
+        <source>The lamp&apos;s number, as the game uses it.</source>
+        <translation>Die Nummer der Lampe, wie das Spiel sie verwendet.</translation>
+    </message>
+    <message>
+        <source>The coil&apos;s number in the manual&apos;s solenoid table. WPC Fliptronic lower flippers are 45 to 48 (power and hold, right then left). Above 100: a coil of your own.</source>
+        <translation>Die Nummer der Spule in der Spulentabelle der Anleitung. Die unteren WPC-Fliptronic-Flipper sind 45 bis 48 (Power und Hold, rechts dann links). Über 100: eine eigene Spule.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s connector the output is wired to.</source>
+        <translation>Der Anschluss des Boards, an dem der Ausgang angeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>What the output drives: a coil, a flasher, a lamp, a motor or a shaker.</source>
+        <translation>Was der Ausgang treibt: eine Spule, einen Flasher, eine Lampe, einen Motor oder einen Shaker.</translation>
+    </message>
+    <message>
+        <source>The lamp&apos;s number in the lamp matrix (a lamp), the solenoid&apos;s (a flasher) or the GI string&apos;s (GI), as the manual gives it. Above 100: a lamp of your own.</source>
+        <translation>Die Nummer der Lampe in der Lampenmatrix (eine Lampe), die der Spule (ein Flasher) oder die des GI-Strings (GI), wie die Anleitung sie angibt. Über 100: eine eigene Lampe.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s LED connector the string is wired to.</source>
+        <translation>Der LED-Anschluss des Boards, an dem der String angeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s address, 0 to 15, as set on the board.</source>
+        <translation>Die Adresse des Boards, 0 bis 15, wie sie auf dem Board eingestellt ist.</translation>
+    </message>
+    <message>
+        <source>The kind of board: what its connectors can carry and which matrix it can run.</source>
+        <translation>Die Art des Boards: was seine Anschlüsse tragen können und welche Matrix es betreiben kann.</translation>
+    </message>
+    <message>
+        <source>The DIP switch&apos;s number, as the ROM counts them.</source>
+        <translation>Die Nummer des DIP-Schalters, wie das ROM sie zählt.</translation>
+    </message>
+    <message>
+        <source>The rule&apos;s name; with its order it gives the file name in rules/.</source>
+        <translation>Der Name der Regel; mit ihrer Reihenfolge ergibt er den Dateinamen in rules/.</translation>
+    </message>
+    <message>
+        <source>The slide&apos;s heading.</source>
+        <translation>Die Überschrift der Folie.</translation>
+    </message>
+    <message>
+        <source>The variant&apos;s name, for the tree and the start menu; empty: what it is (the ROM, or Custom Game).</source>
+        <translation>Der Name der Variante, für Baum und Startmenü; leer: was sie ist (das ROM oder Custom Game).</translation>
+    </message>
+    <message>
+        <source>The name rules trigger the effect by (ppuc.effectTrigger).</source>
+        <translation>Der Name, mit dem Regeln den Effekt auslösen (ppuc.effectTrigger).</translation>
+    </message>
+    <message>
         <source>Number</source>
         <translation>Nummer</translation>
+    </message>
+    <message>
+        <source>Wire to the input</source>
+        <translation>Kabel zum Eingang</translation>
+    </message>
+    <message>
+        <source>The wire from the switch to the board&apos;s input. Write it as the manual does, base color first: Gry-Yel is a gray wire with a yellow stripe.</source>
+        <translation>Das Kabel vom Schalter zum Eingang des Boards. Schreib es wie die Anleitung, Grundfarbe zuerst: Gry-Yel ist ein graues Kabel mit gelbem Streifen.</translation>
+    </message>
+    <message>
+        <source>Wire to ground</source>
+        <translation>Kabel zur Masse</translation>
+    </message>
+    <message>
+        <source>The wire on the other side of the switch, to ground.</source>
+        <translation>Das Kabel auf der anderen Seite des Schalters, zur Masse.</translation>
+    </message>
+    <message>
+        <source>Wire to power (+)</source>
+        <translation>Kabel zur Versorgung (+)</translation>
+    </message>
+    <message>
+        <source>The wire on the supply side, carrying the positive voltage; a coil&apos;s diode has its banded end here. Write it as the manual does, base color first.</source>
+        <translation>Das Kabel auf der Versorgungsseite, mit der positiven Spannung; die Diode einer Spule hat hier ihr Ende mit dem Ring. Schreib es wie die Anleitung, Grundfarbe zuerst.</translation>
+    </message>
+    <message>
+        <source>Wire to ground (driver)</source>
+        <translation>Kabel zur Masse (Treiber)</translation>
+    </message>
+    <message>
+        <source>The wire on the driver side, which the board&apos;s output switches to ground; a WPC manual lists it as the DRIVE WIRE.</source>
+        <translation>Das Kabel auf der Treiberseite, das der Ausgang des Boards auf Masse schaltet; eine WPC-Anleitung führt es als DRIVE WIRE.</translation>
+    </message>
+    <message>
+        <source>Wire to the row</source>
+        <translation>Kabel zur Zeile</translation>
+    </message>
+    <message>
+        <source>The wire to the matrix row, the return the board reads.</source>
+        <translation>Das Kabel zur Zeile der Matrix, der Rückleitung, die das Board liest.</translation>
+    </message>
+    <message>
+        <source>Wire to the column</source>
+        <translation>Kabel zur Spalte</translation>
+    </message>
+    <message>
+        <source>The wire to the matrix column, the strobe the board drives.</source>
+        <translation>Das Kabel zur Spalte der Matrix, dem Strobe, den das Board treibt.</translation>
+    </message>
+    <message>
+        <source>color, as Gry-Yel</source>
+        <translation>Farbe, etwa Gry-Yel</translation>
     </message>
     <message>
         <source>coil</source>

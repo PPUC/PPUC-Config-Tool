@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <array>
 #include <map>
 
 #include "FieldWidgets.h"
@@ -102,7 +103,7 @@ QString humanized(std::string_view path)
 }
 
 // What the field means, for its tooltip; the important ones only.
-QString fieldHelp(const std::string& key)
+QString fieldHelp(ComponentKind kind, const std::string& key)
 {
     static const std::map<std::string, const char*> help = {
         {"maxPulseTime",
@@ -203,7 +204,452 @@ QString fieldHelp(const std::string& key)
                            "The boards drive the flippers themselves from game start to game "
                            "over. Each flipper's button, end-of-stroke switch and windings must "
                            "be on one board.")},
+        {"description",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The name the tree, the tables and wiring.md show.")},
+        {"title",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The name the tree shows.")},
+        {"board",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The I/O board it is wired to.")},
+        {"debounce",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the switch must hold its new state before it counts, in ms (0 to "
+                           "255): 1-3 for microswitches and optos, more for leaf switches, 20-50 for tilt "
+                           "and slam tilt.")},
+        {"power",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The output's power while on, 0 to 100 %. A 25 V device on a board powered with "
+                           "48 V must not go above 50 %.")},
+        {"holdPower",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The reduced power the output drops to after the time below, to hold a flipper "
+                           "up or a magnet on; 0: none.")},
+        {"holdPowerActivationTime",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the output runs at full power before it drops to the hold power, in "
+                           "ms.")},
+        {"ledType",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The order of the colors the LEDs of the string take, as their datasheet gives "
+                           "it (WS2812B: GRB).")},
+        {"brightness",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The brightness of the whole string, 0 to 100 %.")},
+        {"amount",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How many LEDs the string has.")},
+        {"lightUp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long an LED takes to light up, in ms, to look like a bulb.")},
+        {"afterGlow",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long an LED takes to go dark, in ms, to look like a bulb.")},
+        {"ledNumber",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The LED's position in its string, counting from 0.")},
+        {"color",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The LED's color when the game turns it on and no effect runs.")},
+        {"colors",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The effect's colors, up to three; most effects use the first.")},
+        {"ledKind",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "What the LED physically is, for the tables and the playfield; not written to "
+                           "the game folder.")},
+        {"rows",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How many rows of the matrix are in use.")},
+        {"on",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Whether the DIP switch is on.")},
+        {"variant",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The variant (the ROM) this DIP switch belongs to.")},
+        {"weight",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The order: lower runs or shows first.")},
+        {"editorMode",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Whether the rule is written in Lua or was made with config-tool's Blockly.")},
+        {"effect",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The effect the board runs.")},
+        {"duration",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the effect runs, in ms; 0: as long as it is triggered.")},
+        {"frequency",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The frequency of the effect, in Hz.")},
+        {"minIntensity",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The lowest power the effect goes down to, 0 to 100 %.")},
+        {"maxIntensity",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The highest power the effect goes up to, 0 to 100 %.")},
+        {"mode",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The game mode the effect runs in; 0: any.")},
+        {"priority",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "An effect of a higher priority ends one of a lower priority that runs on the "
+                           "same output or string.")},
+        {"repeat",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How often the effect repeats; -1: until another of higher priority ends it.")},
+        {"speed",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The effect's speed, in ms for one cycle: lower is faster.")},
+        {"reverse",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "1 runs the effect the other way along the string.")},
+        {"gamma",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Corrects the colors for the eye (gamma), so that dim colors look right.")},
+        {"simpleTrigger.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The switch or lamp number whose change starts the effect on the board itself.")},
+        {"simpleTrigger.value",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "On: when the switch closes or the lamp goes on. Off: when it opens or goes "
+                           "off.")},
+        {"durationMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the slide stays on the screen, in ms; empty: as ppuc.ini says.")},
+        {"text",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A line or two under the picture. Keep it short: it is read from across a room.")},
+        {"ioBoards.platform",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The machine's platform, as PinMAME knows it (WPC, SYS11, ...). It decides the "
+                           "numbering of switches, coils and lamps.")},
+        {"ioBoards.coinDoorClosedSwitch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The switch that tells the coin door is closed (WPC: 22); 0: none.")},
+        {"ioBoards.gameOnSolenoid",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The solenoid the ROM turns on while a game runs (WPC: 31, System 3-11 and Data "
+                           "East: 23); the boards fire coils only while it is on.")},
+        {"ioBoards.serialPort",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The serial port of the RS485 adapter; ppuc.ini's [Paths] Serial wins over it.")},
+        {"ini.Game.Engine",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "pinmame runs the original ROM. script runs a custom game in Lua with ppuc's "
+                           "game core, without a ROM.")},
+        {"ini.Game.Rom",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The ROM's name, as PinMAME knows it (dh_lx2); its zip is "
+                           "pinmame/roms/<name>.zip.")},
+        {"ini.Game.AltSoundHardware",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The sound board of the ROM for AltSound packs that do not say it (wpcs, dcs, "
+                           "...).")},
+        {"gameYaml.kit",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Loads PPUC's game kit (lua/kit) before the rules: a ready-made scoring, mode "
+                           "and lamp toolkit for custom games.")},
+        {"gameYaml.tilt.switches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The plumb bob and other tilt switches.")},
+        {"gameYaml.tilt.slamSwitches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The slam tilt switches, which end the game.")},
+        {"gameYaml.tilt.warnings",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Warnings before the machine tilts: 2 means the third hit tilts. Works under "
+                           "both engines.")},
+        {"gameYaml.tilt.debounceMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "One shove swings the bob through the ring several times; within this many ms "
+                           "that is one warning.")},
+        {"gameYaml.tilt.warningBlankingMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "After a warning, the tilt switches are ignored this long, so that the swinging "
+                           "bob does not use up the rest.")},
+        {"gameYaml.tilt.warningLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A lamp flashed on a warning; 0: none.")},
+        {"gameYaml.tilt.warningLampMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the warning lamp flashes, in ms.")},
+        {"gameYaml.ballSave.enabled",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Gives a drained ball back within the time below. Works under both engines, "
+                           "also on a ROM that never had a ball save.")},
+        {"gameYaml.ballSave.seconds",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the ball save lasts, in seconds.")},
+        {"gameYaml.ballSave.startOn",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "When the time starts: when the ball leaves the shooter lane (best where there "
+                           "is a lane switch), leaves the trough, or hits the first playfield switch.")},
+        {"gameYaml.ballSave.drainSwitches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The switches a drained ball passes: the outhole, the trough.")},
+        {"gameYaml.ballSave.kickCoil",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The coil that serves the saved ball again.")},
+        {"gameYaml.ballSave.kickPulseMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long that coil is pulsed, in ms; the board's own limits still apply.")},
+        {"gameYaml.ballSave.shooterLaneSwitch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The shooter lane switch, for starting the time when the ball leaves the lane.")},
+        {"gameYaml.ballSave.playfieldSwitches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Switches that mean the ball is in play, for starting the time on the first "
+                           "one.")},
+        {"gameYaml.ballSave.lamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The lamp that shows the ball save (shoot again); 0: none.")},
+        {"gameYaml.ballSave.maxSavesPerBall",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How often one ball can be saved; 0: as often as the time allows.")},
+        {"gameYaml.ballSave.onlyOnBalls",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The balls of a game the save is given on (1, 2, ...); empty: every ball.")},
+        {"gameYaml.emGame.enabled",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Runs the game core (players, balls, scoring, tilt, attract) for this custom "
+                           "game.")},
+        {"gameYaml.emGame.ballsPerGame",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How many balls a game has.")},
+        {"gameYaml.emGame.ballCount",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How many balls are in the machine; tilt clears when this many are back in the "
+                           "trough.")},
+        {"gameYaml.emGame.maxPlayers",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How many players a game can have.")},
+        {"gameYaml.emGame.addPlayerThroughBall",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A player can still join while the first player is on this ball or before; 1 is "
+                           "the classic rule.")},
+        {"gameYaml.emGame.freePlay",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "No credits needed: start always starts a game.")},
+        {"gameYaml.emGame.creditsPerCoin",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Credits a coin gives.")},
+        {"gameYaml.emGame.maxCredits",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The most credits the machine keeps.")},
+        {"gameYaml.emGame.startSwitch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The start button.")},
+        {"gameYaml.emGame.coinSwitches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The coin switches.")},
+        {"gameYaml.emGame.serviceCreditSwitch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A service button that adds a credit.")},
+        {"gameYaml.emGame.gameOnCoil",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The game-on relay, on while a game runs: it lets the boards fire the flippers "
+                           "and coils.")},
+        {"gameYaml.emGame.knockerCoil",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The knocker, fired for a replay.")},
+        {"gameYaml.emGame.knockerPulseMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the knocker is pulsed, in ms.")},
+        {"gameYaml.emGame.gameOverLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The game over lamp; 0: none.")},
+        {"gameYaml.emGame.tiltLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The tilt lamp; 0: none.")},
+        {"gameYaml.emGame.ballInPlayLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The ball in play lamp; 0: none.")},
+        {"gameYaml.emGame.shootAgainLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The shoot again lamp; 0: none.")},
+        {"gameYaml.emGame.matchLamp",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The match lamp; 0: none.")},
+        {"gameYaml.emGame.playerUpLamps",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The player up lamps, player 1 first.")},
+        {"gameYaml.emGame.giStrings",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The GI strings the game turns on while it runs.")},
+        {"gameYaml.emGame.giOnLevel",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The GI brightness while the game runs, 0 to 8.")},
+        {"gameYaml.emGame.scoreDigits",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The score rolls over at this many digits, as an electro-mechanical reel does.")},
+        {"gameYaml.emGame.bonusTimeoutMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A bonus rule that never finishes must not hang the machine: the ball goes on "
+                           "after this many ms.")},
+        {"gameYaml.emGame.gameOverHoldMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the last scores stay after a game, in ms.")},
+        {"gameYaml.emGame.attractPageMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long each attract page shows, in ms.")},
+        {"gameYaml.emGame.trough.switches",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The trough's switches, one per ball place.")},
+        {"gameYaml.emGame.trough.kickCoil",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The coil that serves a ball from the trough.")},
+        {"gameYaml.emGame.trough.kickPulseMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the trough coil is pulsed, in ms; the board's own limits still apply.")},
+        {"gameYaml.emGame.trough.settleMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the trough count must hold before it is believed, in ms: a shorter "
+                           "closure does not end the ball.")},
+        {"gameYaml.emGame.trough.kickRetryMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long to wait for a served ball to leave before serving again, in ms.")},
+        {"gameYaml.emGame.trough.kickRetries",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How often a serve is tried again.")},
+        {"gameYaml.emGame.shooterLane.switch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The shooter lane switch.")},
+        {"gameYaml.emGame.shooterLane.serveSettleMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long a served ball needs to settle in the lane, in ms.")},
+        {"gameYaml.emGame.shooterLane.launchTimeoutMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long a ball may wait in the lane before the game takes it as launched, in "
+                           "ms.")},
+        {"gameYaml.emGame.tilt.inhibitSwitch",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A switch of the host's (on a virtual board) that keeps the flippers off while "
+                           "tilted.")},
+        {"gameYaml.emGame.tilt.inhibitBetweenBalls",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Keeps the flippers off between balls too.")},
+        {"gameYaml.emGame.tilt.giOff",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Turns the GI off while tilted.")},
+        {"gameYaml.emGame.tilt.endsBallOnly",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A tilt ends the ball; off: the player stays tilted for the rest of the game.")},
+        {"gameYaml.emGame.tilt.slamEndsGame",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A slam tilt ends the game.")},
+        {"gameYaml.emGame.tilt.skipBonus",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A tilted ball gets no bonus, as usual.")},
+        {"gameYaml.emGame.tilt.extraBallSurvivesTilt",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "An extra ball is not lost by a tilt.")},
+        {"gameYaml.emGame.tilt.recoverTimeoutMs",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long to wait for the balls to come back after a tilt, in ms.")},
+        {"gameYaml.emGame.replay.thresholds",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The scores that award a replay, each once per game.")},
+        {"gameYaml.emGame.replay.awardCredit",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A replay gives a credit.")},
+        {"gameYaml.emGame.replay.awardExtraBall",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A replay gives an extra ball.")},
+        {"gameYaml.emGame.match.enabled",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Plays the match at the end of a game.")},
+        {"gameYaml.emGame.match.awardCredit",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A match gives a credit.")},
     };
+    // What depends on the kind (a switch's number is not a coil's).
+    static const std::map<std::string, const char*> byKind = {
+        {"switch.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The switch's number in the machine's switch matrix, as the manual gives it: "
+                           "column x 10 + row. WPC Fliptronic flipper buttons are 112 to 118, their "
+                           "end-of-stroke switches 111 to 117. Above 200: a switch of your own the ROM "
+                           "never sees.")},
+        {"switch.port",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's connector the switch is wired to.")},
+        {"switch.button",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A cabinet or player switch: flipper, start, coin and service buttons. ppuc "
+                           "leaves them out of the ball search and idle detection, and the start menu uses "
+                           "the flipper and start buttons.")},
+        {"matrixSwitch.button",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A cabinet or player switch: flipper, start, coin and service buttons. ppuc "
+                           "leaves them out of the ball search and idle detection, and the start menu uses "
+                           "the flipper and start buttons.")},
+        {"matrixSwitch.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The switch's number in the machine's switch matrix, as the manual gives it: "
+                           "column x 10 + row. Above 200: a switch of your own the ROM never sees.")},
+        {"matrixSwitch.port",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The position in the matrix, from 0: column x rows + row.")},
+        {"matrixLamp.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The lamp's number, as the game uses it.")},
+        {"matrixLamp.port",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The position in the matrix, from 0: column x rows + row.")},
+        {"output.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The coil's number in the manual's solenoid table. WPC Fliptronic lower "
+                           "flippers are 45 to 48 (power and hold, right then left). Above 100: a coil of "
+                           "your own.")},
+        {"output.port",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's connector the output is wired to.")},
+        {"output.type",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "What the output drives: a coil, a flasher, a lamp, a motor or a shaker.")},
+        {"led.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The lamp's number in the lamp matrix (a lamp), the solenoid's (a flasher) or "
+                           "the GI string's (GI), as the manual gives it. Above 100: a lamp of your own.")},
+        {"ledString.port",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's LED connector the string is wired to.")},
+        {"board.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's address, 0 to 15, as set on the board.")},
+        {"board.type",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The kind of board: what its connectors can carry and which matrix it can run.")},
+        {"dipSwitch.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The DIP switch's number, as the ROM counts them.")},
+        {"rule.title",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The rule's name; with its order it gives the file name in rules/.")},
+        {"slide.title",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The slide's heading.")},
+        {"variant.title",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The variant's name, for the tree and the start menu; empty: what it is (the "
+                           "ROM, or Custom Game).")},
+        {"pwmEffect.name",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The name rules trigger the effect by (ppuc.effectTrigger).")},
+        {"ledEffect.name",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The name rules trigger the effect by (ppuc.effectTrigger).")},
+        {"ledEffect.segment",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The number of the string's segment the effect runs on; 0 on a string without "
+                           "segments.")},
+    };
+    if (const auto it = byKind.find(std::string(model::kindName(kind)) + "." + key);
+        it != byKind.end()) {
+        return ComponentEditor::tr(it->second);
+    }
     const auto it = help.find(key);
     return it == help.end() ? QString() : ComponentEditor::tr(it->second);
 }
@@ -641,15 +1087,97 @@ void ComponentEditor::addField(const FieldContext& context)
     auto set = [this, id, key](std::optional<Value> newValue) {
         emitEdit(edit::setField(*m_game, id, key, std::move(newValue)));
     };
+    if (key == "cableColors") {
+        addCableColors(component, value);
+        return;
+    }
 
     QWidget* widget = createFieldWidget(*m_game, spec, component, value, m_content, set);
 
     widget->setObjectName(fromUtf8(key));
     widget->setProperty("fieldKey", fromUtf8(key));
-    const QString help = fieldHelp(key);
+    const QString help = fieldHelp(component.kind, key);
     widget->setProperty("fieldHelp", help);
     widget->setToolTip(help);
-    m_form->addRow(fieldLabel(component.kind, key), widget);
+    // The label shows it too: that is where the mouse goes to read what a field is.
+    auto* label = new QLabel(fieldLabel(component.kind, key), m_content);
+    label->setToolTip(help);
+    label->setBuddy(widget);
+    m_form->addRow(label, widget);
+}
+
+void ComponentEditor::addCableColors(const Component& component, const Value* value)
+{
+    // The two wires of a device, each where it goes: as config-tool's cable color 1 and 2.
+    struct Wire {
+        const char* label;
+        const char* help;
+    };
+    std::array<Wire, 2> wires = {
+        Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Wire to the input"),
+             QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                               "The wire from the switch to the board's input. Write it as the "
+                               "manual does, base color first: Gry-Yel is a gray wire with a "
+                               "yellow stripe.")},
+        Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Wire to ground"),
+             QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                               "The wire on the other side of the switch, to ground.")}};
+    if (component.kind == ComponentKind::Output) {
+        wires = {Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Wire to power (+)"),
+                      QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                                        "The wire on the supply side, carrying the positive "
+                                        "voltage; a coil's diode has its banded end here. "
+                                        "Write it as the manual does, base color first.")},
+                 Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                                        "Wire to ground (driver)"),
+                      QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                                        "The wire on the driver side, which the board's output "
+                                        "switches to ground; a WPC manual lists it as the DRIVE "
+                                        "WIRE.")}};
+    } else if (component.kind == ComponentKind::MatrixSwitch) {
+        wires = {Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Wire to the row"),
+                      QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                                        "The wire to the matrix row, the return the board reads.")},
+                 Wire{QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Wire to the column"),
+                      QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                                        "The wire to the matrix column, the strobe the board "
+                                        "drives.")}};
+    }
+    std::array<QString, 2> current;
+    if (value && value->isList()) {
+        for (std::size_t i = 0; i < 2 && i < value->items().size(); ++i) {
+            current[i] = fromUtf8(value->items()[i].text());
+        }
+    }
+    std::array<QLineEdit*, 2> edits{};
+    for (std::size_t i = 0; i < 2; ++i) {
+        auto* edit = new QLineEdit(current[i], m_content);
+        edit->setObjectName(QStringLiteral("cableColors.%1").arg(i));
+        edit->setProperty("fieldKey", QStringLiteral("cableColors"));
+        edit->setProperty("fieldHelp", tr(wires[i].help));
+        edit->setToolTip(tr(wires[i].help));
+        edit->setPlaceholderText(tr("color, as Gry-Yel"));
+        auto* label = new QLabel(tr(wires[i].label), m_content);
+        label->setToolTip(tr(wires[i].help));
+        label->setBuddy(edit);
+        m_form->addRow(label, edit);
+        edits[i] = edit;
+    }
+    const std::string id = component.id;
+    for (QLineEdit* edit : edits) {
+        connect(edit, &QLineEdit::textEdited, this, [this, id, edits] {
+            const QString first = edits[0]->text().trimmed();
+            const QString second = edits[1]->text().trimmed();
+            std::optional<Value> list;
+            if (!first.isEmpty() || !second.isEmpty()) {
+                // Both places, so that the second stays the second when the first is empty.
+                list = Value::list();
+                list->push(Value::string(toUtf8(first)));
+                list->push(Value::string(toUtf8(second)));
+            }
+            emitEdit(edit::setField(*m_game, id, "cableColors", std::move(list)));
+        });
+    }
 }
 
 void ComponentEditor::addOtherFields()
