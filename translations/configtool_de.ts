@@ -1209,6 +1209,18 @@
         <translation>deaktiviert</translation>
     </message>
     <message>
+        <source>ppuc&apos;s API (the tool&apos;s definitions)</source>
+        <translation>ppucs API (die Definitionen des Tools)</translation>
+    </message>
+    <message>
+        <source>%1, outside the project</source>
+        <translation>%1, außerhalb des Projekts</translation>
+    </message>
+    <message>
+        <source>Defined in %1, line %2</source>
+        <translation>Definiert in %1, Zeile %2</translation>
+    </message>
+    <message>
         <source>coil</source>
         <translation>Spule</translation>
     </message>

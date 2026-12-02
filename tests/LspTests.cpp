@@ -3,6 +3,7 @@
 #include "io/Yaml.h"
 #include "lsp/LuaWorkspace.h"
 #include "runtime/GameFolderImport.h"
+#include "validate/LuaCheck.h"
 
 using namespace ppucconfig;
 using model::ComponentKind;
@@ -30,6 +31,10 @@ void testDefinitions()
                std::string::npos,
            "an optional parameter is marked");
     expect(text.find("function ppuc.onSwitchChanged(") != std::string::npos, "and the handlers");
+    expect(!validate::luaSyntaxError(text), "the definitions are Lua");
+    expect(text.find("---@param fn function\nfunction ppuc.after(delayMs, fn) end") !=
+               std::string::npos,
+           "a callback parameter gets a name Lua allows");
 }
 
 void testWorkspace()

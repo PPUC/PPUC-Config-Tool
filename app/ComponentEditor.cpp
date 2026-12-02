@@ -1438,6 +1438,11 @@ void ComponentEditor::connectLanguageServer()
                 return;
             }
         }
+        // Not a rule: ppuc's API, or the game kit, which the project does not hold.
+        const QString where = file == QStringLiteral("library/ppuc.lua")
+                                  ? tr("ppuc's API (the tool's definitions)")
+                                  : tr("%1, outside the project").arg(QFileInfo(file).fileName());
+        m_lua->showNote(tr("Defined in %1, line %2").arg(where).arg(line));
     });
 }
 

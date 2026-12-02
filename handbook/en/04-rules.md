@@ -53,7 +53,9 @@ lua-language-server` on macOS), the editor knows more about the Lua than its own
   with too few arguments.
 - **Hover** over a name: the tool tip says what it is, its parameters and its description.
 - **F12**, or Ctrl+click (Cmd+click on macOS), goes to where the name under the cursor is
-  defined, also in another rule: that rule opens at the line.
+  defined, also in another rule: that rule opens at the line. A name defined in ppuc's API or
+  in the game kit, which the project does not hold, is answered with a note naming the file
+  and the line.
 
 The server sees every rule of the variant the shown rule runs in, as ppuc loads them into one
 Lua state, a definition file of ppuc's API, and for a custom game on PPUC's game kit (`kit: true`)

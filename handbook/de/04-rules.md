@@ -59,7 +59,9 @@ lua-language-server` unter macOS), weiß der Editor mehr über das Lua als seine
 - **Hover** über einem Namen: Der Tooltip sagt, was er ist, seine Parameter und seine
   Beschreibung.
 - **F12** oder Strg+Klick (Cmd+Klick unter macOS) springt dorthin, wo der Name unter dem Cursor
-  definiert ist, auch in einer anderen Regel: Diese öffnet sich an der Zeile.
+  definiert ist, auch in einer anderen Regel: Diese öffnet sich an der Zeile. Ist der Name in
+  ppucs API oder im Spiel-Kit definiert, die nicht zum Projekt gehören, nennt ein Hinweis die
+  Datei und die Zeile.
 
 Der Server sieht alle Regeln der Variante, in der die gezeigte Regel läuft, so wie ppuc sie in
 einen Lua-State lädt, eine Definitionsdatei der API von ppuc und bei einem Custom Game auf PPUCs

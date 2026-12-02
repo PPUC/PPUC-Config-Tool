@@ -93,6 +93,8 @@ public:
     void setIssues(const std::vector<validate::Issue>& issues);
     // Puts the cursor at the start of the line and shows it.
     void goToLine(int line);
+    // A short note at the text cursor, as a tool tip: where a definition outside the rules is.
+    void showNote(const QString& text);
     // Inserts a handler's skeleton at the end, or goes to it when the rule has it already.
     void insertHandler(const QString& name);
     // lua-language-server (LuaLanguageServer.h) for this text, the workspace file `path`: its

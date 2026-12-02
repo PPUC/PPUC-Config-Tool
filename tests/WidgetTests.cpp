@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QImage>
 #include <QTimer>
+#include <QToolTip>
 #include <QElapsedTimer>
 #include <QToolBar>
 #include <QDialog>
@@ -1734,6 +1735,22 @@ void testRuleEditorWithLanguageServer()
         expect(waitFor([&] { return lua->textEdit()->textCursor().blockNumber() == 2; }),
                "a definition in the same rule goes to its line");
     }
+    // A definition outside the rules (here ppuc's API) is said where the cursor is.
+    qputenv("FAKE_DEFINITION", "library/ppuc.lua");
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+               "opens");
+        settle();
+        window.selectComponent(window.game()->ofKind(ComponentKind::Rule).front()->id);
+        settle();
+        auto* lua = window.editor()->findChild<app::LuaEditor*>();
+        expect(waitFor([&] { return lua->textEdit()->marks().count(1) > 0; }), "the server runs");
+        Q_EMIT lua->textEdit()->definitionAt(0, 0);
+        expect(waitFor([] { return QToolTip::text().contains(QLatin1String("ppuc's API")); }),
+               "a definition in ppuc's API is named: " + QToolTip::text().toStdString());
+    }
+    qunsetenv("FAKE_DEFINITION");
     settings.luaLanguageServer = before;
     app::saveRunSettings(settings);
 }

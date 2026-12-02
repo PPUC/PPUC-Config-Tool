@@ -36,7 +36,14 @@ bool isName(const std::string& text)
 struct Parameter {
     std::string name;
     bool optional = false;
+    std::string type = "any";
 };
+
+bool isKeyword(const std::string& name)
+{
+    const std::vector<std::string>& keywords = model::luaKeywords();
+    return std::find(keywords.begin(), keywords.end(), name) != keywords.end();
+}
 
 // "name [, durationMs]" -> name, durationMs?; "windowMs, id1, id2, ..." -> windowMs, id1, id2,
 // ...; what is no name is left out.
@@ -54,8 +61,11 @@ std::vector<Parameter> parameters(const std::string& text)
         }
         if (name == "...") {
             out.push_back({name, true});
+        } else if (name == "function") {
+            // The API's "delayMs, function": a callback, under a name Lua allows.
+            out.push_back({"fn", optional, "function"});
         } else if (isName(name)) {
-            out.push_back({name, optional});
+            out.push_back({isKeyword(name) ? name + "_" : name, optional});
         }
         word.clear();
     };
@@ -91,7 +101,8 @@ std::string declaration(const std::string& name, const std::string& parameterTex
         if (parameter.name == "...") {
             text += "---@param ... any\n";
         } else {
-            text += "---@param " + parameter.name + (parameter.optional ? "?" : "") + " any\n";
+            text += "---@param " + parameter.name + (parameter.optional ? "?" : "") + " " +
+                    parameter.type + "\n";
         }
         list += (list.empty() ? "" : ", ") + parameter.name;
     }
@@ -178,7 +189,8 @@ Workspace luaWorkspace(const Game& game, const std::string& ruleId,
     library.push(Value::string("library"));
     std::error_code code;
     if (usesKit(resolved) && !kitFolder.empty() && std::filesystem::is_directory(kitFolder, code)) {
-        library.push(Value::string(io::utf8FromPath(std::filesystem::absolute(kitFolder))));
+        library.push(Value::string(
+            io::utf8FromPath(std::filesystem::weakly_canonical(kitFolder, code))));
     }
     settings.set("workspace.library", std::move(library));
     settings.set("workspace.checkThirdParty", Value::boolean(false));

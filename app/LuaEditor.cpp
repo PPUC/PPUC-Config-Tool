@@ -802,6 +802,12 @@ void LuaEditor::goToLine(int line)
     m_text->setFocus();
 }
 
+void LuaEditor::showNote(const QString& text)
+{
+    const QPoint at = m_text->viewport()->mapToGlobal(m_text->cursorRect().bottomLeft());
+    QToolTip::showText(at, text, m_text);
+}
+
 void LuaEditor::insertHandler(const QString& name)
 {
     const QString text = m_text->toPlainText();
