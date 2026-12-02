@@ -339,8 +339,23 @@ void testFlashArchive()
 
 } // namespace
 
+// config-tool's formatted fields are HTML; the description takes their text.
+void testPlainTextOfHtml()
+{
+    expect(dcd::plainTextOfHtml("<p>Williams Flash</p>") == "Williams Flash", "a paragraph");
+    expect(dcd::plainTextOfHtml("<p>One</p>\r\n<p>Two &amp; three<br>four</p>") ==
+               "One\nTwo & three\nfour",
+           "paragraphs and line breaks are lines, entities decoded");
+    expect(dcd::plainTextOfHtml("<ul><li>a</li><li><strong>b</strong></li></ul>") == "- a\n- b",
+           "list items are dashed lines, inline tags go");
+    expect(dcd::plainTextOfHtml("Plain &lt;text&gt; &#252;ber&nbsp;&#x41;") == "Plain <text> \u00fcber A",
+           "plain text keeps, numeric entities decode");
+    expect(dcd::plainTextOfHtml("<p>&nbsp;</p>").empty(), "an empty paragraph is nothing");
+}
+
 void runContentImportTests()
 {
+    testPlainTextOfHtml();
     testFixture();
     testFlashArchive();
 }

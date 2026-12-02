@@ -51,4 +51,8 @@ struct ContentImportResult {
 // Whether a folder looks like a content export (it has node/ with JSON files).
 [[nodiscard]] bool isContentFolder(const std::filesystem::path& folder);
 
+// The text of a Drupal formatted field ("<p>Williams Flash</p>") without its markup: paragraphs,
+// line breaks and list items become lines, the other tags go, entities are decoded.
+[[nodiscard]] std::string plainTextOfHtml(std::string_view html);
+
 } // namespace ppucconfig::dcd

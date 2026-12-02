@@ -868,7 +868,10 @@ public:
         Value& fields = m_game.game().fields;
         fields.set(runtime::kGameTitle, Value::string(titleOf(node)));
         if (const Value* body = scalar(node, "body"); body && !body->text().empty()) {
-            fields.set("notes", Value::string(body->text()));
+            // A formatted field: config-tool keeps it as HTML.
+            if (std::string text = plainTextOfHtml(body->text()); !text.empty()) {
+                fields.set("notes", Value::string(std::move(text)));
+            }
         }
         if (const Value* wizard = scalar(node, "field_wizard_source");
             wizard && !wizard->text().empty()) {
@@ -2176,6 +2179,131 @@ ContentImportResult importContent(const std::filesystem::path& folder, const std
     }
     Importer importer(content, *candidates.front(), result);
     result.game = importer.run();
+    return result;
+}
+
+std::string plainTextOfHtml(std::string_view html)
+{
+    auto lower = [](std::string_view text) {
+        std::string result(text);
+        std::transform(result.begin(), result.end(), result.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return result;
+    };
+    // Tags out: the ones that end a line leave a line break, a list item its dash.
+    std::string text;
+    for (std::size_t i = 0; i < html.size();) {
+        if (html[i] != '<') {
+            if (html[i] != '\r') {
+                text += html[i];
+            }
+            ++i;
+            continue;
+        }
+        const std::size_t end = html.find('>', i);
+        if (end == std::string_view::npos) {
+            text.append(html.substr(i));
+            break;
+        }
+        std::string tag = lower(html.substr(i + 1, end - i - 1));
+        const bool closing = !tag.empty() && tag.front() == '/';
+        const std::size_t nameStart = closing ? 1 : 0;
+        std::size_t nameEnd = nameStart;
+        while (nameEnd < tag.size() && std::isalnum(static_cast<unsigned char>(tag[nameEnd]))) {
+            ++nameEnd;
+        }
+        const std::string name = tag.substr(nameStart, nameEnd - nameStart);
+        const bool block = name == "p" || name == "div" || name == "li" || name == "ul" ||
+                           name == "ol" || name == "tr" || name == "blockquote" ||
+                           (name.size() == 2 && name[0] == 'h' && std::isdigit(static_cast<unsigned char>(name[1])));
+        if (name == "br" || (block && closing)) {
+            text += '\n';
+        } else if (name == "li" && !closing) {
+            text += "\n- ";
+        } else if (block) {
+            text += '\n';
+        }
+        i = end + 1;
+    }
+
+    // Entities.
+    static const std::pair<const char*, const char*> kNamed[] = {
+        {"amp", "&"}, {"lt", "<"}, {"gt", ">"}, {"quot", "\""}, {"apos", "'"}, {"nbsp", " "},
+        {"ndash", "\u2013"}, {"mdash", "\u2014"}, {"hellip", "\u2026"}, {"auml", "\u00e4"},
+        {"ouml", "\u00f6"}, {"uuml", "\u00fc"}, {"Auml", "\u00c4"}, {"Ouml", "\u00d6"},
+        {"Uuml", "\u00dc"}, {"szlig", "\u00df"}, {"euro", "\u20ac"}};
+    auto utf8 = [](uint32_t code) {
+        std::string out;
+        if (code < 0x80) {
+            out += static_cast<char>(code);
+        } else if (code < 0x800) {
+            out += static_cast<char>(0xc0 | (code >> 6));
+            out += static_cast<char>(0x80 | (code & 0x3f));
+        } else if (code < 0x10000) {
+            out += static_cast<char>(0xe0 | (code >> 12));
+            out += static_cast<char>(0x80 | ((code >> 6) & 0x3f));
+            out += static_cast<char>(0x80 | (code & 0x3f));
+        } else {
+            out += static_cast<char>(0xf0 | (code >> 18));
+            out += static_cast<char>(0x80 | ((code >> 12) & 0x3f));
+            out += static_cast<char>(0x80 | ((code >> 6) & 0x3f));
+            out += static_cast<char>(0x80 | (code & 0x3f));
+        }
+        return out;
+    };
+    std::string decoded;
+    for (std::size_t i = 0; i < text.size();) {
+        const std::size_t semicolon = text[i] == '&' ? text.find(';', i) : std::string::npos;
+        if (semicolon == std::string::npos || semicolon - i > 10) {
+            decoded += text[i++];
+            continue;
+        }
+        const std::string entity = text.substr(i + 1, semicolon - i - 1);
+        std::optional<std::string> replacement;
+        if (!entity.empty() && entity[0] == '#') {
+            const bool hex = entity.size() > 1 && (entity[1] == 'x' || entity[1] == 'X');
+            const std::string digits = entity.substr(hex ? 2 : 1);
+            char* stop = nullptr;
+            const unsigned long code = std::strtoul(digits.c_str(), &stop, hex ? 16 : 10);
+            if (!digits.empty() && stop && *stop == '\0' && code > 0 && code < 0x110000) {
+                replacement = code == 0xa0 ? std::string(" ") : utf8(static_cast<uint32_t>(code));
+            }
+        } else {
+            for (const auto& [name, value] : kNamed) {
+                if (entity == name) {
+                    replacement = value;
+                    break;
+                }
+            }
+        }
+        if (replacement) {
+            decoded += *replacement;
+            i = semicolon + 1;
+        } else {
+            decoded += text[i++];
+        }
+    }
+
+    // Lines trimmed, a paragraph a line, no empty ones.
+    std::string result;
+    std::size_t start = 0;
+    while (start <= decoded.size()) {
+        std::size_t newline = decoded.find('\n', start);
+        if (newline == std::string::npos) {
+            newline = decoded.size();
+        }
+        std::string line = decoded.substr(start, newline - start);
+        const std::size_t first = line.find_first_not_of(" \t");
+        const std::size_t last = line.find_last_not_of(" \t");
+        line = first == std::string::npos ? std::string() : line.substr(first, last - first + 1);
+        if (!line.empty()) {
+            if (!result.empty()) {
+                result += '\n';
+            }
+            result += line;
+        }
+        start = newline + 1;
+    }
     return result;
 }
 

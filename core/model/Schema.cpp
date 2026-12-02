@@ -207,7 +207,7 @@ std::vector<FieldSpec> gameBlockFields()
 void common(std::vector<FieldSpec>& fields)
 {
     fields.push_back(authoring(boolean("enabled")));
-    fields.push_back(authoring(text("notes")));
+    fields.push_back(authoring(longText("notes")));
 }
 
 std::vector<FieldSpec> build(ComponentKind kind)
@@ -234,7 +234,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             flag("ioBoards.boardFlippers"),
             text("ioBoards.serialPort"),
             flag("gameYaml.kit"),
-            authoring(text("notes")),
+            authoring(longText("notes")),
         };
         std::vector<FieldSpec> blocks = gameBlockFields();
         fields.insert(fields.end(), blocks.begin(), blocks.end());

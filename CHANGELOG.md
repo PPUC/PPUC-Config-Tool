@@ -23,7 +23,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Import from config-tool's content export (`File -> Import From config-tool Content Folder...`,
   `ppuc-config import <content folder> <new.ppuc> --game <title>`): boards, devices, LEDs,
   effects, matrices, DIP switches, rules, ppuc settings and the ROM, translites, colorization and
-  music; what is not carried over is listed.
+  music; what is not carried over is listed. The game's description comes as text, without
+  config-tool's HTML.
 - The editor window: the game's boards with everything on them, the DIP switches and the rules;
   a form per part with the fields it has (connectors by their numbers, as config-tool counts them, references by name), Lua
   for rules, add and delete from the tree, undo and redo.
