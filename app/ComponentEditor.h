@@ -68,9 +68,10 @@ private:
     void addField(const struct FieldContext& context);
     void addOtherFields();
     void addRuleEditor();
-    // A rule's fields in a box that folds away, so that the page is its Lua; folded, its header
-    // says the order, the kind and the variants. Returns the layout the fields go into.
-    QVBoxLayout* addRuleDetails(const model::Component& rule);
+    // A rule's page: its Lua at full height, its fields in a sidebar on the right that can be
+    // closed and resized (both kept in the settings). Returns the layout the fields go into;
+    // the Lua goes into m_code.
+    QVBoxLayout* addRuleSidebar(const model::Component& rule);
     void addSwitchGroups();
     void addEmNames();
     void addCoilGiMappings();
@@ -89,8 +90,8 @@ private:
     QVBoxLayout* m_layout = nullptr;
     // Where the form and the other fields go: m_layout, or a rule's box of details.
     QVBoxLayout* m_fields = nullptr;
-    // Whether a rule's details are unfolded; kept from rule to rule.
-    bool m_ruleDetailsOpen = false;
+    // Where a rule's Lua goes: beside its sidebar, or m_layout.
+    QVBoxLayout* m_code = nullptr;
     QWidget* m_content = nullptr;
     QLabel* m_issues = nullptr;
     QFormLayout* m_form = nullptr;

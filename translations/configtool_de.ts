@@ -489,6 +489,14 @@
         <translation>(vom Tool geschrieben)</translation>
     </message>
     <message>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <source>Shows or hides the rule&apos;s title, order, kind, variants and description beside the Lua</source>
+        <translation>Zeigt oder verbirgt Titel, Reihenfolge, Art, Varianten und Beschreibung der Regel neben dem Lua</translation>
+    </message>
+    <message>
         <source>This rule was built with Blockly in config-tool; its Lua is what the blocks generated. The blocks are kept, but a change of the Lua here does not reach them.</source>
         <translation>Diese Regel wurde in config-tool mit Blockly gebaut; ihr Lua ist das, was die Blöcke erzeugt haben. Die Blöcke bleiben erhalten, aber eine Änderung am Lua hier erreicht sie nicht.</translation>
     </message>
@@ -1199,14 +1207,6 @@
     <message>
         <source>disabled</source>
         <translation>deaktiviert</translation>
-    </message>
-    <message>
-        <source>Details: %1</source>
-        <translation>Details: %1</translation>
-    </message>
-    <message>
-        <source>The rule&apos;s title, order, kind, variants and description</source>
-        <translation>Titel, Reihenfolge, Art, Varianten und Beschreibung der Regel</translation>
     </message>
     <message>
         <source>coil</source>

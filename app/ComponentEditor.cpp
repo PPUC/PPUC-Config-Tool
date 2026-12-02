@@ -14,6 +14,8 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QScrollArea>
+#include <QSettings>
+#include <QSplitter>
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTextBrowser>
@@ -989,6 +991,7 @@ void ComponentEditor::rebuild()
     m_others = nullptr;
     m_lua = nullptr;
     m_fields = m_layout;
+    m_code = m_layout;
 
     const Component* component = m_game ? m_game->find(m_id) : nullptr;
     if (!component) {
@@ -1018,7 +1021,7 @@ void ComponentEditor::rebuild()
     m_layout->addWidget(m_issues);
 
     if (component->kind == ComponentKind::Rule) {
-        m_fields = addRuleDetails(*component);
+        m_fields = addRuleSidebar(*component);
     }
     auto* formWidget = new QWidget(m_content);
     m_form = new QFormLayout(formWidget);
@@ -1251,9 +1254,10 @@ void ComponentEditor::addOtherFields()
     m_fields->addWidget(m_others);
 }
 
-QVBoxLayout* ComponentEditor::addRuleDetails(const Component& rule)
+QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
 {
-    // Folded: "Order 530 · game · Trinity"; the variants by their titles, or all of them.
+    // While the sidebar is closed, the bar above the Lua sums the rule up:
+    // "Order 530 · game rule · Trinity".
     QStringList summary = {tr("Order %1").arg(model::intField(rule.fields, "weight")),
                            runtime::ruleRole(rule) == runtime::kRuleGame ? tr("game rule")
                                                                          : tr("effect")};
@@ -1270,30 +1274,64 @@ QVBoxLayout* ComponentEditor::addRuleDetails(const Component& rule)
         summary << tr("disabled");
     }
 
+    auto* bar = new QHBoxLayout;
+    auto* summaryLabel = new QLabel(summary.join(QStringLiteral(" · ")), m_content);
+    summaryLabel->setObjectName(QStringLiteral("ruleSummary"));
+    summaryLabel->setEnabled(false);
+    bar->addWidget(summaryLabel, 1);
     auto* toggle = new QToolButton(m_content);
     toggle->setObjectName(QStringLiteral("ruleDetails"));
     toggle->setCheckable(true);
-    toggle->setChecked(m_ruleDetailsOpen);
     toggle->setAutoRaise(true);
+    toggle->setText(tr("Details"));
+    toggle->setToolTip(tr("Shows or hides the rule's title, order, kind, variants and "
+                          "description beside the Lua"));
+    bar->addWidget(toggle);
+    m_layout->addLayout(bar);
+
+    auto* splitter = new QSplitter(Qt::Horizontal, m_content);
+    splitter->setObjectName(QStringLiteral("ruleSplitter"));
+    splitter->setChildrenCollapsible(false);
+    auto* code = new QWidget(splitter);
+    m_code = new QVBoxLayout(code);
+    m_code->setContentsMargins(0, 0, 0, 0);
+
+    auto* sidebar = new QScrollArea(splitter);
+    sidebar->setObjectName(QStringLiteral("ruleDetailsBox"));
+    sidebar->setWidgetResizable(true);
+    sidebar->setFrameShape(QFrame::NoFrame);
+    sidebar->setMinimumWidth(220);
+    auto* fields = new QWidget(sidebar);
+    auto* layout = new QVBoxLayout(fields);
+    layout->setContentsMargins(6, 0, 0, 0);
+    sidebar->setWidget(fields);
+    splitter->addWidget(code);
+    splitter->addWidget(sidebar);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 1);
+    m_layout->addWidget(splitter, 1);
+
+    QSettings settings;
+    const bool open = settings.value(QStringLiteral("editor/ruleSidebar"), true).toBool();
+    const QByteArray sizes = settings.value(QStringLiteral("editor/ruleSidebarSizes")).toByteArray();
+    if (!sizes.isEmpty()) {
+        splitter->restoreState(sizes);
+    } else {
+        splitter->setSizes({600, 300});
+    }
+    sidebar->setVisible(open);
+    summaryLabel->setVisible(!open);
+    toggle->setChecked(open);
+    toggle->setArrowType(open ? Qt::RightArrow : Qt::LeftArrow);
     toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    toggle->setText(tr("Details: %1").arg(summary.join(QStringLiteral(" · "))));
-    toggle->setToolTip(tr("The rule's title, order, kind, variants and description"));
-    m_layout->addWidget(toggle);
-
-    auto* box = new QWidget(m_content);
-    box->setObjectName(QStringLiteral("ruleDetailsBox"));
-    auto* layout = new QVBoxLayout(box);
-    layout->setContentsMargins(0, 0, 0, 0);
-    m_layout->addWidget(box);
-
-    auto show = [toggle, box](bool open) {
-        toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
-        box->setVisible(open);
-    };
-    show(m_ruleDetailsOpen);
-    connect(toggle, &QToolButton::toggled, this, [this, show](bool open) {
-        m_ruleDetailsOpen = open;
-        show(open);
+    connect(toggle, &QToolButton::toggled, this, [sidebar, summaryLabel, toggle](bool shown) {
+        sidebar->setVisible(shown);
+        summaryLabel->setVisible(!shown);
+        toggle->setArrowType(shown ? Qt::RightArrow : Qt::LeftArrow);
+        QSettings().setValue(QStringLiteral("editor/ruleSidebar"), shown);
+    });
+    connect(splitter, &QSplitter::splitterMoved, this, [splitter] {
+        QSettings().setValue(QStringLiteral("editor/ruleSidebarSizes"), splitter->saveState());
     });
     return layout;
 }
@@ -1309,7 +1347,7 @@ void ComponentEditor::addRuleEditor()
                                    "of the Lua here does not reach them."),
                                 m_content);
         note->setWordWrap(true);
-        m_layout->addWidget(note);
+        m_code->addWidget(note);
     }
     m_lua = new LuaEditor(m_content);
     m_lua->setGame(*m_game);
@@ -1321,7 +1359,7 @@ void ComponentEditor::addRuleEditor()
             emitEdit(edit::setAttachment(*m_game, id, "lua", toUtf8(text)));
         }
     });
-    m_layout->addWidget(m_lua, 1);
+    m_code->addWidget(m_lua, 1);
 }
 
 void ComponentEditor::showLuaLine(int line)

@@ -22,6 +22,8 @@
 #include <QPushButton>
 #include <QTableWidget>
 #include <QToolButton>
+#include <QSplitter>
+#include <QSettings>
 #include <QSpinBox>
 #include <QTreeWidget>
 
@@ -1614,9 +1616,11 @@ void testProjectFolderInTheWindow()
     expect(std::filesystem::exists(project / "project" / "manifest.json"), "into the folder");
 }
 
-// A rule's page is its Lua: the fields are folded into a box whose header sums them up.
-void testRuleDetailsFold()
+// A rule's page is its Lua: the fields are in a sidebar on the right that can be closed.
+void testRuleSidebar()
 {
+    QSettings().remove(QStringLiteral("editor/ruleSidebar"));
+    QSettings().remove(QStringLiteral("editor/ruleSidebarSizes"));
     app::MainWindow window;
     expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
            "opens");
@@ -1625,18 +1629,24 @@ void testRuleDetailsFold()
     window.selectComponent(rule);
     settle();
     auto* toggle = window.editor()->findChild<QToolButton*>(QStringLiteral("ruleDetails"));
-    auto* box = window.editor()->findChild<QWidget*>(QStringLiteral("ruleDetailsBox"));
-    expect(toggle && box, "a rule has a box of details");
-    expect(!toggle->isChecked() && box->isHidden(), "folded at first");
-    expect(toggle->text().contains(QLatin1String("Order")), "its header says the order");
+    auto* sidebar = window.editor()->findChild<QWidget*>(QStringLiteral("ruleDetailsBox"));
+    auto* summary = window.editor()->findChild<QLabel*>(QStringLiteral("ruleSummary"));
+    auto* splitter = window.editor()->findChild<QSplitter*>(QStringLiteral("ruleSplitter"));
+    expect(toggle && sidebar && summary && splitter, "a rule has a sidebar beside its Lua");
+    expect(toggle->isChecked() && !sidebar->isHidden() && summary->isHidden(), "open at first");
+    expect(splitter->indexOf(sidebar) == 1, "on the right");
+    expect(sidebar->findChild<QLineEdit*>() != nullptr, "with the rule's fields in it");
     toggle->click();
-    expect(!box->isHidden(), "a click unfolds it");
+    expect(sidebar->isHidden() && !summary->isHidden() &&
+               summary->text().contains(QLatin1String("Order")),
+           "closed, the bar sums the rule up");
     window.selectTable(ComponentKind::Switch);
     settle();
     window.selectComponent(rule);
     settle();
     toggle = window.editor()->findChild<QToolButton*>(QStringLiteral("ruleDetails"));
-    expect(toggle && toggle->isChecked(), "and it stays unfolded for the next rule");
+    expect(toggle && !toggle->isChecked(), "and it stays closed for the next rule");
+    toggle->click();
 }
 
 void testAddVariantFrom()
@@ -1856,7 +1866,7 @@ int main(int argc, char** argv)
     testHelpAndWires();
     testRunHelpers();
     testProjectFolderInTheWindow();
-    testRuleDetailsFold();
+    testRuleSidebar();
     std::cout << "all widget tests passed\n";
     return 0;
 }
