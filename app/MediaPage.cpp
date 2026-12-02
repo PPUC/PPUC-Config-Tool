@@ -27,6 +27,7 @@
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Packs.h"
 
 namespace ppucconfig::app {
 
@@ -771,10 +772,9 @@ void MediaPage::chooseFileToAdd()
     if (file.isEmpty()) {
         return;
     }
-    const Value* rom = model::fieldAt(m_game->game().fields, "ini.Game.Rom");
-    const QString romName = rom && rom->isScalar() && !rom->text().empty()
-                                ? fromUtf8(rom->text())
-                                : QStringLiteral("<rom>");
+    // The default variant's ROM (runtime/Variants.h).
+    const std::string rom = runtime::gameRom(*m_game);
+    const QString romName = !rom.empty() ? fromUtf8(rom) : QStringLiteral("<rom>");
     const QStringList folders = {QStringLiteral("pinmame/roms/"),
                                  QStringLiteral("pinmame/altcolor/%1/").arg(romName), QString()};
     bool ok = false;

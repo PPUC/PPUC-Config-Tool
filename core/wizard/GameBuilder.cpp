@@ -7,6 +7,7 @@
 #include "model/BoardTypes.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "wizard/Platform.h"
 
 namespace ppucconfig::wizard {
@@ -142,6 +143,8 @@ public:
         }
         build.noteTexts.insert(build.noteTexts.end(), m_warnings.begin(), m_warnings.end());
         build.notes = text::render(build.noteTexts);
+        // The machine and its one game (runtime/Variants.h).
+        runtime::ensureVariant(build.game);
         return build;
     }
 

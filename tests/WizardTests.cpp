@@ -353,7 +353,7 @@ void build()
                model::textField(cabinet->fields, "ledType") == "GRB",
            "the cabinet lamp on the cabinet string");
 
-    const Value& fields = game.game().fields;
+    const Value fields = test::settingsOf(game);
     expect(model::textField(fields, "title") == "Dirty Harry", "the title");
     expect(model::textField(fields, "wizardSource") == json, "the source is kept");
     expect(model::textField(*model::fieldAt(fields, "ioBoards"), "platform") == "WPC" &&

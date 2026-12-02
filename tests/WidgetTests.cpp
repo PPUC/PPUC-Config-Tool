@@ -46,6 +46,7 @@
 #include "edit/History.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/ProjectFile.h"
@@ -106,8 +107,8 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 6,
-           "the settings, the tables, three boards and the rules under the game");
+    expect(root && root->childCount() == 7,
+           "the settings, the tables, three boards, the variants and the rules under the game");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();
@@ -228,11 +229,36 @@ void testSettingsPages()
     settle();
     const std::string gameId = window.game()->game().id;
 
+    // The import's one variant holds the game's settings (runtime/Variants.h).
+    const std::vector<const model::Component*> variants = runtime::variants(*window.game());
+    expect(variants.size() == 1, "an imported game folder is one variant");
+    const std::string variantId = variants.front()->id;
+
+    // In the tree: "Variants" with the variant, its pages under it.
+    QTreeWidgetItem* variantItem = nullptr;
+    QTreeWidgetItemIterator it(window.tree());
+    while (*it) {
+        if ((*it)->data(0, Qt::UserRole).toString() == QString::fromStdString(variantId) &&
+            !(*it)->data(0, Qt::UserRole + 2).isValid()) {
+            variantItem = *it;
+        }
+        ++it;
+    }
+    expect(variantItem && variantItem->parent() &&
+               variantItem->parent()->text(0) == QLatin1String("Variants") &&
+               variantItem->childCount() >= static_cast<int>(model::variantPages().size()),
+           "the variant is under Variants, with its pages");
+    window.selectComponent(variantId);
+    settle();
+    expect(window.editor()->shownId() == variantId &&
+               field<QComboBox>(window, "ini.Game.Engine")->currentText().contains("pinmame"),
+           "the variant's form has its engine");
+
     // Tilt: the switches game.yaml names, as references; a value not set is ppuc's default.
     window.selectPage("tilt");
     settle();
-    expect(window.editor()->shownId() == gameId && window.editor()->shownPage() == "tilt",
-           "the tilt page is shown");
+    expect(window.editor()->shownId() == variantId && window.editor()->shownPage() == "tilt",
+           "the variant's tilt page is shown");
     auto* tiltSwitches = field<QListWidget>(window, "gameYaml.tilt.switches");
     int checked = 0;
     for (int i = 0; i < tiltSwitches->count(); ++i) {
@@ -243,7 +269,7 @@ void testSettingsPages()
         (std::filesystem::temp_directory_path() / "ppuc-config-tilt.png").string()));
     auto* warnings = field<QSpinBox>(window, "gameYaml.tilt.warnings");
     warnings->setValue(3);
-    expect(model::fieldAt(window.game()->game().fields, "gameYaml.tilt.warnings")->text() == "3",
+    expect(test::settingAt(*window.game(), "gameYaml.tilt.warnings")->text() == "3",
            "a game.yaml value is set");
 
     // ppuc.ini: a flag from the file, and a value set and cleared again.
@@ -254,7 +280,7 @@ void testSettingsPages()
     auto* ballSearch = field<QComboBox>(window, "ini.Runtime.BallSearch");
     expect(ballSearch->currentText() == "false", "the fixture's BallSearch=false is shown");
     ballSearch->setCurrentIndex(ballSearch->findData(QStringLiteral("true")));
-    expect(model::fieldAt(window.game()->game().fields, "ini.Runtime.BallSearch")->text() ==
+    expect(test::settingAt(*window.game(), "ini.Runtime.BallSearch")->text() ==
                "true",
            "a flag is set");
     auto* volume = field<QLineEdit>(window, "ini.Audio.Volume");
@@ -262,11 +288,11 @@ void testSettingsPages()
            "a key the file does not set shows the reference's example");
     volume->setText(QStringLiteral("80"));
     Q_EMIT volume->textEdited(QStringLiteral("80"));
-    expect(model::fieldAt(window.game()->game().fields, "ini.Audio.Volume")->text() == "80",
+    expect(test::settingAt(*window.game(), "ini.Audio.Volume")->text() == "80",
            "a value is set");
     volume->setText(QString());
     Q_EMIT volume->textEdited(QString());
-    expect(model::fieldAt(window.game()->game().fields, "ini.Audio.Volume") == nullptr,
+    expect(test::settingAt(*window.game(), "ini.Audio.Volume") == nullptr,
            "and an emptied one is not written");
 
     // Switch groups: a new group is written once it has switches.
@@ -282,18 +308,18 @@ void testSettingsPages()
     }
     expect(add != nullptr, "the page can add a group");
     add->click();
-    expect(model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups") == nullptr,
+    expect(test::settingAt(*window.game(), "ioBoards.switchGroups") == nullptr,
            "a group without switches is not written");
     table->item(0, 0)->setText(QStringLiteral("lanes"));
     table->item(0, 1)->setText(QStringLiteral("13, 22"));
     const value::Value* lanes =
-        model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups.lanes.switches");
+        test::settingAt(*window.game(), "ioBoards.switchGroups.lanes.switches");
     expect(lanes && lanes->items().size() == 2, "the group with its switches is written");
 
     window.undo();
     window.undo();
     settle();
-    expect(model::fieldAt(window.game()->game().fields, "ioBoards.switchGroups") == nullptr,
+    expect(test::settingAt(*window.game(), "ioBoards.switchGroups") == nullptr,
            "and undone");
 }
 
@@ -1098,7 +1124,7 @@ void testOldFeatures()
     names->item(names->rowCount() - 1, 1)->setText(QStringLiteral("knocker"));
     names->item(names->rowCount() - 1, 2)->setText(QStringLiteral("7"));
     settle();
-    const Value* knocker = model::fieldAt(window.game()->game().fields,
+    const Value* knocker = test::settingAt(*window.game(),
                                           "gameYaml.emGame.names.coils.knocker");
     expect(knocker && knocker->isString() &&
                window.game()->find(knocker->text())->kind == ComponentKind::Output,

@@ -301,22 +301,13 @@ Command removeComponent(const Game& game, const std::string& id)
         }
         return changed;
     };
-    for (std::size_t i = 0; i < game.components().size(); ++i) {
-        const Component& component = game.components()[i];
-        if (removed.count(component.id)) {
-            continue;
-        }
-        Component after = component;
-        if (cleaned(after)) {
-            command.changes.push_back({Change::Type::Replace, i, component, std::move(after)});
-        }
-    }
     // game.yaml's lists of switches lose the removed ones too, as do the switch groups; a name
-    // for a removed device goes.
-    Component game_after = game.game();
+    // for a removed device goes. In the game's fields and in every variant's, which are keyed
+    // the same (runtime/Variants.h).
+    auto cleanedBlocks = [&](Value& fields) {
     bool gameChanged = false;
     for (const runtime::GameBlockReference& reference : runtime::gameBlockReferences()) {
-        Value* root = game_after.fields.find(reference.root);
+        Value* root = fields.find(reference.root);
         const bool wildcard =
             std::find(reference.path.begin(), reference.path.end(), "*") != reference.path.end();
         if (!root || (!reference.list && !wildcard)) {
@@ -340,7 +331,24 @@ Command removeComponent(const Game& game, const std::string& id)
             }
         });
     }
-    if (gameChanged) {
+    return gameChanged;
+    };
+    for (std::size_t i = 0; i < game.components().size(); ++i) {
+        const Component& component = game.components()[i];
+        if (removed.count(component.id)) {
+            continue;
+        }
+        Component after = component;
+        bool changed = cleaned(after);
+        if (component.kind == ComponentKind::Variant) {
+            changed = cleanedBlocks(after.fields) || changed;
+        }
+        if (changed) {
+            command.changes.push_back({Change::Type::Replace, i, component, std::move(after)});
+        }
+    }
+    Component game_after = game.game();
+    if (cleanedBlocks(game_after.fields)) {
         command.changes.push_back({Change::Type::Replace, kGameIndex, game.game(), game_after});
     }
 

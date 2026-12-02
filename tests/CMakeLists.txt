@@ -9,6 +9,7 @@ add_executable(ppuc_config_tests
     StackGameTests.cpp
     TextTests.cpp
     ValueTests.cpp
+    VariantTests.cpp
     WiringTests.cpp
     WizardTests.cpp
 )

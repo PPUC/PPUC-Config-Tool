@@ -14,6 +14,7 @@
 #include "io/Zip.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 namespace ppucconfig::project {
 
@@ -287,6 +288,8 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
         game.assets().push_back(std::move(asset));
     }
 
+    // A project file from before variants: its game becomes a machine with one variant.
+    runtime::ensureVariant(game);
     result.game = std::move(game);
     return result;
 }

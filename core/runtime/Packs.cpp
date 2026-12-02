@@ -1,4 +1,5 @@
 #include "runtime/Packs.h"
+#include "runtime/Variants.h"
 
 #include <map>
 #include <set>
@@ -196,7 +197,12 @@ std::vector<PackFolder> packFolders(const model::Game& game)
 std::string gameRom(const model::Game& game)
 {
     const value::Value* rom = model::fieldAt(game.game().fields, "ini.Game.Rom");
-    return rom && rom->isScalar() ? rom->text() : std::string();
+    if (rom && rom->isScalar() && !rom->text().empty()) {
+        return rom->text();
+    }
+    // A project with variants: the default variant's ROM.
+    const model::Component* variant = defaultVariant(game);
+    return variant ? variantRom(*variant) : std::string();
 }
 
 } // namespace ppucconfig::runtime

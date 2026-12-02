@@ -20,6 +20,7 @@ add_library(ppuc_config_core STATIC
     runtime/GameFolderImport.cpp
     runtime/Packs.cpp
     runtime/RuntimePart.cpp
+    runtime/Variants.cpp
     runtime/Wiring.cpp
     text/Message.cpp
     validate/LuaCheck.cpp

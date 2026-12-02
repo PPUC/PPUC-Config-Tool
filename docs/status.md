@@ -62,6 +62,14 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Copy and paste (`edit/Clipboard`): parts with their descendants as JSON on the clipboard
   (`application/x-ppuc-config-components`), pasted with new IDs, free numbers and places,
   references among them remapped; duplicating is copy and paste in place.
+- Variants (`runtime/Variants`, `docs/VARIANTS.md`, step 1 of 5): `ComponentKind::Variant` holds
+  a game's settings keyed as the game's (`ini`, `gameYaml`, `ioBoards` switchGroups,
+  coilGiMappings, mechs); DIP switches belong to a variant, rules and board effects name theirs
+  (`variants`, none: all). `resolveVariant()` lays a variant over the machine for the generator and
+  the checks; `generateRuntimePart()` and friends take the default variant of a game that has
+  variants. `ensureVariant()` runs on every import, project open, wizard and new game. Next: the
+  tree as Machine/Variants, rules grouped as effects and game rules, the export dialog, importing
+  a download as a variant.
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings

@@ -90,6 +90,8 @@ struct RuntimePart {
 [[nodiscard]] value::Value ioBoardsDocument(const model::Game& game,
                                             std::vector<std::string>* issues = nullptr);
 
+// For a project with variants (runtime/Variants.h): its default variant's game folder; another
+// variant's is generateRuntimePart(resolveVariant(game, id)).
 [[nodiscard]] RuntimePart generateRuntimePart(const model::Game& game);
 
 // The file name of a rule in rules/: the one it was imported with, or "<weight>-<title>.lua" as

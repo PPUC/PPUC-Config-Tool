@@ -9,6 +9,8 @@
 #include <string>
 
 #include "model/Game.h"
+#include "model/Schema.h"
+#include "runtime/Variants.h"
 #include "value/Value.h"
 
 namespace ppucconfig::test {
@@ -56,6 +58,21 @@ bool sameDocument(const value::Value& a, const value::Value& b, std::string* whe
 inline std::filesystem::path fixture(const std::string& name)
 {
     return std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / name;
+}
+
+// The game's settings as its default variant runs them (runtime/Variants.h): the machine's
+// fields with the variant's laid over them.
+inline value::Value settingsOf(const model::Game& game)
+{
+    return runtime::resolveDefault(game).game().fields;
+}
+
+// One of them; the pointer holds until the next call.
+inline const value::Value* settingAt(const model::Game& game, std::string_view path)
+{
+    static value::Value held;
+    held = settingsOf(game);
+    return model::fieldAt(held, path);
 }
 
 } // namespace ppucconfig::test

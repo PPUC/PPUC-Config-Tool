@@ -37,6 +37,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The user interface in German, chosen in `Settings` or by the system's language.
 - Settings (`File -> Settings...`, on macOS in the application menu): the theme (light, dark or
   as the system has it) and the language.
+- Variants (docs/VARIANTS.md): a project is one machine and one or more games, the original ROM
+  and custom games. The game's ROM, engine, `game.yaml`, switch groups, coil-GI mappings, DIP
+  switches and its `ppuc.ini` keys are a variant's; imports, older projects and new games get one
+  variant. Rules and board effects can be limited to some variants.
 - Several projects open at once, each under a root of its own in the tree; `File -> Close
   Project` closes one. The project files open at quit are opened again at the next start.
 - Levels (an output's power, an effect's intensity, an LED string's brightness) in percent,

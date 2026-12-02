@@ -32,6 +32,7 @@
 #include "model/IniKeys.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 namespace ppucconfig::app {
 
@@ -307,6 +308,8 @@ QString ComponentEditor::kindTitle(ComponentKind kind)
         return tr("Rule");
     case ComponentKind::Slide:
         return tr("Slide");
+    case ComponentKind::Variant:
+        return tr("Variant");
     }
     return {};
 }
@@ -314,6 +317,21 @@ QString ComponentEditor::kindTitle(ComponentKind kind)
 QString ComponentEditor::componentLabel(const Component& component)
 {
     const Value& fields = component.fields;
+    if (component.kind == ComponentKind::Variant) {
+        // Its title, else what it is: "Original ROM dh_lx2", "Custom Game".
+        QString label = fromUtf8(model::textField(fields, "title"));
+        if (label.isEmpty()) {
+            const std::string rom = runtime::variantRom(component);
+            label = runtime::variantEngine(component) == "script"
+                        ? tr("Custom Game")
+                        : rom.empty() ? tr("Original ROM")
+                                      : tr("Original ROM %1").arg(fromUtf8(rom));
+        }
+        if (!model::isEnabled(fields)) {
+            label += QLatin1Char(' ') + tr("(disabled)");
+        }
+        return label;
+    }
     QString number;
     if (fields.find("number")) {
         number = QString::number(model::intField(fields, "number"));
@@ -340,6 +358,8 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
 {
     static const std::map<std::string, const char*> labels = {
         {"title", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Title")},
+        {"variant", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant")},
+        {"variants", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variants")},
         {"description", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Name")},
         {"number", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Number")},
         {"board", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Board")},
@@ -512,9 +532,12 @@ void ComponentEditor::rebuild()
         return;
     }
 
+    // The game and its variants have pages of settings (the tree's "Settings").
+    const bool paged =
+        component->kind == ComponentKind::Game || component->kind == ComponentKind::Variant;
     QString heading = component->kind == ComponentKind::Game ? fromUtf8(m_game->title())
                                                              : componentLabel(*component);
-    if (component->kind == ComponentKind::Game && !m_page.empty()) {
+    if (paged && !m_page.empty()) {
         heading = pageTitle(m_page) + QStringLiteral(" - ") + heading;
     }
     auto* title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped()), m_content);
@@ -533,12 +556,12 @@ void ComponentEditor::rebuild()
         if (spec.custom) {
             continue;
         }
-        if (component->kind == ComponentKind::Game && spec.page != m_page) {
+        if (paged && spec.page != m_page) {
             continue;
         }
         addField({spec, *component, model::fieldAt(component->fields, spec.key)});
     }
-    if (component->kind == ComponentKind::Game) {
+    if (paged) {
         if (m_page == "tilt" || m_page == "ballSave" || m_page == "emGame") {
             auto* note = new QLabel(
                 tr("Fields not set are not written, and ppuc uses its own default for them."),
@@ -607,8 +630,9 @@ void ComponentEditor::addField(const FieldContext& context)
 void ComponentEditor::addOtherFields()
 {
     const Component* component = m_game->find(m_id);
-    // The fields no form field covers. The game's are its whole files, too much to list.
-    if (component->kind == ComponentKind::Game) {
+    // The fields no form field covers. The game's and a variant's are their whole files, too
+    // much to list.
+    if (component->kind == ComponentKind::Game || component->kind == ComponentKind::Variant) {
         return;
     }
     std::vector<const Value::Member*> others;
@@ -737,7 +761,7 @@ void ComponentEditor::addEmNames()
         return box;
     };
     m_filling = true;
-    if (const Value* names = model::fieldAt(m_game->game().fields, path); names && names->isMap()) {
+    if (const Value* names = model::fieldAt(m_game->find(m_id)->fields, path); names && names->isMap()) {
         for (const auto& [kind, target] : kinds) {
             const Value* map = names->find(kind);
             if (!map || !map->isMap()) {
@@ -753,7 +777,7 @@ void ComponentEditor::addEmNames()
     // The table as the map: coils and switches as references, lamps as numbers; a row without
     // a name or a number is not written.
     auto commit = [this, table, id, path] {
-        const Value* old = model::fieldAt(m_game->game().fields, path);
+        const Value* old = model::fieldAt(m_game->find(m_id)->fields, path);
         Value names = old && old->isMap() ? *old : Value::map();
         for (const auto& [kind, target] : kinds) {
             names.remove(kind);
@@ -827,7 +851,7 @@ void ComponentEditor::addSwitchGroups()
 
     const std::string id = m_id;
     const std::string path = std::string(runtime::kGameIoBoards) + ".switchGroups";
-    const Value* groups = model::fieldAt(m_game->game().fields, path);
+    const Value* groups = model::fieldAt(m_game->find(m_id)->fields, path);
     auto* table = new QTableWidget(0, 2, m_content);
     table->setObjectName(QStringLiteral("switchGroups"));
     table->setHorizontalHeaderLabels({tr("Group"), tr("Switches")});
@@ -851,7 +875,7 @@ void ComponentEditor::addSwitchGroups()
     // The table as the map, keeping what else a group has; a group without switches or name is
     // not written.
     auto commit = [this, table, id, path] {
-        const Value* old = model::fieldAt(m_game->game().fields, path);
+        const Value* old = model::fieldAt(m_game->find(m_id)->fields, path);
         Value map = Value::map();
         for (int row = 0; row < table->rowCount(); ++row) {
             const QTableWidgetItem* name = table->item(row, 0);
@@ -919,7 +943,7 @@ void ComponentEditor::addCoilGiMappings()
 
     const std::string id = m_id;
     const std::string path = std::string(runtime::kGameIoBoards) + ".coilGiMappings";
-    const Value* mappings = model::fieldAt(m_game->game().fields, path);
+    const Value* mappings = model::fieldAt(m_game->find(m_id)->fields, path);
     const char* keys[] = {"coil", "gi", "onBrightness", "offBrightness"};
     auto* table = new QTableWidget(0, 4, m_content);
     table->setObjectName(QStringLiteral("coilGiMappings"));
@@ -1005,7 +1029,7 @@ void ComponentEditor::addIniSettings()
     m_layout->addWidget(note);
 
     const std::string id = m_id;
-    const Value* stored = model::fieldAt(m_game->game().fields, runtime::kGameIni);
+    const Value* stored = model::fieldAt(m_game->find(m_id)->fields, runtime::kGameIni);
     auto storedValue = [stored](std::string_view section, std::string_view key) -> const Value* {
         const Value* entries = stored ? stored->find(section) : nullptr;
         return entries && entries->isMap() ? entries->find(key) : nullptr;
@@ -1070,15 +1094,22 @@ void ComponentEditor::addIniSettings()
         form->addRow(fromUtf8(key), widget);
     };
 
+    // The machine's keys on the game, a game's on its variant (runtime/Variants.h).
+    const bool variantKeys = m_game->find(m_id)->kind == ComponentKind::Variant;
     for (const model::IniSection& section : model::iniSections()) {
         auto* box = new QGroupBox(fromView(section.name), m_content);
         box->setToolTip(fromView(section.description));
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
-            if (key.section == section.name) {
+            if (key.section == section.name &&
+                runtime::isVariantIniKey(key.section, key.key) == variantKeys) {
                 addKey(form, std::string(key.section), std::string(key.key), &key);
             }
+        }
+        if (form->rowCount() == 0) {
+            delete box;
+            continue;
         }
         m_layout->addWidget(box);
     }

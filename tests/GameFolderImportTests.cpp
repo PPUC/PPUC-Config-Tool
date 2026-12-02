@@ -66,7 +66,7 @@ void testImportMakesComponentsAndAssets()
     }
     expect(translite && rom, "the translite and the ROM are assets");
 
-    const Value& gameYaml = *game.game().fields.find(runtime::kGameGameYaml);
+    const Value gameYaml = *test::settingsOf(game).find(runtime::kGameGameYaml);
     expect(gameYaml.find("tilt") && gameYaml.find("ballSave") && gameYaml.find("kit"),
            "tilt moved from io-boards.yaml to game.yaml, beside what game.yaml had");
 }
@@ -321,7 +321,7 @@ void testNestedRoundTrip()
 void testGameBlockReferences()
 {
     model::Game game = importNested();
-    const Value& gameYaml = *game.game().fields.find(runtime::kGameGameYaml);
+    const Value gameYaml = *test::settingsOf(game).find(runtime::kGameGameYaml);
     const Component* outlane = firstOfKind(game, ComponentKind::MatrixSwitch, 26);
     expect(gameYaml.find("tilt")->find("switches")->items()[0].text() == outlane->id,
            "tilt.switches names the matrix switch's ID");

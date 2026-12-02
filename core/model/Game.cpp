@@ -36,12 +36,14 @@ const std::vector<KindInfo>& kinds()
         {K::Output, "output", "outputs", "board",
          {{"board", K::Board}, {"fastFlipSwitch", K::Switch}, {"stopSwitches", K::Switch, true}},
          {}},
-        {K::PwmEffect, "pwmEffect", "pwmeffects", "output", {{"output", K::Output}}, {}},
+        {K::PwmEffect, "pwmEffect", "pwmeffects", "output",
+         {{"output", K::Output}, {"variants", K::Variant, true}}, {"variants"}},
         {K::LedString, "ledString", "ledstrings", "board", {{"board", K::Board}}, {}},
         // ledRole says which list of its string an LED is in: lamp, flasher, gi, or segment (an
         // LED a segment of the string describes, kept for its kind and never written).
         {K::Led, "led", "leds", "string", {{"string", K::LedString}}, {"ledRole", "ledKind"}},
-        {K::LedEffect, "ledEffect", "ledeffects", "string", {{"string", K::LedString}}, {}},
+        {K::LedEffect, "ledEffect", "ledeffects", "string",
+         {{"string", K::LedString}, {"variants", K::Variant, true}}, {"variants"}},
         // pulseTime: config-tool's field, which its exporter never wrote.
         {K::SwitchMatrix, "switchMatrix", "switchmatrices", "board", {{"board", K::Board}},
          {"pulseTime"}},
@@ -49,9 +51,12 @@ const std::vector<KindInfo>& kinds()
          {{"matrix", K::SwitchMatrix}}, {}},
         {K::LampMatrix, "lampMatrix", "lampmatrices", "board", {{"board", K::Board}}, {}},
         {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
-        {K::DipSwitch, "dipSwitch", "dipswitches", "", {}, {}},
-        {K::Rule, "rule", "rules", "", {}, {}},
+        // A DIP switch is a ROM's setting: it belongs to a variant.
+        {K::DipSwitch, "dipSwitch", "dipswitches", "variant", {{"variant", K::Variant}}, {}},
+        // The variants a rule or an effect is in; none for all of them.
+        {K::Rule, "rule", "rules", "", {{"variants", K::Variant, true}}, {"variants"}},
         {K::Slide, "slide", "slides", "", {}, {}},
+        {K::Variant, "variant", "variants", "", {}, {"title"}},
     };
     return table;
 }
@@ -105,6 +110,8 @@ text::Message kindNoun(ComponentKind kind)
         return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "rule"));
     case ComponentKind::Slide:
         return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "slide"));
+    case ComponentKind::Variant:
+        return text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "variant"));
     }
     return text::literal(std::string(kindName(kind)));
 }
@@ -225,11 +232,21 @@ Component& Game::add(ComponentKind kind, Value fields, std::string id)
 std::string Game::title() const
 {
     std::string title = textField(m_game.fields, "title");
+    // Without a title, the ROM's name: the game's, or since variants the first variant's.
+    auto romOf = [](const Value& fields) {
+        const Value* ini = fields.find("ini");
+        const Value* section = ini ? ini->find("Game") : nullptr;
+        return section ? textField(*section, "Rom") : std::string();
+    };
     if (title.empty()) {
-        if (const Value* ini = m_game.fields.find("ini")) {
-            if (const Value* section = ini->find("Game")) {
-                title = textField(*section, "Rom");
-            }
+        title = romOf(m_game.fields);
+    }
+    for (const Component& component : m_components) {
+        if (!title.empty()) {
+            break;
+        }
+        if (component.kind == ComponentKind::Variant) {
+            title = romOf(component.fields);
         }
     }
     return title;

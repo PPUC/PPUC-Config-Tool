@@ -1,4 +1,5 @@
 #include "runtime/GameFolderImport.h"
+#include "runtime/Variants.h"
 
 #include <algorithm>
 #include <map>
@@ -464,6 +465,8 @@ ImportResult importGameFolder(const FolderSource& source)
 
     linkReferences(game);
     edit::addSegmentLeds(game);
+    // A game folder is one game: the machine and its one variant (runtime/Variants.h).
+    ensureVariant(game);
     result.game = std::move(game);
     return result;
 }

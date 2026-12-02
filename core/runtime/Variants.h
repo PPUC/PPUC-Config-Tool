@@ -1,0 +1,55 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "model/Game.h"
+#include "value/Value.h"
+
+namespace ppucconfig::runtime {
+
+// One machine, several games (docs/VARIANTS.md). The game component is the machine: boards,
+// devices, wiring and the machine's settings. A variant (ComponentKind::Variant) is one game the
+// machine runs, the original ROM or a custom game, with the settings that are the game's. Its
+// fields are keyed as the game's are (kGameIni, kGameGameYaml, kGameIoBoards), so that the
+// game folder of a variant is the machine with the variant's fields laid over it
+// (resolveVariant()); DIP switches belong to a variant, rules and board effects to the variants
+// they name (none: all of them).
+
+// Whether a ppuc.ini key is a game's (the ROM, its packs, the start menu's card) rather than the
+// machine's (the serial line, the boards' timing, the screens).
+[[nodiscard]] bool isVariantIniKey(std::string_view section, std::string_view key);
+// The keys of io-boards.yaml's top level that are a game's: the switch groups, the coil-GI
+// mappings and the mechs, which follow a ROM's numbers.
+[[nodiscard]] const std::vector<std::string>& variantIoBoardsKeys();
+
+// The project's variants, in order.
+[[nodiscard]] std::vector<const model::Component*> variants(const model::Game& game);
+// The variant the project file's game folder and a plain export are made of: the first enabled
+// one, else the first; nullptr when there is none.
+[[nodiscard]] const model::Component* defaultVariant(const model::Game& game);
+// Whether a component takes part in the variant: a DIP switch of it, a rule or an effect that
+// names it or names none. Everything else is the machine's and always does.
+[[nodiscard]] bool inVariant(const model::Component& component, const std::string& variantId);
+
+// The game of one variant, as the generator and the checks take it: the machine's fields with
+// the variant's laid over them, the DIP switches, rules and effects of the variant, no variants.
+// A game without variants comes back as it is, without its variant keys' owners.
+[[nodiscard]] model::Game resolveVariant(const model::Game& game, const std::string& variantId);
+// The game the generator and the checks take for a project: its default variant resolved, or
+// the game itself when it has no variant.
+[[nodiscard]] model::Game resolveDefault(const model::Game& game);
+
+// Makes a game that has no variant yet into a machine with one: the game's settings that are a
+// variant's move into a new variant (the ROM's, or a custom game's when the engine is script),
+// and the DIP switches become its. Called on everything that makes a game: an import, an older
+// project file, a new game. Its ID, or the existing default variant's.
+std::string ensureVariant(model::Game& game);
+
+// What a variant is called in the tree when it has no title of its own: "ROM dh_lx2", or
+// "Custom Game".
+[[nodiscard]] std::string variantEngine(const model::Component& variant);
+[[nodiscard]] std::string variantRom(const model::Component& variant);
+
+} // namespace ppucconfig::runtime

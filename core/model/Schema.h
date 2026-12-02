@@ -94,6 +94,9 @@ struct FieldSpec {
 
 // The pages of the game's settings, in the tree's order.
 [[nodiscard]] const std::vector<std::string_view>& gamePages();
+// The pages of a variant's settings, the same way: game.yaml's blocks, the switch groups, the
+// coil-GI mappings and its part of ppuc.ini.
+[[nodiscard]] const std::vector<std::string_view>& variantPages();
 
 [[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
 [[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);

@@ -1,9 +1,29 @@
 # Spieleinstellungen
 
-Die eigenen Einstellungen des Spiels stehen unter `Einstellungen` oben im Baum, je eine Seite. Das
-Spiel selbst (der oberste Eintrag des Baums) hat die wichtigsten: Titel, Plattform, ROM, Engine,
-den Schalter der Münztür, die Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen
-Port.
+Ein Projekt ist eine Maschine, die mehrere Spiele laufen lassen kann: das Original-ROM und Custom
+Games in Lua, jedes eine **Variante**. Die Maschine ist für alle gleich: Boards, Schalter,
+Ausgänge, LEDs, ihre Nummern und ihre Verkabelung. Was sich unterscheidet, gehört der Variante.
+
+Die Einstellungen der Maschine stehen unter `Einstellungen` oben im Baum, je eine Seite, und der
+oberste Eintrag des Projekts hat die wichtigsten: Titel, Plattform, den Schalter der Münztür, die
+Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen Port.
+
+## Varianten
+
+`Varianten` im Baum listet die Spiele des Projekts. Der Eintrag einer Variante hat ihren Titel,
+ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
+Game-Kit geladen wird; darunter stehen ihre Seiten: Tilt, Ball Save, Spiel ohne ROM,
+Schaltergruppen, Spule-GI-Zuordnungen und ihr Teil der `ppuc.ini`. Auch ihre DIP-Schalter stehen
+darunter.
+
+Ein importiertes Spiel, ein älteres Projekt und ein neues Spiel sind eine Variante. `Variante
+hinzufügen` im Menü von `Varianten` (oder des obersten Eintrags des Projekts) fügt eine weitere
+hinzu, ein Custom Game. Eine Regel oder ein Effekt eines Ausgangs oder LED-Strings lässt sich mit
+`Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
+
+Speichern schreibt wie bisher den Spielordner der ersten aktiven Variante in die Projektdatei; die
+Prüfungen sehen sich jede aktive Variante an. Der Export einer gewählten Variante oder aller für
+das Startmenü kommt als Nächstes.
 
 ## Tilt, Ball Save, Spiel ohne ROM
 
@@ -44,7 +64,10 @@ setzt ppuc den GI-String auf die Helligkeit `An`, sonst auf `Aus` (0 bis 8).
 
 ## ppuc.ini
 
-Jede Einstellung, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, nach Abschnitten.
+Jede Einstellung, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, nach Abschnitten: die
+der Maschine auf ihrer Seite `ppuc.ini` (die serielle Leitung, das Timing der Boards, die
+Bildschirme, die Lautstärke), die eines Spiels auf der Seite seiner Variante (das ROM, seine
+Packs, AltSound, PUP und Einfärbung, die Karte im Startmenü).
 Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
 Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie

@@ -52,8 +52,7 @@ void roundTrip(const std::string& name, const std::filesystem::path& folder)
 
     if (const std::optional<std::string> text = io::readTextFile(folder / runtime::kGameFile)) {
         const io::YamlParseResult gameYaml = io::parseYaml(*text);
-        const Value* imported_game =
-            imported.game->game().fields.find(runtime::kGameGameYaml);
+        const Value* imported_game = test::settingAt(*imported.game, runtime::kGameGameYaml);
         for (const Value::Member& member : gameYaml.document.members()) {
             expect(imported_game && imported_game->find(member.first),
                    name + ": game.yaml's " + member.first + " is kept");

@@ -34,6 +34,9 @@ enum class ComponentKind {
     Rule,
     // A how-to-play slide of attract mode (slides/slides.yaml).
     Slide,
+    // One game the machine runs (docs/VARIANTS.md): the original ROM or a custom game, with the
+    // settings that are the game's, not the machine's (runtime/Variants.h).
+    Variant,
 };
 
 // A field that holds the ID of another component, or a list of IDs.

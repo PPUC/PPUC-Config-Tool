@@ -281,6 +281,8 @@ QString TableEditor::tableTitle(ComponentKind kind)
         return tr("Rules");
     case ComponentKind::Slide:
         return tr("Slides");
+    case ComponentKind::Variant:
+        return tr("Variants");
     case ComponentKind::Game:
         break;
     }

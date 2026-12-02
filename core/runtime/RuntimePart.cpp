@@ -1,4 +1,5 @@
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 #include <algorithm>
 #include <cctype>
@@ -659,6 +660,10 @@ Game newGame(const std::string& title)
 
 Value ioBoardsDocument(const Game& game, std::vector<std::string>* issues)
 {
+    // A project with variants: its default variant's (runtime/Variants.h).
+    if (!variants(game).empty()) {
+        return Generator(resolveDefault(game), issues).ioBoards();
+    }
     return Generator(game, issues).ioBoards();
 }
 
@@ -707,6 +712,9 @@ std::vector<Value> musicCreditSlides(const Game& game)
 
 Value slidesDocument(const Game& game)
 {
+    if (!variants(game).empty()) {
+        return slidesDocument(resolveDefault(game));
+    }
     std::vector<const Component*> slides;
     for (const Component* slide : game.ofKind(ComponentKind::Slide)) {
         if (model::isEnabled(slide->fields)) {
@@ -757,6 +765,9 @@ Value slidesDocument(const Game& game)
 
 RuntimePart generateRuntimePart(const Game& game)
 {
+    if (!variants(game).empty()) {
+        return generateRuntimePart(resolveDefault(game));
+    }
     RuntimePart part;
     Generator generator(game, &part.issues, &part.issueTexts);
     part.files.push_back({kIoBoardsFile, io::writeYaml(generator.ioBoards(),

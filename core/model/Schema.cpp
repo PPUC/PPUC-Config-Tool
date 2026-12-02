@@ -222,23 +222,29 @@ std::vector<FieldSpec> build(ComponentKind kind)
     const int64_t byte = 255;
     const int64_t number = 65535;
     switch (kind) {
-    case K::Game: {
-        fields = {
+    case K::Game:
+        // The machine: what every variant shares.
+        return {
             text("title"),
             choice("ioBoards.platform", platforms()),
-            text("ini.Game.Rom"),
-            choice("ini.Game.Engine", {"pinmame", "script"}),
-            text("ini.Game.AltSoundHardware"),
             integer("ioBoards.coinDoorClosedSwitch", 0, number),
             integer("ioBoards.gameOnSolenoid", 0, number),
             flag("ioBoards.boardFlippers"),
             text("ioBoards.serialPort"),
-            flag("gameYaml.kit"),
             authoring(longText("notes")),
+        };
+    case K::Variant: {
+        // A game the machine runs: its engine, its ROM, game.yaml's blocks on their pages.
+        fields = {
+            text("title"),
+            choice("ini.Game.Engine", {"pinmame", "script"}),
+            text("ini.Game.Rom"),
+            text("ini.Game.AltSoundHardware"),
+            flag("gameYaml.kit"),
         };
         std::vector<FieldSpec> blocks = gameBlockFields();
         fields.insert(fields.end(), blocks.begin(), blocks.end());
-        return fields;
+        break;
     }
     case K::Board:
         fields = {
@@ -295,6 +301,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             level("minIntensity"), level("maxIntensity"),
             integer("mode", 0, byte), integer("priority", 0, byte),
             integer("repeat", -1, 32767),
+            authoring(references("variants", K::Variant)),
         };
         triggerFields(fields);
         break;
@@ -330,6 +337,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("segment", 0, 9), integer("reverse", 0, 1), flag("gamma"),
             optionalInteger("fadeRate", 0, 7), optionalInteger("size", 0, 3),
             integer("mode", 0, byte), integer("priority", 0, byte), integer("repeat", -1, 32767),
+            authoring(references("variants", K::Variant)),
         };
         triggerFields(fields);
         break;
@@ -355,7 +363,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
                   position};
         break;
     case K::DipSwitch:
-        fields = {text("description"), integer("number", 0, 255), boolean("on")};
+        fields = {text("description"), reference("variant", K::Variant), integer("number", 0, 255),
+                  boolean("on")};
         break;
     case K::Slide:
         fields = {
@@ -367,6 +376,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Rule:
         fields = {
             text("title"), integer("weight", 0, 9999), choice("editorMode", {"lua", "blockly"}),
+            authoring(references("variants", K::Variant)),
         };
         break;
     }
@@ -460,8 +470,14 @@ const std::vector<std::string_view>& gamePages()
     // Besides the fields of the main page and the blocks: switch groups, coil-GI mappings and
     // ppuc.ini, which the window edits as tables, and the files of the game folder (media).
     static const std::vector<std::string_view> pages = {
-        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini", "media",
-        "playfield"};
+        "ini", "media", "playfield"};
+    return pages;
+}
+
+const std::vector<std::string_view>& variantPages()
+{
+    static const std::vector<std::string_view> pages = {
+        "tilt", "ballSave", "emGame", "switchGroups", "coilGiMappings", "ini"};
     return pages;
 }
 
@@ -567,6 +583,17 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
     };
     switch (kind) {
     case K::Game:
+        break;
+    case K::Variant:
+        // A new variant is a custom game; the original ROM's comes from an import.
+        fields.set("ini", [] {
+            Value ini = Value::map();
+            Value section = Value::map();
+            section.set("Engine", Value::string("script"));
+            ini.set("Game", std::move(section));
+            return ini;
+        }());
+        fields.set("gameYaml", Value::map());
         break;
     case K::Board:
         fields.set("description", Value::string("Board"));
@@ -686,6 +713,7 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
     }
     case K::DipSwitch:
         fields.set("description", Value::string("DIP Switch"));
+        parent();
         fields.set("number", Value::integer(nextNumber(game, kind, 1)));
         fields.set("on", Value::boolean(false));
         break;

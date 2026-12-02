@@ -149,7 +149,7 @@ void testFixture()
                model::intField(lanes->find("switches")->items()[0], "") == 0 &&
                lanes->find("switches")->items()[0].text() == "23",
            "the switch group from the free text, without 'buttons'");
-    const Value* stored = model::fieldAt(game.game().fields, "ioBoards.switchGroups.lanes.switches");
+    const Value* stored = test::settingAt(game, "ioBoards.switchGroups.lanes.switches");
     expect(stored && stored->items().size() == 2 && stored->items()[0].isString(),
            "kept in the project as references to the switches");
     expect(document.find("switchGroups")->find("buttons") == nullptr,
@@ -167,7 +167,7 @@ void testFixture()
                model::intField(save, "kickCoil") == 1 && model::intField(save, "seconds") == 10,
            "ball save from the roles 'trough' and 'troughKick'");
     // Stored as references, so they follow a renumbered device.
-    expect(game.game().fields.find(runtime::kGameGameYaml)->find("ballSave")->find("kickCoil")
+    expect(test::settingAt(game, runtime::kGameGameYaml)->find("ballSave")->find("kickCoil")
                    ->text() == "00000000-0000-4000-8000-000000000008",
            "the kick coil is stored as the output's ID");
 

@@ -1,6 +1,6 @@
 # One machine, several games: variants
 
-Status: **design agreed (2026-12-02), not implemented yet.**
+Status: **design agreed (2026-12-02); step 1 (the data model) done.**
 
 ppuc already runs several games on one machine: `ppuc-menu` lists game folders (the original ROM
 under PinMAME, a ROM-less game in Lua, a custom ROM build), and they all share the same wiring --

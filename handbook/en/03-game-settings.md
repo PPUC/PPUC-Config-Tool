@@ -1,8 +1,28 @@
 # Game Settings
 
-The game's own settings are under `Settings` at the top of the tree, a page each. The game itself
-(the tree's top entry) has the main ones: title, platform, ROM, engine, the coin door switch, the
-game-on solenoid, whether the boards drive the flippers, and the serial port.
+A project is one machine that can run several games: the original ROM and custom games written in
+Lua, each a **variant**. The machine is the same for all of them: boards, switches, outputs, LEDs,
+their numbers and wiring. What differs is each variant's.
+
+The machine's settings are under `Settings` at the top of the tree, a page each, and the project's
+top entry has the main ones: title, platform, the coin door switch, the game-on solenoid, whether
+the boards drive the flippers, and the serial port.
+
+## Variants
+
+`Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
+(`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
+loaded; below it are its pages: tilt, ball save, the game without a ROM, switch groups, coil-GI
+mappings and its part of `ppuc.ini`. Its DIP switches are under it too.
+
+An imported game, an older project and a new game are one variant. `Add Variant` in the menu of
+`Variants` (or of the project's top entry) adds another, a custom game. A rule or an output's or
+LED string's effect can be limited to some variants with `Variants`; left empty, it is in all of
+them.
+
+Saving writes the game folder of the first enabled variant into the project file, as before; the
+checks look at every enabled variant. Exporting a chosen variant, or all of them for the start
+menu, comes next.
 
 ## Tilt, Ball Save, Game Without ROM
 
@@ -40,7 +60,9 @@ GI string to the `On` brightness, otherwise to `Off` (0 to 8).
 
 ## ppuc.ini
 
-Every setting ppuc-pinmame reads from the game folder's `ppuc.ini`, by section. A setting left empty
+Every setting ppuc-pinmame reads from the game folder's `ppuc.ini`, by section: the machine's on
+its `ppuc.ini` page (the serial line, the boards' timing, the screens, the volume), a game's on
+its variant's (the ROM, its packs, AltSound, PUP and colorization, the start menu's card). A setting left empty
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
 

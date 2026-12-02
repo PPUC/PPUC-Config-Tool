@@ -1,0 +1,178 @@
+// One machine, several games (runtime/Variants.h, docs/VARIANTS.md).
+
+#include "TestSupport.h"
+
+#include "edit/History.h"
+#include "io/Yaml.h"
+#include "model/Schema.h"
+#include "project/ProjectFile.h"
+#include "runtime/GameFolderImport.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+#include "validate/Validation.h"
+
+using namespace ppucconfig;
+using model::Component;
+using model::ComponentKind;
+using test::expect;
+using value::Value;
+
+namespace {
+
+model::Game importMinimal()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    return std::move(*imported.game);
+}
+
+std::string fileOf(const runtime::RuntimePart& part, const std::string& path)
+{
+    for (const runtime::GeneratedFile& file : part.files) {
+        if (file.path == path) {
+            return file.bytes;
+        }
+    }
+    return {};
+}
+
+void apply(model::Game& game, edit::Command command)
+{
+    edit::History history;
+    history.apply(game, std::move(command));
+}
+
+// An import is the machine and one variant: the game's settings moved, the machine's stayed.
+void testImportIsOneVariant()
+{
+    const model::Game game = importMinimal();
+    const std::vector<const Component*> variants = runtime::variants(game);
+    expect(variants.size() == 1, "one variant");
+    const Component& variant = *variants.front();
+    expect(runtime::variantRom(variant) == "minimal" && runtime::variantEngine(variant) == "pinmame",
+           "the original ROM's: its ROM and engine");
+    expect(variant.fields.find(runtime::kGameGameYaml)->find("tilt") != nullptr,
+           "game.yaml is the variant's");
+    const Value& machine = game.game().fields;
+    expect(!machine.find(runtime::kGameGameYaml) && !model::fieldAt(machine, "ini.Game.Rom"),
+           "and no longer the machine's");
+    expect(model::fieldAt(machine, "ini.Runtime.BallSearch") != nullptr,
+           "the machine keeps its own ppuc.ini keys");
+    expect(runtime::isVariantIniKey("Game", "Rom") && runtime::isVariantIniKey("Menu", "Title") &&
+               runtime::isVariantIniKey("Runtime", "PUP") &&
+               !runtime::isVariantIniKey("Paths", "Serial") &&
+               !runtime::isVariantIniKey("Runtime", "SwitchReplyDelayUs"),
+           "a game's keys and the machine's");
+}
+
+// Two variants: each game folder is the machine with that variant's settings, DIP switches and
+// rules.
+void testTwoVariants()
+{
+    model::Game game = importMinimal();
+    const std::string original = runtime::variants(game).front()->id;
+
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    expect(!custom.empty() && runtime::variants(game).size() == 2, "a second variant");
+    expect(runtime::variantEngine(*game.find(custom)) == "script", "a new variant is a custom game");
+    apply(game, edit::setField(game, custom, "gameYaml.emGame.ballsPerGame", Value::integer(5)));
+    apply(game, edit::setField(game, custom, "ini.Menu.Title", Value::string("Trinity")));
+
+    // A DIP switch of the original's, a rule of the custom game's only.
+    std::string dip;
+    apply(game, edit::addComponent(game, ComponentKind::DipSwitch, original, &dip));
+    expect(model::textField(game.find(dip)->fields, "variant") == original,
+           "a DIP switch belongs to its variant");
+    std::string rule;
+    apply(game, edit::addComponent(game, ComponentKind::Rule, game.game().id, &rule));
+    Value only = Value::list();
+    only.push(Value::string(custom));
+    apply(game, edit::setField(game, rule, "variants", only));
+    apply(game, edit::setAttachment(game, rule, "lua", "-- the custom game's rule\n"));
+
+    const runtime::RuntimePart first = runtime::generateRuntimePart(game);
+    const runtime::RuntimePart second =
+        runtime::generateRuntimePart(runtime::resolveVariant(game, custom));
+
+    const std::string firstIni = fileOf(first, runtime::kIniFile);
+    const std::string secondIni = fileOf(second, runtime::kIniFile);
+    expect(firstIni.find("Engine=pinmame") != std::string::npos &&
+               firstIni.find("BallSearch=false") != std::string::npos,
+           "the original runs the ROM, with the machine's settings");
+    expect(secondIni.find("Engine=script") != std::string::npos &&
+               secondIni.find("Title=Trinity") != std::string::npos &&
+               secondIni.find("BallSearch=false") != std::string::npos &&
+               secondIni.find("Rom=minimal") == std::string::npos,
+           "the custom game runs the script engine, its card, the machine's settings, no ROM");
+    expect(fileOf(second, runtime::kGameFile).find("ballsPerGame: 5") != std::string::npos &&
+               fileOf(first, runtime::kGameFile).find("ballsPerGame") == std::string::npos,
+           "each has its own game.yaml");
+
+    const io::YamlParseResult firstBoards = io::parseYaml(fileOf(first, runtime::kIoBoardsFile));
+    const io::YamlParseResult secondBoards = io::parseYaml(fileOf(second, runtime::kIoBoardsFile));
+    const Value* firstDips = firstBoards.document.find("dipSwitches");
+    const Value* secondDips = secondBoards.document.find("dipSwitches");
+    expect(firstDips && firstDips->isList() && firstDips->items().size() == 1 &&
+               !firstDips->items().front().find("variant"),
+           "the original has its DIP switch, without the variant");
+    expect(!secondDips || !secondDips->isList() || secondDips->items().empty(),
+           "the custom game has none");
+    std::string where;
+    Value firstSwitches = *firstBoards.document.find("switches");
+    expect(test::sameDocument(firstSwitches, *secondBoards.document.find("switches"), &where),
+           "both have the machine's switches: " + where);
+
+    auto hasRule = [&](const runtime::RuntimePart& part) {
+        for (const runtime::GeneratedFile& file : part.files) {
+            if (file.path.rfind(runtime::kRulesFolder + std::string("/"), 0) == 0 &&
+                file.path.find("new-rule") != std::string::npos) {
+                return true;
+            }
+        }
+        return false;
+    };
+    expect(hasRule(second) && !hasRule(first), "the rule is the custom game's only");
+
+    // Each variant is checked; a disabled one is not.
+    apply(game, edit::setField(game, custom, "enabled", Value::boolean(false)));
+    expect(runtime::defaultVariant(game)->id == original, "the default is the enabled one");
+    for (const validate::Issue& issue : validate::validate(game)) {
+        expect(issue.componentId != custom, "a disabled variant is not checked");
+    }
+
+    // Deleting the variant takes its DIP switches along and leaves the rule for all.
+    apply(game, edit::removeComponent(game, original));
+    expect(!game.find(dip) && runtime::variants(game).size() == 1, "its DIP switch went with it");
+}
+
+// A project file from before variants opens as a machine with one.
+void testOlderProjectGetsAVariant()
+{
+    test::TemporaryFolder folder;
+    model::Game old = runtime::newGame("Old");
+    model::setFieldAt(old.game().fields, "ini.Game.Rom", Value::string("old_l1"));
+    model::setFieldAt(old.game().fields, "gameYaml.tilt.warnings", Value::integer(2));
+    expect(runtime::variants(old).empty(), "made without a variant");
+    const std::filesystem::path file = folder.path() / "old.ppuc";
+    project::SaveOptions options;
+    options.toolVersion = "test";
+    options.author = "test";
+    expect(project::saveProject(old, file, options).ok, "saved");
+
+    project::OpenResult opened = project::openProject(file);
+    expect(opened.game.has_value(), "opens");
+    const std::vector<const Component*> variants = runtime::variants(*opened.game);
+    expect(variants.size() == 1 && runtime::variantRom(*variants.front()) == "old_l1" &&
+               model::fieldAt(variants.front()->fields, "gameYaml.tilt.warnings")->text() == "2",
+           "with one variant holding its ROM and game.yaml");
+}
+
+} // namespace
+
+void runVariantTests()
+{
+    testImportIsOneVariant();
+    testTwoVariants();
+    testOlderProjectGetsAVariant();
+}

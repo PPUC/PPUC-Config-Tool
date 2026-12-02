@@ -1,5 +1,6 @@
 #include "validate/Validation.h"
 
+#include <algorithm>
 #include <cctype>
 #include <map>
 #include <set>
@@ -8,6 +9,7 @@
 #include "model/LuaApi.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "validate/LuaCheck.h"
 
 namespace ppucconfig::validate {
@@ -617,7 +619,45 @@ private:
 
 std::vector<Issue> validate(const Game& game)
 {
-    return Checker(game).run();
+    const std::vector<const Component*> all = runtime::variants(game);
+    if (all.empty()) {
+        return Checker(game).run();
+    }
+    // Every enabled variant's game, as it would run (runtime/Variants.h). What is about the
+    // variant's settings is the variant's issue; what the machine has wrong is found once.
+    std::vector<Issue> issues;
+    auto known = [&](const Issue& issue) {
+        return std::any_of(issues.begin(), issues.end(), [&](const Issue& other) {
+            return other.severity == issue.severity && other.componentId == issue.componentId &&
+                   other.field == issue.field && other.message == issue.message &&
+                   other.line == issue.line;
+        });
+    };
+    for (const Component* variant : all) {
+        if (!game.isActive(*variant)) {
+            continue;
+        }
+        for (Issue& issue : Checker(runtime::resolveVariant(game, variant->id)).run()) {
+            if (issue.componentId.empty() || issue.componentId == game.game().id) {
+                const bool variantField =
+                    issue.field.rfind(runtime::kGameGameYaml, 0) == 0 ||
+                    issue.field.rfind("ini.Game", 0) == 0 ||
+                    std::any_of(runtime::variantIoBoardsKeys().begin(),
+                                runtime::variantIoBoardsKeys().end(), [&](const std::string& key) {
+                                    return issue.field.rfind(
+                                               std::string(runtime::kGameIoBoards) + "." + key,
+                                               0) == 0;
+                                });
+                if (variantField) {
+                    issue.componentId = variant->id;
+                }
+            }
+            if (!known(issue)) {
+                issues.push_back(std::move(issue));
+            }
+        }
+    }
+    return issues;
 }
 
 } // namespace ppucconfig::validate

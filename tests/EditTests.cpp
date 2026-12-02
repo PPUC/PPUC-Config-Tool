@@ -258,8 +258,10 @@ void testSchema()
         for (const model::FieldSpec& spec : model::fieldsOf(info.kind)) {
             if (spec.type == model::FieldType::Reference ||
                 spec.type == model::FieldType::ReferenceList) {
+                // The game's and a variant's are game.yaml's (runtime::gameBlockReferences()).
                 const bool known = model::referenceKey(info.kind, spec.key) != nullptr ||
-                                   info.kind == ComponentKind::Game;
+                                   info.kind == ComponentKind::Game ||
+                                   info.kind == ComponentKind::Variant;
                 expect(known, std::string(info.name) + "." + std::string(spec.key) +
                                   " is a reference the kind table knows");
             }
@@ -506,11 +508,11 @@ void testReferencesFollowRenumbering()
 
     // Deleting the switch takes it out of the group and its name away.
     history.apply(game, edit::removeComponent(game, coin));
-    expect(model::fieldAt(game.game().fields, "ioBoards.switchGroups.lanes.switches")->items().size() == 1,
+    expect(test::settingAt(game, "ioBoards.switchGroups.lanes.switches")->items().size() == 1,
            "out of the group");
-    expect(!model::fieldAt(game.game().fields, "gameYaml.emGame.names.switches.coinDoor"),
+    expect(!test::settingAt(game, "gameYaml.emGame.names.switches.coinDoor"),
            "its name is gone");
-    expect(model::fieldAt(game.game().fields, "gameYaml.emGame.names.coils.knocker") != nullptr,
+    expect(test::settingAt(game, "gameYaml.emGame.names.coils.knocker") != nullptr,
            "the others stay");
 }
 

@@ -111,12 +111,32 @@
         <translation>Folie</translation>
     </message>
     <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Custom Game</source>
+        <translation>Custom Game</translation>
+    </message>
+    <message>
+        <source>Original ROM</source>
+        <translation>Original-ROM</translation>
+    </message>
+    <message>
+        <source>Original ROM %1</source>
+        <translation>Original-ROM %1</translation>
+    </message>
+    <message>
         <source>(disabled)</source>
         <translation>(aus)</translation>
     </message>
     <message>
         <source>Title</source>
         <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Variants</source>
+        <translation>Varianten</translation>
     </message>
     <message>
         <source>Connector</source>
@@ -1200,6 +1220,10 @@
         <translation>Folien</translation>
     </message>
     <message>
+        <source>Variants</source>
+        <translation>Varianten</translation>
+    </message>
+    <message>
         <source>Not placed</source>
         <translation>Nicht zugeordnet</translation>
     </message>
@@ -1749,6 +1773,10 @@
         <translation>Folien</translation>
     </message>
     <message>
+        <source>Variants</source>
+        <translation>Varianten</translation>
+    </message>
+    <message>
         <source>Belongs to</source>
         <translation>Gehört zu</translation>
     </message>
@@ -2279,6 +2307,10 @@
     <message>
         <source>slide</source>
         <translation>Folie</translation>
+    </message>
+    <message>
+        <source>variant</source>
+        <translation>Variante</translation>
     </message>
     <message>
         <source>a component without a kind or an ID</source>

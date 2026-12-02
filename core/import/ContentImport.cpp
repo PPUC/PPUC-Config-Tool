@@ -20,6 +20,7 @@
 #include "runtime/Packs.h"
 #include "wizard/PlayfieldDiagram.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 namespace ppucconfig::dcd {
 
@@ -2179,6 +2180,8 @@ ContentImportResult importContent(const std::filesystem::path& folder, const std
     }
     Importer importer(content, *candidates.front(), result);
     result.game = importer.run();
+    // config-tool's game is one game: the machine and its one variant (runtime/Variants.h).
+    runtime::ensureVariant(*result.game);
     return result;
 }
 

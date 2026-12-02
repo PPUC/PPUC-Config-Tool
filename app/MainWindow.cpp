@@ -59,6 +59,7 @@
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "runtime/Wiring.h"
 
 namespace ppucconfig::app {
@@ -107,8 +108,10 @@ std::vector<ComponentKind> childKinds(ComponentKind kind)
 {
     switch (kind) {
     case ComponentKind::Game:
-        return {ComponentKind::Board, ComponentKind::DipSwitch, ComponentKind::Rule,
+        return {ComponentKind::Board, ComponentKind::Variant, ComponentKind::Rule,
                 ComponentKind::Slide};
+    case ComponentKind::Variant:
+        return {ComponentKind::DipSwitch};
     case ComponentKind::Board:
         return {ComponentKind::Switch, ComponentKind::Output, ComponentKind::LedString,
                 ComponentKind::SwitchMatrix, ComponentKind::LampMatrix};
@@ -582,7 +585,7 @@ std::string MainWindow::itemKey(const QTreeWidgetItem* item) const
         return {};
     }
     if (const QVariant page = item->data(0, kPageRole); page.isValid()) {
-        return "p:" + toUtf8(page.toString());
+        return "p:" + toUtf8(item->data(0, kIdRole).toString()) + "/" + toUtf8(page.toString());
     }
     if (const QVariant table = item->data(0, kTableRole); table.isValid()) {
         return "t:" + std::to_string(table.toInt());
@@ -942,7 +945,9 @@ void MainWindow::newGameFromManual()
 
 void MainWindow::newProject()
 {
-    setGame(runtime::newGame(toUtf8(tr("New Game"))), std::nullopt, true);
+    model::Game game = runtime::newGame(toUtf8(tr("New Game")));
+    runtime::ensureVariant(game);
+    setGame(std::move(game), std::nullopt, true);
 }
 
 void MainWindow::openProjectFile()
@@ -1530,12 +1535,13 @@ void MainWindow::rebuildTree()
 
     // The game's settings, a page each.
     auto* settings = new QTreeWidgetItem(root, {tr("Settings")});
+    // Keyed "<id>/<page>": the game's pages and each variant's.
     std::map<std::string, QTreeWidgetItem*> pages;
     for (const std::string_view page : model::gamePages()) {
         auto* item = new QTreeWidgetItem(settings, {ComponentEditor::pageTitle(std::string(page))});
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
-        pages[std::string(page)] = item;
+        pages[m_game->game().id + "/" + std::string(page)] = item;
     }
 
     // All components of a kind as a table, for changing many at once.
@@ -1582,6 +1588,8 @@ void MainWindow::rebuildTree()
                     parent = heading(ComponentKind::Rule, tr("Rules"));
                 } else if (component->kind == ComponentKind::Slide) {
                     parent = heading(ComponentKind::Slide, tr("Slides"));
+                } else if (component->kind == ComponentKind::Variant) {
+                    parent = heading(ComponentKind::Variant, tr("Variants"));
                 } else {
                     parent = root;
                 }
@@ -1603,6 +1611,16 @@ void MainWindow::rebuildTree()
             }
             QTreeWidgetItem* item = addItem(parent, *component);
             items[component->id] = item;
+            // A variant's settings, a page each, before its DIP switches.
+            if (component->kind == ComponentKind::Variant) {
+                for (const std::string_view page : model::variantPages()) {
+                    auto* pageItem = new QTreeWidgetItem(
+                        item, {ComponentEditor::pageTitle(std::string(page))});
+                    pageItem->setData(0, kIdRole, fromUtf8(component->id));
+                    pageItem->setData(0, kPageRole, fromUtf8(std::string(page)));
+                    pages[component->id + "/" + std::string(page)] = pageItem;
+                }
+            }
             // The connector a device is on, by its number as config-tool counts them.
             const Value* board = component->fields.find("board");
             const Component* boardComponent =
@@ -1632,8 +1650,8 @@ void MainWindow::rebuildTree()
     }
     if (selectedTable && tableItems.count(*selectedTable)) {
         m_tree->setCurrentItem(tableItems[*selectedTable]);
-    } else if (!selectedPage.empty() && pages.count(selectedPage)) {
-        m_tree->setCurrentItem(pages[selectedPage]);
+    } else if (!selectedPage.empty() && pages.count(selected + "/" + selectedPage)) {
+        m_tree->setCurrentItem(pages[selected + "/" + selectedPage]);
     } else if (!selected.empty()) {
         if (const auto found = items.find(selected); found != items.end()) {
             m_tree->setCurrentItem(found->second);
