@@ -2502,6 +2502,22 @@
         <translation>Visual Pinball X (unter macOS seine .app), für Ausführen -&gt; In Visual Pinball X spielen. Leer: das unter Programme oder im PATH. Sein PPUC-Plugin muss aktiviert sein.</translation>
     </message>
     <message>
+        <source>A settings folder of Visual Pinball X&apos;s own, given to it with -PrefPath: its VPinballX.ini, with the PPUC, PUP and AltSound plugins enabled, and plugins/ppuc with the PPUC plugin. Empty: VPX&apos;s usual settings.</source>
+        <translation>Ein eigener Einstellungsordner für Visual Pinball X, der ihm mit -PrefPath übergeben wird: seine VPinballX.ini mit aktivierten PPUC-, PUP- und AltSound-Plugins und plugins/ppuc mit dem PPUC-Plugin. Leer: die üblichen Einstellungen von VPX.</translation>
+    </message>
+    <message>
+        <source>VPX&apos;s usual settings</source>
+        <translation>die üblichen Einstellungen von VPX</translation>
+    </message>
+    <message>
+        <source>Choose the Settings Folder of Visual Pinball X</source>
+        <translation>Einstellungsordner von Visual Pinball X wählen</translation>
+    </message>
+    <message>
+        <source>VPX settings folder</source>
+        <translation>VPX-Einstellungsordner</translation>
+    </message>
+    <message>
         <source>lua-language-server</source>
         <translation>lua-language-server</translation>
     </message>

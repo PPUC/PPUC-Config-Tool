@@ -1825,6 +1825,8 @@ void testRunHelpers()
            "ppuc-pinmame's arguments for the boards, the desk and none");
     expect(app::vpxArguments("/t/Dirty Harry.vpx") == QStringList({"-Play", "/t/Dirty Harry.vpx"}),
            "VPX plays the table");
+    expect(app::vpxArguments("/t/T.vpx", "/p") == QStringList({"-PrefPath", "/p", "-Play", "/t/T.vpx"}),
+           "with its settings folder when there is one");
 
     test::TemporaryFolder folder;
     const std::filesystem::path bundle = folder.path() / "VPinballX_GL.app" / "Contents" / "MacOS";

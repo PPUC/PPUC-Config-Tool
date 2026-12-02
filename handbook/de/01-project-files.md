@@ -74,7 +74,10 @@ Tisch (das Tool merkt ihn sich für die Variante). Das Spiel kommt nach `ppuc/` 
 dort aktiviert sein.
 
 Wo `ppuc-pinmame` und Visual Pinball X liegen, steht in `Einstellungen -> Ausführen`; leer nimmt
-das Tool die im PATH, und unter macOS Visual Pinball X aus Programme.
+das Tool die im PATH, und unter macOS Visual Pinball X aus Programme. Ein *VPX-Einstellungsordner*
+dort startet VPX mit `-PrefPath` darauf: eine eigene VPinballX.ini mit aktivierten PPUC-, PUP- und
+AltSound-Plugins und dem PPUC-Plugin in ihrem `plugins/ppuc`, sodass die üblichen Einstellungen von
+VPX bleiben, wie sie sind.
 
 ## Öffnen
 

@@ -81,6 +81,27 @@ SettingsDialog::SettingsDialog(Theme theme, const QString& language, QWidget* pa
                "Empty: the one in Applications or on the PATH. Its PPUC plugin must be "
                "enabled."),
             true);
+    m_vpxPrefs = new QLineEdit(run);
+    const QString prefsHelp =
+        tr("A settings folder of Visual Pinball X's own, given to it with -PrefPath: its "
+           "VPinballX.ini, with the PPUC, PUP and AltSound plugins enabled, and plugins/ppuc "
+           "with the PPUC plugin. Empty: VPX's usual settings.");
+    m_vpxPrefs->setToolTip(prefsHelp);
+    m_vpxPrefs->setPlaceholderText(tr("VPX's usual settings"));
+    auto* browsePrefs = new QPushButton(tr("Choose..."), run);
+    connect(browsePrefs, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getExistingDirectory(
+            this, tr("Choose the Settings Folder of Visual Pinball X"), m_vpxPrefs->text());
+        if (!path.isEmpty()) {
+            m_vpxPrefs->setText(path);
+        }
+    });
+    auto* prefsRow = new QHBoxLayout;
+    prefsRow->addWidget(m_vpxPrefs, 1);
+    prefsRow->addWidget(browsePrefs);
+    auto* prefsLabel = new QLabel(tr("VPX settings folder"), run);
+    prefsLabel->setToolTip(prefsHelp);
+    runForm->addRow(prefsLabel, prefsRow);
     pathRow(m_luaServer, tr("lua-language-server"),
             tr("lua-language-server, for the rules editor: warnings, what a name is, and going "
                "to where it is defined. Empty: the one on the PATH or from Homebrew. Without it "
@@ -120,6 +141,7 @@ void SettingsDialog::setRunSettings(const RunSettings& run)
     m_run = run;
     m_ppuc->setText(run.ppucPinmame);
     m_vpx->setText(run.vpx);
+    m_vpxPrefs->setText(run.vpxPrefs);
     m_luaServer->setText(run.luaLanguageServer);
     m_stickFolder->setText(run.stickGamesFolder);
     // What would be used when left empty.
@@ -134,6 +156,7 @@ RunSettings SettingsDialog::runSettings() const
     RunSettings run = m_run;
     run.ppucPinmame = m_ppuc->text().trimmed();
     run.vpx = m_vpx->text().trimmed();
+    run.vpxPrefs = m_vpxPrefs->text().trimmed();
     run.luaLanguageServer = m_luaServer->text().trimmed();
     run.stickGamesFolder = m_stickFolder->text().trimmed();
     return run;

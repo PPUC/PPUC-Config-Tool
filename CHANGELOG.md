@@ -19,6 +19,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   custom game beside a table); `info` lists the variants.
 - A rule's page is its Lua, at full height: the rule's fields are in a sidebar on the right that
   can be closed and resized; closed, a bar sums the rule up.
+- `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
+  settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the
   checks', a tool tip for the name under the mouse, and F12 or Ctrl+click to the definition, in
   another rule too, and a note naming the file for ppuc's API and the game kit. It sees the variant's rules as ppuc loads them, ppuc's API and the game kit.

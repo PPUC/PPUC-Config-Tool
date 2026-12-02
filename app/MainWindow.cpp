@@ -1495,7 +1495,7 @@ void MainWindow::playInVpx()
     }
     auto* window = new RunWindow(tr("Visual Pinball X: %1").arg(variant->currentText()), this);
     window->show();
-    window->start(program, vpxArguments(tablePath));
+    window->start(program, vpxArguments(tablePath, settings.vpxPrefs));
 }
 
 void MainWindow::exportToStick()

@@ -71,7 +71,10 @@ remembers it for the variant). The game goes into `ppuc/` beside the table with
 enabled there.
 
 Where `ppuc-pinmame` and Visual Pinball X are is set in `Settings -> Run`; left empty, the tool
-takes the ones on the PATH, and Visual Pinball X from Applications on macOS.
+takes the ones on the PATH, and Visual Pinball X from Applications on macOS. A *VPX settings
+folder* there starts VPX with `-PrefPath` on it: a VPinballX.ini of its own with the PPUC, PUP
+and AltSound plugins enabled, and the PPUC plugin in its `plugins/ppuc`, so VPX's usual settings
+stay as they are.
 
 ## Opening
 

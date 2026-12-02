@@ -18,6 +18,7 @@ namespace {
 
 const QString kPpucKey = QStringLiteral("run/ppucPinmame");
 const QString kVpxKey = QStringLiteral("run/vpx");
+const QString kVpxPrefsKey = QStringLiteral("run/vpxPrefs");
 const QString kStickFolderKey = QStringLiteral("run/stickGamesFolder");
 const QString kLastStickKey = QStringLiteral("run/lastStick");
 const QString kLuaLanguageServerKey = QStringLiteral("lua/languageServer");
@@ -41,6 +42,7 @@ RunSettings loadRunSettings()
     RunSettings run;
     run.ppucPinmame = settings.value(kPpucKey).toString();
     run.vpx = settings.value(kVpxKey).toString();
+    run.vpxPrefs = settings.value(kVpxPrefsKey).toString();
     run.stickGamesFolder = settings.value(kStickFolderKey, QStringLiteral("ppuc")).toString();
     run.lastStick = settings.value(kLastStickKey).toString();
     run.luaLanguageServer = settings.value(kLuaLanguageServerKey).toString();
@@ -52,6 +54,7 @@ void saveRunSettings(const RunSettings& run)
     QSettings settings;
     settings.setValue(kPpucKey, run.ppucPinmame);
     settings.setValue(kVpxKey, run.vpx);
+    settings.setValue(kVpxPrefsKey, run.vpxPrefs);
     settings.setValue(kStickFolderKey, run.stickGamesFolder);
     settings.setValue(kLastStickKey, run.lastStick);
     settings.setValue(kLuaLanguageServerKey, run.luaLanguageServer);
@@ -141,9 +144,13 @@ QStringList ppucArguments(const QString& gameFolder, Connection connection,
     return arguments;
 }
 
-QStringList vpxArguments(const QString& table)
+QStringList vpxArguments(const QString& table, const QString& prefs)
 {
-    return {QStringLiteral("-Play"), table};
+    QStringList arguments;
+    if (!prefs.isEmpty()) {
+        arguments << QStringLiteral("-PrefPath") << prefs;
+    }
+    return arguments << QStringLiteral("-Play") << table;
 }
 
 RunWindow::RunWindow(const QString& title, QWidget* parent)

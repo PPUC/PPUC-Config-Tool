@@ -20,6 +20,9 @@ struct RunSettings {
     QString ppucPinmame;
     // Visual Pinball X: its executable or, on macOS, its .app.
     QString vpx;
+    // VPX's settings folder (-PrefPath): its VPinballX.ini, and plugins/ with the PPUC plugin.
+    // Empty: VPX's own.
+    QString vpxPrefs;
     // The folder of the USB stick ppuc-menu lists, relative to the stick ("ppuc": the stick
     // is /userdata on zedmdos, and ppuc-menu runs with --games-dir /userdata/ppuc).
     QString stickGamesFolder;
@@ -54,8 +57,8 @@ enum class Connection {
 // ppuc-pinmame's arguments for the game folder.
 [[nodiscard]] QStringList ppucArguments(const QString& gameFolder, Connection connection,
                                         const QString& serialPort);
-// Visual Pinball X's, to play the table.
-[[nodiscard]] QStringList vpxArguments(const QString& table);
+// Visual Pinball X's, to play the table, with the settings folder when there is one.
+[[nodiscard]] QStringList vpxArguments(const QString& table, const QString& prefs = {});
 
 // A window that runs a program and shows what it writes, until it ends or Stop ends it.
 // Closing the window stops the program.
