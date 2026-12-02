@@ -1,0 +1,84 @@
+# One machine, several games: variants
+
+Status: **design agreed (2026-12-02), not implemented yet.**
+
+ppuc already runs several games on one machine: `ppuc-menu` lists game folders (the original ROM
+under PinMAME, a ROM-less game in Lua, a custom ROM build), and they all share the same wiring --
+the menu finds its flipper and start buttons on the same board inputs in every folder
+(`ppuc/src/MenuGames.h`). The config tool models that: a project is one **machine** with one or
+more **variants**.
+
+## What belongs where
+
+**Machine** (once per project, the same for every variant):
+
+- Boards, switches, matrices, outputs (PWM), LED strings and LEDs: board, connector, number,
+  debounce, power, pulse times, fast-flip and stop switches. Coil values are safety values of the
+  copper, not of a game.
+- The devices' roles (start, coin, trough, shooter lane, tilt, knocker, game-on relay, ...):
+  physical facts; the start menu finds its buttons through them as well.
+- The platform (WPC, SYS11, ...), playfield positions, cable colors, `wiring.md`, manuals, photos.
+- Board effects on outputs and LEDs, each with an optional filter "only in these variants".
+- The machine's `ppuc.ini`: `[Paths] Serial`, the hardware timing of `[Runtime]` (SwitchReplyDelayUs,
+  SkipBoards, firmware, HardReset, CloseCoinDoor, ...), the screens (`[Translite]`, `[VirtualDMD]`,
+  `[ZeDMD]`, `[Pixelcade]`, `[Backbox]`), `[Audio] Volume`, `[BenchTest]`.
+- Default media a variant may override: translite on/off and the attract slides.
+
+**Variant** (per game):
+
+- Kind: *Original ROM* (engine `pinmame`) or *Custom Game* (engine `script`).
+- Its start menu card: `[Menu]` Title, Info, Image, Order.
+- ROM only: `[Game] Rom` and AltSoundHardware, DIP switches, coil-GI mappings, the ROM, NVRAM,
+  AltSound, Serum/AltColor, PUP pack, directb2s and their `[Runtime]` switches, NvramSave.
+- Custom Game only: `game.yaml` with `emGame` and the kit, the scoreboard, its sounds and music.
+- Both: tilt and ball save (game design, though both engines run them), switch groups.
+- Rules, in two groups: **effects** (Lua beside the ROM: LED shows, GI colors, PUP and Serum
+  triggers, speech, interceptor) and **game rules** (a custom game's scoring, modes, bonus,
+  attract). A rule may belong to several variants and is edited in one place.
+
+## Decisions
+
+1. **Numbers are the machine's.** One switch, coil and lamp number per device, in the ROM's
+   numbering. Custom games use the same numbers, so they also run on VPX tables built for the ROM.
+   A per-variant renumbering is added only when a real game needs it.
+2. **Board effects stay on the devices**, for all variants, with an optional variant filter.
+3. **Attract slides and translite** are the machine's defaults; a variant may set its own.
+4. **The start menu gets one folder per variant.** "All variants" exports a games folder for
+   `ppuc-menu`, one subfolder per variant with its `[Menu]` card and the same `io-boards.yaml`.
+   ppuc stays as it is; a `.ppuc` holding several variants is not planned.
+
+## Export
+
+- Real machine, one variant: a game folder, zip or `.ppuc`, as today.
+- Real machine, all variants: the games folder above.
+- VPX: custom-game variants only; the game folder with `game.yaml`, rules, scoreboard and sounds,
+  and the `<table>.ppuc.yaml` the plugin side-loads it with (no `io-boards.yaml` needed).
+
+## User interface
+
+```
+Project
+├─ Machine
+│  ├─ Boards → switches / outputs / LED strings / matrices
+│  ├─ Playfield · Wiring · Media
+│  └─ Machine settings (hardware, screens, audio)
+├─ Variants
+│  ├─ Original (dh_lx2)   [ROM]          ROM & PinMAME · Tilt · Ball save · Effects · Menu card
+│  └─ Trinity             [Custom Game]  Game definition · Game rules · Scoreboard · Sounds · Menu card
+└─ Tables
+```
+
+Checks run per variant (a ROM variant needs a ROM, a custom game the start and trough roles), and
+the issues name the variant. A second config-tool download can be added to a project as a variant;
+the import compares its hardware with the machine's and lists every difference instead of taking
+it over.
+
+## Steps
+
+1. Data model: a `Variant` component; Rom, DIP switches, coil-GI mappings, switch groups, the
+   `game.yaml` blocks and the game's `ini` values move from the game to it. An existing project
+   gets one variant from its engine on opening, so nothing is lost.
+2. Tree and forms as above; checks per variant.
+3. Rules assigned to variants, grouped as effects and game rules.
+4. The export dialog: machine (one or all variants) or VPX.
+5. Import of another config-tool download as a variant, with the hardware comparison.
