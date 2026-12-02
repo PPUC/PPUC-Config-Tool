@@ -262,6 +262,11 @@ void testExports()
     expect(model::textField(io::readYamlFile(tables / "Dirty Harry.ppuc.yaml").document,
                             "altsoundHardware") == "wpc95",
            "the custom game's own sound board comes first");
+    apply(game, edit::setField(game, custom, "ini.Game.Rom", Value::string("ppuc_trinity_01")));
+    expect(project::exportForVpx(game, custom, table).ok, "once more");
+    expect(model::textField(io::readYamlFile(tables / "Dirty Harry.ppuc.yaml").document, "rom") ==
+               "ppuc_trinity_01",
+           "and its own ROM name, which keeps its packs apart from the original's");
 }
 
 // Another game of the machine added as a variant: its settings follow the project's devices, and

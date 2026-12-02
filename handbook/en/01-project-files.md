@@ -141,8 +141,10 @@ to export:
   are used.
 - **A custom game for Visual Pinball X**: choose the table (`.vpx`). The game folder goes into
   `ppuc/` beside the table, and `<table>.ppuc.yaml` beside it makes ppuc's VPX plugin play the
-  game in place of the table's ROM. The ROM the table asks for, its AltSound hardware and the coin
-  door switch come from the original ROM variant and the machine. Only custom games play in VPX:
+  game in place of the table's ROM. The ROM name the table asks for and the AltSound hardware are
+  the custom game's own when it sets them (a ROM name of its own keeps its PUP and AltSound packs
+  apart from the original's, and its table's script asks for that name), else the original ROM
+  variant's; the coin door switch comes from the machine. Only custom games play in VPX:
   there, PinMAME runs the original ROM itself.
 
 Exporting into a folder that already holds the game replaces the generated files and the rules and

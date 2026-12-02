@@ -150,8 +150,11 @@ fragt, was exportiert werden soll:
   Variante und ihr Platz im Projekt genommen.
 - **Ein Custom Game für Visual Pinball X**: wähle den Tisch (`.vpx`). Der Spielordner kommt nach
   `ppuc/` neben den Tisch, und `<tisch>.ppuc.yaml` daneben lässt das VPX-Plugin von ppuc das Spiel
-  statt des ROMs des Tisches spielen. Das ROM, nach dem der Tisch fragt, seine AltSound-Hardware
-  und der Schalter der Münztür kommen aus der Original-ROM-Variante und der Maschine. Nur Custom
+  statt des ROMs des Tisches spielen. Der ROM-Name, nach dem der Tisch fragt, und die
+  AltSound-Hardware sind die des Custom Games, wenn es sie setzt (ein eigener ROM-Name hält seine
+  PUP- und AltSound-Packs von denen des Originals getrennt, und das Skript seines Tisches fragt nach
+  diesem Namen), sonst die der Original-ROM-Variante; der Schalter der Münztür kommt von der
+  Maschine. Nur Custom
   Games laufen in VPX: Dort lässt PinMAME das Original-ROM selbst laufen.
 
 Exportierst du in einen Ordner, der das Spiel schon enthält, werden die erzeugten Dateien und die

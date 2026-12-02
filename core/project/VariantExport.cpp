@@ -149,24 +149,30 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
         return result;
     }
 
-    // <table>.ppuc.yaml: the game, and what the table asks PinMAME for, from the original ROM.
-    // The sound board the AltSound pack was recorded from: the custom game's own setting, else
-    // the ROM variant's.
+    // <table>.ppuc.yaml: the game, and the ROM name the table asks PinMAME for: the custom
+    // game's own (a name of its own keeps its packs apart from the original's), else the ROM
+    // variant's. The sound board the AltSound pack was recorded from: likewise.
     auto hardwareOf = [](const Value& fields) -> std::string {
         const Value* hardware = model::fieldAt(fields, "ini.Game.AltSoundHardware");
         return hardware && hardware->isScalar() ? hardware->text() : std::string();
     };
     Value sideLoad = Value::map();
     sideLoad.set("game", Value::string("ppuc/" + name));
+    std::string rom = runtime::variantRom(*variant);
     std::string hardware = hardwareOf(resolved.game().fields);
     for (const Component* other : runtime::variants(game)) {
         if (runtime::variantEngine(*other) == "pinmame" && !runtime::variantRom(*other).empty()) {
-            sideLoad.set("rom", Value::plain(runtime::variantRom(*other)));
+            if (rom.empty()) {
+                rom = runtime::variantRom(*other);
+            }
             if (hardware.empty()) {
                 hardware = hardwareOf(other->fields);
             }
             break;
         }
+    }
+    if (!rom.empty()) {
+        sideLoad.set("rom", Value::plain(rom));
     }
     if (!hardware.empty()) {
         sideLoad.set("altsoundHardware", Value::plain(hardware));
