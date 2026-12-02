@@ -31,8 +31,8 @@ Auf dem Bild unter den Feldern:
 
 - **Klicke** ins Bild, um ein Ziel zu markieren: ein nummerierter Ring, die nächste Nummer.
 - **Ziehe** eine Markierung, um sie zu verschieben.
-- **Alt-Ziehen** von einer Markierung zeichnet, woher ihr Pfeil kommt: den Weg, den eine Kugel
-  zum Ziel nimmt.
+- **Ziehe den Punkt** am Anfang eines Pfeils, um Richtung und Länge zu ändern: zeichne den Weg,
+  den eine Kugel zum Ziel nimmt. (Alt-Ziehen von der Markierung tut dasselbe.)
 - **Rechtsklicke** eine Markierung für ihre Nummer (0 für keine), die Seite, von der ihr Pfeil
   kommt (links, rechts, oben, unten und die vier Diagonalen) statt eines gezeichneten Anfangs,
   oder um sie zu löschen.

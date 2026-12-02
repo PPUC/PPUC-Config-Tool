@@ -174,6 +174,33 @@ int SlideCanvas::markerAt(const QPointF& point) const
     return -1;
 }
 
+double SlideCanvas::handleRadius() const
+{
+    return std::max(5.0, pictureRect().height() * 0.012);
+}
+
+QPointF SlideCanvas::arrowStart(const Value& marker) const
+{
+    const QPointF centre = toWidget(numberOf(marker, "x"), numberOf(marker, "y"));
+    if (marker.find("fromX") && marker.find("fromY")) {
+        return toWidget(numberOf(marker, "fromX"), numberOf(marker, "fromY"));
+    }
+    const double radius = std::max(10.0, pictureRect().height() * 0.035);
+    return centre - pointerDirection(model::textField(marker, "pointer")) * radius * 4;
+}
+
+int SlideCanvas::arrowStartAt(const QPointF& point) const
+{
+    const double reach = handleRadius() + 4;
+    for (int i = static_cast<int>(m_markers.items().size()) - 1; i >= 0; --i) {
+        const QPointF start = arrowStart(m_markers.items()[static_cast<std::size_t>(i)]);
+        if (std::hypot(point.x() - start.x(), point.y() - start.y()) <= reach) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void SlideCanvas::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
@@ -193,17 +220,18 @@ void SlideCanvas::paintEvent(QPaintEvent*)
     for (const Value& marker : m_markers.items()) {
         const QPointF centre = toWidget(numberOf(marker, "x"), numberOf(marker, "y"));
         painter.setPen(QPen(amber, std::max(2.0, radius / 4)));
-        QPointF from;
-        if (marker.find("fromX") && marker.find("fromY")) {
-            from = toWidget(numberOf(marker, "fromX"), numberOf(marker, "fromY"));
-        } else {
-            from = centre - pointerDirection(model::textField(marker, "pointer")) * radius * 4;
-        }
+        const QPointF from = arrowStart(marker);
         const QPointF towards = centre - from;
         const double length = std::hypot(towards.x(), towards.y());
         if (length > radius) {
             drawArrow(painter, from, centre - towards / length * radius, radius * 0.8);
         }
+        // The grip at the arrow's start: drag it for the arrow's direction and length.
+        painter.save();
+        painter.setPen(QPen(Qt::white, 1.5));
+        painter.setBrush(amber);
+        painter.drawEllipse(from, handleRadius(), handleRadius());
+        painter.restore();
         painter.setBrush(QColor(0, 0, 0, 160));
         painter.drawEllipse(centre, radius, radius);
         painter.setBrush(Qt::NoBrush);
@@ -223,8 +251,11 @@ void SlideCanvas::mousePressEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton) {
         return;
     }
-    m_dragging = markerAt(event->position());
-    m_draggingArrow = m_dragging >= 0 && (event->modifiers() & Qt::AltModifier);
+    // The grip at an arrow's start first: it may lie on top of another marker.
+    const int start = arrowStartAt(event->position());
+    m_dragging = start >= 0 ? start : markerAt(event->position());
+    m_draggingArrow =
+        start >= 0 || (m_dragging >= 0 && (event->modifiers() & Qt::AltModifier));
     m_moved = false;
     if (m_dragging < 0 && pictureRect().contains(event->position())) {
         const QPointF at = toPicture(event->position());
@@ -242,6 +273,7 @@ void SlideCanvas::mouseMoveEvent(QMouseEvent* event)
     if (m_draggingArrow) {
         marker.set("fromX", coordinate(at.x()));
         marker.set("fromY", coordinate(at.y()));
+        marker.remove("pointer");
     } else {
         marker.set("x", coordinate(at.x()));
         marker.set("y", coordinate(at.y()));
@@ -456,7 +488,7 @@ SlideEditor::SlideEditor(const model::Game* game, std::string slideId,
     });
     layout->addWidget(m_canvas, 1);
     auto* help = new QLabel(tr("Click the picture to mark a target; drag a marker to move it; "
-                               "Alt-drag from a marker to draw where its arrow comes from. "
+                               "drag the dot at an arrow's start to change its direction and length. "
                                "Right-click a marker for its number, its side or to delete it."),
                             this);
     help->setWordWrap(true);

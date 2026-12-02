@@ -28,8 +28,8 @@ On the picture below the fields:
 
 - **Click** the picture to mark a target: a numbered ring, the next number.
 - **Drag** a marker to move it.
-- **Alt-drag** from a marker to draw where its arrow comes from: the line a ball takes to the
-  target.
+- **Drag the dot** at the start of an arrow to change its direction and length: draw the line
+  a ball takes to the target. (Alt-dragging from the marker does the same.)
 - **Right-click** a marker for its number (0 for none), the side its arrow comes from (left,
   right, above, below and the four diagonals) instead of a drawn start, or to delete it.
 

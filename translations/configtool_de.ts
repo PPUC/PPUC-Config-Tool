@@ -1595,8 +1595,8 @@
         <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.webp);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <source>Click the picture to mark a target; drag a marker to move it; Alt-drag from a marker to draw where its arrow comes from. Right-click a marker for its number, its side or to delete it.</source>
-        <translation>Klicke ins Bild, um ein Ziel zu markieren; zieh eine Markierung, um sie zu verschieben; Alt-Ziehen von einer Markierung zeichnet, woher ihr Pfeil kommt. Rechtsklick auf eine Markierung für Nummer, Seite oder zum Löschen.</translation>
+        <source>Click the picture to mark a target; drag a marker to move it; drag the dot at an arrow&apos;s start to change its direction and length. Right-click a marker for its number, its side or to delete it.</source>
+        <translation>Klicke ins Bild, um ein Ziel zu markieren; zieh eine Markierung, um sie zu verschieben; zieh den Punkt am Pfeilanfang, um Richtung und Länge des Pfeils zu ändern. Rechtsklick auf eine Markierung für Nummer, Seite oder zum Löschen.</translation>
     </message>
     <message>
         <source>Cannot Read</source>

@@ -21,7 +21,8 @@ namespace ppucconfig::app {
 // arrow to it, from where it starts (fromX/fromY) or from a side (pointer). Coordinates run 0 to
 // 1 across the picture, so they survive it being scaled to any screen.
 //
-// Click to add a marker, drag one to move it, Alt-drag from one to draw where its arrow starts;
+// Click to add a marker, drag one to move it, drag the dot at an arrow's start (or Alt-drag from
+// the marker) for the arrow's direction and length;
 // right-click one for its number, its side, or to delete it.
 class SlideCanvas : public QWidget {
     Q_OBJECT
@@ -35,6 +36,10 @@ public:
 
     // The marker at a point of the widget, or -1.
     [[nodiscard]] int markerAt(const QPointF& point) const;
+    // The marker whose arrow starts at a point of the widget, or -1.
+    [[nodiscard]] int arrowStartAt(const QPointF& point) const;
+    // Where a marker's arrow starts, in the widget.
+    [[nodiscard]] QPointF arrowStart(const value::Value& marker) const;
     // Where a 0..1 position of the picture is in the widget, and back.
     [[nodiscard]] QPointF toWidget(double x, double y) const;
     [[nodiscard]] QPointF toPicture(const QPointF& point) const;
@@ -61,6 +66,7 @@ protected:
 
 private:
     [[nodiscard]] QRectF pictureRect() const;
+    [[nodiscard]] double handleRadius() const;
     void edited();
 
     QPixmap m_picture;

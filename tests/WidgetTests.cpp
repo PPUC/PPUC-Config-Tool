@@ -775,6 +775,29 @@ void testSlides()
     expect(model::textField(markers->items()[0], "pointer") == "below-left" &&
                !markers->items()[0].find("fromX"),
            "a side replaces the drawn start");
+    // Dragging the dot at the arrow's start sets its direction and length, no modifier needed.
+    {
+        const QPointF grip = canvas->arrowStart(markers->items()[0]);
+        expect(canvas->arrowStartAt(grip) == 0, "the arrow's start has a grip");
+        const QPointF target = canvas->toWidget(0.6, 0.95);
+        QMouseEvent press(QEvent::MouseButtonPress, grip, canvas->mapToGlobal(grip), Qt::LeftButton,
+                          Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &press);
+        QMouseEvent move(QEvent::MouseMove, target, canvas->mapToGlobal(target), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &move);
+        QMouseEvent release(QEvent::MouseButtonRelease, target, canvas->mapToGlobal(target),
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &release);
+        settle();
+        markers = window.game()->find(id)->fields.find("markers");
+        expect(markers->items().size() == 2 &&
+                   model::textField(markers->items()[0], "fromX") == "0.6" &&
+                   model::textField(markers->items()[0], "fromY") == "0.95" &&
+                   !markers->items()[0].find("pointer") &&
+                   model::textField(markers->items()[0], "x") == "0.3",
+               "the grip drags the arrow's start, not the marker");
+    }
     // The canvas maps clicks onto the picture: a point of the widget and back.
     const QPointF middle = canvas->toWidget(0.5, 0.5);
     const QPointF back = canvas->toPicture(middle);
