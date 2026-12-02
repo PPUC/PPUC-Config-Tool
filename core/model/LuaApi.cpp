@@ -48,6 +48,8 @@ std::vector<LuaFunction> makeFunctions()
         {"ppuc.pulseCoil", "number, durationMs", "Pulses the coil.", A::Coil},
         {"ppuc.setCoil", "number, on",
          "Holds the coil on until set off; power and maximum on-time stay the coil's.", A::Coil},
+        {"ppuc.setLamp", "number, on",
+         "Holds the lamp steady on or off over the engine; nil hands it back.", A::Lamp},
         {"ppuc.blinkLamp", "number, onMs, offMs", "Blinks the lamp.", A::Lamp},
         {"ppuc.stopBlinkLamp", "number", "Stops the lamp blinking.", A::Lamp},
         {"ppuc.ballSave", "durationMs", "Starts a ball save."},
