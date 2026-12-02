@@ -16,6 +16,9 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QSplitter>
+#include <QStandardPaths>
+#include <QDir>
+#include <QFileInfo>
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTextBrowser>
@@ -29,10 +32,13 @@
 
 #include "FieldWidgets.h"
 #include "LuaEditor.h"
+#include "LuaLanguageServer.h"
+#include "Run.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "Translations.h"
+#include "lsp/LuaWorkspace.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
 #include "model/Schema.h"
@@ -1360,6 +1366,79 @@ void ComponentEditor::addRuleEditor()
         }
     });
     m_code->addWidget(m_lua, 1);
+    connectLanguageServer();
+    if (m_lineRule == m_id && m_line > 0) {
+        m_lua->goToLine(m_line);
+    }
+    m_lineRule.clear();
+    m_line = 0;
+}
+
+void ComponentEditor::connectLanguageServer()
+{
+    const RunSettings settings = loadRunSettings();
+    const QString program = LuaLanguageServer::find(settings.luaLanguageServer);
+    if (program.isEmpty()) {
+        return;
+    }
+    // PPUC's game kit beside the ppuc-pinmame Run starts (ppuc/lua/kit when it is staged).
+    const QString ppuc = findPpucPinmame(settings);
+    const std::filesystem::path kit =
+        ppuc.isEmpty() ? std::filesystem::path()
+                       : std::filesystem::path(toUtf8(QFileInfo(ppuc).absolutePath())) / "lua" / "kit";
+    const lsp::Workspace workspace = lsp::luaWorkspace(*m_game, m_id, kit);
+    const std::string key = m_game->projectId() + "-" + workspace.variantId;
+    const QString folder =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+            .filePath(QStringLiteral("lsp/") + fromUtf8(key));
+    QDir().mkpath(folder);
+    const std::vector<std::string> changed =
+        lsp::writeWorkspace(workspace, std::filesystem::path(toUtf8(folder)));
+    m_serverFiles.clear();
+    for (const lsp::WorkspaceFile& file : workspace.files) {
+        if (!file.ruleId.empty()) {
+            m_serverFiles.emplace_back(file.path, file.ruleId);
+        }
+    }
+
+    if (!m_server || key != m_serverKey || !m_server->isRunning()) {
+        delete m_server;
+        m_server = new LuaLanguageServer(this);
+        m_serverKey = key;
+        // Said above the rule; the editor goes on with its own checks.
+        connect(m_server, &LuaLanguageServer::failed, this, [this](const QString& message) {
+            if (m_issues) {
+                m_issues->setText(message);
+                m_issues->show();
+            }
+        });
+        if (!m_server->start(program, folder)) {
+            delete m_server;
+            m_server = nullptr;
+            return;
+        }
+    } else if (!changed.empty()) {
+        QStringList paths;
+        for (const std::string& path : changed) {
+            paths << fromUtf8(path);
+        }
+        m_server->filesChanged(paths);
+    }
+    const std::string path = lsp::fileOfRule(workspace, m_id);
+    if (path.empty()) {
+        return;
+    }
+    m_lua->setLanguageServer(m_server, fromUtf8(path));
+    connect(m_lua, &LuaEditor::definitionRequested, this, [this](const QString& file, int line) {
+        for (const auto& [path, rule] : m_serverFiles) {
+            if (fromUtf8(path) == file) {
+                m_lineRule = rule;
+                m_line = line;
+                Q_EMIT openRequested(rule);
+                return;
+            }
+        }
+    });
 }
 
 void ComponentEditor::showLuaLine(int line)

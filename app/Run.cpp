@@ -20,6 +20,7 @@ const QString kPpucKey = QStringLiteral("run/ppucPinmame");
 const QString kVpxKey = QStringLiteral("run/vpx");
 const QString kStickFolderKey = QStringLiteral("run/stickGamesFolder");
 const QString kLastStickKey = QStringLiteral("run/lastStick");
+const QString kLuaLanguageServerKey = QStringLiteral("lua/languageServer");
 
 QString firstExisting(const QStringList& candidates)
 {
@@ -42,6 +43,7 @@ RunSettings loadRunSettings()
     run.vpx = settings.value(kVpxKey).toString();
     run.stickGamesFolder = settings.value(kStickFolderKey, QStringLiteral("ppuc")).toString();
     run.lastStick = settings.value(kLastStickKey).toString();
+    run.luaLanguageServer = settings.value(kLuaLanguageServerKey).toString();
     return run;
 }
 
@@ -52,6 +54,7 @@ void saveRunSettings(const RunSettings& run)
     settings.setValue(kVpxKey, run.vpx);
     settings.setValue(kStickFolderKey, run.stickGamesFolder);
     settings.setValue(kLastStickKey, run.lastStick);
+    settings.setValue(kLuaLanguageServerKey, run.luaLanguageServer);
 }
 
 QString appExecutable(const QString& path)

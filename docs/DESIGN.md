@@ -362,7 +362,7 @@ Modelled on ColorizingDMD.
 | Translations | Qt Linguist, de and fr | same |
 | CI | GitHub Actions: Windows (MSYS2 MinGW), Linux (Ubuntu's Qt), macOS (install-qt-action), warnings as errors | same |
 | Packaging | `packaging/package-<os>.sh`: macdeployqt zip, AppImage, Windows zip | same |
-| libvpxhost | `app/vpx/`, optional, for DMD output and PUP testing | not needed for the MVP (§6.1) |
+| libvpxhost | `app/vpx/`, optional, for DMD output and PUP testing | not needed for the MVP (§6.2) |
 
 Layout:
 
@@ -395,7 +395,25 @@ its rules.
 only way to run Blockly inside a Qt application — would be by far the largest
 part of every package. Open question 5.
 
-### 6.1 libvpxhost
+### 6.1 Lua support
+
+The rules editor checks a rule's Lua itself (validate/LuaCheck: syntax, ppuc's API, the game's
+device numbers). When lua-language-server (LuaLS) is installed, it adds what a real analysis
+gives: undefined and unused names, wrong argument counts, hover documentation and go to
+definition across rules. LuaLS is a separate program spoken to over the Language Server Protocol
+(app/LuaLanguageServer), not a library: nothing of it is built in, and the editor works without
+it. Its workspace (core/lsp/LuaWorkspace) is written into the tool's data folder, per project and
+variant: the variant's rules under the names ppuc loads them by, since ppuc runs them in one Lua
+state; `library/ppuc.lua`, LuaLS annotations generated from model/LuaApi; `.luarc.json` with the
+Lua version and the libraries ppuc does not open turned off; and, for a game with `kit: true`,
+the game kit beside the configured ppuc-pinmame as a library. The open rule is sent as it is
+typed; the others are rewritten when the form is rebuilt and reported as changed files.
+
+Embedding an IDE (ZeroBrane Studio was asked about) was not chosen: it is a wxWidgets
+application, not a widget. Its debugger protocol (MobDebug) is the way to debugging rules later,
+which needs a socket in ppuc's Lua first.
+
+### 6.2 libvpxhost
 
 ColorizingDMD hosts VPX plugins for DMD output and PUP testing. The config
 tool needs none of that for the MVP. It becomes interesting later for a

@@ -11,11 +11,16 @@
 #include <QScrollBar>
 #include <QStandardItemModel>
 #include <QTextBlock>
+#include <QHelpEvent>
+#include <QMouseEvent>
+#include <QTimer>
+#include <QToolTip>
 #include <QPushButton>
 #include <QVBoxLayout>
 
 #include <set>
 
+#include "LuaLanguageServer.h"
 #include "Translations.h"
 #include "model/LuaApi.h"
 
@@ -398,8 +403,36 @@ void LuaTextEdit::insertCompletion(const QModelIndex& index)
     setTextCursor(cursor);
 }
 
+bool LuaTextEdit::event(QEvent* event)
+{
+    if (event->type() == QEvent::ToolTip) {
+        auto* help = static_cast<QHelpEvent*>(event);
+        const QTextCursor cursor =
+            cursorForPosition(viewport()->mapFrom(this, help->pos()));
+        Q_EMIT hoverAt(cursor.blockNumber(), cursor.positionInBlock(), help->globalPos());
+        return true;
+    }
+    return QPlainTextEdit::event(event);
+}
+
+void LuaTextEdit::mousePressEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton && (event->modifiers() & Qt::ControlModifier)) {
+        const QTextCursor cursor = cursorForPosition(event->position().toPoint());
+        setTextCursor(cursor);
+        Q_EMIT definitionAt(cursor.blockNumber(), cursor.positionInBlock());
+        return;
+    }
+    QPlainTextEdit::mousePressEvent(event);
+}
+
 void LuaTextEdit::keyPressEvent(QKeyEvent* event)
 {
+    if (event->key() == Qt::Key_F12) {
+        const QTextCursor cursor = textCursor();
+        Q_EMIT definitionAt(cursor.blockNumber(), cursor.positionInBlock());
+        return;
+    }
     const bool popupOpen = m_completer && m_completer->popup()->isVisible();
     if (popupOpen) {
         switch (event->key()) {
@@ -617,6 +650,31 @@ LuaEditor::LuaEditor(QWidget* parent)
         if (!m_setting) {
             Q_EMIT textEdited(m_text->toPlainText());
         }
+        if (m_server) {
+            m_serverChange->start();
+        }
+    });
+    // The server gets the text once typing pauses.
+    m_serverChange = new QTimer(this);
+    m_serverChange->setSingleShot(true);
+    m_serverChange->setInterval(300);
+    connect(m_serverChange, &QTimer::timeout, this, [this] {
+        if (m_server) {
+            m_server->change(m_serverPath, m_text->toPlainText());
+        }
+    });
+    connect(m_text, &LuaTextEdit::hoverAt, this,
+            [this](int line, int column, const QPoint& global) {
+                if (!m_server) {
+                    return;
+                }
+                m_hoverPosition = global;
+                m_hoverId = m_server->hover(m_serverPath, line, column);
+            });
+    connect(m_text, &LuaTextEdit::definitionAt, this, [this](int line, int column) {
+        if (m_server) {
+            m_definitionId = m_server->definition(m_serverPath, line, column);
+        }
     });
     connect(m_text, &QPlainTextEdit::cursorPositionChanged, this, &LuaEditor::updateHint);
 }
@@ -669,18 +727,68 @@ QString LuaEditor::text() const
 void LuaEditor::setIssues(const std::vector<validate::Issue>& issues)
 {
     m_lineMessages.clear();
-    std::map<int, bool> marks;
+    m_checkMarks.clear();
     for (const validate::Issue& issue : issues) {
         if (issue.field != "lua" || issue.line <= 0) {
             continue;
         }
         const bool error = issue.severity == validate::Severity::Error;
-        marks[issue.line] = marks[issue.line] || error;
+        m_checkMarks[issue.line] = m_checkMarks[issue.line] || error;
         m_lineMessages[issue.line] << (error ? tr("Error: %1") : tr("Warning: %1"))
                                           .arg(translated(issue.text, issue.message));
     }
+    applyMarks();
+}
+
+void LuaEditor::applyMarks()
+{
+    std::map<int, bool> marks = m_checkMarks;
+    for (const auto& [line, error] : m_serverMarks) {
+        marks[line] = marks[line] || error;
+    }
     m_text->setMarks(std::move(marks));
     updateHint();
+}
+
+void LuaEditor::setLanguageServer(LuaLanguageServer* server, const QString& path)
+{
+    m_server = server;
+    m_serverPath = path;
+    if (!server) {
+        return;
+    }
+    connect(server, &LuaLanguageServer::diagnostics, this,
+            [this](const QString& file, const QList<LuaLanguageServer::Diagnostic>& found) {
+                if (file != m_serverPath) {
+                    return;
+                }
+                m_serverMessages.clear();
+                m_serverMarks.clear();
+                for (const LuaLanguageServer::Diagnostic& diagnostic : found) {
+                    const int line = diagnostic.line + 1;
+                    m_serverMarks[line] = m_serverMarks[line] || diagnostic.error;
+                    m_serverMessages[line]
+                        << tr("lua-language-server: %1").arg(diagnostic.message);
+                }
+                applyMarks();
+            });
+    connect(server, &LuaLanguageServer::hoverReady, this, [this](int id, const QString& text) {
+        if (id == m_hoverId && !text.isEmpty() && m_text->underMouse()) {
+            QToolTip::showText(m_hoverPosition, text, m_text);
+        }
+    });
+    connect(server, &LuaLanguageServer::definitionReady, this,
+            [this](int id, const QString& file, int line) {
+                if (id != m_definitionId || file.isEmpty()) {
+                    return;
+                }
+                if (file == m_serverPath) {
+                    goToLine(line + 1);
+                } else {
+                    Q_EMIT definitionRequested(file, line + 1);
+                }
+            });
+    server->change(path, m_text->toPlainText());
 }
 
 void LuaEditor::goToLine(int line)
@@ -726,9 +834,11 @@ void LuaEditor::updateHint()
 {
     const QTextCursor cursor = m_text->textCursor();
     QStringList lines;
-    const auto messages = m_lineMessages.find(cursor.blockNumber() + 1);
-    if (messages != m_lineMessages.end()) {
-        lines << messages->second;
+    for (const auto* found : {&m_lineMessages, &m_serverMessages}) {
+        const auto messages = found->find(cursor.blockNumber() + 1);
+        if (messages != found->end()) {
+            lines << messages->second;
+        }
     }
     const std::string name = nameAtCursor(cursor).toStdString();
     if (const model::LuaFunction* function = model::findLuaFunction(name)) {

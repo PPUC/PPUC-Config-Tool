@@ -1391,8 +1391,23 @@
         <translation>Warnung: %1</translation>
     </message>
     <message>
+        <source>lua-language-server: %1</source>
+        <translation>lua-language-server: %1</translation>
+    </message>
+    <message>
         <source>Only under engine: script.</source>
         <translation>Nur mit engine: script.</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::LuaLanguageServer</name>
+    <message>
+        <source>lua-language-server does not start: %1</source>
+        <translation>lua-language-server startet nicht: %1</translation>
+    </message>
+    <message>
+        <source>lua-language-server ended (exit code %1)</source>
+        <translation>lua-language-server hat sich beendet (Exit-Code %1)</translation>
     </message>
 </context>
 <context>
@@ -2475,12 +2490,24 @@
         <translation>Visual Pinball X (unter macOS seine .app), für Ausführen -&gt; In Visual Pinball X spielen. Leer: das unter Programme oder im PATH. Sein PPUC-Plugin muss aktiviert sein.</translation>
     </message>
     <message>
+        <source>lua-language-server</source>
+        <translation>lua-language-server</translation>
+    </message>
+    <message>
+        <source>lua-language-server, for the rules editor: warnings, what a name is, and going to where it is defined. Empty: the one on the PATH or from Homebrew. Without it the editor has its own checks only.</source>
+        <translation>lua-language-server für den Regel-Editor: Warnungen, was ein Name ist, und der Sprung dorthin, wo er definiert ist. Leer: der im PATH oder von Homebrew. Ohne ihn hat der Editor nur seine eigenen Prüfungen.</translation>
+    </message>
+    <message>
         <source>The folder on the USB stick ppuc-menu lists the games of: on zedmdos the stick is /userdata, and ppuc-menu runs with --games-dir /userdata/ppuc.</source>
         <translation>Der Ordner auf dem USB-Stick, dessen Spiele ppuc-menu auflistet: Unter zedmdos ist der Stick /userdata, und ppuc-menu läuft mit --games-dir /userdata/ppuc.</translation>
     </message>
     <message>
         <source>Games folder on the stick</source>
         <translation>Spieleordner auf dem Stick</translation>
+    </message>
+    <message>
+        <source>not installed</source>
+        <translation>nicht installiert</translation>
     </message>
 </context>
 <context>

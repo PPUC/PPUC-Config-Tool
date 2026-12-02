@@ -43,6 +43,24 @@ game's effects.
 - Return keeps the indentation and indents after `then`, `do`, `else`, `repeat` and a function's
   parameters; Tab inserts two spaces.
 
+### lua-language-server
+
+With [lua-language-server](https://luals.github.io) installed (`brew install
+lua-language-server` on macOS), the editor knows more about the Lua than its own checks do:
+
+- **Warnings** of the server are marked in the margin beside the checks' marks, and the line
+  below the text says them: a name that is not defined anywhere, a variable not used, a call
+  with too few arguments.
+- **Hover** over a name: the tool tip says what it is, its parameters and its description.
+- **F12**, or Ctrl+click (Cmd+click on macOS), goes to where the name under the cursor is
+  defined, also in another rule: that rule opens at the line.
+
+The server sees every rule of the variant the shown rule runs in, as ppuc loads them into one
+Lua state, a definition file of ppuc's API, and for a custom game on PPUC's game kit (`kit: true`)
+the kit beside the `ppuc-pinmame` of Settings -> Run. The tool keeps these files in its own data
+folder; the project is not changed. `Settings -> Run -> lua-language-server` names the program
+when it is not on the PATH or from Homebrew. Without it, the editor works as before.
+
 `ppuc.game.*` and `ppuc.dmd.*` exist only under `engine: script` (a game without a ROM). A rule
 shared with a ROM game tests for them: `if ppuc.game then ... end`.
 

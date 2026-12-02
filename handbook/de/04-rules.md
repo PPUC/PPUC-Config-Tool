@@ -48,6 +48,26 @@ sie laufen kann, steht oben unter `Regeln`. Regeln von vor den Varianten bekomme
 - Return behält die Einrückung bei und rückt nach `then`, `do`, `else`, `repeat` und den
   Parametern einer Funktion ein; Tab fügt zwei Leerzeichen ein.
 
+### lua-language-server
+
+Ist [lua-language-server](https://luals.github.io) installiert (`brew install
+lua-language-server` unter macOS), weiß der Editor mehr über das Lua als seine eigenen Prüfungen:
+
+- **Warnungen** des Servers werden am Rand neben denen der Prüfungen markiert, und die Zeile
+  unter dem Text nennt sie: ein Name, der nirgends definiert ist, eine unbenutzte Variable, ein
+  Aufruf mit zu wenigen Argumenten.
+- **Hover** über einem Namen: Der Tooltip sagt, was er ist, seine Parameter und seine
+  Beschreibung.
+- **F12** oder Strg+Klick (Cmd+Klick unter macOS) springt dorthin, wo der Name unter dem Cursor
+  definiert ist, auch in einer anderen Regel: Diese öffnet sich an der Zeile.
+
+Der Server sieht alle Regeln der Variante, in der die gezeigte Regel läuft, so wie ppuc sie in
+einen Lua-State lädt, eine Definitionsdatei der API von ppuc und bei einem Custom Game auf PPUCs
+Game-Kit (`kit: true`) das Kit neben dem `ppuc-pinmame` aus Einstellungen -> Ausführen. Das Tool
+legt diese Dateien in seinem eigenen Datenordner ab; das Projekt bleibt unverändert.
+`Einstellungen -> Ausführen -> lua-language-server` nennt das Programm, wenn es nicht im PATH
+liegt oder von Homebrew kommt. Ohne Server arbeitet der Editor wie bisher.
+
 `ppuc.game.*` und `ppuc.dmd.*` gibt es nur unter `engine: script` (ein Spiel ohne ROM). Eine Regel,
 die auch ein ROM-Spiel nutzt, prüft auf sie: `if ppuc.game then ... end`.
 

@@ -36,6 +36,7 @@ private:
     QComboBox* m_language = nullptr;
     QLineEdit* m_ppuc = nullptr;
     QLineEdit* m_vpx = nullptr;
+    QLineEdit* m_luaServer = nullptr;
     QLineEdit* m_stickFolder = nullptr;
     RunSettings m_run;
 };

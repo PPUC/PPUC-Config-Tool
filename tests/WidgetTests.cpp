@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QImage>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QToolBar>
 #include <QDialog>
 #include <QCompleter>
@@ -36,6 +37,7 @@
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
+#include "LuaLanguageServer.h"
 #include "MainWindow.h"
 #include "HandbookWindow.h"
 #include "MediaPage.h"
@@ -1649,6 +1651,93 @@ void testRuleSidebar()
     toggle->click();
 }
 
+// Waits until the condition holds, at most a few seconds, handling events meanwhile.
+template <typename Condition> bool waitFor(Condition condition)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (!condition() && timer.elapsed() < 5000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    return condition();
+}
+
+// lua-language-server's protocol, against a stand-in that answers as the real one does.
+void testLuaLanguageServer()
+{
+    test::TemporaryFolder folder;
+    std::filesystem::create_directories(folder.path() / "rules");
+    app::LuaLanguageServer server;
+    QString diagnosedFile;
+    QList<app::LuaLanguageServer::Diagnostic> found;
+    bool diagnosed = false;
+    QObject::connect(&server, &app::LuaLanguageServer::diagnostics,
+                     [&](const QString& file, const QList<app::LuaLanguageServer::Diagnostic>& list) {
+                         diagnosedFile = file;
+                         found = list;
+                         diagnosed = true;
+                     });
+    int hoverId = -1;
+    QString hoverText;
+    QObject::connect(&server, &app::LuaLanguageServer::hoverReady,
+                     [&](int id, const QString& text) {
+                         hoverId = id;
+                         hoverText = text;
+                     });
+    QString definitionFile;
+    int definitionLine = -1;
+    QObject::connect(&server, &app::LuaLanguageServer::definitionReady,
+                     [&](int, const QString& file, int line) {
+                         definitionFile = file;
+                         definitionLine = line;
+                     });
+    expect(server.start(QStringLiteral(PPUC_CONFIG_FAKE_LUA_SERVER),
+                        QString::fromStdString(folder.path().string())),
+           "the server starts");
+    server.open(QStringLiteral("rules/0010-a.lua"), QStringLiteral("foo()\n"));
+    expect(waitFor([&] { return diagnosed; }), "its warnings come");
+    expect(diagnosedFile == QLatin1String("rules/0010-a.lua") && found.size() == 1 &&
+               !found.first().error && found.first().message == QLatin1String("fake warning"),
+           "for the file, warnings and errors only");
+    const int hover = server.hover(QStringLiteral("rules/0010-a.lua"), 0, 1);
+    expect(waitFor([&] { return hoverId == hover; }), "a hover is answered");
+    expect(hoverText == QLatin1String("function foo()\nfake hover"),
+           "as plain text: " + hoverText.toStdString());
+    server.definition(QStringLiteral("rules/0010-a.lua"), 0, 1);
+    expect(waitFor([&] { return definitionLine >= 0; }) &&
+               definitionFile == QLatin1String("rules/0010-a.lua") && definitionLine == 2,
+           "a definition is a workspace path and a line");
+}
+
+// The rules editor with the server: its warnings are marked, and a definition opens its rule.
+void testRuleEditorWithLanguageServer()
+{
+    app::RunSettings settings = app::loadRunSettings();
+    const QString before = settings.luaLanguageServer;
+    settings.luaLanguageServer = QStringLiteral(PPUC_CONFIG_FAKE_LUA_SERVER);
+    app::saveRunSettings(settings);
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+               "opens");
+        settle();
+        window.selectComponent(window.game()->ofKind(ComponentKind::Rule).front()->id);
+        settle();
+        auto* lua = window.editor()->findChild<app::LuaEditor*>();
+        expect(lua != nullptr, "the rule's Lua");
+        expect(waitFor([&] { return lua->textEdit()->marks().count(1) > 0; }),
+               "the server's warning is marked on its line");
+        lua->goToLine(1);
+        expect(lua->hint()->text().contains(QLatin1String("fake warning")),
+               "and said on the line: " + lua->hint()->text().toStdString());
+        Q_EMIT lua->textEdit()->definitionAt(0, 0);
+        expect(waitFor([&] { return lua->textEdit()->textCursor().blockNumber() == 2; }),
+               "a definition in the same rule goes to its line");
+    }
+    settings.luaLanguageServer = before;
+    app::saveRunSettings(settings);
+}
+
 void testAddVariantFrom()
 {
     app::MainWindow window;
@@ -1867,6 +1956,8 @@ int main(int argc, char** argv)
     testRunHelpers();
     testProjectFolderInTheWindow();
     testRuleSidebar();
+    testLuaLanguageServer();
+    testRuleEditorWithLanguageServer();
     std::cout << "all widget tests passed\n";
     return 0;
 }

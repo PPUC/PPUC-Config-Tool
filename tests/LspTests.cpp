@@ -1,0 +1,72 @@
+#include "TestSupport.h"
+#include "io/Json.h"
+#include "io/Yaml.h"
+#include "lsp/LuaWorkspace.h"
+#include "runtime/GameFolderImport.h"
+
+using namespace ppucconfig;
+using model::ComponentKind;
+using test::expect;
+
+namespace {
+
+const lsp::WorkspaceFile* fileAt(const lsp::Workspace& workspace, const std::string& path)
+{
+    for (const lsp::WorkspaceFile& file : workspace.files) {
+        if (file.path == path) {
+            return &file;
+        }
+    }
+    return nullptr;
+}
+
+void testDefinitions()
+{
+    const std::string text = lsp::ppucDefinitions();
+    expect(text.rfind("---@meta", 0) == 0, "a definition file");
+    expect(text.find("function ppuc.pulseCoil(number, durationMs) end") != std::string::npos,
+           "ppuc's functions with their parameters");
+    expect(text.find("---@param durationMs? any\nfunction ppuc.setState(name, durationMs) end") !=
+               std::string::npos,
+           "an optional parameter is marked");
+    expect(text.find("function ppuc.onSwitchChanged(") != std::string::npos, "and the handlers");
+}
+
+void testWorkspace()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game& game = *imported.game;
+    const std::string rule = game.ofKind(ComponentKind::Rule).front()->id;
+
+    const lsp::Workspace workspace = lsp::luaWorkspace(game, rule);
+    const std::string path = lsp::fileOfRule(workspace, rule);
+    expect(path == "rules/0010-attract.lua", "the rule under the name ppuc loads it by: " + path);
+    expect(lsp::ruleOfFile(workspace, path) == rule, "and back");
+    const lsp::WorkspaceFile* settings = fileAt(workspace, ".luarc.json");
+    expect(settings && io::parseJson(settings->text).error.empty() &&
+               settings->text.find("Lua 5.4") != std::string::npos,
+           "the server's settings, as JSON");
+    expect(fileAt(workspace, "library/ppuc.lua") != nullptr, "the definition file");
+
+    test::TemporaryFolder folder;
+    std::vector<std::string> changed = lsp::writeWorkspace(workspace, folder.path());
+    expect(changed.size() == workspace.files.size(), "every file written the first time");
+    expect(lsp::writeWorkspace(workspace, folder.path()).empty(), "nothing written again");
+
+    // A rule that is gone is removed from the folder.
+    lsp::Workspace fewer = workspace;
+    fewer.files.erase(fewer.files.begin());
+    changed = lsp::writeWorkspace(fewer, folder.path());
+    expect(changed.size() == 1 && changed.front() == path &&
+               !std::filesystem::exists(folder.path() / "rules" / "0010-attract.lua"),
+           "a rule no longer there is removed");
+}
+
+} // namespace
+
+void runLspTests()
+{
+    testDefinitions();
+    testWorkspace();
+}

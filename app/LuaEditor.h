@@ -12,10 +12,13 @@
 
 class QCompleter;
 class QLabel;
+class QTimer;
 class QStandardItemModel;
 class QPushButton;
 
 namespace ppucconfig::app {
+
+class LuaLanguageServer;
 
 // Lua's colors: reserved words, strings, comments, numbers and ppuc's API.
 class LuaHighlighter : public QSyntaxHighlighter {
@@ -49,7 +52,15 @@ public:
     int gutterWidth() const;
     void paintGutter(class QPaintEvent* event);
 
+Q_SIGNALS:
+    // Lines and columns from 0. A tool tip asked for at a place of the text.
+    void hoverAt(int line, int column, const QPoint& globalPosition);
+    // F12, or a click with Ctrl (Cmd on macOS): where what is under it is defined.
+    void definitionAt(int line, int column);
+
 protected:
+    bool event(QEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 
@@ -84,23 +95,40 @@ public:
     void goToLine(int line);
     // Inserts a handler's skeleton at the end, or goes to it when the rule has it already.
     void insertHandler(const QString& name);
+    // lua-language-server (LuaLanguageServer.h) for this text, the workspace file `path`: its
+    // warnings are marked beside the checks', a tool tip says what is under the mouse, and F12
+    // or Ctrl+click goes to a definition.
+    void setLanguageServer(LuaLanguageServer* server, const QString& path);
 
     [[nodiscard]] LuaTextEdit* textEdit() const { return m_text; }
     [[nodiscard]] QLabel* hint() const { return m_hint; }
 
 Q_SIGNALS:
     void textEdited(const QString& text);
+    // A definition in another file of the workspace; `line` from 1.
+    void definitionRequested(const QString& path, int line);
 
 private:
     void updateHint();
+    void applyMarks();
 
     LuaTextEdit* m_text = nullptr;
     QLabel* m_hint = nullptr;
     QPushButton* m_handlers = nullptr;
     QStandardItemModel* m_words = nullptr;
     int m_fixedWords = 0;
+    // The checks' messages and marks, and the language server's, by line from 1.
     std::map<int, QStringList> m_lineMessages;
+    std::map<int, bool> m_checkMarks;
+    std::map<int, QStringList> m_serverMessages;
+    std::map<int, bool> m_serverMarks;
     bool m_setting = false;
+    LuaLanguageServer* m_server = nullptr;
+    QString m_serverPath;
+    QTimer* m_serverChange = nullptr;
+    int m_hoverId = 0;
+    QPoint m_hoverPosition;
+    int m_definitionId = 0;
 };
 
 } // namespace ppucconfig::app

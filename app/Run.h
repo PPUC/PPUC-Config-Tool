@@ -25,6 +25,8 @@ struct RunSettings {
     QString stickGamesFolder;
     // The stick last exported to.
     QString lastStick;
+    // lua-language-server, for the rules editor (LuaLanguageServer.h); empty: found by itself.
+    QString luaLanguageServer;
 };
 
 [[nodiscard]] RunSettings loadRunSettings();

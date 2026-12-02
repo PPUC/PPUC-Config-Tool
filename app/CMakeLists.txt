@@ -14,6 +14,7 @@ add_library(ppuc_config_widgets STATIC
     HandbookWindow.cpp
     HandbookWindow.h
     LuaEditor.cpp
+    LuaLanguageServer.cpp
     LuaEditor.h
     MainWindow.cpp
     MainWindow.h

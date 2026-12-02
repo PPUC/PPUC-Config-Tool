@@ -19,6 +19,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   custom game beside a table); `info` lists the variants.
 - A rule's page is its Lua, at full height: the rule's fields are in a sidebar on the right that
   can be closed and resized; closed, a bar sums the rule up.
+- lua-language-server in the rules editor, when it is installed: its warnings marked beside the
+  checks', a tool tip for the name under the mouse, and F12 or Ctrl+click to the definition, in
+  another rule too. It sees the variant's rules as ppuc loads them, ppuc's API and the game kit.
 - Import of config-tool's downloads as they are (`.tar.gz`), the game folder and the content
   export alike, in the window (`File -> Import config-tool Download`, `File -> Open`) and with
   `ppuc-config`.

@@ -5,6 +5,7 @@ add_executable(ppuc_config_tests
     EditTests.cpp
     GameFolderImportTests.cpp
     LuaTests.cpp
+    LspTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
     TextTests.cpp
@@ -69,11 +70,15 @@ endif()
 if(TARGET ppuc_config_widgets)
     # sameDocument() and the fixtures from main.cpp's support are not needed here; the widget
     # tests have a main of their own.
+    # A stand-in for lua-language-server (FakeLuaServer.cpp).
+    add_executable(fake_lua_language_server FakeLuaServer.cpp)
     add_executable(ppuc_config_widget_tests WidgetTests.cpp)
     target_link_libraries(ppuc_config_widget_tests PRIVATE ppuc_config_widgets)
+    add_dependencies(ppuc_config_widget_tests fake_lua_language_server)
     target_compile_definitions(ppuc_config_widget_tests PRIVATE
         PPUC_CONFIG_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-        PPUC_CONFIG_DOWNLOADS_DIR="${ppuc_config_download_dir}")
+        PPUC_CONFIG_DOWNLOADS_DIR="${ppuc_config_download_dir}"
+        PPUC_CONFIG_FAKE_LUA_SERVER="$<TARGET_FILE:fake_lua_language_server>")
     ppuc_config_enable_warnings(ppuc_config_widget_tests)
     add_test(NAME ppuc_config_widget_tests COMMAND ppuc_config_widget_tests)
 endif()

@@ -92,6 +92,15 @@ private:
     QVBoxLayout* m_fields = nullptr;
     // Where a rule's Lua goes: beside its sidebar, or m_layout.
     QVBoxLayout* m_code = nullptr;
+    // lua-language-server on the workspace of the shown rule's variant (lsp/LuaWorkspace.h),
+    // while the project and the variant stay the same; none when it is not installed.
+    void connectLanguageServer();
+    class LuaLanguageServer* m_server = nullptr;
+    std::string m_serverKey;
+    std::vector<std::pair<std::string, std::string>> m_serverFiles;
+    // The line to show once the rule a definition is in is shown.
+    std::string m_lineRule;
+    int m_line = 0;
     QWidget* m_content = nullptr;
     QLabel* m_issues = nullptr;
     QFormLayout* m_form = nullptr;

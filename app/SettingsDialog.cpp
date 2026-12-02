@@ -1,5 +1,7 @@
 #include "SettingsDialog.h"
 
+#include "LuaLanguageServer.h"
+
 #include <QComboBox>
 #include <QPushButton>
 #include <QLineEdit>
@@ -79,6 +81,11 @@ SettingsDialog::SettingsDialog(Theme theme, const QString& language, QWidget* pa
                "Empty: the one in Applications or on the PATH. Its PPUC plugin must be "
                "enabled."),
             true);
+    pathRow(m_luaServer, tr("lua-language-server"),
+            tr("lua-language-server, for the rules editor: warnings, what a name is, and going "
+               "to where it is defined. Empty: the one on the PATH or from Homebrew. Without it "
+               "the editor has its own checks only."),
+            false);
     m_stickFolder = new QLineEdit(run);
     m_stickFolder->setToolTip(tr("The folder on the USB stick ppuc-menu lists the games of: on "
                                  "zedmdos the stick is /userdata, and ppuc-menu runs with "
@@ -113,10 +120,13 @@ void SettingsDialog::setRunSettings(const RunSettings& run)
     m_run = run;
     m_ppuc->setText(run.ppucPinmame);
     m_vpx->setText(run.vpx);
+    m_luaServer->setText(run.luaLanguageServer);
     m_stickFolder->setText(run.stickGamesFolder);
     // What would be used when left empty.
     m_ppuc->setPlaceholderText(findPpucPinmame(RunSettings{}));
     m_vpx->setPlaceholderText(findVpx(RunSettings{}));
+    const QString server = LuaLanguageServer::find(QString());
+    m_luaServer->setPlaceholderText(server.isEmpty() ? tr("not installed") : server);
 }
 
 RunSettings SettingsDialog::runSettings() const
@@ -124,6 +134,7 @@ RunSettings SettingsDialog::runSettings() const
     RunSettings run = m_run;
     run.ppucPinmame = m_ppuc->text().trimmed();
     run.vpx = m_vpx->text().trimmed();
+    run.luaLanguageServer = m_luaServer->text().trimmed();
     run.stickGamesFolder = m_stickFolder->text().trimmed();
     return run;
 }
