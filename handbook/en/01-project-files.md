@@ -34,6 +34,20 @@ runs (`state/`, and PinMAME's `nvram`, `cfg`, `snap` and `sta`). Older game fold
 tilt, ball save and `emGame` settings in `io-boards.yaml`; they move to `game.yaml`. What the
 import changed is listed after opening.
 
+## Several projects
+
+Every project opened, imported or made new joins the ones already open: each has a root of its
+own in the tree, its name in bold. Choosing a part of a project makes it the active one; the
+form, `Save`, undo and the issues are that project's. A project file that is open already is
+only selected. Copy and paste work between the projects.
+
+`File -> Close Project` (Ctrl/Cmd+W), or `Close Project` in the menu of a project's root, closes
+the active project and takes it out of the tree, after asking about unsaved changes.
+
+The project files open when the tool is quit are opened again at its next start, the active one
+active again. A game that was imported or made new and never saved has no file yet; quitting
+asks whether to save it.
+
 ## Importing from config-tool
 
 `File -> Import config-tool Download (.tar.gz)...` imports either of config-tool's two

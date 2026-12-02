@@ -1435,10 +1435,104 @@ void testNavigationAndSettings()
     app::applyTheme(app::Theme::System);
 }
 
+// Several projects in one window, closing one, and opening them again at the next start.
+void testSeveralProjects()
+{
+    test::TemporaryFolder folder;
+    const std::filesystem::path first = folder.path() / "first.ppuc";
+    const std::filesystem::path second = folder.path() / "second.ppuc";
+    {
+        app::MainWindow maker;
+        expect(maker.openPath(QString::fromStdString(test::fixture("minimal-game").string())) &&
+                   maker.saveTo(first),
+               "the first project is saved");
+        expect(maker.closeProject(0, false) && maker.projectCount() == 0, "and closed");
+        expect(maker.openPath(QString::fromStdString(test::fixture("minimal-game").string())) &&
+                   maker.saveTo(second),
+               "the second project is saved");
+    }
+
+    app::MainWindow window;
+    window.setSessionEnabled(true);
+    expect(window.openPath(QString::fromStdString(first.string())) &&
+               window.openPath(QString::fromStdString(second.string())),
+           "both open");
+    settle();
+    expect(window.projectCount() == 2 && window.activeProject() == 1 &&
+               window.tree()->topLevelItemCount() == 2,
+           "two projects, each with a root; the last opened is active");
+
+    // An edit and its undo belong to the project they were made in.
+    const std::string flipper = idOf(*window.game(), ComponentKind::Output, 45);
+    window.selectComponent(flipper);
+    settle();
+    field<QSpinBox>(window, "maxPulseTime")->setValue(33);
+    expect(window.isModified(), "the second is modified");
+    window.activateProject(0);
+    settle();
+    expect(window.activeProject() == 0 && !window.isModified() &&
+               fieldOf(*window.game(), idOf(*window.game(), ComponentKind::Output, 45),
+                       "maxPulseTime") != 33,
+           "the first is not");
+    window.activateProject(1);
+    settle();
+    expect(window.isModified() && fieldOf(*window.game(), flipper, "maxPulseTime") == 33,
+           "the second keeps its edit");
+    window.undo();
+    settle();
+    expect(!window.isModified(), "and undoes it");
+
+    // A file that is open already is selected, not opened twice.
+    expect(window.openPath(QString::fromStdString(first.string())) &&
+               window.projectCount() == 2 && window.activeProject() == 0,
+           "opening the first again selects it");
+
+    // Back across projects.
+    window.selectPage("tilt");
+    window.activateProject(1);
+    settle();
+    window.goBack();
+    settle();
+    expect(window.activeProject() == 0 && window.editor()->shownPage() == "tilt",
+           "back goes to the other project");
+
+    // The session: the open files, the active one; opened again by the next window.
+    window.activateProject(1);
+    settle();
+    {
+        app::MainWindow next;
+        next.setSessionEnabled(true);
+        next.restoreSession();
+        settle();
+        expect(next.projectCount() == 2 && next.activeProject() == 1,
+               "the next start opens both again, the active one active");
+    }
+
+    // Closing one: it leaves the tree, the other is active.
+    expect(window.closeProject(1, false), "closed");
+    settle();
+    expect(window.projectCount() == 1 && window.activeProject() == 0 &&
+               window.tree()->topLevelItemCount() == 1 && window.game() != nullptr,
+           "one project left, active");
+    {
+        app::MainWindow next;
+        next.setSessionEnabled(true);
+        next.restoreSession();
+        expect(next.projectCount() == 1, "the closed one is not opened again");
+    }
+    expect(window.closeProject(0, false) && window.projectCount() == 0 && !window.game() &&
+               window.tree()->topLevelItemCount() == 0,
+           "the last one closed: an empty window");
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication application(argc, argv);
+    // The tests' own settings, apart from the user's (the session of open projects).
+    QApplication::setOrganizationName(QStringLiteral("PPUC Config Tool Tests"));
+    QApplication::setOrganizationDomain(QStringLiteral("tests.ppuc.org"));
+    QApplication::setApplicationName(QStringLiteral("PPUC Config Tool Tests"));
     testEditThroughTheForm();
     testAddMoveDelete();
     testSaveAndReopen();
@@ -1458,6 +1552,7 @@ int main(int argc, char** argv)
     testGermanCoreTexts();
     testClipboard();
     testNavigationAndSettings();
+    testSeveralProjects();
     std::cout << "all widget tests passed\n";
     return 0;
 }

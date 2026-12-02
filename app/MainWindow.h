@@ -28,9 +28,9 @@ class ComponentEditor;
 class TableEditor;
 class HandbookWindow;
 
-// The editor's window: the game's components as a tree on the left (boards with what is wired
-// to them, then the DIP switches and the rules), the selected one's fields on the right, and the
-// issues the checks find below. Every change is an edit command of the core's history, so it
+// The editor's window: the open projects as a tree on the left, a root each (boards with what is
+// wired to them, then the DIP switches and the rules), the selected one's fields on the right,
+// and the active project's issues the checks find below. Every change is an edit command of the core's history, so it
 // can be undone.
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -40,8 +40,22 @@ public:
     ~MainWindow() override;
 
     // Opens a project file, a zipped game folder, a game folder, a content folder or a
-    // config-tool download (.tar.gz); false when it was not.
+    // config-tool download (.tar.gz) as another project in the tree; a project file that is
+    // open already is selected. False when it was not opened.
     bool openPath(const QString& path);
+
+    // Several projects are open at once, each under a root of its own in the tree; the one
+    // whose part is chosen is the active one, which the form, undo, the issues and Save act on.
+    [[nodiscard]] int projectCount() const { return static_cast<int>(m_projects.size()); }
+    [[nodiscard]] int activeProject() const { return m_active; }
+    // Selects the project's root.
+    void activateProject(int index);
+    // Closes the project, after asking about unsaved changes when `ask`; false when it stays.
+    bool closeProject(int index, bool ask = true);
+    // The open project files are remembered (QSettings) and opened again at the next start.
+    // Off until main() turns it on, so that the tests leave the user's list alone.
+    void setSessionEnabled(bool enabled) { m_sessionEnabled = enabled; }
+    void restoreSession();
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
     [[nodiscard]] bool isModified() const;
@@ -123,10 +137,22 @@ private:
     void showLedRunDialog(const std::string& stringId);
     void showOrderDialog(model::ComponentKind kind);
 
+    // Adds the game as a new project and selects it.
     void setGame(model::Game game, std::optional<std::filesystem::path> path, bool modified);
+    // The active project's data moves out of the window's members into its slot, and another's
+    // in (see m_projects).
+    void parkActive();
+    void unpark(int index);
+    // The project the tree item belongs to, or -1.
+    [[nodiscard]] int projectOf(const QTreeWidgetItem* item) const;
+    [[nodiscard]] QTreeWidgetItem* rootOf(int index) const;
+    // Whether the item is in the active project's subtree.
+    [[nodiscard]] bool inActive(const QTreeWidgetItem* item) const;
+    void saveSession() const;
     void afterEdit(const std::string& changedKey);
     void rebuildTree();
-    void refreshIssues();
+    // The issues of the active game; the tree is rebuilt for their marks unless told not to.
+    void refreshIssues(bool rebuild = true);
     void refreshEditor();
     void updateActions();
     void updateTitle();
@@ -144,10 +170,25 @@ private:
     void updateGameColors();
     // The key of a tree item for the history (NavigationHistory.h), or empty; and back.
     [[nodiscard]] std::string placeOf(const QTreeWidgetItem* item) const;
+    // The item's key within its project ("c:<id>", "p:<page>", ...).
+    [[nodiscard]] std::string itemKey(const QTreeWidgetItem* item) const;
     [[nodiscard]] QTreeWidgetItem* itemOf(const std::string& place) const;
     void goBackOrForward(bool back);
     // The back and forward arrows in the palette's text color, so they show in a dark theme.
     void updateArrowIcons();
+
+    // Every open project, in the tree's order. The active one's game, path and history are in
+    // m_game, m_path and m_history while it is active; its slot holds them when it is not.
+    struct OpenProject {
+        int serial = 0;
+        std::optional<model::Game> game;
+        std::optional<std::filesystem::path> path;
+        edit::History history;
+    };
+    std::vector<OpenProject> m_projects;
+    int m_active = -1;
+    int m_nextSerial = 1;
+    bool m_sessionEnabled = false;
 
     std::optional<model::Game> m_game;
     // The project file the game was opened from or saved to; empty for a new or imported game.
@@ -172,6 +213,7 @@ private:
     QAction* m_copy = nullptr;
     QAction* m_paste = nullptr;
     QAction* m_duplicate = nullptr;
+    QAction* m_closeProject = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
 };

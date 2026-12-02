@@ -62,6 +62,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Copy and paste (`edit/Clipboard`): parts with their descendants as JSON on the clipboard
   (`application/x-ppuc-config-components`), pasted with new IDs, free numbers and places,
   references among them remapped; duplicating is copy and paste in place.
+- Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
+  project's game, path and history live in the window's members and are parked in its slot
+  when another becomes active. The open project files are kept in QSettings
+  (`session/projects`, `session/active`) and reopened by `main()`; the widget tests use their
+  own settings domain and leave the session off. Back and forward (`app/NavigationHistory.h`)
+  work across projects.
 - German user interface (`translations/configtool_de.ts`, `app/Translations`, `Settings` (`app/SettingsDialog`, the theme in `app/Appearance`, after
   ColorizingDMD), the system's language by default) and German handbook (`handbook/de/`, shown in
   the interface's language, English where a chapter is missing). The core's texts (issues, undo

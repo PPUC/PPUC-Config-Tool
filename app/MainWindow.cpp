@@ -78,6 +78,11 @@ constexpr int kHeadingRole = Qt::UserRole + 1;
 constexpr int kPageRole = Qt::UserRole + 2;
 // On an item of "Tables": the kind it shows.
 constexpr int kTableRole = Qt::UserRole + 4;
+// On a project's root: the project's serial (MainWindow::OpenProject).
+constexpr int kProjectRole = Qt::UserRole + 5;
+// The open project files, for the next start.
+const QString kSessionProjectsKey = QStringLiteral("session/projects");
+const QString kSessionActiveKey = QStringLiteral("session/active");
 // The clipboard's format for parts of a game (edit/Clipboard.h); its JSON is the text too.
 constexpr const char* kPartsMimeType = "application/x-ppuc-config-components";
 
@@ -167,6 +172,14 @@ MainWindow::MainWindow()
             [this](const std::vector<std::string>& ids) { deleteComponents(ids, true); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this,
             [this](QTreeWidgetItem* current, QTreeWidgetItem*) {
+                // A part of another project makes that project the active one.
+                if (const int project = projectOf(current); project >= 0 && project != m_active) {
+                    parkActive();
+                    unpark(project);
+                    refreshIssues(false);
+                    updateTitle();
+                    saveSession();
+                }
                 if (!m_navigating) {
                     m_navigation.note(placeOf(current));
                 }
@@ -203,6 +216,11 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, [this] { save(); });
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, [this] { saveAs(); });
+    m_closeProject = file->addAction(tr("&Close Project"), QKeySequence::Close, this, [this] {
+        if (m_active >= 0) {
+            closeProject(m_active);
+        }
+    });
     file->addSeparator();
     file->addAction(tr("Export Game To &Folder..."), this, &MainWindow::exportToFolder);
     file->addAction(tr("Export Game As &Zip..."), this, &MainWindow::exportToZip);
@@ -295,6 +313,16 @@ bool MainWindow::openPath(const QString& path)
     }
     if (dcd::isContentFolder(toPath(path))) {
         return importContentFolder(toPath(path));
+    }
+    // A project file that is open already is selected, not opened twice.
+    for (int index = 0; index < projectCount(); ++index) {
+        const std::optional<std::filesystem::path>& open =
+            index == m_active ? m_path : m_projects[static_cast<std::size_t>(index)].path;
+        std::error_code code;
+        if (open && std::filesystem::equivalent(*open, toPath(path), code)) {
+            activateProject(index);
+            return true;
+        }
     }
     project::OpenResult opened = project::openProject(toPath(path));
     if (!opened.game) {
@@ -467,7 +495,7 @@ void MainWindow::selectTable(ComponentKind kind)
 {
     QTreeWidgetItemIterator it(m_tree);
     while (*it) {
-        if ((*it)->data(0, kTableRole).isValid() &&
+        if (inActive(*it) && (*it)->data(0, kTableRole).isValid() &&
             static_cast<ComponentKind>((*it)->data(0, kTableRole).toInt()) == kind) {
             if ((*it)->parent()) {
                 (*it)->parent()->setExpanded(true);
@@ -513,7 +541,7 @@ void MainWindow::selectPage(const std::string& page)
 {
     QTreeWidgetItemIterator it(m_tree);
     while (*it) {
-        if (toUtf8((*it)->data(0, kPageRole).toString()) == page) {
+        if (inActive(*it) && toUtf8((*it)->data(0, kPageRole).toString()) == page) {
             m_tree->setCurrentItem(*it);
             m_tree->scrollToItem(*it);
             return;
@@ -526,7 +554,7 @@ void MainWindow::selectComponent(const std::string& id)
 {
     QTreeWidgetItemIterator it(m_tree);
     while (*it) {
-        if (toUtf8((*it)->data(0, kIdRole).toString()) == id &&
+        if (inActive(*it) && toUtf8((*it)->data(0, kIdRole).toString()) == id &&
             !(*it)->data(0, kPageRole).isValid()) {
             m_tree->setCurrentItem(*it);
             m_tree->scrollToItem(*it);
@@ -537,6 +565,18 @@ void MainWindow::selectComponent(const std::string& id)
 }
 
 std::string MainWindow::placeOf(const QTreeWidgetItem* item) const
+{
+    const int project = projectOf(item);
+    if (project < 0) {
+        return {};
+    }
+    const std::string key = itemKey(item);
+    return key.empty() ? std::string()
+                       : std::to_string(m_projects[static_cast<std::size_t>(project)].serial) +
+                             "/" + key;
+}
+
+std::string MainWindow::itemKey(const QTreeWidgetItem* item) const
 {
     if (!item) {
         return {};
@@ -680,11 +720,32 @@ std::string MainWindow::currentId() const
 
 void MainWindow::showTreeMenu(const QPoint& position)
 {
+    QTreeWidgetItem* item = m_tree->itemAt(position);
+    if (!item) {
+        return;
+    }
+    // The menu acts on the item's project.
+    if (!inActive(item)) {
+        m_tree->setCurrentItem(item);
+    }
     if (!m_game) {
         return;
     }
-    QTreeWidgetItem* item = m_tree->itemAt(position);
-    if (!item) {
+    if (!item->parent()) {
+        QMenu menu(this);
+        for (const ComponentKind kind : childKinds(ComponentKind::Game)) {
+            menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
+                           [this, kind] { addComponent(kind, m_game->game().id); });
+        }
+        menu.addSeparator();
+        menu.addAction(tr("Paste"), this, [this, item] {
+            m_tree->setCurrentItem(item);
+            pasteParts();
+        });
+        menu.addSeparator();
+        menu.addAction(tr("Save"), this, [this] { save(); });
+        menu.addAction(tr("Close Project"), this, [this] { closeProject(m_active); });
+        menu.exec(m_tree->viewport()->mapToGlobal(position));
         return;
     }
     if (item->data(0, kPageRole).isValid()) {
@@ -867,9 +928,6 @@ void MainWindow::showOrderDialog(ComponentKind kind)
 
 void MainWindow::newGameFromManual()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     WizardDialog wizard(this);
     if (wizard.exec() != QDialog::Accepted) {
         return;
@@ -884,17 +942,11 @@ void MainWindow::newGameFromManual()
 
 void MainWindow::newProject()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     setGame(runtime::newGame(toUtf8(tr("New Game"))), std::nullopt, true);
 }
 
 void MainWindow::openProjectFile()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Open Project"), QString(),
         tr("Projects and games (*.ppuc *.zip *.tar.gz *.tgz *.gz);;PPUC projects (*.ppuc);;"
@@ -907,9 +959,6 @@ void MainWindow::openProjectFile()
 
 void MainWindow::importGameFolder()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     const QString path = QFileDialog::getExistingDirectory(
         this, tr("Import Game Folder (the folder with io-boards.yaml)"));
     if (!path.isEmpty()) {
@@ -919,9 +968,6 @@ void MainWindow::importGameFolder()
 
 void MainWindow::importDownload()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Import config-tool Download"), QString(),
         tr("config-tool downloads (*.tar.gz *.tgz *.gz);;All files (*)"));
@@ -963,9 +1009,6 @@ bool MainWindow::openDownload(const std::filesystem::path& archive)
 
 void MainWindow::importContent()
 {
-    if (!maySwitchAway()) {
-        return;
-    }
     const QString path = QFileDialog::getExistingDirectory(
         this, tr("Import From config-tool Content (the folder with node/, media/ and file/)"));
     if (!path.isEmpty()) {
@@ -1073,6 +1116,7 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     m_path = path;
     m_history.markSaved();
     updateTitle();
+    saveSession();
     statusBar()->showMessage(tr("Saved; %n component(s) changed.", nullptr, saved.stamped), 5000);
     return true;
 }
@@ -1241,43 +1285,216 @@ void MainWindow::showAbout()
 void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> path,
                          bool modified)
 {
+    parkActive();
+    OpenProject added;
+    added.serial = m_nextSerial++;
+    m_projects.push_back(std::move(added));
+    m_active = projectCount() - 1;
     m_game = std::move(game);
     m_path = std::move(path);
     m_history.clear(modified);
-    m_navigation.clear();
-    m_tree->clear();
-    rebuildTree();
     refreshIssues();
-    if (QTreeWidgetItem* root = m_tree->topLevelItem(0)) {
+    if (QTreeWidgetItem* root = rootOf(m_active)) {
+        // The other projects fold up, the new one is open.
+        for (int index = 0; index < m_tree->topLevelItemCount(); ++index) {
+            m_tree->topLevelItem(index)->setExpanded(m_tree->topLevelItem(index) == root);
+        }
         m_tree->setCurrentItem(root);
+        m_tree->scrollToItem(root);
     }
     refreshEditor();
     updateTitle();
     updateActions();
+    saveSession();
+}
+
+void MainWindow::parkActive()
+{
+    if (m_active < 0 || m_active >= projectCount()) {
+        return;
+    }
+    OpenProject& slot = m_projects[static_cast<std::size_t>(m_active)];
+    slot.game = std::move(m_game);
+    slot.path = std::move(m_path);
+    slot.history = std::move(m_history);
+    m_game.reset();
+    m_path.reset();
+    m_history = edit::History();
+    m_active = -1;
+}
+
+void MainWindow::unpark(int index)
+{
+    if (index < 0 || index >= projectCount()) {
+        return;
+    }
+    OpenProject& slot = m_projects[static_cast<std::size_t>(index)];
+    m_game = std::move(slot.game);
+    m_path = std::move(slot.path);
+    m_history = std::move(slot.history);
+    slot.game.reset();
+    slot.path.reset();
+    slot.history = edit::History();
+    m_active = index;
+}
+
+int MainWindow::projectOf(const QTreeWidgetItem* item) const
+{
+    while (item && item->parent()) {
+        item = item->parent();
+    }
+    if (!item) {
+        return -1;
+    }
+    const int serial = item->data(0, kProjectRole).toInt();
+    for (int index = 0; index < projectCount(); ++index) {
+        if (m_projects[static_cast<std::size_t>(index)].serial == serial) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+QTreeWidgetItem* MainWindow::rootOf(int index) const
+{
+    if (index < 0 || index >= projectCount()) {
+        return nullptr;
+    }
+    const int serial = m_projects[static_cast<std::size_t>(index)].serial;
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
+        if (m_tree->topLevelItem(i)->data(0, kProjectRole).toInt() == serial) {
+            return m_tree->topLevelItem(i);
+        }
+    }
+    return nullptr;
+}
+
+bool MainWindow::inActive(const QTreeWidgetItem* item) const
+{
+    return m_active >= 0 && projectOf(item) == m_active;
+}
+
+void MainWindow::activateProject(int index)
+{
+    if (QTreeWidgetItem* root = rootOf(index); root && index != m_active) {
+        root->setExpanded(true);
+        m_tree->setCurrentItem(root);
+        m_tree->scrollToItem(root);
+    }
+}
+
+bool MainWindow::closeProject(int index, bool ask)
+{
+    if (index < 0 || index >= projectCount()) {
+        return false;
+    }
+    activateProject(index);
+    if (ask && !maySwitchAway()) {
+        return false;
+    }
+    {
+        const QSignalBlocker blocker(m_tree);
+        delete rootOf(index);
+        m_projects.erase(m_projects.begin() + index);
+        m_active = -1;
+        m_game.reset();
+        m_path.reset();
+        m_history = edit::History();
+    }
+    if (projectCount() > 0) {
+        const int next = std::min(index, projectCount() - 1);
+        unpark(next);
+        refreshIssues(false);
+        QTreeWidgetItem* root = rootOf(next);
+        {
+            const QSignalBlocker blocker(m_tree);
+            root->setExpanded(true);
+            m_tree->setCurrentItem(root);
+        }
+        m_navigation.note(placeOf(root));
+    } else {
+        refreshIssues(false);
+    }
+    refreshEditor();
+    updateTitle();
+    updateActions();
+    saveSession();
+    return true;
+}
+
+void MainWindow::saveSession() const
+{
+    if (!m_sessionEnabled) {
+        return;
+    }
+    QStringList paths;
+    int active = -1;
+    for (int index = 0; index < projectCount(); ++index) {
+        const std::optional<std::filesystem::path>& path =
+            index == m_active ? m_path : m_projects[static_cast<std::size_t>(index)].path;
+        if (path) {
+            if (index == m_active) {
+                active = static_cast<int>(paths.size());
+            }
+            paths << fromUtf8(io::utf8FromPath(*path));
+        }
+    }
+    QSettings settings;
+    settings.setValue(kSessionProjectsKey, paths);
+    settings.setValue(kSessionActiveKey, active);
+}
+
+void MainWindow::restoreSession()
+{
+    const QSettings settings;
+    const QStringList paths = settings.value(kSessionProjectsKey).toStringList();
+    const int active = settings.value(kSessionActiveKey, -1).toInt();
+    int activeIndex = -1;
+    for (int i = 0; i < paths.size(); ++i) {
+        if (!QFileInfo::exists(paths.at(i))) {
+            continue;
+        }
+        if (openPath(paths.at(i)) && i == active) {
+            activeIndex = m_active;
+        }
+    }
+    if (activeIndex >= 0) {
+        activateProject(activeIndex);
+    }
+    saveSession();
 }
 
 void MainWindow::rebuildTree()
 {
-    // What was open and selected stays so: the tree is rebuilt after every edit.
-    std::set<std::string> expanded;
-    QTreeWidgetItemIterator it(m_tree);
-    while (*it) {
-        if ((*it)->isExpanded()) {
-            expanded.insert(toUtf8((*it)->data(0, kIdRole).toString()) + "|" +
-                            toUtf8((*it)->text(0)));
-        }
-        ++it;
-    }
-    const bool fresh = m_tree->topLevelItemCount() == 0;
-    const std::string selected = currentId();
-    const std::string selectedPage = currentPage();
-    const std::optional<ComponentKind> selectedTable = currentTable();
-
-    const QSignalBlocker blocker(m_tree);
-    m_tree->clear();
-    if (!m_game) {
+    // The active project's subtree only; the other projects' stay as they are. What was open
+    // and selected stays so: the tree is rebuilt after every edit.
+    if (!m_game || m_active < 0) {
         return;
     }
+    QTreeWidgetItem* oldRoot = rootOf(m_active);
+    std::set<std::string> expanded;
+    const std::function<void(QTreeWidgetItem*)> collect = [&](QTreeWidgetItem* item) {
+        if (item->isExpanded()) {
+            expanded.insert(toUtf8(item->data(0, kIdRole).toString()) + "|" +
+                            toUtf8(item->text(0)));
+        }
+        for (int i = 0; i < item->childCount(); ++i) {
+            collect(item->child(i));
+        }
+    };
+    if (oldRoot) {
+        collect(oldRoot);
+    }
+    const bool fresh = oldRoot == nullptr;
+    const bool selectionHere = inActive(m_tree->currentItem());
+    const std::string selected = selectionHere ? currentId() : std::string();
+    const std::string selectedPage = selectionHere ? currentPage() : std::string();
+    const std::optional<ComponentKind> selectedTable =
+        selectionHere ? currentTable() : std::nullopt;
+
+    const QSignalBlocker blocker(m_tree);
+    const int position = oldRoot ? m_tree->indexOfTopLevelItem(oldRoot) : m_tree->topLevelItemCount();
+    delete oldRoot;
     std::set<std::string> withErrors;
     for (const validate::Issue& issue : m_issues) {
         if (issue.severity == validate::Severity::Error) {
@@ -1300,8 +1517,16 @@ void MainWindow::rebuildTree()
         return item;
     };
 
-    auto* root = new QTreeWidgetItem(m_tree, {fromUtf8(m_game->title())});
+    auto* root = new QTreeWidgetItem(QStringList{fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
+    root->setData(0, kProjectRole, m_projects[static_cast<std::size_t>(m_active)].serial);
+    if (m_path) {
+        root->setToolTip(0, fromUtf8(io::utf8FromPath(*m_path)));
+    }
+    QFont bold = root->font(0);
+    bold.setBold(true);
+    root->setFont(0, bold);
+    m_tree->insertTopLevelItem(position, root);
 
     // The game's settings, a page each.
     auto* settings = new QTreeWidgetItem(root, {tr("Settings")});
@@ -1392,13 +1617,17 @@ void MainWindow::rebuildTree()
         pending = std::move(later);
     }
 
-    root->setExpanded(true);
-    QTreeWidgetItemIterator again(m_tree);
-    while (*again) {
-        if (!fresh && expanded.count(keyOf(*again))) {
-            (*again)->setExpanded(true);
+    const std::function<void(QTreeWidgetItem*)> reopen = [&](QTreeWidgetItem* item) {
+        if (!fresh && expanded.count(keyOf(item))) {
+            item->setExpanded(true);
         }
-        ++again;
+        for (int i = 0; i < item->childCount(); ++i) {
+            reopen(item->child(i));
+        }
+    };
+    reopen(root);
+    if (fresh) {
+        root->setExpanded(true);
     }
     if (selectedTable && tableItems.count(*selectedTable)) {
         m_tree->setCurrentItem(tableItems[*selectedTable]);
@@ -1413,7 +1642,7 @@ void MainWindow::rebuildTree()
     }
 }
 
-void MainWindow::refreshIssues()
+void MainWindow::refreshIssues(bool rebuild)
 {
     m_issues = m_game ? validate::validate(*m_game) : std::vector<validate::Issue>();
     m_issueList->clear();
@@ -1433,7 +1662,9 @@ void MainWindow::refreshIssues()
         item->setData(kLineRole, issue.line);
     }
     // Rebuilt for the marks of components with errors.
-    rebuildTree();
+    if (rebuild) {
+        rebuildTree();
+    }
     const int warnings = static_cast<int>(m_issues.size()) - errors;
     statusBar()->showMessage(m_issues.empty()
                                  ? tr("No issues.")
@@ -1475,6 +1706,9 @@ void MainWindow::updateActions()
     m_copy->setEnabled(m_game.has_value());
     m_paste->setEnabled(m_game.has_value());
     m_duplicate->setEnabled(m_game.has_value());
+    if (m_closeProject) {
+        m_closeProject->setEnabled(m_game.has_value());
+    }
     if (m_back) {
         m_back->setEnabled(m_navigation.canGoBack());
         m_forward->setEnabled(m_navigation.canGoForward());
@@ -1577,11 +1811,24 @@ bool MainWindow::maySwitchAway()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
-    if (maySwitchAway()) {
-        event->accept();
-    } else {
-        event->ignore();
+    // The open project files are opened again at the next start; first every unsaved project
+    // is asked about.
+    saveSession();
+    for (int index = 0; index < projectCount(); ++index) {
+        const bool modified = index == m_active
+                                  ? isModified()
+                                  : m_projects[static_cast<std::size_t>(index)].history.isModified();
+        if (!modified) {
+            continue;
+        }
+        activateProject(index);
+        if (!maySwitchAway()) {
+            event->ignore();
+            return;
+        }
     }
+    saveSession();
+    event->accept();
 }
 
 void MainWindow::showMessages(const QString& title, const std::vector<text::Message>& messages)

@@ -36,6 +36,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The user interface in German, chosen in `Settings` or by the system's language.
 - Settings (`File -> Settings...`, on macOS in the application menu): the theme (light, dark or
   as the system has it) and the language.
+- Several projects open at once, each under a root of its own in the tree; `File -> Close
+  Project` closes one. The project files open at quit are opened again at the next start.
+- Levels (an output's power, an effect's intensity, an LED string's brightness) in percent,
+  written as 0 to 255.
 - Back and forward through what was shown, as in a web browser: the arrows at the top of the
   window and `View -> Back`, `View -> Forward`.
 - The checks' issues, undo labels, import and save messages and the wizard's errors and notes

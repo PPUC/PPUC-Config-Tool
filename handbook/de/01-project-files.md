@@ -36,6 +36,22 @@ Betrieb schreibt (`state/` und PinMAMEs `nvram`, `cfg`, `snap` und `sta`). Älte
 haben ihre Tilt-, Ball-Save- und `emGame`-Einstellungen in `io-boards.yaml`; sie wandern nach
 `game.yaml`. Was der Import geändert hat, wird nach dem Öffnen aufgelistet.
 
+## Mehrere Projekte
+
+Jedes Projekt, das du öffnest, importierst oder neu anlegst, kommt zu den schon offenen dazu:
+Jedes hat eine eigene Wurzel im Baum, sein Name fett. Wählst du einen Teil eines Projekts, wird
+es das aktive; das Formular, `Speichern`, Rückgängig und die Probleme gehören zu diesem Projekt.
+Eine Projektdatei, die schon offen ist, wird nur ausgewählt. Kopieren und Einfügen funktionieren
+zwischen den Projekten.
+
+`Datei -> Projekt schließen` (Ctrl/Cmd+W) oder `Projekt schließen` im Menü der Wurzel eines
+Projekts schließt das aktive Projekt und nimmt es aus dem Baum, nachdem es nach ungespeicherten
+Änderungen gefragt hat.
+
+Die Projektdateien, die beim Beenden offen sind, öffnet das Tool beim nächsten Start wieder, das
+aktive wieder aktiv. Ein importiertes oder neues Spiel, das nie gespeichert wurde, hat noch keine
+Datei; beim Beenden wird gefragt, ob es gespeichert werden soll.
+
 ## Import aus config-tool
 
 `Datei -> config-tool-Download importieren (.tar.gz)...` importiert jeden der beiden Downloads

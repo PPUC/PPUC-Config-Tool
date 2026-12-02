@@ -31,6 +31,9 @@ int main(int argc, char** argv)
     }
 
     ppucconfig::app::MainWindow window;
+    // The projects open at the last quit open again; one given on the command line beside them.
+    window.setSessionEnabled(true);
+    window.restoreSession();
     // A project file, zipped game folder or game folder given on the command line, or opened
     // with the tool from the desktop.
     const QStringList arguments = QApplication::arguments();
