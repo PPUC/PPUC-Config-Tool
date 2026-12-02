@@ -16,6 +16,7 @@
 #include "project/ProjectFile.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 using namespace ppucconfig;
 using model::Component;
@@ -181,7 +182,8 @@ void testFixture()
     expect(generatedFile(part, "rules/0010-ball-save.lua") != nullptr,
            "the rule, named as config-tool names it");
     bool rom = false;
-    for (const model::Asset& asset : game.assets()) {
+    const model::Game resolved = runtime::resolveDefault(game);
+    for (const model::Asset& asset : resolved.assets()) {
         rom = rom || (asset.path == "pinmame/roms/test_l1.zip" && asset.bytes &&
                       *asset.bytes == "rom bytes\n");
     }

@@ -3,6 +3,17 @@
 `Machine -> Media` holds the files of the game folder the tool does not write itself. Every
 change here is one step for `Edit -> Undo` and goes into the project file when it is saved.
 
+## A variant's own files
+
+Every variant has a `Media` page too, for its own files: its ROM, its AltSound and PUP packs, its
+colorization, its backglass, a custom game's scoreboard, or a translite of its own. They go into
+that variant's game folder only, and take the place of the machine's file of the same name there;
+the machine's files are in every variant's. Music and documents are the machine's.
+
+An import puts the game's own files (everything under `pinmame/`, `pup/` and `scoreboard/`, and a
+`.directb2s`) on its variant, the rest on the machine. Projects from before keep their files on the
+machine, where every variant has them.
+
 ## Translite
 
 Two images, side by side, with a preview:

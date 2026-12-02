@@ -78,6 +78,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   Another game as a variant (step 5, `edit/VariantImport`): `importAsVariant()` makes one
   command of its variants, DIP switches, rules and new files, references followed by number;
   `compareMachines()` lists where the wiring differs. All five steps of docs/VARIANTS.md are done.
+  A variant's own files are project media under `project/media/variants/<id>/`
+  (`runtime::variantFilesPrefix`); `resolveVariant()` places them in its game folder, the save
+  writes the default variant's at their place and drops those copies again on opening; imports
+  move `isGameFile()` paths there; the media page has a variant mode (`MediaPage(..., variantId)`).
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings

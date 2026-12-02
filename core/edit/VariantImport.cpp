@@ -226,6 +226,23 @@ VariantImport importAsVariant(const Game& project, const Game& imported)
         const std::string variantId = added.id;
         result.command.changes.push_back({Change::Type::Insert, index++, {}, std::move(added)});
 
+        // The files of its game folder the project's machine does not have (its ROM, its packs,
+        // its scoreboard) are this variant's own.
+        const Game resolved = runtime::resolveVariant(imported, variant->id);
+        for (const model::Asset& asset : resolved.assets()) {
+            if (model::isProjectMedia(asset.path)) {
+                continue;
+            }
+            const bool machineHas =
+                std::any_of(project.assets().begin(), project.assets().end(),
+                            [&](const model::Asset& ours) { return ours.path == asset.path; });
+            if (!machineHas) {
+                model::Asset own = asset;
+                own.path = runtime::variantFilesPrefix(variantId) + asset.path;
+                result.command.assets.push_back({own.path, std::nullopt, own});
+            }
+        }
+
         // Its DIP switches and the rules that run in it.
         for (const Component& component : imported.components()) {
             const bool dip = component.kind == ComponentKind::DipSwitch &&
@@ -250,18 +267,6 @@ VariantImport importAsVariant(const Game& project, const Game& imported)
         }
     }
 
-    // The files of its game folder the project does not have: its ROM, its packs.
-    for (const model::Asset& asset : imported.assets()) {
-        if (model::isProjectMedia(asset.path)) {
-            continue;
-        }
-        const bool known = std::any_of(project.assets().begin(), project.assets().end(),
-                                       [&](const model::Asset& ours) { return ours.path == asset.path; });
-        if (known) {
-            continue;
-        }
-        result.command.assets.push_back({asset.path, std::nullopt, asset});
-    }
     if (const std::size_t slides = imported.ofKind(ComponentKind::Slide).size(); slides > 0) {
         result.notes.push_back(text::message(
             QT_TRANSLATE_NOOP("ppucconfig::core",

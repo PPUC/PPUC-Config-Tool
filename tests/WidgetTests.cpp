@@ -1530,6 +1530,50 @@ void testMachineAndVariantPages()
                window.editor()->fieldWidget("ini.Game.Rom") == nullptr,
            "the variant's start menu card has the [Menu] keys only");
 
+    // The ROM is the variant's own file, on its media page, not on the machine's.
+    window.selectComponent(variant);
+    settle();
+    window.selectPage("media");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto pageFiles = [&] {
+        QStringList files;
+        for (app::MediaPage* page : window.editor()->findChildren<app::MediaPage*>()) {
+            for (int i = 0; i < page->fileList()->count(); ++i) {
+                files << page->fileList()->item(i)->text();
+            }
+        }
+        return files;
+    };
+    expect(window.editor()->shownId() == window.game()->game().id &&
+               !pageFiles().contains(QLatin1String("pinmame/roms/minimal.zip")),
+           "the machine's media have no ROM");
+    QTreeWidgetItemIterator pages(window.tree());
+    while (*pages) {
+        if ((*pages)->data(0, Qt::UserRole).toString() == QString::fromStdString(variant) &&
+            (*pages)->data(0, Qt::UserRole + 2).toString() == QLatin1String("media")) {
+            window.tree()->setCurrentItem(*pages);
+        }
+        ++pages;
+    }
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownId() == variant &&
+               pageFiles().contains(QLatin1String("pinmame/roms/minimal.zip")),
+           "the variant's media have it");
+    app::MediaPage* variantMedia = window.editor()->findChild<app::MediaPage*>();
+    test::TemporaryFolder pictures;
+    QImage translite(40, 30, QImage::Format_RGB32);
+    translite.fill(Qt::blue);
+    const std::filesystem::path png = pictures.path() / "own.png";
+    expect(translite.save(QString::fromStdString(png.string())), "a picture");
+    expect(variantMedia && variantMedia->setTranslite(false, png), "a translite of the variant's own");
+    settle();
+    const std::string ownPath = runtime::variantFilesPrefix(variant) + "translite-on.png";
+    expect(std::any_of(window.game()->assets().begin(), window.game()->assets().end(),
+                       [&](const model::Asset& asset) { return asset.path == ownPath; }),
+           "kept as the variant's");
+
     // A custom game has game rules beside its effects; a rule added there is one of its.
     window.applyEdit(edit::setField(*window.game(), variant, "ini.Game.Engine",
                                     value::Value::string("script")));

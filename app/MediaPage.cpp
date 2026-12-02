@@ -28,6 +28,7 @@
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Packs.h"
+#include "runtime/Variants.h"
 
 namespace ppucconfig::app {
 
@@ -116,11 +117,25 @@ QString firstLine(const std::string& text)
 } // namespace
 
 MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)> handler,
-                     QWidget* parent)
+                     QWidget* parent, std::string variantId)
     : QWidget(parent)
     , m_game(game)
+    , m_variantId(std::move(variantId))
     , m_handler(std::move(handler))
 {
+    if (m_variantId.empty()) {
+        m_view.assets() = m_game->assets();
+    } else {
+        m_prefix = runtime::variantFilesPrefix(m_variantId);
+        for (const Asset& asset : m_game->assets()) {
+            if (startsWith(asset.path, m_prefix)) {
+                Asset own = asset;
+                own.path = asset.path.substr(m_prefix.size());
+                m_view.assets().push_back(std::move(own));
+            }
+        }
+        model::setFieldAt(m_view.game().fields, "ini.Game.Rom", Value::string(rom()));
+    }
     setObjectName(QStringLiteral("mediaPage"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -130,12 +145,37 @@ MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)>
     slots->addWidget(createTransliteSlot(false));
     slots->addWidget(createTransliteSlot(true));
     layout->addWidget(translites);
-    layout->addWidget(createMusic(), 1);
+    // Music and documents are the machine's; a variant has its own translite, packs and files.
+    if (m_variantId.empty()) {
+        layout->addWidget(createMusic(), 1);
+    } else {
+        auto* note = new QLabel(tr("The variant's own files, in its game folder only: they take "
+                                   "the place of the machine's file of the same name."),
+                                this);
+        note->setWordWrap(true);
+        layout->insertWidget(0, note);
+    }
     layout->addWidget(createPacks());
-    layout->addWidget(createFiles());
-    layout->addWidget(createDocuments());
-    fillMusic();
+    layout->addWidget(createFiles(), m_variantId.empty() ? 0 : 1);
+    if (m_variantId.empty()) {
+        layout->addWidget(createDocuments());
+        fillMusic();
+    }
     fillFiles();
+}
+
+edit::Command MediaPage::setOwnAsset(const std::string& path, std::optional<Asset> asset) const
+{
+    return edit::setAsset(*m_game, m_prefix + path, std::move(asset));
+}
+
+std::string MediaPage::rom() const
+{
+    if (const model::Component* variant = m_game->find(m_variantId);
+        variant && variant->kind == model::ComponentKind::Variant) {
+        return runtime::variantRom(*variant);
+    }
+    return runtime::gameRom(*m_game);
 }
 
 std::optional<std::string> MediaPage::translitePath(const model::Game& game, bool attract)
@@ -168,13 +208,13 @@ QWidget* MediaPage::createTransliteSlot(bool attract)
     (attract ? m_attractPreview : m_gamePreview) = preview;
     layout->addWidget(preview);
 
-    const std::optional<std::string> path = translitePath(*m_game, attract);
+    const std::optional<std::string> path = translitePath(m_view, attract);
     if (path) {
         QPixmap pixmap;
-        const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+        const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
                                         [&](const Asset& a) { return a.path == *path; });
         const std::optional<std::string> bytes =
-            asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+            asset != ownAssets().end() ? project::readAsset(*asset) : std::nullopt;
         if (bytes && pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
                                          static_cast<uint>(bytes->size()))) {
             preview->setPixmap(pixmap.scaled(preview->size() - QSize(4, 4), Qt::KeepAspectRatio,
@@ -224,12 +264,12 @@ bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
     const std::string path = (attract ? "translite-off" : "translite-on") + extensionOf(file);
     std::vector<edit::Command> commands;
     // The one ppuc would take instead, under another name, goes.
-    for (const Asset& existing : m_game->assets()) {
+    for (const Asset& existing : ownAssets()) {
         if (isTranslite(existing.path, attract) && existing.path != path) {
-            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
         }
     }
-    commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
+    commands.push_back(setOwnAsset(path, std::move(asset)));
     emitEdit(edit::combine(
         text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Change attract translite")
                               : QT_TRANSLATE_NOOP("ppucconfig::core", "Change translite")),
@@ -240,9 +280,9 @@ bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
 void MediaPage::removeTranslite(bool attract)
 {
     std::vector<edit::Command> commands;
-    for (const Asset& existing : m_game->assets()) {
+    for (const Asset& existing : ownAssets()) {
         if (isTranslite(existing.path, attract)) {
-            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
         }
     }
     emitEdit(edit::combine(
@@ -331,7 +371,7 @@ void MediaPage::fillMusic()
     m_filling = true;
     m_music->setRowCount(0);
     std::set<std::string> files;
-    for (const Asset& asset : m_game->assets()) {
+    for (const Asset& asset : ownAssets()) {
         if (isMusicFile(asset.path)) {
             files.insert(asset.path.substr(kMusicPrefix.size()));
         }
@@ -398,7 +438,7 @@ bool MediaPage::addMusic(const std::vector<std::filesystem::path>& files)
                                  tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))));
             return false;
         }
-        commands.push_back(edit::setAsset(*m_game, kMusicPrefix + name, std::move(asset)));
+        commands.push_back(setOwnAsset(kMusicPrefix + name, std::move(asset)));
         const bool listed = std::any_of(list.items().begin(), list.items().end(),
                                         [&](const Value& track) {
                                             return model::textField(track, "file") == name;
@@ -425,7 +465,7 @@ void MediaPage::removeMusic(const std::vector<std::string>& files)
     const std::set<std::string> gone(files.begin(), files.end());
     std::vector<edit::Command> commands;
     for (const std::string& file : files) {
-        commands.push_back(edit::setAsset(*m_game, kMusicPrefix + file, std::nullopt));
+        commands.push_back(setOwnAsset(kMusicPrefix + file, std::nullopt));
     }
     Value list = Value::list();
     const Value tracks = musicList();
@@ -514,10 +554,10 @@ void MediaPage::editAttribution(int row)
 void MediaPage::listen(int row)
 {
     const std::string file = toUtf8(m_music->item(row, 0)->data(kFileRole).toString());
-    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+    const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
                                     [&](const Asset& a) { return a.path == kMusicPrefix + file; });
     const std::optional<std::string> bytes =
-        asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+        asset != ownAssets().end() ? project::readAsset(*asset) : std::nullopt;
     if (!bytes) {
         return;
     }
@@ -536,12 +576,12 @@ QWidget* MediaPage::createPacks()
 {
     auto* box = new QGroupBox(tr("Sound and Video Packs"), this);
     auto* layout = new QVBoxLayout(box);
-    const std::string rom = runtime::gameRom(*m_game);
+    const std::string romOfGame = rom();
     auto* note = new QLabel(
         tr("An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ "
            "under its own folder name. Choose the pack's zip; it is read from there when the "
            "project is saved, so keep it until then.")
-            .arg(rom.empty() ? tr("<rom>") : fromUtf8(rom)),
+            .arg(romOfGame.empty() ? tr("<rom>") : fromUtf8(romOfGame)),
         box);
     note->setWordWrap(true);
     note->setEnabled(false);
@@ -549,7 +589,7 @@ QWidget* MediaPage::createPacks()
     m_packs = new QListWidget(box);
     m_packs->setObjectName(QStringLiteral("packs"));
     m_packs->setMaximumHeight(90);
-    for (const runtime::PackFolder& pack : runtime::packFolders(*m_game)) {
+    for (const runtime::PackFolder& pack : runtime::packFolders(m_view)) {
         auto* item = new QListWidgetItem(
             tr("%1: %2 (%n file(s))", nullptr, static_cast<int>(pack.files))
                 .arg(pack.kind == runtime::PackKind::AltSound ? tr("AltSound") : tr("PUP"),
@@ -563,7 +603,7 @@ QWidget* MediaPage::createPacks()
          {std::pair{runtime::PackKind::AltSound, tr("Add AltSound Pack...")},
           std::pair{runtime::PackKind::Pup, tr("Add PUP Pack...")}}) {
         auto* add = new QPushButton(label, box);
-        add->setEnabled(!rom.empty() || kind == runtime::PackKind::Pup);
+        add->setEnabled(!romOfGame.empty() || kind == runtime::PackKind::Pup);
         connect(add, &QPushButton::clicked, this, [this, kind = kind] {
             const QString zip = QFileDialog::getOpenFileName(this, tr("Add Pack"), QString(),
                                                              tr("Zip archives (*.zip)"));
@@ -587,21 +627,21 @@ QWidget* MediaPage::createPacks()
 
 bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip)
 {
-    runtime::PackResult pack = runtime::packFromZip(kind, runtime::gameRom(*m_game), zip);
+    runtime::PackResult pack = runtime::packFromZip(kind, rom(), zip);
     if (!pack.error.empty()) {
         warn(this, tr("Cannot Add"), translated(pack.errorText, pack.error));
         return false;
     }
     // In place of what the folder had.
     std::vector<edit::Command> commands;
-    for (const Asset& existing : m_game->assets()) {
+    for (const Asset& existing : ownAssets()) {
         if (startsWith(existing.path, pack.folder)) {
-            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
         }
     }
     for (Asset& asset : pack.assets) {
         const std::string path = asset.path;
-        commands.push_back(edit::setAsset(*m_game, path, std::move(asset)));
+        commands.push_back(setOwnAsset(path, std::move(asset)));
     }
     emitEdit(edit::combine(
         text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add pack %1"), pack.folder),
@@ -612,9 +652,9 @@ bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip
 void MediaPage::removePack(const std::string& folder)
 {
     std::vector<edit::Command> commands;
-    for (const Asset& existing : m_game->assets()) {
+    for (const Asset& existing : ownAssets()) {
         if (startsWith(existing.path, folder)) {
-            commands.push_back(edit::setAsset(*m_game, existing.path, std::nullopt));
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
         }
     }
     emitEdit(edit::combine(
@@ -636,7 +676,7 @@ QWidget* MediaPage::createDocuments()
     m_documents = new QListWidget(box);
     m_documents->setObjectName(QStringLiteral("documents"));
     m_documents->setMaximumHeight(80);
-    for (const Asset& asset : m_game->assets()) {
+    for (const Asset& asset : ownAssets()) {
         if (startsWith(asset.path, folder)) {
             auto* item = new QListWidgetItem(fromUtf8(asset.path.substr(folder.size())), m_documents);
             item->setData(kFileRole, fromUtf8(asset.path));
@@ -685,16 +725,16 @@ bool MediaPage::addDocument(const std::filesystem::path& file)
         warn(this, tr("Cannot Add"), tr("%1 cannot be read.").arg(fromUtf8(io::utf8FromPath(file))));
         return false;
     }
-    emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    emitEdit(setOwnAsset(path, std::move(asset)));
     return true;
 }
 
 void MediaPage::openDocument(const std::string& path)
 {
-    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+    const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
                                     [&](const Asset& a) { return a.path == path; });
     const std::optional<std::string> bytes =
-        asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
+        asset != ownAssets().end() ? project::readAsset(*asset) : std::nullopt;
     if (!bytes) {
         return;
     }
@@ -751,7 +791,7 @@ void MediaPage::fillFiles()
 {
     m_files->clear();
     std::vector<std::string> paths;
-    for (const Asset& asset : m_game->assets()) {
+    for (const Asset& asset : ownAssets()) {
         // Slide pictures are chosen on their slides.
         if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
             !isMusicFile(asset.path) && !runtime::isPackFile(asset.path) &&
@@ -772,9 +812,9 @@ void MediaPage::chooseFileToAdd()
     if (file.isEmpty()) {
         return;
     }
-    // The default variant's ROM (runtime/Variants.h).
-    const std::string rom = runtime::gameRom(*m_game);
-    const QString romName = !rom.empty() ? fromUtf8(rom) : QStringLiteral("<rom>");
+    // The variant's ROM, or the default variant's on the machine's page (runtime/Variants.h).
+    const std::string romOfGame = rom();
+    const QString romName = !romOfGame.empty() ? fromUtf8(romOfGame) : QStringLiteral("<rom>");
     const QStringList folders = {QStringLiteral("pinmame/roms/"),
                                  QStringLiteral("pinmame/altcolor/%1/").arg(romName), QString()};
     bool ok = false;
@@ -803,7 +843,7 @@ bool MediaPage::addFile(const std::filesystem::path& file, const std::string& pa
                                  .arg(fromUtf8(io::utf8FromPath(file)), fromUtf8(path)));
         return false;
     }
-    emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    emitEdit(setOwnAsset(path, std::move(asset)));
     return true;
 }
 
@@ -811,7 +851,7 @@ void MediaPage::removeFiles(const std::vector<std::string>& paths)
 {
     std::vector<edit::Command> commands;
     for (const std::string& path : paths) {
-        commands.push_back(edit::setAsset(*m_game, path, std::nullopt));
+        commands.push_back(setOwnAsset(path, std::nullopt));
     }
     emitEdit(edit::combine(
         paths.size() == 1
@@ -827,9 +867,9 @@ void MediaPage::saveSelectedFile()
         return;
     }
     const std::string path = toUtf8(item->text());
-    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+    const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
                                     [&](const Asset& a) { return a.path == path; });
-    if (asset == m_game->assets().end()) {
+    if (asset == ownAssets().end()) {
         return;
     }
     const QString target = QFileDialog::getSaveFileName(

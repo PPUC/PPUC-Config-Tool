@@ -309,7 +309,23 @@ void testImportAsVariant()
         ruleCopied = ruleCopied || runtime::ruleRunsIn(project, *rule, imported.variantId);
     }
     expect(ruleCopied, "its rule came along");
-    expect(imported.command.assets.empty(), "the files the project has already are not added");
+    // Its game's files (the ROM) are the new variant's own; the machine's (the translite) are
+    // not taken twice.
+    bool rom = false;
+    for (const edit::AssetChange& change : imported.command.assets) {
+        expect(change.path.rfind(runtime::variantFilesPrefix(imported.variantId), 0) == 0,
+               "a file of the import is the new variant's: " + change.path);
+        expect(change.path.find("translite") == std::string::npos,
+               "the machine's translite is not taken again");
+        rom = rom || change.path.find("pinmame/roms/minimal.zip") != std::string::npos;
+    }
+    expect(rom, "the import's ROM is the new variant's");
+    const model::Game second = runtime::resolveVariant(project, imported.variantId);
+    expect(std::any_of(second.assets().begin(), second.assets().end(),
+                       [](const model::Asset& asset) {
+                           return asset.path == "pinmame/roms/minimal.zip";
+                       }),
+           "and in its game folder at its place");
 }
 
 // A project file from before variants opens as a machine with one.

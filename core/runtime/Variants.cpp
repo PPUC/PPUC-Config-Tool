@@ -1,6 +1,7 @@
 #include "runtime/Variants.h"
 
 #include <algorithm>
+#include <cctype>
 
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -38,6 +39,22 @@ void layOver(Value& into, const Value& over)
 }
 
 } // namespace
+
+std::string variantFilesPrefix(const std::string& variantId)
+{
+    return std::string(kVariantFilesFolder) + variantId + "/";
+}
+
+bool isGameFile(const std::string& path)
+{
+    auto startsWith = [&](const char* prefix) { return path.rfind(prefix, 0) == 0; };
+    std::string lower = path;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string b2s = ".directb2s";
+    return startsWith("pinmame/") || startsWith("pup/") || startsWith("scoreboard/") ||
+           (lower.size() > b2s.size() && lower.compare(lower.size() - b2s.size(), b2s.size(), b2s) == 0);
+}
 
 bool isVariantIniKey(std::string_view section, std::string_view key)
 {
@@ -177,6 +194,28 @@ Game resolveVariant(const Game& game, const std::string& variantId)
                                                 !ruleRunsIn(game, component, variantId));
                                     }),
                      components.end());
+    // The files: the machine's, and the variant's own at their place, over the machine's of the
+    // same name; other variants' are left out.
+    const std::string own = variantFilesPrefix(variantId);
+    std::vector<model::Asset> assets;
+    std::vector<model::Asset> variantFiles;
+    for (const model::Asset& asset : game.assets()) {
+        if (asset.path.rfind(kVariantFilesFolder, 0) != 0) {
+            assets.push_back(asset);
+        } else if (!variantId.empty() && asset.path.rfind(own, 0) == 0) {
+            model::Asset placed = asset;
+            placed.path = asset.path.substr(own.size());
+            variantFiles.push_back(std::move(placed));
+        }
+    }
+    for (model::Asset& file : variantFiles) {
+        assets.erase(std::remove_if(assets.begin(), assets.end(),
+                                    [&](const model::Asset& a) { return a.path == file.path; }),
+                     assets.end());
+        assets.push_back(std::move(file));
+    }
+    resolved.assets() = std::move(assets);
+
     // What is left is in this game: the DIP switches lose the variant they belonged to.
     for (Component& component : components) {
         if (component.kind == ComponentKind::DipSwitch) {
@@ -270,6 +309,12 @@ std::string ensureVariant(Game& game)
 
     Component& variant = game.add(ComponentKind::Variant, std::move(fields));
     const std::string id = variant.id;
+    // The game's files are the variant's: its ROM and packs, its backglass, its scoreboard.
+    for (model::Asset& asset : game.assets()) {
+        if (!model::isProjectMedia(asset.path) && isGameFile(asset.path)) {
+            asset.path = variantFilesPrefix(id) + asset.path;
+        }
+    }
     for (Component& component : game.components()) {
         if (component.kind == ComponentKind::DipSwitch) {
             component.fields.set("variant", Value::string(id));

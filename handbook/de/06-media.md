@@ -4,6 +4,18 @@
 schreibt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
 Speichern in die Projektdatei.
 
+## Eigene Dateien einer Variante
+
+Jede Variante hat ebenfalls eine Seite `Medien`, für ihre eigenen Dateien: ihr ROM, ihre AltSound-
+und PUP-Packs, ihre Einfärbung, ihr Backglass, das Scoreboard eines Custom Games oder ein eigenes
+Translite. Sie kommen nur in den Spielordner dieser Variante und ersetzen dort die gleichnamige
+Datei der Maschine; die Dateien der Maschine sind in jedem Spielordner. Musik und Dokumente gehören
+der Maschine.
+
+Ein Import legt die eigenen Dateien des Spiels (alles unter `pinmame/`, `pup/` und `scoreboard/`
+und eine `.directb2s`) auf seine Variante, den Rest auf die Maschine. Ältere Projekte behalten
+ihre Dateien bei der Maschine, wo jede Variante sie hat.
+
 ## Translite
 
 Zwei Bilder nebeneinander, mit Vorschau:

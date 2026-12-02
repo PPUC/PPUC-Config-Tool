@@ -1370,6 +1370,10 @@
         <translation>Translite</translation>
     </message>
     <message>
+        <source>The variant&apos;s own files, in its game folder only: they take the place of the machine&apos;s file of the same name.</source>
+        <translation>Die eigenen Dateien der Variante, nur in ihrem Spielordner: Sie ersetzen die gleichnamige Datei der Maschine.</translation>
+    </message>
+    <message>
         <source>Attract mode (translite-off)</source>
         <translation>Attract-Modus (translite-off)</translation>
     </message>

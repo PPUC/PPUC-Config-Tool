@@ -608,9 +608,11 @@ void ComponentEditor::rebuild()
                     &ComponentEditor::openRequested);
             m_layout->addWidget(playfield, 1);
         } else if (m_page == "media") {
+            // The machine's files, or a variant's own.
             m_layout->addWidget(new MediaPage(
                                     m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
-                                    m_content),
+                                    m_content,
+                                    component->kind == ComponentKind::Variant ? m_id : std::string()),
                                 1);
         }
     }

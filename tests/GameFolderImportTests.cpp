@@ -2,6 +2,7 @@
 #include "io/Yaml.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 
 using namespace ppucconfig;
 using model::Component;
@@ -59,7 +60,8 @@ void testImportMakesComponentsAndAssets()
 
     bool translite = false;
     bool rom = false;
-    for (const model::Asset& asset : game.assets()) {
+    const model::Game resolved = runtime::resolveDefault(game);
+    for (const model::Asset& asset : resolved.assets()) {
         expect(asset.path.rfind("state/", 0) != 0, "a machine's state is not imported");
         translite = translite || asset.path == "translite-on.png";
         rom = rom || asset.path == "pinmame/roms/minimal.zip";

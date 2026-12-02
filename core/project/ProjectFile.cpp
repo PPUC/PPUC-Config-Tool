@@ -290,6 +290,24 @@ OpenResult readProjectPart(io::ZipReader& reader, const std::filesystem::path& p
 
     // A project file from before variants: its game becomes a machine with one variant.
     runtime::ensureVariant(game);
+    // The game folder holds the default variant's own files at their place too; they are the
+    // variant's (project/media/variants/), not the machine's.
+    if (const Component* variant = runtime::defaultVariant(game)) {
+        const std::string own = runtime::variantFilesPrefix(variant->id);
+        std::set<std::string> owned;
+        for (const model::Asset& asset : game.assets()) {
+            if (startsWith(asset.path, own)) {
+                owned.insert(asset.path.substr(own.size()));
+            }
+        }
+        auto& assets = game.assets();
+        assets.erase(std::remove_if(assets.begin(), assets.end(),
+                                    [&](const model::Asset& asset) {
+                                        return !model::isProjectMedia(asset.path) &&
+                                               owned.count(asset.path);
+                                    }),
+                     assets.end());
+    }
     result.game = std::move(game);
     return result;
 }
@@ -310,8 +328,25 @@ bool writeRuntimeEntries(io::ZipWriter& writer, const runtime::RuntimePart& part
         }
         written.insert(file.path);
     }
+    // A project with variants: the game folder of its default variant (its own files at their
+    // place), and every project medium, the variants' files among them.
+    std::vector<model::Asset> resolvedAssets;
+    if (projectMedia && !runtime::variants(game).empty()) {
+        const Game resolved = runtime::resolveDefault(game);
+        for (const model::Asset& asset : resolved.assets()) {
+            if (!model::isProjectMedia(asset.path)) {
+                resolvedAssets.push_back(asset);
+            }
+        }
+        for (const model::Asset& asset : game.assets()) {
+            if (model::isProjectMedia(asset.path)) {
+                resolvedAssets.push_back(asset);
+            }
+        }
+    }
     std::vector<const model::Asset*> assets;
-    for (const model::Asset& asset : game.assets()) {
+    for (const model::Asset& asset :
+         resolvedAssets.empty() && runtime::variants(game).empty() ? game.assets() : resolvedAssets) {
         assets.push_back(&asset);
     }
     std::sort(assets.begin(), assets.end(),
@@ -503,6 +538,11 @@ OpenResult openProject(const std::filesystem::path& path)
 
 ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target)
 {
+    // A project with variants: its default variant's game folder (project/VariantExport.h for
+    // another).
+    if (!runtime::variants(game).empty()) {
+        return exportForDistribution(runtime::resolveDefault(game), target);
+    }
     ExportResult result;
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
     result.issues = part.issues;

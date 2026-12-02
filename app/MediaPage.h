@@ -26,8 +26,10 @@ class MediaPage : public QWidget {
     Q_OBJECT
 
 public:
+    // `variantId` empty: the machine's files; else the variant's own (runtime/Variants.h), with
+    // their paths in its game folder, and no music or documents, which are the machine's.
     MediaPage(const model::Game* game, std::function<void(edit::Command)> handler,
-              QWidget* parent = nullptr);
+              QWidget* parent = nullptr, std::string variantId = {});
 
     // The translite file for the game (attract: for attract mode), as ppuc looks for it.
     [[nodiscard]] static std::optional<std::string> translitePath(const model::Game& game,
@@ -74,8 +76,19 @@ private:
     [[nodiscard]] std::vector<std::string> selectedMusic() const;
     [[nodiscard]] value::Value musicList() const;
     void emitEdit(edit::Command command);
+    // The files this page shows: the machine's, or the variant's own at their paths in its game
+    // folder; and an edit of one of them, where it is kept.
+    [[nodiscard]] const std::vector<model::Asset>& ownAssets() const { return m_view.assets(); }
+    [[nodiscard]] edit::Command setOwnAsset(const std::string& path,
+                                            std::optional<model::Asset> asset) const;
+    [[nodiscard]] std::string rom() const;
 
     const model::Game* m_game;
+    std::string m_variantId;
+    // Where the page's files are kept: "" for the machine, the variant's folder of project media.
+    std::string m_prefix;
+    // The page's files and, for a variant, its ROM, as a game of their own (for the packs).
+    model::Game m_view;
     std::function<void(edit::Command)> m_handler;
     bool m_filling = false;
 

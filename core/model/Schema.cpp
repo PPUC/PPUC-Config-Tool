@@ -478,7 +478,7 @@ const std::vector<std::string_view>& gamePages()
 const std::vector<std::string_view>& variantPages()
 {
     static const std::vector<std::string_view> pages = {
-        "emGame", "tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "menu"};
+        "emGame", "tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "media", "menu"};
     return pages;
 }
 
@@ -487,9 +487,9 @@ std::vector<std::string_view> variantPages(std::string_view engine)
     // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
     // follow its coil numbers.
     if (engine == "script") {
-        return {"emGame", "tilt", "ballSave", "switchGroups", "ini", "menu"};
+        return {"emGame", "tilt", "ballSave", "switchGroups", "ini", "media", "menu"};
     }
-    return {"tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "menu"};
+    return {"tilt", "ballSave", "switchGroups", "coilGiMappings", "ini", "media", "menu"};
 }
 
 const std::vector<std::string_view>& platforms()

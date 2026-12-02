@@ -24,6 +24,16 @@ namespace ppucconfig::runtime {
 // mappings and the mechs, which follow a ROM's numbers.
 [[nodiscard]] const std::vector<std::string>& variantIoBoardsKeys();
 
+// A variant's own files of the game folder (its ROM and packs, its scoreboard, a translite of its
+// own) are project media under this folder and the variant's ID: saved with the project, never in
+// another variant's game folder. resolveVariant() puts them at their place in the game folder,
+// over the machine's file of the same name.
+inline constexpr const char* kVariantFilesFolder = "project/media/variants/";
+[[nodiscard]] std::string variantFilesPrefix(const std::string& variantId);
+// Whether a file of a game folder is a game's rather than the machine's: PinMAME's (the ROM, its
+// NVRAM, AltSound, colorization), the PUP pack, a B2S backglass, the scoreboard.
+[[nodiscard]] bool isGameFile(const std::string& path);
+
 // The project's variants, in order.
 [[nodiscard]] std::vector<const model::Component*> variants(const model::Game& game);
 // The variant the project file's game folder and a plain export are made of: the first enabled
