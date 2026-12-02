@@ -134,6 +134,30 @@ void testTwoVariants()
     };
     expect(hasRule(second) && !hasRule(first), "the rule is the custom game's only");
 
+    // A game rule in all variants runs only where the script engine does.
+    std::string gameRule;
+    apply(game, edit::addComponent(game, ComponentKind::Rule, game.game().id, &gameRule));
+    expect(runtime::ruleRole(*game.find(gameRule)) == runtime::kRuleEffect,
+           "a new rule is an effect");
+    apply(game, edit::setField(game, gameRule, "role", Value::string(runtime::kRuleGame)));
+    apply(game, edit::setField(game, gameRule, "title", Value::string("Scoring")));
+    apply(game, edit::setAttachment(game, gameRule, "lua", "-- scoring\n"));
+    expect(runtime::ruleRunsIn(game, *game.find(gameRule), custom) &&
+               !runtime::ruleRunsIn(game, *game.find(gameRule), original),
+           "a game rule runs in the custom game, not beside the ROM");
+    auto hasFile = [&](const runtime::RuntimePart& part, const std::string& word) {
+        for (const runtime::GeneratedFile& file : part.files) {
+            if (file.path.find(word) != std::string::npos) {
+                return true;
+            }
+        }
+        return false;
+    };
+    expect(hasFile(runtime::generateRuntimePart(runtime::resolveVariant(game, custom)), "scoring") &&
+               !hasFile(runtime::generateRuntimePart(runtime::resolveVariant(game, original)),
+                        "scoring"),
+           "and is written to its game folder only");
+
     // Each variant is checked; a disabled one is not.
     apply(game, edit::setField(game, custom, "enabled", Value::boolean(false)));
     expect(runtime::defaultVariant(game)->id == original, "the default is the enabled one");
@@ -144,6 +168,25 @@ void testTwoVariants()
     // Deleting the variant takes its DIP switches along and leaves the rule for all.
     apply(game, edit::removeComponent(game, original));
     expect(!game.find(dip) && runtime::variants(game).size() == 1, "its DIP switch went with it");
+}
+
+// Rules without a role get one: a custom game's are its game rules, a ROM's are effects.
+void testRuleRoles()
+{
+    model::Game scripted = runtime::newGame("Custom");
+    model::setFieldAt(scripted.game().fields, "ini.Game.Engine", Value::string("script"));
+    Component& own = scripted.add(ComponentKind::Rule, Value::map());
+    const std::string ownId = own.id;
+    runtime::ensureVariant(scripted);
+    expect(runtime::ruleRole(*scripted.find(ownId)) == runtime::kRuleGame,
+           "a custom game's rule is a game rule");
+
+    model::Game rom = runtime::newGame("ROM");
+    Component& effect = rom.add(ComponentKind::Rule, Value::map());
+    const std::string effectId = effect.id;
+    runtime::ensureVariant(rom);
+    expect(runtime::ruleRole(*rom.find(effectId)) == runtime::kRuleEffect,
+           "a ROM game's rule is an effect");
 }
 
 // A project file from before variants opens as a machine with one.
@@ -174,5 +217,6 @@ void runVariantTests()
 {
     testImportIsOneVariant();
     testTwoVariants();
+    testRuleRoles();
     testOlderProjectGetsAVariant();
 }

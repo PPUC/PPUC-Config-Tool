@@ -81,6 +81,9 @@ constexpr int kPageRole = Qt::UserRole + 2;
 constexpr int kTableRole = Qt::UserRole + 4;
 // On a project's root: the project's serial (MainWindow::OpenProject).
 constexpr int kProjectRole = Qt::UserRole + 5;
+// On a variant's group of rules ("Effects", "Game Rules"): the role of its rules
+// (runtime::kRuleEffect, kRuleGame); the variant is its kIdRole.
+constexpr int kRuleRoleRole = Qt::UserRole + 6;
 // The open project files, for the next start.
 const QString kSessionProjectsKey = QStringLiteral("session/projects");
 const QString kSessionActiveKey = QStringLiteral("session/active");
@@ -411,6 +414,27 @@ std::string MainWindow::addComponent(ComponentKind kind, const std::string& pare
     return id;
 }
 
+std::string MainWindow::addRule(const std::string& variantId, const std::string& role)
+{
+    if (!m_game) {
+        return {};
+    }
+    std::string id;
+    edit::Command command = edit::addComponent(*m_game, ComponentKind::Rule, m_game->game().id, &id);
+    if (command.changes.size() == 1) {
+        Value& fields = command.changes.front().after.fields;
+        fields.set("role", Value::string(role));
+        if (!variantId.empty()) {
+            Value variants = Value::list();
+            variants.push(Value::string(variantId));
+            fields.set("variants", std::move(variants));
+        }
+    }
+    applyEdit(std::move(command));
+    selectComponent(id);
+    return id;
+}
+
 bool MainWindow::deleteComponent(const std::string& id, bool ask)
 {
     if (!m_game) {
@@ -591,6 +615,11 @@ std::string MainWindow::itemKey(const QTreeWidgetItem* item) const
         return "t:" + std::to_string(table.toInt());
     }
     if (const QVariant heading = item->data(0, kHeadingRole); heading.isValid()) {
+        // A variant's group of rules: the variant and the role too.
+        if (const QVariant role = item->data(0, kRuleRoleRole); role.isValid()) {
+            return "h:" + std::to_string(heading.toInt()) + "/" +
+                   toUtf8(item->data(0, kIdRole).toString()) + "/" + toUtf8(role.toString());
+        }
         return "h:" + std::to_string(heading.toInt());
     }
     const std::string id = toUtf8(item->data(0, kIdRole).toString());
@@ -718,7 +747,11 @@ std::string MainWindow::currentPage() const
 std::string MainWindow::currentId() const
 {
     const QTreeWidgetItem* item = m_tree->currentItem();
-    return item ? toUtf8(item->data(0, kIdRole).toString()) : std::string();
+    // A heading is no part, even a variant's group of rules that carries the variant's ID.
+    if (!item || item->data(0, kHeadingRole).isValid()) {
+        return {};
+    }
+    return toUtf8(item->data(0, kIdRole).toString());
 }
 
 void MainWindow::showTreeMenu(const QPoint& position)
@@ -757,7 +790,9 @@ void MainWindow::showTreeMenu(const QPoint& position)
         return;
     }
     const std::string id = toUtf8(item->data(0, kIdRole).toString());
-    const Component* component = id.empty() ? nullptr : m_game->find(id);
+    // A variant's group of rules carries the variant's ID, but stands for its rules.
+    const Component* component =
+        id.empty() || item->data(0, kHeadingRole).isValid() ? nullptr : m_game->find(id);
     std::vector<ComponentKind> kinds;
     std::string parent = id;
     if (machinePage) {
@@ -771,7 +806,14 @@ void MainWindow::showTreeMenu(const QPoint& position)
         parent = m_game->game().id;
     }
     QMenu menu(this);
+    const QVariant ruleRole = item->data(0, kRuleRoleRole);
     for (const ComponentKind kind : kinds) {
+        if (ruleRole.isValid()) {
+            // A rule of this variant, of the group's role.
+            menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
+                           [this, id, role = toUtf8(ruleRole.toString())] { addRule(id, role); });
+            continue;
+        }
         menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
                        [this, kind, parent] { addComponent(kind, parent); });
     }
@@ -1568,9 +1610,8 @@ void MainWindow::rebuildTree()
         }
         return item;
     };
-    // The games of the machine and the rules are there even when empty, to add to.
+    // The games of the machine are there even when there is none, to add to.
     heading(ComponentKind::Variant, tr("Variants"), root);
-    heading(ComponentKind::Rule, tr("Rules"), root);
     QTreeWidgetItem* orphans = nullptr;
     std::vector<const Component*> pending;
     for (const Component& component : m_game->components()) {
@@ -1579,6 +1620,10 @@ void MainWindow::rebuildTree()
     for (int pass = 0; pass < 4 && !pending.empty(); ++pass) {
         std::vector<const Component*> later;
         for (const Component* component : pending) {
+            // Rules are under the variants they run in, below.
+            if (component->kind == ComponentKind::Rule) {
+                continue;
+            }
             const std::string_view parentKey = model::kindInfo(component->kind).parentKey;
             QTreeWidgetItem* parent = nullptr;
             if (parentKey.empty()) {
@@ -1635,6 +1680,42 @@ void MainWindow::rebuildTree()
             }
         }
         pending = std::move(later);
+    }
+
+    // The rules, under every variant they run in: its effects, and a custom game's own rules.
+    // A rule in several variants is under each; one that runs in none under "Rules".
+    const std::vector<const Component*> rules = m_game->ofKind(ComponentKind::Rule);
+    std::set<std::string> placedRules;
+    for (const Component* variant : runtime::variants(*m_game)) {
+        QTreeWidgetItem* variantItem = items.count(variant->id) ? items[variant->id] : nullptr;
+        if (!variantItem) {
+            continue;
+        }
+        std::vector<std::pair<const char*, QString>> groups = {
+            {runtime::kRuleEffect, tr("Effects")}};
+        if (runtime::variantEngine(*variant) == "script") {
+            groups.push_back({runtime::kRuleGame, tr("Game Rules")});
+        }
+        int insertAt = static_cast<int>(model::variantPages(runtime::variantEngine(*variant)).size());
+        for (const auto& [role, title] : groups) {
+            auto* group = new QTreeWidgetItem({title});
+            variantItem->insertChild(insertAt++, group);
+            group->setData(0, kHeadingRole, static_cast<int>(ComponentKind::Rule));
+            group->setData(0, kIdRole, fromUtf8(variant->id));
+            group->setData(0, kRuleRoleRole, QString::fromLatin1(role));
+            for (const Component* rule : rules) {
+                if (runtime::ruleRole(*rule) == role &&
+                    runtime::ruleRunsIn(*m_game, *rule, variant->id)) {
+                    items[rule->id] = addItem(group, *rule);
+                    placedRules.insert(rule->id);
+                }
+            }
+        }
+    }
+    for (const Component* rule : rules) {
+        if (!placedRules.count(rule->id)) {
+            items[rule->id] = addItem(heading(ComponentKind::Rule, tr("Rules"), root), *rule);
+        }
     }
 
     // All components of a kind as a table, for changing many at once.

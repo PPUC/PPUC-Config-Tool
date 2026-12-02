@@ -54,7 +54,9 @@ const std::vector<KindInfo>& kinds()
         // A DIP switch is a ROM's setting: it belongs to a variant.
         {K::DipSwitch, "dipSwitch", "dipswitches", "variant", {{"variant", K::Variant}}, {}},
         // The variants a rule or an effect is in; none for all of them.
-        {K::Rule, "rule", "rules", "", {{"variants", K::Variant, true}}, {"variants"}},
+        // role: an effect beside the game (the ROM's or a custom game's), or a custom game's own
+        // rule (runtime/Variants.h).
+        {K::Rule, "rule", "rules", "", {{"variants", K::Variant, true}}, {"variants", "role"}},
         {K::Slide, "slide", "slides", "", {}, {}},
         {K::Variant, "variant", "variants", "", {}, {"title"}},
     };

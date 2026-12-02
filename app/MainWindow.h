@@ -66,6 +66,8 @@ public:
     void redo();
     // Adds a component of the kind under the parent and selects it; its ID, or empty.
     std::string addComponent(model::ComponentKind kind, const std::string& parentId);
+    // Adds a rule of the role (runtime::kRuleEffect, kRuleGame) to the variant and selects it.
+    std::string addRule(const std::string& variantId, const std::string& role);
     // Deletes a component with everything that belongs to it, after asking when `ask`.
     bool deleteComponent(const std::string& id, bool ask = true);
     // Deletes several, one undo step.

@@ -569,6 +569,14 @@
         <translation>Nur deklariert, nicht gebaut: Seine Schalter gehören dem Host (die Tilt-Sperre).</translation>
     </message>
     <message>
+        <source>effect: runs beside the game, the ROM&apos;s or a custom game&apos;s (LED shows, PUP triggers, the interceptor). game: a custom game&apos;s own rule, which runs only where the script engine does.</source>
+        <translation>effect: läuft neben dem Spiel, dem des ROMs oder eines Custom Games (LED-Shows, PUP-Trigger, der Interceptor). game: eine eigene Regel eines Custom Games, die nur läuft, wo die Script-Engine läuft.</translation>
+    </message>
+    <message>
+        <source>The variants it is in; none checked: all of them.</source>
+        <translation>Die Varianten, in denen sie gilt; keine angekreuzt: alle.</translation>
+    </message>
+    <message>
         <source>Off: kept in the project and left out of the game folder, with everything that belongs to it.</source>
         <translation>Aus: bleibt im Projekt, fehlt aber im Spielordner, mit allem, was dazugehört.</translation>
     </message>
@@ -1214,6 +1222,14 @@
     <message>
         <source>&lt;b&gt;PPUC Config Tool&lt;/b&gt; %1&lt;br&gt;Configures PPUC machines: the boards, what is wired to them, and the game&apos;s rules.&lt;br&gt;&lt;a href=&quot;https://github.com/PPUC&quot;&gt;github.com/PPUC&lt;/a&gt;</source>
         <translation>&lt;b&gt;PPUC Config Tool&lt;/b&gt; %1&lt;br&gt;Konfiguriert PPUC-Maschinen: die Boards, was an ihnen hängt, und die Regeln des Spiels.&lt;br&gt;&lt;a href=&quot;https://github.com/PPUC&quot;&gt;github.com/PPUC&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>Effects</source>
+        <translation>Zusatzeffekte</translation>
+    </message>
+    <message>
+        <source>Game Rules</source>
+        <translation>Spielregeln</translation>
     </message>
     <message>
         <source>Tables</source>

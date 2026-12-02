@@ -162,6 +162,14 @@ QString fieldHelp(const std::string& key)
         {"virtual",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Declared, not built: the host owns its switches (the tilt inhibit).")},
+        {"role",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "effect: runs beside the game, the ROM's or a custom game's (LED "
+                           "shows, PUP triggers, the interceptor). game: a custom game's own "
+                           "rule, which runs only where the script engine does.")},
+        {"variants",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The variants it is in; none checked: all of them.")},
         {"enabled",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Off: kept in the project and left out of the game folder, with "
@@ -370,6 +378,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"title", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Title")},
         {"variant", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant")},
         {"variants", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variants")},
+        {"role", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Kind")},
         {"description", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Name")},
         {"number", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Number")},
         {"board", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Board")},

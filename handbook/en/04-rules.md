@@ -6,6 +6,21 @@ the others can call. A disabled rule, or one without Lua, is not written to the 
 
 Select a rule in the tree; its Lua is edited below its fields.
 
+## Effects and game rules
+
+Rules are under the variants they run in ([Game Settings](03-game-settings.md)), in two groups:
+
+- **Effects** run beside the game, the original ROM's or a custom game's: LED shows, GI colors,
+  PUP and Serum triggers, speech, the interceptor. Every variant has them.
+- **Game Rules** are a custom game's own: scoring, modes, bonus, attract. Only a custom game has
+  them, and they run only where the script engine does.
+
+`Kind` says which a rule is, `Variants` which variants it is in; none checked means all of them,
+and such a rule is under every variant. `Add Rule` in the menu of a variant's group adds a rule of
+that kind to that variant. A game rule with no custom game to run in is listed under `Rules` at the
+top. Rules from before variants get their kind on opening: a custom game's are game rules, a ROM
+game's effects.
+
 ## Writing Lua
 
 - **Colors** mark Lua's words, strings, comments, numbers and ppuc's own functions and handlers.

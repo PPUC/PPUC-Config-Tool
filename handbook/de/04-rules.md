@@ -7,6 +7,22 @@ nicht in den Spielordner geschrieben.
 
 Wähle eine Regel im Baum; ihr Lua bearbeitest du unter ihren Feldern.
 
+## Zusatzeffekte und Spielregeln
+
+Regeln stehen unter den Varianten, in denen sie laufen ([Spieleinstellungen](03-game-settings.md)),
+in zwei Gruppen:
+
+- **Zusatzeffekte** laufen neben dem Spiel, dem des Original-ROMs oder eines Custom Games:
+  LED-Shows, GI-Farben, PUP- und Serum-Trigger, Sprache, der Interceptor. Jede Variante hat sie.
+- **Spielregeln** gehören einem Custom Game: Punkte, Modi, Bonus, Attract. Nur ein Custom Game hat
+  sie, und sie laufen nur, wo die Script-Engine läuft.
+
+`Art` sagt, was eine Regel ist, `Varianten`, in welchen Varianten sie gilt; keine angekreuzt heißt
+alle, und eine solche Regel steht unter jeder Variante. `Regel hinzufügen` im Menü der Gruppe einer
+Variante fügt dieser Variante eine Regel dieser Art hinzu. Eine Spielregel ohne Custom Game, in dem
+sie laufen kann, steht oben unter `Regeln`. Regeln von vor den Varianten bekommen ihre Art beim
+Öffnen: die eines Custom Games sind Spielregeln, die eines ROM-Spiels Zusatzeffekte.
+
 ## Lua schreiben
 
 - **Farben** markieren Luas Schlüsselwörter, Strings, Kommentare, Zahlen und ppucs eigene

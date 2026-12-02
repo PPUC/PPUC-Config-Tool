@@ -376,6 +376,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Rule:
         fields = {
             text("title"), integer("weight", 0, 9999), choice("editorMode", {"lua", "blockly"}),
+            authoring(choice("role", {"effect", "game"})),
             authoring(references("variants", K::Variant)),
         };
         break;
@@ -729,6 +730,7 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
         break;
     case K::Rule: {
         fields.set("title", Value::string("New Rule"));
+        fields.set("role", Value::string("effect"));
         int64_t weight = 0;
         for (const Component* rule : game.ofKind(K::Rule)) {
             weight = std::max(weight, intField(rule->fields, "weight") + 100);

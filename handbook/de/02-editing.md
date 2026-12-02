@@ -3,7 +3,7 @@
 `Hilfe -> Handbuch` (F1) öffnet dieses Handbuch neben dem Fenster, bei dem Kapitel zu dem, was
 gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es oben.
 
-Das Fenster zeigt links jedes offene Projekt, in vier Teilen:
+Das Fenster zeigt links jedes offene Projekt, in drei Teilen:
 
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
   Plattform, Münztür und seriellen Port; darunter stehen ihre `ppuc.ini`, das Spielfeld, die
@@ -11,8 +11,8 @@ Das Fenster zeigt links jedes offene Projekt, in vier Teilen:
   und jeder Matrix darauf, und die Attract-Folien. LEDs und Effekte stehen unter ihrem String oder
   Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.
 - `Varianten`: die Spiele, die die Maschine laufen lässt, das Original-ROM und Custom Games, jedes
-  mit seinen Seiten und DIP-Schaltern ([Spieleinstellungen](03-game-settings.md)).
-- `Regeln`: die Lua-Regeln.
+  mit seinen Seiten, DIP-Schaltern und Regeln ([Spieleinstellungen](03-game-settings.md),
+  [Regeln](04-rules.md)).
 - `Tabellen`: alle Teile einer Art in einer Tabelle.
 
 Wähle einen Eintrag, und seine Felder stehen rechts.
@@ -96,7 +96,7 @@ Schritt, jede Position von der ersten bis zur letzten, jede nach ihrer Position 
 mit einer GI-String-Nummer, Farbe und Rolle. Eine Reihe über eine Position, die schon eine andere
 LED hat, wird abgelehnt; der String wächst, wenn die Reihe über sein Ende hinausgeht.
 
-Rechtsklick auf `Regeln` oder `Folien` für `Reihenfolge...`: Zieh sie in die Reihenfolge, in der
+Rechtsklick auf `Zusatzeffekte` oder `Spielregeln` einer Variante, oder auf `Folien`, für `Reihenfolge...`: Zieh sie in die Reihenfolge, in der
 sie geladen oder gezeigt werden.
 
 ## Hinzufügen und Löschen

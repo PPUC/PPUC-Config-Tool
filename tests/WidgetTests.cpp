@@ -107,11 +107,21 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 4 && root->child(0)->text(0) == QLatin1String("Machine") &&
+    expect(root && root->childCount() == 3 && root->child(0)->text(0) == QLatin1String("Machine") &&
                root->child(1)->text(0) == QLatin1String("Variants") &&
-               root->child(2)->text(0) == QLatin1String("Rules") &&
-               root->child(3)->text(0) == QLatin1String("Tables"),
-           "the machine, the variants, the rules and the tables under the game");
+               root->child(2)->text(0) == QLatin1String("Tables"),
+           "the machine, the variants and the tables under the game");
+    // The original ROM's rule is an effect, under its variant.
+    QTreeWidgetItem* variantNode = root->child(1)->child(0);
+    QTreeWidgetItem* effects = nullptr;
+    for (int i = 0; variantNode && i < variantNode->childCount(); ++i) {
+        if (variantNode->child(i)->text(0) == QLatin1String("Effects")) {
+            effects = variantNode->child(i);
+        }
+    }
+    expect(effects && effects->childCount() == 1 &&
+               effects->child(0)->text(0).contains(QLatin1String("attract")),
+           "the rule is under the variant's effects");
     QTreeWidgetItem* machine = root->child(0);
     int boards = 0;
     for (int i = 0; i < machine->childCount(); ++i) {
@@ -251,7 +261,8 @@ void testSettingsPages()
     QTreeWidgetItemIterator it(window.tree());
     while (*it) {
         if ((*it)->data(0, Qt::UserRole).toString() == QString::fromStdString(variantId) &&
-            !(*it)->data(0, Qt::UserRole + 2).isValid()) {
+            !(*it)->data(0, Qt::UserRole + 2).isValid() &&
+            !(*it)->data(0, Qt::UserRole + 1).isValid()) {
             variantItem = *it;
         }
         ++it;
@@ -259,7 +270,7 @@ void testSettingsPages()
     expect(variantItem && variantItem->parent() &&
                variantItem->parent()->text(0) == QLatin1String("Variants") &&
                variantItem->childCount() ==
-                   static_cast<int>(model::variantPages("pinmame").size()),
+                   static_cast<int>(model::variantPages("pinmame").size()) + 1,
            "the variant is under Variants, with its pages");
     window.selectComponent(variantId);
     settle();
@@ -1518,6 +1529,21 @@ void testMachineAndVariantPages()
                window.editor()->fieldWidget("ini.Menu.Title") != nullptr &&
                window.editor()->fieldWidget("ini.Game.Rom") == nullptr,
            "the variant's start menu card has the [Menu] keys only");
+
+    // A custom game has game rules beside its effects; a rule added there is one of its.
+    window.applyEdit(edit::setField(*window.game(), variant, "ini.Game.Engine",
+                                    value::Value::string("script")));
+    settle();
+    const std::string rule = window.addRule(variant, runtime::kRuleGame);
+    settle();
+    const model::Component* added = window.game()->find(rule);
+    expect(added && runtime::ruleRole(*added) == runtime::kRuleGame &&
+               model::fieldAt(added->fields, "variants")->items().size() == 1,
+           "a game rule of the variant");
+    const QTreeWidgetItem* current = window.tree()->currentItem();
+    expect(current && current->parent() &&
+               current->parent()->text(0) == QLatin1String("Game Rules"),
+           "chosen under the variant's game rules");
 }
 
 // Several projects in one window, closing one, and opening them again at the next start.

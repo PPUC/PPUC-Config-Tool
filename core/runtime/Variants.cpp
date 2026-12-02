@@ -111,6 +111,46 @@ bool inVariant(const Component& component, const std::string& variantId)
     }
 }
 
+std::string ruleRole(const Component& rule)
+{
+    return model::textField(rule.fields, "role") == kRuleGame ? kRuleGame : kRuleEffect;
+}
+
+bool ruleRunsIn(const Game& game, const Component& rule, const std::string& variantId)
+{
+    if (!inVariant(rule, variantId)) {
+        return false;
+    }
+    if (ruleRole(rule) != kRuleGame) {
+        return true;
+    }
+    const Component* variant = game.find(variantId);
+    return !variant || variant->kind != ComponentKind::Variant || variantEngine(*variant) == "script";
+}
+
+void ensureRuleRoles(Game& game)
+{
+    const std::vector<const Component*> all = variants(game);
+    std::vector<std::pair<std::string, bool>> scripted;
+    for (const Component* variant : all) {
+        scripted.emplace_back(variant->id, variantEngine(*variant) == "script");
+    }
+    for (Component& rule : game.components()) {
+        if (rule.kind != ComponentKind::Rule || !model::textField(rule.fields, "role").empty()) {
+            continue;
+        }
+        bool any = false;
+        bool allScript = true;
+        for (const auto& [id, script] : scripted) {
+            if (inVariant(rule, id)) {
+                any = true;
+                allScript = allScript && script;
+            }
+        }
+        rule.fields.set("role", Value::string(any && allScript ? kRuleGame : kRuleEffect));
+    }
+}
+
 Game resolveVariant(const Game& game, const std::string& variantId)
 {
     Game resolved = game;
@@ -132,7 +172,9 @@ Game resolveVariant(const Game& game, const std::string& variantId)
     components.erase(std::remove_if(components.begin(), components.end(),
                                     [&](const Component& component) {
                                         return component.kind == ComponentKind::Variant ||
-                                               !inVariant(component, variantId);
+                                               !inVariant(component, variantId) ||
+                                               (component.kind == ComponentKind::Rule &&
+                                                !ruleRunsIn(game, component, variantId));
                                     }),
                      components.end());
     // What is left is in this game: the DIP switches lose the variant they belonged to.
@@ -153,7 +195,9 @@ Game resolveDefault(const Game& game)
 std::string ensureVariant(Game& game)
 {
     if (const Component* existing = defaultVariant(game)) {
-        return existing->id;
+        const std::string id = existing->id;
+        ensureRuleRoles(game);
+        return id;
     }
     Value& machine = game.game().fields;
     Value fields = Value::map();
@@ -231,6 +275,7 @@ std::string ensureVariant(Game& game)
             component.fields.set("variant", Value::string(id));
         }
     }
+    ensureRuleRoles(game);
     return id;
 }
 

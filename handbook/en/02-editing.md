@@ -3,16 +3,15 @@
 `Help -> Handbook` (F1) opens this handbook beside the window, at the chapter about what is
 shown: a rule's, a table's, the playfield's. Search it at the top.
 
-The window shows each open project on the left, in four parts:
+The window shows each open project on the left, in three parts:
 
 - `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
   door and serial port; below it are its `ppuc.ini`, the playfield, the wiring (`wiring.md`) and
   the media, then the boards with every switch, output, LED string and matrix on them, and the
   attract slides. LEDs and effects are under their string or output, matrix switches and lamps
   under their matrix.
-- `Variants`: the games the machine runs, the original ROM and custom games, each with its pages
-  and DIP switches ([Game Settings](03-game-settings.md)).
-- `Rules`: the Lua rules.
+- `Variants`: the games the machine runs, the original ROM and custom games, each with its pages,
+  its DIP switches and its rules ([Game Settings](03-game-settings.md), [Rules](04-rules.md)).
 - `Tables`: every part of a kind in one table.
 
 Choose an entry, and its fields are on the right.
@@ -92,7 +91,7 @@ first to the last, each named after its position ("GI 12"), with one GI string n
 role. A run over a position another LED already has is refused; the string grows when the run
 goes beyond its end.
 
-Right-click `Rules` or `Slides` for `Order...`: drag them into the order they are loaded or
+Right-click a variant's `Effects` or `Game Rules`, or `Slides`, for `Order...`: drag them into the order they are loaded or
 shown in.
 
 ## Adding and deleting

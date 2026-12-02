@@ -47,6 +47,19 @@ namespace ppucconfig::runtime {
 // project file, a new game. Its ID, or the existing default variant's.
 std::string ensureVariant(model::Game& game);
 
+// A rule is an effect, which runs beside any game (LED shows, PUP triggers, the interceptor), or
+// a custom game's own rule ("game"), which runs only where the script engine does.
+inline constexpr const char* kRuleEffect = "effect";
+inline constexpr const char* kRuleGame = "game";
+[[nodiscard]] std::string ruleRole(const model::Component& rule);
+// Whether the rule runs in the variant: it names it or none, and a game rule only in a custom
+// game.
+[[nodiscard]] bool ruleRunsIn(const model::Game& game, const model::Component& rule,
+                              const std::string& variantId);
+// Gives the rules that have no role one: a game rule where every variant it is in is a custom
+// game, an effect otherwise. Run with ensureVariant(), on every project and import.
+void ensureRuleRoles(model::Game& game);
+
 // What a variant is called in the tree when it has no title of its own: "ROM dh_lx2", or
 // "Custom Game".
 [[nodiscard]] std::string variantEngine(const model::Component& variant);

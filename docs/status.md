@@ -70,8 +70,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   variants. `ensureVariant()` runs on every import, project open, wizard and new game. The tree
   (step 2) is Machine (page `machine`, its ini, playfield, wiring and media pages, the boards, the
   slides), Variants (pages by engine, `model::variantPages(engine)`, and the start menu card
-  `menu`), Rules, Tables. Next: rules grouped as effects and game rules, the export dialog,
-  importing a download as a variant.
+  `menu`), Rules, Tables. Rules (step 3) have a `role`, effect or
+  game (`runtime::ruleRole`, `ruleRunsIn`; a game rule only in a script variant), set on
+  opening by `ensureRuleRoles()`, and are under each variant they run in. Next: the export
+  dialog, importing a download as a variant.
 - Several projects in one window (`MainWindow::OpenProject`): a tree root each; the active
   project's game, path and history live in the window's members and are parked in its slot
   when another becomes active. The open project files are kept in QSettings
