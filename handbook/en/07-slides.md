@@ -5,7 +5,7 @@ a minute by default), ppuc shows the game's slides on the backglass screen: a ph
 playfield with the targets marked and a line or two saying what they do. Any switch ends them.
 
 The slides are under `Slides` in the tree, in their order. Right-click `Slides` (or the game) to
-add one; `Tables -> Slides` lists all of them.
+add one; `Machine -> Summaries -> Slides` lists all of them.
 
 ## A slide
 

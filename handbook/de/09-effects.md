@@ -3,7 +3,7 @@
 Ein Effekt ist etwas, das ein Board von selbst abspielt: eine Spule oder Lampe an einem Ausgang,
 die in einem Muster pulst (der Effekt eines Ausgangs), oder ein Muster, das über einen
 LED-String läuft (ein LED-Effekt). Füge einen hinzu, indem du einen Ausgang oder einen
-LED-String im Baum rechtsklickst; `Tabellen -> Ausgangs-Effekte` und `Tabellen -> LED-Effekte`
+LED-String im Baum rechtsklickst; `Übersichten -> Ausgangs-Effekte` und `Übersichten -> LED-Effekte`
 listen alle auf.
 
 ## Was einen Effekt startet

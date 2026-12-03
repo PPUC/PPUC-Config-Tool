@@ -6,7 +6,7 @@ Foto des Spielfelds mit markierten Zielen und ein, zwei Zeilen dazu, was sie tun
 beendet sie.
 
 Die Folien stehen unter `Folien` im Baum, in ihrer Reihenfolge. Rechtsklicke `Folien` (oder das
-Spiel), um eine hinzuzufügen; `Tabellen -> Folien` listet alle auf.
+Spiel), um eine hinzuzufügen; `Maschine -> Übersichten -> Folien` listet alle auf.
 
 ## Eine Folie
 

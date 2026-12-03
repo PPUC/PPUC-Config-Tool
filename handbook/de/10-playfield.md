@@ -38,7 +38,7 @@ Bildern mit.
   Formular des Geräts zu öffnen.
 - Rechtsklicke einen Punkt, um das Gerät vom Spielfeld zu nehmen.
 
-Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Tabellen` zeigt die Spalte
+Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersichten` zeigt die Spalte
 `Spielfeld` die Position eines Geräts.
 
 ## Dokumente

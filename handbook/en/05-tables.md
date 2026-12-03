@@ -1,9 +1,9 @@
-# Tables and Colors
+# Summaries and Colors
 
-## Tables
+## Summaries
 
-`Tables` in the tree lists every kind of part the game has, with how many: `Switches (58)`,
-`Outputs (17)`, `LEDs (240)`. Select one to see all parts of that kind in a table, a column per
+`Summaries` in the tree lists every kind of part the game has, with how many: under `Machine`
+`Switches (58)`, `Outputs (17)`, `LEDs (240)`, under `Variants` `Rules` and `DIP Switches`. Select one to see all parts of that kind in a table, a column per
 field. Click a column's header to sort by it; drag a header to move the column.
 
 - **One cell:** double-click it, or select it and type or press F2. A list (a board, a choice)

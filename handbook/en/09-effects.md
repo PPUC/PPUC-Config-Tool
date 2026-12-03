@@ -2,8 +2,8 @@
 
 An effect is something a board plays by itself: a coil or lamp of an output pulsing in a
 pattern (an output's effect), or a pattern running along an LED string (an LED effect). Add one
-by right-clicking an output or an LED string in the tree; `Tables -> Output Effects` and
-`Tables -> LED Effects` list them all.
+by right-clicking an output or an LED string in the tree; `Summaries -> Output Effects` and
+`Summaries -> LED Effects` list them all.
 
 ## What starts an effect
 

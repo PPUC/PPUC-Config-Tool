@@ -22,7 +22,7 @@ the boards are configured for, no more and no fewer. Disabled devices are not in
   (the supply side, where a coil's diode has its band) and `Wire to ground (driver)` (a WPC
   manual's DRIVE WIRE), a matrix switch's `Wire to the row` and `Wire to the column`; as the
   manual writes them, base color first (Gry-Yel). They are config-tool's cable color 1 and 2. A
-  table gets wire columns as soon as one of its devices has a color. In `Tables`, select many
+  table gets wire columns as soon as one of its devices has a color. In `Summaries`, select many
   devices to give them their colors at once (the column takes both, separated by a comma).
 
 A board without a type is shown as an IO_16_8_1, as libppuc reads it, and says so.

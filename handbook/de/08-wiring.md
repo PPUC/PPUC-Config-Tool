@@ -26,7 +26,7 @@ stehen nicht darin.
   Spule ihren Ring hat) und `Kabel zur Masse (Treiber)` (die DRIVE WIRE einer WPC-Anleitung), bei
   einem Matrix-Schalter `Kabel zur Zeile` und `Kabel zur Spalte`; so wie die Anleitung sie
   schreibt, Grundfarbe zuerst (Gry-Yel). Es sind die Kabelfarben 1 und 2 von config-tool. Eine
-  Tabelle bekommt Kabel-Spalten, sobald eines ihrer Geräte eine Farbe hat. Wähle in `Tabellen`
+  Tabelle bekommt Kabel-Spalten, sobald eines ihrer Geräte eine Farbe hat. Wähle in `Übersichten`
   viele Geräte aus, um ihnen ihre Farben auf einmal zu geben (die Spalte nimmt beide, durch ein
   Komma getrennt).
 

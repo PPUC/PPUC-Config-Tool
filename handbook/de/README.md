@@ -8,7 +8,7 @@ Aktualisiere es in derselben Änderung, sobald sich eine Funktion ändert, die d
 - [Bearbeiten](02-editing.md)
 - [Spieleinstellungen](03-game-settings.md)
 - [Regeln](04-rules.md)
-- [Tabellen und Farben](05-tables.md)
+- [Übersichten und Farben](05-tables.md)
 - [Medien](06-media.md)
 - [Folien](07-slides.md)
 - [Verkabelung](08-wiring.md)

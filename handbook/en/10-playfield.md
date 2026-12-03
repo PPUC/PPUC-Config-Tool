@@ -35,7 +35,7 @@ pictures.
 - Click a dot to choose its device in the list; double-click it to open the device's form.
 - Right-click a dot to take the device off the playfield.
 
-Each placing is one step for `Edit -> Undo`. In `Tables`, the `Playfield` column shows a
+Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a
 device's position.
 
 ## Documents

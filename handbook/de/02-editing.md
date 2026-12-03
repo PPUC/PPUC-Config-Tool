@@ -8,12 +8,12 @@ Das Fenster zeigt links jedes offene Projekt, in drei Teilen:
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
   Plattform, Münztür und seriellen Port; darunter stehen ihre `ppuc.ini`, das Spielfeld, die
   Verkabelung (`wiring.md`) und die Medien, dann die Boards mit jedem Schalter, Ausgang, LED-String
-  und jeder Matrix darauf, und die Attract-Folien. LEDs und Effekte stehen unter ihrem String oder
+  und jeder Matrix darauf, die Attract-Folien und `Übersichten`: alle Teile einer Art in einer
+  Tabelle. LEDs und Effekte stehen unter ihrem String oder
   Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.
 - `Varianten`: die Spiele, die die Maschine laufen lässt, das Original-ROM und Custom Games, jedes
   mit seinen Seiten, DIP-Schaltern und Regeln ([Spieleinstellungen](03-game-settings.md),
-  [Regeln](04-rules.md)).
-- `Tabellen`: alle Teile einer Art in einer Tabelle.
+  [Regeln](04-rules.md)), und `Übersichten` aller Regeln und DIP-Schalter.
 
 Wähle einen Eintrag, und seine Felder stehen rechts.
 

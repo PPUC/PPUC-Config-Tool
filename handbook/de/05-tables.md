@@ -1,9 +1,10 @@
-# Tabellen und Farben
+# Übersichten und Farben
 
-## Tabellen
+## Übersichten
 
-`Tabellen` im Baum listet jede Art von Teil auf, die das Spiel hat, mit ihrer Anzahl:
-`Schalter (58)`, `Ausgänge (17)`, `LEDs (240)`. Wähle eine, um alle Teile dieser Art in einer
+`Übersichten` im Baum listet jede Art von Teil auf, die das Spiel hat, mit ihrer Anzahl: unter
+`Maschine` `Schalter (58)`, `Ausgänge (17)`, `LEDs (240)`, unter `Varianten` `Regeln` und
+`DIP-Schalter`. Wähle eine, um alle Teile dieser Art in einer
 Tabelle zu sehen, eine Spalte pro Feld. Klick auf den Kopf einer Spalte, um nach ihr zu sortieren;
 zieh einen Kopf, um die Spalte zu verschieben.
 

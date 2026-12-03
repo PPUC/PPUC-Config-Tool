@@ -1976,7 +1976,7 @@
     </message>
     <message>
         <source>Tables</source>
-        <translation>Tabellen</translation>
+        <translation type="vanished">Tabellen</translation>
     </message>
     <message>
         <source>DIP Switches</source>
@@ -2057,6 +2057,10 @@
     <message>
         <source>Connector %1</source>
         <translation>Anschluss %1</translation>
+    </message>
+    <message>
+        <source>Summaries</source>
+        <translation>Übersichten</translation>
     </message>
     <message>
         <source>No issues.</source>

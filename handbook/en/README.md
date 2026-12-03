@@ -8,7 +8,7 @@ whenever a user-visible feature changes.
 - [Editing](02-editing.md)
 - [Game Settings](03-game-settings.md)
 - [Rules](04-rules.md)
-- [Tables and Colors](05-tables.md)
+- [Summaries and Colors](05-tables.md)
 - [Media](06-media.md)
 - [Slides](07-slides.md)
 - [Wiring](08-wiring.md)

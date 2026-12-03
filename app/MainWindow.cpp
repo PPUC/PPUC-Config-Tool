@@ -2179,16 +2179,25 @@ void MainWindow::rebuildTree()
         }
     }
 
-    // All components of a kind as a table, for changing many at once.
-    auto* tables = new QTreeWidgetItem(root, {tr("Tables")});
+    // All components of a kind as a table, for changing many at once: the machine's parts under
+    // the machine, the variants' (rules, DIP switches) under the variants.
+    QTreeWidgetItem* machineSummaries = nullptr;
+    QTreeWidgetItem* variantSummaries = nullptr;
     std::map<ComponentKind, QTreeWidgetItem*> tableItems;
     for (const ComponentKind kind : TableEditor::tableKinds()) {
         const std::size_t count = m_game->ofKind(kind).size();
         if (count == 0) {
             continue;
         }
+        const bool ofVariants = kind == ComponentKind::Rule || kind == ComponentKind::DipSwitch;
+        QTreeWidgetItem*& summaries = ofVariants ? variantSummaries : machineSummaries;
+        if (!summaries) {
+            summaries = new QTreeWidgetItem(
+                ofVariants ? heading(ComponentKind::Variant, tr("Variants"), root) : machine,
+                {tr("Summaries")});
+        }
         auto* item = new QTreeWidgetItem(
-            tables, {tr("%1 (%2)").arg(TableEditor::tableTitle(kind)).arg(count)});
+            summaries, {tr("%1 (%2)").arg(TableEditor::tableTitle(kind)).arg(count)});
         item->setData(0, kTableRole, static_cast<int>(kind));
         tableItems[kind] = item;
     }

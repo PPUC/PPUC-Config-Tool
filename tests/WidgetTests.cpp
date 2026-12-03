@@ -114,10 +114,29 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 3 && root->child(0)->text(0) == QLatin1String("Machine") &&
-               root->child(1)->text(0) == QLatin1String("Variants") &&
-               root->child(2)->text(0) == QLatin1String("Tables"),
-           "the machine, the variants and the tables under the game");
+    expect(root && root->childCount() == 2 && root->child(0)->text(0) == QLatin1String("Machine") &&
+               root->child(1)->text(0) == QLatin1String("Variants"),
+           "the machine and the variants under the game");
+    auto lastChild = [](QTreeWidgetItem* item) {
+        return item->childCount() ? item->child(item->childCount() - 1) : nullptr;
+    };
+    QTreeWidgetItem* machineSummaries = lastChild(root->child(0));
+    QTreeWidgetItem* variantSummaries = lastChild(root->child(1));
+    auto lists = [](QTreeWidgetItem* summaries, const QString& prefix) {
+        for (int i = 0; summaries && i < summaries->childCount(); ++i) {
+            if (summaries->child(i)->text(0).startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    expect(machineSummaries && machineSummaries->text(0) == QLatin1String("Summaries") &&
+               lists(machineSummaries, QStringLiteral("Switches (")) &&
+               !lists(machineSummaries, QStringLiteral("Rules (")),
+           "the machine's summaries under the machine");
+    expect(variantSummaries && variantSummaries->text(0) == QLatin1String("Summaries") &&
+               lists(variantSummaries, QStringLiteral("Rules (")),
+           "the rules' summary under the variants");
     // The original ROM's rule is an effect, under its variant.
     QTreeWidgetItem* variantNode = root->child(1)->child(0);
     QTreeWidgetItem* effects = nullptr;
@@ -136,8 +155,8 @@ void testEditThroughTheForm()
         const model::Component* component = window.game()->find(id.toStdString());
         boards += component && component->kind == ComponentKind::Board ? 1 : 0;
     }
-    expect(machine->childCount() == static_cast<int>(model::gamePages().size()) + 3 && boards == 3,
-           "the machine's pages and its three boards");
+    expect(machine->childCount() == static_cast<int>(model::gamePages().size()) + 4 && boards == 3,
+           "the machine's pages, its three boards and its summaries");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();
