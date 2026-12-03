@@ -1921,7 +1921,7 @@
     </message>
     <message>
         <source>The game goes into ppuc/ beside the table with &lt;table&gt;.ppuc.yaml, and the table plays it in place of its ROM. VPX&apos;s PPUC plugin must be enabled.</source>
-        <translation>Das Spiel kommt nach ppuc/ neben den Tisch, mit &lt;tisch&gt;.ppuc.yaml, und der Tisch spielt es statt seines ROMs. Das PPUC-Plugin von VPX muss aktiviert sein.</translation>
+        <translation type="vanished">Das Spiel kommt nach ppuc/ neben den Tisch, mit &lt;tisch&gt;.ppuc.yaml, und der Tisch spielt es statt seines ROMs. Das PPUC-Plugin von VPX muss aktiviert sein.</translation>
     </message>
     <message>
         <source>Visual Pinball X: %1</source>
@@ -2033,6 +2033,22 @@
     <message>
         <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
         <translation>Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>A table in the variant&apos;s table folder plays with everything in it: the game is written there with its packs. Any other table gets the game in ppuc/ beside it. Either plays it in place of its ROM (&lt;table&gt;.ppuc.yaml); VPX&apos;s PPUC plugin must be enabled.</source>
+        <translation>Ein Tisch im Tischordner der Variante spielt mit allem, was darin liegt: Das Spiel wird mit seinen Packs dorthin geschrieben. Jeder andere Tisch bekommt das Spiel in ppuc/ neben sich. Beide spielen es anstelle ihres ROMs (&lt;Tisch&gt;.ppuc.yaml); das PPUC-Plugin von VPX muss eingeschaltet sein.</translation>
+    </message>
+    <message>
+        <source>A table package: the variant&apos;s table folder with its table, packs and game, as a zip to pass on</source>
+        <translation>Ein Tischpaket: der Tischordner der Variante mit Tisch, Packs und Spiel, als Zip zum Weitergeben</translation>
+    </message>
+    <message>
+        <source>Save the project first: the table folders are beside it.</source>
+        <translation>Speichere das Projekt zuerst: Die Tischordner liegen daneben.</translation>
+    </message>
+    <message>
+        <source>Export Table Package</source>
+        <translation>Tischpaket exportieren</translation>
     </message>
     <message>
         <source>Not placed</source>
@@ -2211,8 +2227,12 @@
         <translation>Sound- und Video-Packs</translation>
     </message>
     <message>
+        <source>An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ under its own folder name. Choose the pack&apos;s zip or its folder; it is read from there when the project is saved, so keep it until then. A project folder keeps packs, music and the table in its tables/ folder, out of the repository.</source>
+        <translation>Ein AltSound-Pack kommt nach pinmame/altsound/%1/, ein PUP-Pack nach pup/pupvideos/ unter seinem eigenen Ordnernamen. Wähle das Zip des Packs oder seinen Ordner; es wird beim Speichern des Projekts von dort gelesen, behalte es also bis dahin. Ein Projektordner hält Packs, Musik und den Tisch in seinem Ordner tables/, außerhalb des Repositorys.</translation>
+    </message>
+    <message>
         <source>An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ under its own folder name. Choose the pack&apos;s zip; it is read from there when the project is saved, so keep it until then.</source>
-        <translation>Ein AltSound-Pack kommt nach pinmame/altsound/%1/, ein PUP-Pack nach pup/pupvideos/ unter seinem eigenen Ordnernamen. Wähle das Zip des Packs; es wird beim Speichern des Projekts von dort gelesen, also bewahre es bis dahin auf.</translation>
+        <translation type="vanished">Ein AltSound-Pack kommt nach pinmame/altsound/%1/, ein PUP-Pack nach pup/pupvideos/ unter seinem eigenen Ordnernamen. Wähle das Zip des Packs; es wird beim Speichern des Projekts von dort gelesen, also bewahre es bis dahin auf.</translation>
     </message>
     <message>
         <source>&lt;rom&gt;</source>
@@ -2242,12 +2262,20 @@
         <translation>PUP-Pack hinzufügen...</translation>
     </message>
     <message>
+        <source>From a Zip...</source>
+        <translation>Aus einem Zip...</translation>
+    </message>
+    <message>
         <source>Add Pack</source>
         <translation>Pack hinzufügen</translation>
     </message>
     <message>
         <source>Zip archives (*.zip)</source>
         <translation>Zip-Archive (*.zip)</translation>
+    </message>
+    <message>
+        <source>From a Folder...</source>
+        <translation>Aus einem Ordner...</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -3333,6 +3361,10 @@
     <message>
         <source>%1 is not a zip archive</source>
         <translation>%1 ist kein Zip-Archiv</translation>
+    </message>
+    <message>
+        <source>%1 is not a folder</source>
+        <translation>%1 ist kein Ordner</translation>
     </message>
     <message>
         <source>the pack cannot be unpacked</source>

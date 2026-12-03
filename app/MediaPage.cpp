@@ -9,6 +9,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
@@ -579,8 +580,9 @@ QWidget* MediaPage::createPacks()
     const std::string romOfGame = rom();
     auto* note = new QLabel(
         tr("An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ "
-           "under its own folder name. Choose the pack's zip; it is read from there when the "
-           "project is saved, so keep it until then.")
+           "under its own folder name. Choose the pack's zip or its folder; it is read from there "
+           "when the project is saved, so keep it until then. A project folder keeps packs, "
+           "music and the table in its tables/ folder, out of the repository.")
             .arg(romOfGame.empty() ? tr("<rom>") : fromUtf8(romOfGame)),
         box);
     note->setWordWrap(true);
@@ -604,13 +606,21 @@ QWidget* MediaPage::createPacks()
           std::pair{runtime::PackKind::Pup, tr("Add PUP Pack...")}}) {
         auto* add = new QPushButton(label, box);
         add->setEnabled(!romOfGame.empty() || kind == runtime::PackKind::Pup);
-        connect(add, &QPushButton::clicked, this, [this, kind = kind] {
+        auto* menu = new QMenu(add);
+        menu->addAction(tr("From a Zip..."), this, [this, kind = kind] {
             const QString zip = QFileDialog::getOpenFileName(this, tr("Add Pack"), QString(),
                                                              tr("Zip archives (*.zip)"));
             if (!zip.isEmpty()) {
                 addPack(kind, io::pathFromUtf8(toUtf8(zip)));
             }
         });
+        menu->addAction(tr("From a Folder..."), this, [this, kind = kind] {
+            const QString folder = QFileDialog::getExistingDirectory(this, tr("Add Pack"));
+            if (!folder.isEmpty()) {
+                addPack(kind, io::pathFromUtf8(toUtf8(folder)));
+            }
+        });
+        add->setMenu(menu);
         buttons->addWidget(add);
     }
     auto* remove = new QPushButton(tr("Remove"), box);
@@ -627,7 +637,10 @@ QWidget* MediaPage::createPacks()
 
 bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip)
 {
-    runtime::PackResult pack = runtime::packFromZip(kind, rom(), zip);
+    std::error_code code;
+    runtime::PackResult pack = std::filesystem::is_directory(zip, code)
+                                   ? runtime::packFromFolder(kind, rom(), zip)
+                                   : runtime::packFromZip(kind, rom(), zip);
     if (!pack.error.empty()) {
         warn(this, tr("Cannot Add"), translated(pack.errorText, pack.error));
         return false;

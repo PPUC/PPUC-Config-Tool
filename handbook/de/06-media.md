@@ -47,8 +47,9 @@ hatte.
 ## Sound- und Video-Packs
 
 Ein **AltSound**-Pack (die Sounds des ROMs ersetzt) und ein **PUP**-Pack (Videos für PinUP
-Player) kommen als Zip-Archive. `AltSound-Pack hinzufügen...` und `PUP-Pack hinzufügen...`
-nehmen das Zip und legen seine Dateien dort ab, wo config-tool sie abgelegt hat:
+Player) kommen als Zip-Archive oder als Ordner, wie Visual Pinball X sie hält. `AltSound-Pack
+hinzufügen...` und `PUP-Pack hinzufügen...` nehmen das Zip (`Aus einem Zip...`) oder den Ordner
+des Packs (`Aus einem Ordner...`) und legen seine Dateien dort ab, wo config-tool sie abgelegt hat:
 
 - ein AltSound-Pack nach `pinmame/altsound/<rom>/` (das ROM ist `[Game] Rom` aus `ppuc.ini`);
   ein Pack, das alles in einen Ordner verpackt, wird ausgepackt;
@@ -57,9 +58,14 @@ nehmen das Zip und legen seine Dateien dort ab, wo config-tool sie abgelegt hat:
 
 Ein Pack ersetzt das in seinem Ordner. `__MACOSX` und `.DS_Store` von macOS werden ausgelassen,
 und ein Zip mit einem Eintrag, der aus seinem Ordner herauszeigt, wird ganz abgelehnt. Die
-Dateien werden erst beim Speichern des Projekts aus dem Zip gelesen, nicht vorher: Packs werden
-gigabytegroß. Behalte das Zip, bis du gespeichert hast. `Entfernen` nimmt das ausgewählte Pack
-heraus.
+Dateien werden erst beim Speichern des Projekts aus dem Zip oder dem Ordner gelesen, nicht vorher:
+Packs werden gigabytegroß. Behalte sie, bis du gespeichert hast. `Entfernen` nimmt das ausgewählte
+Pack heraus.
+
+Ein Projektordner hält die Packs, die Musik und den Tisch aus seinen eigenen Dateien heraus, in
+seinen Tischordnern (siehe [Projektdateien](01-project-files.md)), damit ein Repository sie nicht
+enthält. Ein Pack-Ordner kann auch von Hand in den Tischordner der Variante kopiert werden; das
+nächste Öffnen findet ihn.
 
 Ein aus config-tool importiertes Spiel bringt seine Packs mit, auf dieselbe Weise ausgepackt.
 

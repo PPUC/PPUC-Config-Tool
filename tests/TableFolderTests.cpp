@@ -1,0 +1,223 @@
+// Table folders and local files (project/TableFolder.h).
+
+#include "TestSupport.h"
+
+#include <memory>
+
+#include "edit/History.h"
+#include "io/Yaml.h"
+#include "io/Zip.h"
+#include "model/Schema.h"
+#include "project/ProjectFile.h"
+#include "project/TableFolder.h"
+#include "runtime/GameFolderImport.h"
+#include "runtime/Packs.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+
+using namespace ppucconfig;
+using model::ComponentKind;
+using test::expect;
+using value::Value;
+
+namespace {
+
+namespace fs = std::filesystem;
+
+void apply(model::Game& game, edit::Command command)
+{
+    edit::History history;
+    history.apply(game, std::move(command));
+}
+
+void addBytes(model::Game& game, const std::string& path, const std::string& bytes)
+{
+    model::Asset asset;
+    asset.path = path;
+    asset.bytes = std::make_shared<const std::string>(bytes);
+    game.assets().push_back(std::move(asset));
+}
+
+bool hasAsset(const model::Game& game, const std::string& path)
+{
+    for (const model::Asset& asset : game.assets()) {
+        if (asset.path == path) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void testPaths()
+{
+    expect(project::isLocalFile("pup/pupvideos/rom/a.mp4") &&
+               project::isLocalFile("pinmame/altsound/rom/altsound.csv") &&
+               project::isLocalFile("music/a.ogg") && project::isLocalFile("Table.VPX") &&
+               project::isLocalFile("Table.directb2s"),
+           "packs, music, the table and its backglass are local files");
+    expect(!project::isLocalFile("pinmame/roms/rom.zip") && !project::isLocalFile("rules/a.lua") &&
+               !project::isLocalFile("scoreboard/frame.png") &&
+               !project::isLocalFile("sub/Table.vpx"),
+           "the ROM, the rules, the scoreboard are not; a table only at the top");
+    expect(project::tablePath("pup/pupvideos/rom/a.mp4", "g") == "pupvideos/rom/a.mp4" &&
+               project::tablePath("pinmame/roms/rom.zip", "g") == "pinmame/roms/rom.zip" &&
+               project::tablePath("music/a.ogg", "g") == "ppuc/g/music/a.ogg" &&
+               project::tablePath("ppuc.ini", "g") == "ppuc/g/ppuc.ini",
+           "where VPX's plugins look, else in the game folder");
+    expect(project::localGamePath("pupvideos/rom/a.mp4", "g") == "pup/pupvideos/rom/a.mp4" &&
+               project::localGamePath("ppuc/g/music/a.ogg", "g") == "music/a.ogg" &&
+               !project::localGamePath("ppuc/g/ppuc.ini", "g") &&
+               !project::localGamePath("pinmame/roms/rom.zip", "g") &&
+               !project::localGamePath("ppuc/other/music/a.ogg", "g") &&
+               !project::localGamePath("ppuc/g/state/music/a.ogg", "g"),
+           "and back, for local files only");
+}
+
+void testSaveOpenAndPackage()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    game.game().fields.set("title", Value::string("Minimal"));
+    const std::string original = runtime::variants(game).front()->id;
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    apply(game, edit::setField(game, custom, "title", Value::string("Trinity")));
+    apply(game, edit::setField(game, custom, "ini.Game.Engine", Value::string("script")));
+    apply(game, edit::setField(game, custom, "ini.Game.Rom", Value::string("ppuc_trinity_01")));
+    const std::string own = runtime::variantFilesPrefix(custom);
+    addBytes(game, own + "pup/pupvideos/ppuc_trinity_01/triggers.pup", "triggers");
+    addBytes(game, own + "pinmame/altsound/ppuc_trinity_01/altsound.csv", "csv");
+    addBytes(game, own + "Trinity.vpx", "table");
+    addBytes(game, own + "music/theme.ogg", "theme");
+    addBytes(game, "music/machine.ogg", "machine");
+
+    test::TemporaryFolder temporary;
+    const fs::path folder = temporary.path() / "Minimal";
+    const project::SaveResult saved = project::saveProject(game, folder, {});
+    expect(saved.ok, "the project folder saves: " + saved.error);
+
+    // Nothing local among the project's files.
+    expect(!fs::exists(folder / "music") && !fs::exists(folder / "pup") &&
+               !fs::exists(folder / "project/media/variants" / custom),
+           "the local files are not in the project's files");
+    const fs::path tables = folder / "tables";
+    const fs::path trinity = tables / "minimal-trinity";
+    expect(io::readTextFile(tables / ".gitignore").value_or("").find("\n*\n") != std::string::npos,
+           "tables/ ignores itself");
+    expect(io::readTextFile(trinity / "pupvideos/ppuc_trinity_01/triggers.pup") == "triggers" &&
+               io::readTextFile(trinity / "pinmame/altsound/ppuc_trinity_01/altsound.csv") ==
+                   "csv" &&
+               io::readTextFile(trinity / "Trinity.vpx") == "table" &&
+               io::readTextFile(trinity / "ppuc/minimal-trinity/music/theme.ogg") == "theme",
+           "the variant's local files are in its table folder, where VPX looks");
+    expect(io::readTextFile(tables / "shared/music/machine.ogg") == "machine" &&
+               io::readTextFile(trinity / "ppuc/minimal-trinity/music/machine.ogg") == "machine",
+           "the machine's in tables/shared/, and in each game that plays them");
+    expect(fs::exists(trinity / "ppuc/minimal-trinity" / runtime::kIniFile) &&
+               fs::exists(trinity / "ppuc/minimal-trinity" / runtime::kIoBoardsFile),
+           "the table folder holds the game folder");
+    const io::YamlParseResult sideLoad = io::readYamlFile(trinity / "Trinity.ppuc.yaml");
+    expect(sideLoad.error.empty() &&
+               model::textField(sideLoad.document, "game") == "ppuc/minimal-trinity" &&
+               model::textField(sideLoad.document, "rom") == "ppuc_trinity_01",
+           "and the custom game plays in place of the table's ROM");
+    expect(fs::exists(tables / "minimal/pinmame/roms/minimal.zip") &&
+               fs::exists(tables / "minimal/ppuc/minimal" / runtime::kIniFile),
+           "the ROM game's table folder: its ROM where PinMAME looks");
+
+    // Opened again: the local files are the project's, each where it was.
+    project::OpenResult opened = project::openProject(folder);
+    expect(opened.game.has_value(), "the project folder opens");
+    model::Game& again = *opened.game;
+    expect(hasAsset(again, own + "pup/pupvideos/ppuc_trinity_01/triggers.pup") &&
+               hasAsset(again, own + "Trinity.vpx") && hasAsset(again, own + "music/theme.ogg") &&
+               hasAsset(again, "music/machine.ogg") && !hasAsset(again, own + "music/machine.ogg"),
+           "the variant's and the machine's local files, the machine's copy not as the variant's");
+
+    // What a machine and VPX write is kept; a file put there by hand is the project's.
+    fs::create_directories(trinity / "ppuc/minimal-trinity/state");
+    io::writeTextFile(trinity / "ppuc/minimal-trinity/state/memory.txt", "memory");
+    fs::create_directories(trinity / "pinmame/nvram");
+    io::writeTextFile(trinity / "pinmame/nvram/ppuc_trinity_01.nv", "nvram");
+    io::writeTextFile(trinity / "pupvideos/ppuc_trinity_01/intro.mp4", "intro");
+    fs::create_directories(trinity / "cache/Trinity");
+    io::writeTextFile(trinity / "cache/Trinity/shaders.bin", "cache");
+    opened = project::openProject(folder);
+    model::Game& third = *opened.game;
+    expect(hasAsset(third, own + "pup/pupvideos/ppuc_trinity_01/intro.mp4"),
+           "a file put into the table folder by hand");
+
+    // A local file removed from the project goes from the table folder on save.
+    auto& assets = third.assets();
+    assets.erase(std::remove_if(assets.begin(), assets.end(),
+                                [&](const model::Asset& asset) {
+                                    return asset.path ==
+                                           own + "pinmame/altsound/ppuc_trinity_01/altsound.csv";
+                                }),
+                 assets.end());
+    expect(project::saveProject(third, folder, {}).ok, "saved again");
+    expect(!fs::exists(trinity / "pinmame/altsound/ppuc_trinity_01/altsound.csv") &&
+               fs::exists(trinity / "pupvideos/ppuc_trinity_01/intro.mp4") &&
+               fs::exists(trinity / "ppuc/minimal-trinity/state/memory.txt") &&
+               fs::exists(trinity / "pinmame/nvram/ppuc_trinity_01.nv"),
+           "removed what the project no longer has, kept the rest");
+
+    // The package: the table folder in a zip, without what playing wrote.
+    const fs::path zip = temporary.path() / "Trinity.zip";
+    const project::ExportResult package = project::exportTablePackage(third, custom, trinity, zip);
+    expect(package.ok, "the table package is written: " + package.error);
+    io::ZipReader reader(zip);
+    expect(reader.isOpen() && reader.contains("minimal-trinity/Trinity.vpx") &&
+               reader.contains("minimal-trinity/Trinity.ppuc.yaml") &&
+               reader.contains("minimal-trinity/pupvideos/ppuc_trinity_01/intro.mp4") &&
+               reader.contains("minimal-trinity/ppuc/minimal-trinity/io-boards.yaml") &&
+               reader.contains("minimal-trinity/ppuc/minimal-trinity/music/machine.ogg"),
+           "the table, its packs and its game, in one folder");
+    for (const std::string& name : reader.entryNames()) {
+        expect(name.find("/state/") == std::string::npos &&
+                   name.find("/nvram/") == std::string::npos &&
+                   name.find("/cache/") == std::string::npos &&
+                   name.find(".gitignore") == std::string::npos,
+               "nothing a machine or VPX wrote: " + name);
+    }
+}
+
+// A pack that is a folder already, as VPX's table folders keep them.
+void testPackFromFolder()
+{
+    test::TemporaryFolder temporary;
+    const fs::path altsound = temporary.path() / "dh_lx2";
+    fs::create_directories(altsound / "samples");
+    io::writeTextFile(altsound / "altsound.csv", "csv");
+    io::writeTextFile(altsound / "samples" / "a.ogg", "a");
+    const runtime::PackResult sound =
+        runtime::packFromFolder(runtime::PackKind::AltSound, "ppuc_trinity_01", altsound);
+    expect(sound.error.empty() && sound.folder == "pinmame/altsound/ppuc_trinity_01/" &&
+               sound.assets.size() == 2,
+           "an AltSound folder goes under the game's ROM name: " + sound.error);
+    for (const model::Asset& asset : sound.assets) {
+        expect((asset.path == "pinmame/altsound/ppuc_trinity_01/altsound.csv" ||
+                asset.path == "pinmame/altsound/ppuc_trinity_01/samples/a.ogg") &&
+                   fs::exists(asset.sourceFile),
+               "its files, read from the folder: " + asset.path);
+    }
+    const fs::path pup = temporary.path() / "ppuc_trinity_01";
+    fs::create_directories(pup);
+    io::writeTextFile(pup / "triggers.pup", "triggers");
+    const runtime::PackResult video =
+        runtime::packFromFolder(runtime::PackKind::Pup, "ppuc_trinity_01", pup);
+    expect(video.error.empty() && video.folder == "pup/pupvideos/ppuc_trinity_01/" &&
+               video.assets.size() == 1 &&
+               video.assets.front().path == "pup/pupvideos/ppuc_trinity_01/triggers.pup",
+           "a PUP folder keeps its name: " + video.error);
+}
+
+} // namespace
+
+void runTableFolderTests()
+{
+    testPaths();
+    testPackFromFolder();
+    testSaveOpenAndPackage();
+}

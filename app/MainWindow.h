@@ -185,6 +185,8 @@ private:
     void showMessages(const QString& title, const std::vector<text::Message>& messages);
     [[nodiscard]] QString authorName() const;
     [[nodiscard]] std::string currentId() const;
+    // A variant's table folder (project/TableFolder.h); empty while the project has no file.
+    [[nodiscard]] std::filesystem::path tableFolderOf(const std::string& variantId) const;
     // The page of the game's settings the tree's current item is, or empty.
     [[nodiscard]] std::string currentPage() const;
     // The kind whose table the tree's current item is, if it is one.

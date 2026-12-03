@@ -32,10 +32,43 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
 - `ppuc-config import <Projektdatei> <Ordner>` macht aus einer Projektdatei einen Projektordner,
   `ppuc-config import <Ordner> <Datei>.ppuc` umgekehrt.
 
+### Tischordner
+
+Die großen Dateien, mit denen ein Spiel spielt, liegen nicht zwischen den Dateien eines
+Projektordners, damit ein Repository das Spiel enthält und nicht Gigabytes an Medien: der Tisch
+von Visual Pinball X (`.vpx`) und sein Backglass (`.directb2s`), die PUP- und AltSound-Packs und
+die Musik. Ein Projektordner hält sie in `tables/` neben `project/`, einen *Tischordner* je
+Variante, so angelegt, wie Visual Pinball X einen Tisch mit allem hält, womit er spielt:
+
+```
+tables/dirty-harry-trinity/
+  Trinity.vpx                        der Tisch
+  Trinity.ppuc.yaml                  spielt das Custom Game statt des ROMs des Tisches
+  ppuc/dirty-harry-trinity/          der Spielordner der Variante: ppuc.ini, rules/, music/, ...
+  pinmame/altsound/ppuc_trinity_01/  das AltSound-Pack (pinmame/roms/ bei einer ROM-Variante)
+  pupvideos/ppuc_trinity_01/         das PUP-Pack
+```
+
+- Jedes Speichern schreibt den Tischordner jeder Variante: den Spielordner nach `ppuc/<Name>/`,
+  das ROM und die Packs dorthin, wo die Plugins PinMAME, AltSound und PUP von VPX sie suchen. Ein
+  Tischordner ist spielbereit: Öffne seinen Tisch in Visual Pinball X oder starte ihn mit
+  ppuc-pinmame.
+- Die eigenen Medien der Maschine (Musik für jede Variante) liegen in `tables/shared/`, und der
+  Tischordner jeder Variante bekommt eine Kopie.
+- `tables/` ignoriert sich selbst für git (mit einem eigenen `.gitignore`). Große Dateien werden
+  verlinkt statt kopiert, wo die Platte das erlaubt.
+- Eine Datei, die du von Hand in einen Tischordner legst (ein Video nach `pupvideos/<rom>/`, einen
+  Tisch), gehört beim nächsten Öffnen zum Projekt, wie eine auf der Seite `Medien` hinzugefügte.
+  Was das Projekt nicht mehr hat, wird beim nächsten Speichern entfernt; was VPX oder eine
+  Maschine beim Spielen schreibt (`cache/`, NVRAM, `state/`), bleibt.
+- Eine Projektdatei (`.ppuc`) hält ihre Medien wie bisher in sich; ihre Tischordner, geschrieben,
+  wenn sie in VPX spielt oder als Tischpaket exportiert wird, liegen in `<Name> tables/` daneben.
+
 Auf der Kommandozeile schreibt `ppuc-config export <Projekt> <Ordner> --variant <Titel>` den
 Spielordner einer Variante, `ppuc-config stick <Projekt> <Spieleordner>` das, was `Auf USB-Stick
-exportieren` schreibt, und `ppuc-config vpx <Projekt> <Tisch.vpx> --variant <Titel>` ein Custom
-Game neben einen Tisch von Visual Pinball X.
+exportieren` schreibt, `ppuc-config vpx <Projekt> <Tisch.vpx> --variant <Titel>` ein Custom
+Game neben einen Tisch von Visual Pinball X, und `ppuc-config table <Projekt> [<Paket.zip>]
+--variant <Titel>` den Tischordner einer Variante, oder mit einem `.zip` ihr Tischpaket.
 
 ## Ausführen
 
@@ -68,10 +101,11 @@ ein Custom Game) oder ganz ohne Boards. Das Tool exportiert die Variante in eine
 der zwischen den Läufen bleibt, damit ihr `state/` erhalten bleibt, und startet `ppuc-pinmame`.
 Seine Ausgabe erscheint in einem Fenster; `Stopp` oder das Schließen des Fensters beendet es.
 
-`Ausführen -> In Visual Pinball X spielen...` spielt ein Custom Game auf einem VPX-Tisch: Wähle den
-Tisch (das Tool merkt ihn sich für die Variante). Das Spiel kommt nach `ppuc/` neben den Tisch, mit
-`<tisch>.ppuc.yaml` (siehe Exportieren), und VPX startet mit dem Tisch. Das PPUC-Plugin von VPX muss
-dort aktiviert sein.
+`Ausführen -> In Visual Pinball X spielen...` spielt ein Custom Game auf einem VPX-Tisch. Der Tisch
+im Tischordner der Variante ist schon gewählt: Das Spiel wird mit seinen Packs dorthin geschrieben,
+und VPX startet mit ihm. Du kannst einen anderen Tisch wählen (das Tool merkt ihn sich für die
+Variante): Das Spiel kommt dann nach `ppuc/` neben ihn, mit `<tisch>.ppuc.yaml` (siehe
+Exportieren). Das PPUC-Plugin von VPX muss dort aktiviert sein.
 
 Wo `ppuc-pinmame` und Visual Pinball X liegen, steht in `Einstellungen -> Ausführen`; leer nimmt
 das Tool die im PATH, und unter macOS Visual Pinball X aus Programme. Ein *VPX-Einstellungsordner*
@@ -156,6 +190,12 @@ fragt, was exportiert werden soll:
   diesem Namen), sonst die der Original-ROM-Variante; der Schalter der Münztür kommt von der
   Maschine. Nur Custom
   Games laufen in VPX: Dort lässt PinMAME das Original-ROM selbst laufen.
+- **Ein Tischpaket**: der Tischordner der Variante (siehe Tischordner) als Zip zum Weitergeben,
+  darin ein Ordner mit dem Tisch, seinem Backglass, den Packs und dem Spiel. Was VPX oder eine
+  Maschine beim Spielen geschrieben hat (`cache/`, `user/`, NVRAM, `state/`, Logs), bleibt
+  draußen. Neben anderen Tischen entpackt, spielt es in Visual Pinball X mit dem Plugin von ppuc;
+  eine Maschine lässt es mit ppuc-pinmame laufen. Das Projekt muss vorher gespeichert sein, weil
+  die Tischordner neben ihm liegen.
 
 Exportierst du in einen Ordner, der das Spiel schon enthält, werden die erzeugten Dateien und die
 Regeln ersetzt und alles andere, etwa das `state/` der Maschine, bleibt unberührt.

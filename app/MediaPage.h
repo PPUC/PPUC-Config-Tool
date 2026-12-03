@@ -43,7 +43,7 @@ public:
     void setMusicTitle(const std::string& file, const QString& title);
     void setMusicAttribution(const std::string& file, const QString& attribution);
     bool addFile(const std::filesystem::path& file, const std::string& path);
-    // Adds an AltSound or PUP pack from a zip, replacing the one in its folder.
+    // Adds an AltSound or PUP pack from a zip or a folder, replacing the one in its folder.
     bool addPack(runtime::PackKind kind, const std::filesystem::path& zip);
     void removePack(const std::string& folder);
     // Manuals and other documents of the project (project/media/manuals/), never in the game

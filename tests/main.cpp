@@ -14,6 +14,7 @@ void runWiringTests();
 void runWizardTests();
 void runTextTests();
 void runVariantTests();
+void runTableFolderTests();
 void runLspTests();
 
 namespace ppucconfig::test {
@@ -96,6 +97,7 @@ int main()
     runWizardTests();
     runTextTests();
     runVariantTests();
+    runTableFolderTests();
     runLspTests();
     std::cout << "all tests passed\n";
     return 0;

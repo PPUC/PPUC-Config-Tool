@@ -131,24 +131,9 @@ ExportResult exportStartMenu(const Game& game, const std::filesystem::path& game
     return result;
 }
 
-ExportResult exportForVpx(const Game& game, const std::string& variantId,
-                          const std::filesystem::path& table)
+std::string sideLoadYaml(const Game& game, const Component& variant, const std::string& gameFolder)
 {
-    ExportResult result;
-    const Component* variant = variantOf(game, variantId);
-    if (!variant || runtime::variantEngine(*variant) != "script") {
-        result.setError(text::message(QT_TRANSLATE_NOOP(
-            "ppucconfig::core", "only a custom game (engine script) plays in Visual Pinball X")));
-        return result;
-    }
-    const std::string name = variantFolderName(game, *variant);
-    const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
-    const Game resolved = runtime::resolveVariant(game, variantId);
-    result = exportForDistribution(resolved, folder);
-    if (!result.ok) {
-        return result;
-    }
-
+    const Game resolved = runtime::resolveVariant(game, variant.id);
     // <table>.ppuc.yaml: the game, and the ROM name the table asks PinMAME for: the custom
     // game's own (a name of its own keeps its packs apart from the original's), else the ROM
     // variant's. The sound board the AltSound pack was recorded from: likewise.
@@ -157,8 +142,8 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
         return hardware && hardware->isScalar() ? hardware->text() : std::string();
     };
     Value sideLoad = Value::map();
-    sideLoad.set("game", Value::string("ppuc/" + name));
-    std::string rom = runtime::variantRom(*variant);
+    sideLoad.set("game", Value::string(gameFolder));
+    std::string rom = runtime::variantRom(variant);
     std::string hardware = hardwareOf(resolved.game().fields);
     for (const Component* other : runtime::variants(game)) {
         if (runtime::variantEngine(*other) == "pinmame" && !runtime::variantRom(*other).empty()) {
@@ -181,10 +166,31 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
         coinDoor && coinDoor->toInteger().value_or(0) != 0) {
         sideLoad.set("coinDoorClosedSwitch", Value::integer(*coinDoor->toInteger()));
     }
+    return io::writeYaml(sideLoad);
+}
+
+ExportResult exportForVpx(const Game& game, const std::string& variantId,
+                          const std::filesystem::path& table)
+{
+    ExportResult result;
+    const Component* variant = variantOf(game, variantId);
+    if (!variant || runtime::variantEngine(*variant) != "script") {
+        result.setError(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core", "only a custom game (engine script) plays in Visual Pinball X")));
+        return result;
+    }
+    const std::string name = variantFolderName(game, *variant);
+    const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
+    const Game resolved = runtime::resolveVariant(game, variantId);
+    result = exportForDistribution(resolved, folder);
+    if (!result.ok) {
+        return result;
+    }
+
     std::filesystem::path yaml = table.parent_path() / table.stem();
     yaml += ".ppuc.yaml";
     std::string error;
-    if (!io::writeTextFile(yaml, io::writeYaml(sideLoad), &error)) {
+    if (!io::writeTextFile(yaml, sideLoadYaml(game, *variant, "ppuc/" + name), &error)) {
         result.ok = false;
         result.setError(text::literal(error));
     }

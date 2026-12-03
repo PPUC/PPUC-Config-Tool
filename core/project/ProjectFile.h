@@ -20,6 +20,8 @@ namespace ppucconfig::project {
 //                    (runtime/RuntimePart.h); never read back while project/ is there.
 //   everything else outside project/ and team/
 //                    assets: ROMs, translites, music, packs, copied as they are.
+//                    A project folder keeps the local files among them (the table, packs,
+//                    music) in tables/ instead (project/TableFolder.h).
 //   project/manifest.json
 //                    format (kProjectFormatName), formatVersion (a reader refuses a newer
 //                    one), toolVersion, projectId, generated (per generated file its content
@@ -106,6 +108,10 @@ ExportResult exportForDistribution(const model::Game& game, const std::filesyste
 // The bytes of a file of the runtime part, from wherever it is (a zip, a file, memory); nothing
 // when its source cannot be read any more.
 [[nodiscard]] std::optional<std::string> readAsset(const model::Asset& asset);
+
+// Copies an asset to a file, through a temporary file beside it: as a second name of the same
+// file (a hard link) where it can be, and not at all when the file is the asset's source.
+[[nodiscard]] bool copyAssetFile(const model::Asset& asset, const std::filesystem::path& file);
 
 [[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
 

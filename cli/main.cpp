@@ -7,12 +7,15 @@
 //   ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]
 //   ppuc-config stick <project> <games folder>
 //   ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]
+//   ppuc-config table <project> [<package.zip | table folder>] [--variant TITLE|ID]
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -27,6 +30,7 @@
 #include "io/Yaml.h"
 #include "model/Game.h"
 #include "project/ProjectFile.h"
+#include "project/TableFolder.h"
 #include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -47,6 +51,8 @@ int usage()
                  "  ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]\n"
                  "  ppuc-config stick <project> <games folder>\n"
                  "  ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]\n"
+                 "  ppuc-config table <project> [<package.zip | table folder>] "
+                 "[--variant TITLE|ID]\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
                  "  ppuc-config wiring <project> [wiring.md]\n";
     return 2;
@@ -274,6 +280,37 @@ int exportVpx(const std::filesystem::path& source, const std::filesystem::path& 
     return finished(project::exportForVpx(*game, id, table), table);
 }
 
+// A variant's table folder (project/TableFolder.h): the project's own in its tables folder, or
+// the folder named; with a .zip, the project's own zipped for others.
+int exportTable(const std::filesystem::path& source, const std::filesystem::path& target,
+                const std::string& variant)
+{
+    const std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    std::string id;
+    if (!variant.empty()) {
+        id = variantNamed(*game, variant);
+    } else if (const model::Component* fallback = runtime::defaultVariant(*game)) {
+        id = fallback->id;
+    }
+    const model::Component* chosen = id.empty() ? nullptr : game->find(id);
+    if (!chosen) {
+        return 1;
+    }
+    const std::filesystem::path own =
+        project::tablesFolder(source) / io::pathFromUtf8(project::tableFolderName(*game, *chosen));
+    std::string extension = target.extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (extension == ".zip") {
+        return finished(project::exportTablePackage(*game, id, own, target), target);
+    }
+    const std::filesystem::path folder = target.empty() ? own : target;
+    return finished(project::writeTable(*game, id, folder), folder);
+}
+
 int check(const std::filesystem::path& source, std::filesystem::path checker)
 {
     const std::optional<model::Game> game = open(source);
@@ -345,6 +382,10 @@ int main(int argc, char** argv)
     }
     if (command == "vpx" && positional.size() == 3) {
         return exportVpx(path(1), path(2), variant);
+    }
+    if (command == "table" && (positional.size() == 2 || positional.size() == 3)) {
+        return exportTable(path(1), positional.size() == 3 ? path(2) : std::filesystem::path(),
+                           variant);
     }
     if (command == "wiring" && (positional.size() == 2 || positional.size() == 3)) {
         const std::optional<model::Game> game = open(path(1));

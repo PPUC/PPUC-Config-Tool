@@ -42,8 +42,9 @@ imported from config-tool keeps the titles and credits config-tool had.
 ## Sound and video packs
 
 An **AltSound** pack (the ROM's sounds replaced) and a **PUP** pack (videos for PinUP Player)
-come as zip archives. `Add AltSound Pack...` and `Add PUP Pack...` take the zip and put its
-files where config-tool put them:
+come as zip archives, or as folders where Visual Pinball X keeps them. `Add AltSound Pack...` and
+`Add PUP Pack...` take the zip (`From a Zip...`) or the pack's folder (`From a Folder...`) and
+put its files where config-tool put them:
 
 - an AltSound pack into `pinmame/altsound/<rom>/` (the ROM is `[Game] Rom` of `ppuc.ini`); a
   pack that wraps everything in one folder is unwrapped;
@@ -52,8 +53,13 @@ files where config-tool put them:
 
 A pack replaces the one in its folder. macOS's `__MACOSX` and `.DS_Store` are left out, and a
 zip with an entry pointing outside its folder is refused whole. The files are read from the zip
-when the project is saved, not before: packs run to gigabytes. Keep the zip until you have
-saved. `Remove` takes the selected pack out.
+or the folder when the project is saved, not before: packs run to gigabytes. Keep them until you
+have saved. `Remove` takes the selected pack out.
+
+A project folder keeps the packs, the music and the table out of its own files, in its table
+folders (see [Project Files](01-project-files.md)), so that a repository does not hold them. A
+pack folder can also be copied into the variant's table folder by hand; the next opening finds
+it.
 
 A game imported from config-tool brings its packs along, unpacked the same way.
 

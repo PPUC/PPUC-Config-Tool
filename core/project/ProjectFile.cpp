@@ -12,6 +12,7 @@
 #include "io/Yaml.h"
 #include "io/Utf8Path.h"
 #include "io/Zip.h"
+#include "project/TableFolder.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -553,13 +554,27 @@ OpenResult readProjectPart(EntrySource& reader, const std::filesystem::path& pat
     return result;
 }
 
+// Whether an asset is a local file (project/TableFolder.h): the machine's at its game folder
+// path, or a variant's under its folder of project media.
+bool isLocalAsset(const std::string& path)
+{
+    const std::string variants = runtime::kVariantFilesFolder;
+    if (startsWith(path, variants)) {
+        const std::size_t slash = path.find('/', variants.size());
+        return slash != std::string::npos && isLocalFile(path.substr(slash + 1));
+    }
+    return !model::isProjectMedia(path) && isLocalFile(path);
+}
+
 // Writes the runtime part into a zip: the generated files and the assets.
 // The project's own media (model::isProjectMedia()) only with `projectMedia`: a project file has
 // them, an export does not.
+// Local files only without `localElsewhere`: a project folder keeps them in its tables/.
 // `Result` is a SaveResult or an ExportResult: its error and issues are set.
 template <typename Result>
 bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part, const Game& game,
-                         AssetSources& sources, Result& result, bool projectMedia)
+                         AssetSources& sources, Result& result, bool projectMedia,
+                         bool localElsewhere = false)
 {
     std::set<std::string> written;
     for (const runtime::GeneratedFile& file : part.files) {
@@ -594,7 +609,7 @@ bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part, co
               [](const model::Asset* a, const model::Asset* b) { return a->path < b->path; });
     for (const model::Asset* asset : assets) {
         const bool media = model::isProjectMedia(asset->path);
-        if (media && !projectMedia) {
+        if ((media && !projectMedia) || (localElsewhere && isLocalAsset(asset->path))) {
             continue;
         }
         if (!io::zipEntryIsSafe(asset->path) || (startsWith(asset->path, kProjectFolder) && !media) ||
@@ -661,6 +676,56 @@ bool hasProjectExtension(const std::filesystem::path& path)
 
 namespace {
 
+bool copyAssetFileFrom(const model::Asset& asset, const std::filesystem::path& file,
+                       AssetSources* sources)
+{
+    std::error_code code;
+    if (!asset.bytes && asset.sourceZip.empty() && std::filesystem::exists(file, code) &&
+        std::filesystem::equivalent(asset.sourceFile, file, code)) {
+        return true;
+    }
+    std::filesystem::create_directories(file.parent_path(), code);
+    std::filesystem::path temporary = file;
+    temporary += ".saving";
+    std::filesystem::remove(temporary, code);
+    bool ok = false;
+    if (asset.bytes) {
+        ok = io::writeTextFile(temporary, *asset.bytes);
+    } else if (!asset.sourceZip.empty()) {
+        AssetSources own;
+        io::ZipReader* source = (sources ? *sources : own).zip(asset.sourceZip);
+        ok = source && source->extractTo(asset.sourceEntry, temporary);
+    } else {
+        // A second name for the same file where the file system allows it: a pack of hundreds of
+        // megabytes is not copied for every table folder it goes into.
+        std::filesystem::create_hard_link(asset.sourceFile, temporary, code);
+        ok = !code;
+        if (!ok) {
+            code.clear();
+            ok = std::filesystem::copy_file(asset.sourceFile, temporary,
+                                            std::filesystem::copy_options::overwrite_existing,
+                                            code);
+        }
+    }
+    if (ok) {
+        std::filesystem::rename(temporary, file, code);
+        ok = !code;
+    }
+    if (!ok) {
+        std::filesystem::remove(temporary, code);
+    }
+    return ok;
+}
+
+} // namespace
+
+bool copyAssetFile(const model::Asset& asset, const std::filesystem::path& file)
+{
+    return copyAssetFileFrom(asset, file, nullptr);
+}
+
+namespace {
+
 // The project part's entries: the game, the order, a file per component and its attachments.
 std::vector<std::pair<std::string, std::string>> projectEntries(const Game& game)
 {
@@ -711,9 +776,9 @@ std::string manifestEntry(const Game& game, const runtime::RuntimePart& part,
 template <typename Write>
 bool writeProject(EntrySink& sink, Game& game, const runtime::RuntimePart& part,
                   const SaveOptions& options, AssetSources& sources, SaveResult& result,
-                  Write finish)
+                  Write finish, bool localElsewhere = false)
 {
-    if (!writeRuntimeEntries(sink, part, game, sources, result, true)) {
+    if (!writeRuntimeEntries(sink, part, game, sources, result, true, localElsewhere)) {
         return false;
     }
     for (const auto& [name, bytes] : projectEntries(game)) {
@@ -782,10 +847,20 @@ SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
 
     AssetSources sources;
     FolderEntrySink sink(folder);
-    if (!writeProject(sink, game, part, options, sources, result, [] { return true; })) {
+    if (!writeProject(
+            sink, game, part, options, sources, result, [] { return true; }, true)) {
         return result;
     }
+    // The local files into tables/, before the files they may come from are removed below.
+    SaveResult local = writeLocalFiles(game, folder);
     sources.closeAll();
+    for (const text::Message& issue : local.issueTexts) {
+        result.addIssue(issue);
+    }
+    if (!local.ok) {
+        result.setError(local.errorText);
+        return result;
+    }
 
     // What the project no longer has: a removed component, rule or file.
     for (const std::string& name : before) {
@@ -800,6 +875,9 @@ SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
         }
     }
     for (model::Asset& asset : game.assets()) {
+        if (isLocalAsset(asset.path)) {
+            continue;
+        }
         asset.sourceFile = folder / io::pathFromUtf8(asset.path);
         asset.sourceZip.clear();
         asset.sourceEntry.clear();
@@ -869,7 +947,11 @@ OpenResult openProject(const std::filesystem::path& path)
     if (std::filesystem::is_directory(path, code) &&
         std::filesystem::exists(path / io::pathFromUtf8(kManifest), code)) {
         FolderEntrySource source(path);
-        return readProjectPart(source, path);
+        OpenResult result = readProjectPart(source, path);
+        if (result.game) {
+            readLocalFiles(*result.game, path);
+        }
+        return result;
     }
     if (std::filesystem::is_directory(path, code)) {
         runtime::ImportResult imported = runtime::importGameFolder(path);
@@ -979,18 +1061,7 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         if (!file) {
             continue;
         }
-        bool ok = false;
-        if (asset.bytes) {
-            ok = io::writeTextFile(*file, *asset.bytes);
-        } else if (!asset.sourceZip.empty()) {
-            io::ZipReader* source = sources.zip(asset.sourceZip);
-            ok = source && source->extractTo(asset.sourceEntry, *file);
-        } else {
-            ok = std::filesystem::copy_file(asset.sourceFile, *file,
-                                            std::filesystem::copy_options::overwrite_existing,
-                                            code);
-        }
-        if (!ok) {
+        if (!copyAssetFileFrom(asset, *file, &sources)) {
             result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
                                           file->string()));
             return result;

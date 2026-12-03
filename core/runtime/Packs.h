@@ -51,6 +51,10 @@ struct PackResult {
 // has to stay where it is until then.
 [[nodiscard]] PackResult packFromZip(PackKind kind, const std::string& rom,
                                      const std::filesystem::path& zip);
+// The same for a pack that is a folder already, as VPX's table folders and pack collections
+// keep them: the folder is the pack, named as it is. Read from there when the project is saved.
+[[nodiscard]] PackResult packFromFolder(PackKind kind, const std::string& rom,
+                                        const std::filesystem::path& folder);
 // The same for a zip in memory (config-tool's content export inlines its files): its files are
 // unpacked into memory.
 [[nodiscard]] PackResult packFromBytes(PackKind kind, const std::string& rom,

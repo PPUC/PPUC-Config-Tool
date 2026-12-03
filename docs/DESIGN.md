@@ -225,6 +225,37 @@ Observations that matter for the format decision:
   of each generated runtime file; one that differs on opening is reported, and
   the editor offers to import the change rather than overwrite it silently.
 
+### 4.3.1 Table folders (maintainer, 2026-12-03)
+
+A game is passed on as Visual Pinball X's folder per table rather than as a
+bare game folder: the table (`.vpx`), its backglass (`.directb2s`), the PUP
+pack in `pupvideos/<rom>/`, PinMAME's files with the AltSound pack in
+`pinmame/`, and the PPUC game in `ppuc/<name>/` with `<table>.ppuc.yaml`
+naming it. That is where VPX's plugins look, ppuc's VPX plugin already looks
+for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
+
+- **Local files** (`core/project/TableFolder.h`): the table, its backglass,
+  the packs and the music. They stay assets of the project as before (a
+  variant's under `project/media/variants/<id>/`, the machine's at their game
+  folder paths), so every page and export works with them unchanged; only
+  where a project folder keeps them differs. A project file keeps them inside.
+- **A project folder keeps them in `tables/`**, out of its own entries and of
+  git (`tables/.gitignore` ignores everything): each variant's in its table
+  folder, `tables/<variant folder name>/`, at their place there; the machine's
+  in `tables/shared/` at their game folder paths. Every save writes each
+  variant's whole table folder (the game folder, the ROM, the packs, the
+  side-load file), so a table folder is always ready to play and to zip.
+  Large files are hard-linked where the file system allows.
+- **`tables/.index.json`** lists, per table folder, the local files the last
+  save wrote as the variant's own and as copies of the machine's. Opening
+  takes every local file found in a table folder as the variant's, except the
+  copies; a save removes what it wrote before and no longer writes. Anything
+  else (VPX's `cache/` and `user/`, NVRAM, the game's `state/`, a file the
+  tool does not know) is left alone, and a file put into a table folder by
+  hand is the project's from the next opening.
+- **A table package** is the table folder zipped, one folder inside, without
+  what playing writes.
+
 ### 4.4 Components
 
 A component is what a Drupal node is today, so the importer maps them one to

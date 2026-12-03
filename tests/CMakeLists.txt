@@ -8,6 +8,7 @@ add_executable(ppuc_config_tests
     LspTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
+    TableFolderTests.cpp
     TextTests.cpp
     ValueTests.cpp
     VariantTests.cpp

@@ -65,6 +65,7 @@
 #include "model/BoardTypes.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
+#include "project/TableFolder.h"
 #include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -112,6 +113,11 @@ std::string toUtf8(const QString& text)
 std::filesystem::path toPath(const QString& path)
 {
     return io::pathFromUtf8(toUtf8(path));
+}
+
+QString fromPath(const std::filesystem::path& path)
+{
+    return fromUtf8(io::utf8FromPath(path));
 }
 
 // What can be added under a component of the kind.
@@ -763,6 +769,16 @@ std::string MainWindow::currentPage() const
 {
     const QTreeWidgetItem* item = m_tree->currentItem();
     return item ? toUtf8(item->data(0, kPageRole).toString()) : std::string();
+}
+
+std::filesystem::path MainWindow::tableFolderOf(const std::string& variantId) const
+{
+    const Component* variant = m_game ? m_game->find(variantId) : nullptr;
+    if (!m_path || !variant || variant->kind != ComponentKind::Variant) {
+        return {};
+    }
+    return project::tablesFolder(*m_path) /
+           io::pathFromUtf8(project::tableFolderName(*m_game, *variant));
 }
 
 std::string MainWindow::currentId() const
@@ -1446,12 +1462,22 @@ void MainWindow::playInVpx()
         variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
     }
     form->addRow(tr("Custom game"), variant);
-    // The table, remembered for each variant.
+    // The table: the one in the variant's table folder, else the one remembered for it.
     auto tableKey = [](const QString& id) { return QStringLiteral("run/vpxTable/") + id; };
+    auto ownTable = [this](const QString& id) -> QString {
+        const std::filesystem::path folder = tableFolderOf(toUtf8(id));
+        const std::vector<std::filesystem::path> tables =
+            folder.empty() ? std::vector<std::filesystem::path>() : project::tablesIn(folder);
+        return tables.empty() ? QString() : fromPath(tables.front());
+    };
+    auto tableOf = [tableKey, ownTable](const QString& id) {
+        const QString own = ownTable(id);
+        return own.isEmpty() ? QSettings().value(tableKey(id)).toString() : own;
+    };
     auto* table = new QLineEdit(&dialog);
-    table->setText(QSettings().value(tableKey(variant->currentData().toString())).toString());
-    connect(variant, &QComboBox::currentIndexChanged, table, [table, variant, tableKey](int) {
-        table->setText(QSettings().value(tableKey(variant->currentData().toString())).toString());
+    table->setText(tableOf(variant->currentData().toString()));
+    connect(variant, &QComboBox::currentIndexChanged, table, [table, variant, tableOf](int) {
+        table->setText(tableOf(variant->currentData().toString()));
     });
     auto* browse = new QPushButton(tr("Choose..."), &dialog);
     connect(browse, &QPushButton::clicked, &dialog, [&dialog, table] {
@@ -1467,9 +1493,10 @@ void MainWindow::playInVpx()
     tableRow->addWidget(browse);
     form->addRow(tr("Table"), tableRow);
     layout->addLayout(form);
-    auto* note = new QLabel(tr("The game goes into ppuc/ beside the table with <table>.ppuc.yaml, "
-                               "and the table plays it in place of its ROM. VPX's PPUC plugin "
-                               "must be enabled."),
+    auto* note = new QLabel(tr("A table in the variant's table folder plays with everything in "
+                               "it: the game is written there with its packs. Any other table gets "
+                               "the game in ppuc/ beside it. Either plays it in place of its ROM "
+                               "(<table>.ppuc.yaml); VPX's PPUC plugin must be enabled."),
                             &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
@@ -1484,10 +1511,17 @@ void MainWindow::playInVpx()
     }
     const QString tablePath = table->text().trimmed();
     const QString id = variant->currentData().toString();
-    QSettings().setValue(tableKey(id), tablePath);
+    const std::filesystem::path own = tableFolderOf(toUtf8(id));
+    std::error_code code;
+    const bool inOwn =
+        !own.empty() && std::filesystem::equivalent(toPath(tablePath).parent_path(), own, code);
+    if (!inOwn) {
+        QSettings().setValue(tableKey(id), tablePath);
+    }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const project::ExportResult exported =
-        project::exportForVpx(*m_game, toUtf8(id), toPath(tablePath));
+        inOwn ? project::writeTable(*m_game, toUtf8(id), own)
+              : project::exportForVpx(*m_game, toUtf8(id), toPath(tablePath));
     QApplication::restoreOverrideCursor();
     if (!exported.ok) {
         QMessageBox::critical(this, tr("Cannot Play"), translated(exported.errorText, exported.error));
@@ -1545,8 +1579,13 @@ void MainWindow::showExportDialog()
                                  &dialog);
     auto* vpx = new QRadioButton(tr("A custom game for Visual Pinball X, beside its table"), &dialog);
     auto* custom = new QComboBox(&dialog);
+    auto* package = new QRadioButton(tr("A table package: the variant's table folder with its "
+                                        "table, packs and game, as a zip to pass on"),
+                                     &dialog);
+    auto* packaged = new QComboBox(&dialog);
     for (const Component* candidate : runtime::variants(*m_game)) {
         variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
+        packaged->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
         if (runtime::variantEngine(*candidate) == "script") {
             custom->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
         }
@@ -1555,6 +1594,11 @@ void MainWindow::showExportDialog()
         current && current->kind == ComponentKind::Variant) {
         variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
         custom->setCurrentIndex(std::max(0, custom->findData(fromUtf8(current->id))));
+        packaged->setCurrentIndex(std::max(0, packaged->findData(fromUtf8(current->id))));
+    }
+    package->setEnabled(m_path.has_value());
+    if (!m_path) {
+        package->setToolTip(tr("Save the project first: the table folders are beside it."));
     }
     one->setChecked(true);
     vpx->setEnabled(custom->count() > 0);
@@ -1573,12 +1617,18 @@ void MainWindow::showExportDialog()
     layout->addWidget(all);
     layout->addWidget(vpx);
     layout->addLayout(vpxRow);
+    auto* packageRow = new QHBoxLayout;
+    packageRow->addSpacing(24);
+    packageRow->addWidget(packaged, 1);
+    layout->addWidget(package);
+    layout->addLayout(packageRow);
     auto update = [&] {
         variant->setEnabled(one->isChecked());
         zip->setEnabled(one->isChecked());
         custom->setEnabled(vpx->isChecked());
+        packaged->setEnabled(package->isChecked());
     };
-    for (QRadioButton* button : {one, all, vpx}) {
+    for (QRadioButton* button : {one, all, vpx, package}) {
         connect(button, &QRadioButton::toggled, &dialog, update);
     }
     update();
@@ -1613,6 +1663,23 @@ void MainWindow::showExportDialog()
         if (!path.isEmpty()) {
             const std::filesystem::path target = toPath(path);
             runExport([&] { return project::exportVariant(game, id, target); }, target);
+        }
+    } else if (package->isChecked()) {
+        const std::string id = toUtf8(packaged->currentData().toString());
+        const std::filesystem::path folder = tableFolderOf(id);
+        if (folder.empty()) {
+            return;
+        }
+        QString path = QFileDialog::getSaveFileName(
+            this, tr("Export Table Package"),
+            fromPath(folder.filename()) + QLatin1String(".zip"), tr("Zip archives (*.zip)"));
+        if (!path.isEmpty() && !path.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)) {
+            path += QLatin1String(".zip");
+        }
+        if (!path.isEmpty()) {
+            const std::filesystem::path target = toPath(path);
+            runExport([&] { return project::exportTablePackage(game, id, folder, target); },
+                      target);
         }
     } else if (all->isChecked()) {
         const QString path = QFileDialog::getExistingDirectory(

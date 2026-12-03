@@ -31,6 +31,11 @@ namespace ppucconfig::project {
 [[nodiscard]] ExportResult exportForVpx(const model::Game& game, const std::string& variantId,
                                         const std::filesystem::path& table);
 
+// The text of <table>.ppuc.yaml for a custom game: `gameFolder` (relative to the table's folder
+// or absolute) and what exportForVpx() says of the ROM, the AltSound hardware and the coin door.
+[[nodiscard]] std::string sideLoadYaml(const model::Game& game, const model::Component& variant,
+                                       const std::string& gameFolder);
+
 // The name of a variant's folder: the machine's title and the variant's (or its ROM), in lower
 // case with dashes ("dirty-harry-trinity").
 [[nodiscard]] std::string variantFolderName(const model::Game& game,

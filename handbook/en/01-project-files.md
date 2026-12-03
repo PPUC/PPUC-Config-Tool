@@ -32,10 +32,42 @@ is a `.lua` file of its own in `project/rules/`.
 - `ppuc-config import <project file> <folder>` turns a project file into a project folder, and
   `ppuc-config import <folder> <file>.ppuc` the other way round.
 
+### Table folders
+
+The large files a game plays with are not kept among a project folder's files, so that a
+repository holds the game and not gigabytes of media: the Visual Pinball X table (`.vpx`) and its
+backglass (`.directb2s`), the PUP and AltSound packs, and the music. A project folder keeps them
+in `tables/` beside `project/`, one *table folder* per variant, laid out as Visual Pinball X
+keeps a table with everything it plays with:
+
+```
+tables/dirty-harry-trinity/
+  Trinity.vpx                        the table
+  Trinity.ppuc.yaml                  plays the custom game in place of the table's ROM
+  ppuc/dirty-harry-trinity/          the variant's game folder: ppuc.ini, rules/, music/, ...
+  pinmame/altsound/ppuc_trinity_01/  the AltSound pack (pinmame/roms/ for a ROM variant)
+  pupvideos/ppuc_trinity_01/         the PUP pack
+```
+
+- Every save writes each variant's table folder: the game folder in `ppuc/<name>/`, the ROM and
+  the packs where VPX's PinMAME, AltSound and PUP plugins look for them. A table folder is ready
+  to play: open its table in Visual Pinball X, or start it with ppuc-pinmame.
+- The machine's own media (music for every variant) is kept in `tables/shared/`, and each
+  variant's table folder gets a copy.
+- `tables/` ignores itself for git (its own `.gitignore`). Large files are linked, not copied,
+  where the disk allows it.
+- A file put into a table folder by hand (a video into `pupvideos/<rom>/`, a table) is the
+  project's on the next opening, as a file added on the `Media` page. What the project no longer
+  has is removed on the next save; what VPX or a machine writes while playing (`cache/`, NVRAM,
+  `state/`) stays.
+- A project file (`.ppuc`) keeps its media inside, as before; its table folders, written when it
+  plays in VPX or is exported as a table package, are in `<name> tables/` beside it.
+
 On the command line, `ppuc-config export <project> <folder> --variant <title>` writes one
 variant's game folder, `ppuc-config stick <project> <games folder>` what `Export To USB Stick`
-writes, and `ppuc-config vpx <project> <table.vpx> --variant <title>` a custom game beside a
-Visual Pinball X table.
+writes, `ppuc-config vpx <project> <table.vpx> --variant <title>` a custom game beside a
+Visual Pinball X table, and `ppuc-config table <project> [<package.zip>] --variant <title>` a
+variant's table folder, or with a `.zip` its table package.
 
 ## Running it
 
@@ -65,9 +97,10 @@ through a USB-RS485 adapter (choose its serial port, `/dev/cu.usbserial-...` on 
 exports the variant into a folder of its own, kept between runs so that its `state/` stays, and
 starts `ppuc-pinmame`. Its output shows in a window; `Stop`, or closing the window, ends it.
 
-`Run -> Play In Visual Pinball X...` plays a custom game on a VPX table: choose the table (the tool
-remembers it for the variant). The game goes into `ppuc/` beside the table with
-`<table>.ppuc.yaml` (see Exporting), and VPX starts with the table. VPX's PPUC plugin must be
+`Run -> Play In Visual Pinball X...` plays a custom game on a VPX table. The table in the
+variant's table folder is chosen for you: the game is written there with its packs, and VPX
+starts with it. Another table can be chosen (the tool remembers it for the variant): the game then
+goes into `ppuc/` beside it with `<table>.ppuc.yaml` (see Exporting). VPX's PPUC plugin must be
 enabled there.
 
 Where `ppuc-pinmame` and Visual Pinball X are is set in `Settings -> Run`; left empty, the tool
@@ -146,6 +179,11 @@ to export:
   apart from the original's, and its table's script asks for that name), else the original ROM
   variant's; the coin door switch comes from the machine. Only custom games play in VPX:
   there, PinMAME runs the original ROM itself.
+- **A table package**: the variant's table folder (see Table folders) as a zip to pass on, one
+  folder in it with the table, its backglass, the packs and the game. What VPX or a machine wrote
+  while playing (`cache/`, `user/`, NVRAM, `state/`, logs) is left out. Unzipped beside other
+  tables, it plays in Visual Pinball X with ppuc's plugin; a machine runs it with ppuc-pinmame.
+  The project has to be saved first, since the table folders are beside it.
 
 Exporting into a folder that already holds the game replaces the generated files and the rules and
 leaves everything else, such as the machine's `state/`, alone.

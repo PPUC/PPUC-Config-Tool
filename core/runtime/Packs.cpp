@@ -1,6 +1,7 @@
 #include "runtime/Packs.h"
 #include "runtime/Variants.h"
 
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -108,6 +109,46 @@ PackResult packFromZip(PackKind kind, const std::string& rom, const std::filesys
         asset.path = path;
         asset.sourceZip = zip;
         asset.sourceEntry = entry;
+        result.assets.push_back(std::move(asset));
+    }
+    return result;
+}
+
+PackResult packFromFolder(PackKind kind, const std::string& rom,
+                          const std::filesystem::path& folder)
+{
+    PackResult result;
+    std::error_code code;
+    if (!std::filesystem::is_directory(folder, code)) {
+        refuse(result, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not a folder"),
+                                     io::utf8FromPath(folder)));
+        return result;
+    }
+    // The folder's files as the entries of a zip that holds the folder: named as the folder is.
+    const std::string top = io::utf8FromPath(folder.filename());
+    std::vector<std::string> entries;
+    std::map<std::string, std::filesystem::path> files;
+    auto it = std::filesystem::recursive_directory_iterator(
+        folder, std::filesystem::directory_options::skip_permission_denied, code);
+    for (; !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+        if (it->is_regular_file(code)) {
+            const std::string entry =
+                top + "/" + io::utf8FromPath(it->path().lexically_relative(folder));
+            entries.push_back(entry);
+            files[entry] = it->path();
+        }
+    }
+    std::sort(entries.begin(), entries.end());
+    const PackPlan plan = planPack(kind, rom, entries);
+    if (!plan.error.empty()) {
+        refuse(result, plan.errorText);
+        return result;
+    }
+    result.folder = plan.folder;
+    for (const auto& [entry, path] : plan.files) {
+        model::Asset asset;
+        asset.path = path;
+        asset.sourceFile = files[entry];
         result.assets.push_back(std::move(asset));
     }
     return result;

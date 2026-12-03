@@ -19,6 +19,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   custom game beside a table); `info` lists the variants.
 - A rule's page is its Lua, at full height: the rule's fields are in a sidebar on the right that
   can be closed and resized; closed, a bar sums the rule up.
+- Table folders: a project folder keeps the table, its backglass, the PUP and AltSound packs and
+  the music out of git, in `tables/`, one folder per variant laid out as Visual Pinball X keeps a
+  table, written on every save and ready to play. `Export -> A table package` zips one to pass
+  on, `ppuc-config table` writes or zips it. `Play In Visual Pinball X` takes the variant's
+  table from there. Packs can be added from a folder too.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the
