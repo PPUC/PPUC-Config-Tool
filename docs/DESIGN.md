@@ -245,7 +245,8 @@ for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
   in `tables/shared/` at their game folder paths. Every save writes each
   variant's whole table folder (the game folder, the ROM, the packs, the
   side-load file), so a table folder is always ready to play and to zip.
-  Large files are hard-linked where the file system allows.
+  Files are copied, never linked (a link would let an edit of one change the
+  other); a copy with the source's size and time is not copied again.
 - **`tables/.index.json`** lists, per table folder, the local files the last
   save wrote as the variant's own and as copies of the machine's. Opening
   takes every local file found in a table folder as the variant's, except the

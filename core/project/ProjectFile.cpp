@@ -680,9 +680,24 @@ bool copyAssetFileFrom(const model::Asset& asset, const std::filesystem::path& f
                        AssetSources* sources)
 {
     std::error_code code;
-    if (!asset.bytes && asset.sourceZip.empty() && std::filesystem::exists(file, code) &&
-        std::filesystem::equivalent(asset.sourceFile, file, code)) {
-        return true;
+    const bool fromFile = !asset.bytes && asset.sourceZip.empty();
+    if (fromFile && std::filesystem::exists(file, code)) {
+        // The file itself; or a copy made before, of the same size and time: not copied again.
+        // A second name of the source (a hard link an older version made) is replaced by a copy.
+        if (std::filesystem::weakly_canonical(asset.sourceFile, code) ==
+            std::filesystem::weakly_canonical(file, code)) {
+            return true;
+        }
+        std::error_code a;
+        std::error_code b;
+        if (!std::filesystem::equivalent(asset.sourceFile, file, code) &&
+            std::filesystem::file_size(asset.sourceFile, a) == std::filesystem::file_size(file, b) &&
+            !a && !b &&
+            std::filesystem::last_write_time(asset.sourceFile, a) ==
+                std::filesystem::last_write_time(file, b) &&
+            !a && !b) {
+            return true;
+        }
     }
     std::filesystem::create_directories(file.parent_path(), code);
     std::filesystem::path temporary = file;
@@ -696,15 +711,13 @@ bool copyAssetFileFrom(const model::Asset& asset, const std::filesystem::path& f
         io::ZipReader* source = (sources ? *sources : own).zip(asset.sourceZip);
         ok = source && source->extractTo(asset.sourceEntry, temporary);
     } else {
-        // A second name for the same file where the file system allows it: a pack of hundreds of
-        // megabytes is not copied for every table folder it goes into.
-        std::filesystem::create_hard_link(asset.sourceFile, temporary, code);
-        ok = !code;
-        if (!ok) {
-            code.clear();
-            ok = std::filesystem::copy_file(asset.sourceFile, temporary,
-                                            std::filesystem::copy_options::overwrite_existing,
-                                            code);
+        ok = std::filesystem::copy_file(asset.sourceFile, temporary,
+                                        std::filesystem::copy_options::overwrite_existing, code);
+        // With the source's time, by which the next save knows the copy is current.
+        if (ok) {
+            std::error_code time;
+            std::filesystem::last_write_time(
+                temporary, std::filesystem::last_write_time(asset.sourceFile, time), time);
         }
     }
     if (ok) {

@@ -213,11 +213,36 @@ void testPackFromFolder()
            "a PUP folder keeps its name: " + video.error);
 }
 
+// Files go into table folders as copies: an edit of one never changes the other.
+void testCopies()
+{
+    test::TemporaryFolder temporary;
+    const fs::path source = temporary.path() / "a.mp4";
+    io::writeTextFile(source, "video");
+    model::Asset asset;
+    asset.path = "pup/pupvideos/rom/a.mp4";
+    asset.sourceFile = source;
+    const fs::path copy = temporary.path() / "table" / "a.mp4";
+    expect(project::copyAssetFile(asset, copy) && !fs::equivalent(source, copy) &&
+               fs::last_write_time(source) == fs::last_write_time(copy),
+           "a copy, not a link, with the source's time");
+    expect(project::copyAssetFile(asset, source), "the file itself is left as it is");
+    // An older version linked; the next save makes it a copy.
+    const fs::path linked = temporary.path() / "linked.mp4";
+    fs::create_hard_link(source, linked);
+    expect(project::copyAssetFile(asset, linked) && !fs::equivalent(source, linked) &&
+               io::readTextFile(linked) == "video",
+           "a hard link is replaced by a copy");
+    io::writeTextFile(copy, "edited");
+    expect(io::readTextFile(source) == "video", "and an edit of the copy stays in the copy");
+}
+
 } // namespace
 
 void runTableFolderTests()
 {
     testPaths();
+    testCopies();
     testPackFromFolder();
     testSaveOpenAndPackage();
 }

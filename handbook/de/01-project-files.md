@@ -55,8 +55,8 @@ tables/dirty-harry-trinity/
   ppuc-pinmame.
 - Die eigenen Medien der Maschine (Musik für jede Variante) liegen in `tables/shared/`, und der
   Tischordner jeder Variante bekommt eine Kopie.
-- `tables/` ignoriert sich selbst für git (mit einem eigenen `.gitignore`). Große Dateien werden
-  verlinkt statt kopiert, wo die Platte das erlaubt.
+- `tables/` ignoriert sich selbst für git (mit einem eigenen `.gitignore`). Dateien werden dorthin
+  kopiert, und erneut nur, wenn sie sich geändert haben.
 - Eine Datei, die du von Hand in einen Tischordner legst (ein Video nach `pupvideos/<rom>/`, einen
   Tisch), gehört beim nächsten Öffnen zum Projekt, wie eine auf der Seite `Medien` hinzugefügte.
   Was das Projekt nicht mehr hat, wird beim nächsten Speichern entfernt; was VPX oder eine

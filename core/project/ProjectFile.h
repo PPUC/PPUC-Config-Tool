@@ -109,8 +109,8 @@ ExportResult exportForDistribution(const model::Game& game, const std::filesyste
 // when its source cannot be read any more.
 [[nodiscard]] std::optional<std::string> readAsset(const model::Asset& asset);
 
-// Copies an asset to a file, through a temporary file beside it: as a second name of the same
-// file (a hard link) where it can be, and not at all when the file is the asset's source.
+// Copies an asset to a file, through a temporary file beside it, with the source file's time: not
+// when the file is the asset's source, or a copy of it with the same size and time already.
 [[nodiscard]] bool copyAssetFile(const model::Asset& asset, const std::filesystem::path& file);
 
 [[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
