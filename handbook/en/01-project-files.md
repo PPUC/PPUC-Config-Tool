@@ -12,6 +12,27 @@ Inside, it is a zip archive with two parts:
   its own, with an ID it keeps for its whole life, who changed it last and when. Working on a game
   together will be built on this.
 
+### Saving and exporting at a glance
+
+Saving writes the project, which you keep working on. Exporting writes game folders to play,
+without the project.
+
+| Menu | Writes | For |
+|---|---|---|
+| `File -> Save As...` | a project file `<game>.ppuc`, media inside | one file to keep or copy; a machine runs it as it is (Running it) |
+| `File -> Save As Project Folder...` | a project folder, and its table folders in `tables/` | a git repository (Project folders, Table folders) |
+| `File -> Save` | the project file or folder that is open | |
+| `File -> Export...`, One variant for the machine | one variant's game folder, or a zip of it | a machine with an older ppuc, the game alone (Exporting a game) |
+| `File -> Export...`, All variants with the start menu | a games folder for `ppuc-menu`, a folder per variant | the start menu |
+| `File -> Export...`, A custom game for Visual Pinball X | the game in `ppuc/` beside a table of your choice | a VPX table outside the table folders |
+| `File -> Export...`, A table package | a variant's table folder as a zip | passing a game on, for VPX and for a machine |
+| `File -> Export To USB Stick...` | every variant with the start menu into the stick's games folder | the machine (On the machine's USB stick) |
+| `Run -> Play With ppuc-pinmame...` | the variant into a run folder of its own, then starts it | playing on this computer (Playing from the tool) |
+| `Run -> Play In Visual Pinball X...` | the variant's table folder, then starts VPX on it | playing in VPX |
+
+An export into a folder that holds the game already keeps what the machine wrote there
+(`state/`). The command line (`ppuc-config`) has each of them; see the end of Table folders.
+
 ### Project folders
 
 A project can also be a folder: the project file unpacked, the same entries as files. It is meant

@@ -12,6 +12,27 @@ Innen ist sie ein Zip-Archiv mit zwei Teilen:
   als eigener Eintrag, mit einer ID, die er sein ganzes Leben behält, und damit, wer ihn zuletzt
   geändert hat und wann. Gemeinsames Arbeiten an einem Spiel wird darauf aufbauen.
 
+### Speichern und Exportieren im Überblick
+
+Speichern schreibt das Projekt, an dem du weiterarbeitest. Exportieren schreibt Spielordner zum
+Spielen, ohne das Projekt.
+
+| Menü | Schreibt | Wofür |
+|---|---|---|
+| `Datei -> Speichern unter...` | eine Projektdatei `<game>.ppuc`, die Medien darin | eine Datei zum Aufheben oder Kopieren; eine Maschine spielt sie, wie sie ist (Ausführen) |
+| `Datei -> Als Projektordner speichern...` | einen Projektordner und seine Tischordner in `tables/` | ein git-Repository (Projektordner, Tischordner) |
+| `Datei -> Speichern` | die geöffnete Projektdatei oder den Projektordner | |
+| `Datei -> Exportieren...`, Eine Variante für die Maschine | den Spielordner einer Variante, oder ein Zip davon | eine Maschine mit älterem ppuc, das Spiel allein (Ein Spiel exportieren) |
+| `Datei -> Exportieren...`, Alle Varianten mit Startmenü | einen Games-Ordner für `ppuc-menu`, einen Ordner je Variante | das Startmenü |
+| `Datei -> Exportieren...`, Ein Custom Game für Visual Pinball X | das Spiel in `ppuc/` neben einem Tisch deiner Wahl | einen VPX-Tisch außerhalb der Tischordner |
+| `Datei -> Exportieren...`, Ein Tischpaket | den Tischordner einer Variante als Zip | ein Spiel weitergeben, für VPX und für eine Maschine |
+| `Datei -> Auf USB-Stick exportieren...` | jede Variante mit Startmenü in den Games-Ordner des Sticks | die Maschine (Auf dem USB-Stick der Maschine) |
+| `Ausführen -> Mit ppuc-pinmame spielen...` | die Variante in einen eigenen Ordner, dann startet es sie | auf diesem Computer spielen (Aus dem Tool spielen) |
+| `Ausführen -> In Visual Pinball X spielen...` | den Tischordner der Variante, dann startet es VPX darauf | in VPX spielen |
+
+Ein Export in einen Ordner, der das Spiel schon enthält, behält, was die Maschine dort geschrieben
+hat (`state/`). Die Kommandozeile (`ppuc-config`) kann jedes davon; siehe das Ende von Tischordner.
+
 ### Projektordner
 
 Ein Projekt kann auch ein Ordner sein: die entpackte Projektdatei, dieselben Einträge als Dateien.
