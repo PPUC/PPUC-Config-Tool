@@ -257,7 +257,7 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "no such variant")));
         return result;
     }
-    const std::string name = tableFolderName(game, *variant);
+    const std::string name = variantGameName(game, *variant);
     const Game resolved = runtime::resolveVariant(game, variantId);
 
     // The game folder, without what lies at the table folder's top.
@@ -386,13 +386,14 @@ void readLocalFiles(Game& game, const std::filesystem::path& project)
     };
     for (const Component* variant : runtime::variants(game)) {
         const std::string name = tableFolderName(game, *variant);
+        const std::string gameName = variantGameName(game, *variant);
         const std::filesystem::path folder = tables / io::pathFromUtf8(name);
         const auto placed = index.placed.find(name);
         for (const std::string& path : filesUnder(folder)) {
             if (placed != index.placed.end() && placed->second.count(path)) {
                 continue;
             }
-            if (const std::optional<std::string> gamePath = localGamePath(path, name)) {
+            if (const std::optional<std::string> gamePath = localGamePath(path, gameName)) {
                 add(runtime::variantFilesPrefix(variant->id) + *gamePath,
                     folder / io::pathFromUtf8(path));
             }
@@ -425,6 +426,7 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
 
     for (const Component* variant : runtime::variants(game)) {
         const std::string name = tableFolderName(game, *variant);
+        const std::string gameName = variantGameName(game, *variant);
         const std::filesystem::path folder = tables / io::pathFromUtf8(name);
         std::vector<std::string> written;
         // What the generator says of the game is the project's to say, not the table's.
@@ -437,7 +439,7 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
         std::set<std::string> ownPaths;
         for (const Asset& asset : game.assets()) {
             if (startsWith(asset.path, own) && isLocalFile(asset.path.substr(own.size()))) {
-                const std::string path = tablePath(asset.path.substr(own.size()), name);
+                const std::string path = tablePath(asset.path.substr(own.size()), gameName);
                 ownPaths.insert(path);
                 kept[asset.path] = folder / io::pathFromUtf8(path);
             }
@@ -445,7 +447,7 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
         for (const std::string& path : written) {
             if (ownPaths.count(path)) {
                 now.own[name].insert(path);
-            } else if (const std::optional<std::string> gamePath = localGamePath(path, name)) {
+            } else if (localGamePath(path, gameName)) {
                 now.placed[name].insert(path);
             }
         }

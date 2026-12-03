@@ -57,19 +57,38 @@ std::string variantMenuTitle(const Game& game, const Component& variant)
     return machine.empty() ? runtime::variantRom(variant) : machine;
 }
 
-std::string variantFolderName(const Game& game, const Component& variant)
+namespace {
+
+std::string ownName(const Component& variant)
 {
     std::string own = model::textField(variant.fields, "title");
     if (own.empty()) {
         own = runtime::variantEngine(variant) == "script" ? std::string("custom")
                                                           : runtime::variantRom(variant);
     }
+    return slug(own);
+}
+
+} // namespace
+
+std::string variantFolderName(const Game& game, const Component& variant)
+{
     const std::string machine = slug(game.title());
-    const std::string name = slug(own);
+    const std::string name = ownName(variant);
     if (machine.empty()) {
         return name.empty() ? std::string("game") : name;
     }
     return name.empty() || name == machine ? machine : machine + "-" + name;
+}
+
+std::string variantGameName(const Game& game, const Component& variant)
+{
+    const std::string name = ownName(variant);
+    if (!name.empty()) {
+        return name;
+    }
+    const std::string machine = slug(game.title());
+    return machine.empty() ? std::string("game") : machine;
 }
 
 ExportResult exportVariant(const Game& game, const std::string& variantId,
@@ -179,7 +198,7 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
             "ppucconfig::core", "only a custom game (engine script) plays in Visual Pinball X")));
         return result;
     }
-    const std::string name = variantFolderName(game, *variant);
+    const std::string name = variantGameName(game, *variant);
     const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
     const Game resolved = runtime::resolveVariant(game, variantId);
     result = exportForDistribution(resolved, folder);

@@ -41,6 +41,12 @@ namespace ppucconfig::project {
 [[nodiscard]] std::string variantFolderName(const model::Game& game,
                                             const model::Component& variant);
 
+// The name of a variant's game folder beside its table (ppuc/<name>/): the variant's own name in
+// lower case with dashes ("trinity"), else the machine's. Inside a table folder it needs not to
+// stand apart from other machines' games.
+[[nodiscard]] std::string variantGameName(const model::Game& game,
+                                          const model::Component& variant);
+
 // The variant's name as the start menu shows it when its card has no title.
 [[nodiscard]] std::string variantMenuTitle(const model::Game& game,
                                            const model::Component& variant);

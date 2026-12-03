@@ -23,7 +23,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   the music out of git, in `tables/`, one folder per variant laid out as Visual Pinball X keeps a
   table, written on every save and ready to play. `Export -> A table package` zips one to pass
   on, `ppuc-config table` writes or zips it. `Play In Visual Pinball X` takes the variant's
-  table from there. Packs can be added from a folder too.
+  table from there. Packs can be added from a folder too. The game in a table folder (and beside
+  a table played in VPX) is named after the variant alone: `ppuc/trinity/`.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

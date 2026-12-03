@@ -42,15 +42,15 @@ Variante, so angelegt, wie Visual Pinball X einen Tisch mit allem hält, womit e
 
 ```
 tables/dirty-harry-trinity/
-  Trinity.vpx                        der Tisch
-  Trinity.ppuc.yaml                  spielt das Custom Game statt des ROMs des Tisches
-  ppuc/dirty-harry-trinity/          der Spielordner der Variante: ppuc.ini, rules/, music/, ...
-  pinmame/altsound/ppuc_trinity_01/  das AltSound-Pack (pinmame/roms/ bei einer ROM-Variante)
-  pupvideos/ppuc_trinity_01/         das PUP-Pack
+  ppuc_trinity.vpx                   der Tisch
+  ppuc_trinity.ppuc.yaml             spielt das Custom Game statt des ROMs des Tisches
+  ppuc/trinity/                      der Spielordner der Variante: ppuc.ini, rules/, music/, ...
+  pinmame/altsound/ppuc_trinity/     das AltSound-Pack (pinmame/roms/ bei einer ROM-Variante)
+  pupvideos/ppuc_trinity/            das PUP-Pack
 ```
 
 - Jedes Speichern schreibt den Tischordner jeder Variante: den Spielordner nach `ppuc/<Name>/`,
-  das ROM und die Packs dorthin, wo die Plugins PinMAME, AltSound und PUP von VPX sie suchen. Ein
+  benannt nur nach der Variante (der Tischordner trägt den Namen der Maschine), das ROM und die Packs dorthin, wo die Plugins PinMAME, AltSound und PUP von VPX sie suchen. Ein
   Tischordner ist spielbereit: Öffne seinen Tisch in Visual Pinball X oder starte ihn mit
   ppuc-pinmame.
 - Die eigenen Medien der Maschine (Musik für jede Variante) liegen in `tables/shared/`, und der

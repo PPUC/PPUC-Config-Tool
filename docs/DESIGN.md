@@ -231,7 +231,8 @@ A game is passed on as Visual Pinball X's folder per table rather than as a
 bare game folder: the table (`.vpx`), its backglass (`.directb2s`), the PUP
 pack in `pupvideos/<rom>/`, PinMAME's files with the AltSound pack in
 `pinmame/`, and the PPUC game in `ppuc/<name>/` with `<table>.ppuc.yaml`
-naming it. That is where VPX's plugins look, ppuc's VPX plugin already looks
+naming it. `<name>` is the variant's own (`trinity`): the table folder
+(`dirty-harry-trinity`) already stands apart from other machines' tables. That is where VPX's plugins look, ppuc's VPX plugin already looks
 for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
 
 - **Local files** (`core/project/TableFolder.h`): the table, its backglass,

@@ -42,13 +42,14 @@ inline constexpr const char* kSharedTable = "shared";
 // The tables folder of a project: tables/ in a project folder, "<name> tables/" beside a project
 // file.
 [[nodiscard]] std::filesystem::path tablesFolder(const std::filesystem::path& project);
-// The name of a variant's table folder, which is also its game folder's under ppuc/.
+// The name of a variant's table folder (variantFolderName()); its game folder in it is
+// ppuc/<variantGameName()>/.
 [[nodiscard]] std::string tableFolderName(const model::Game& game, const model::Component& variant);
 
 // The .vpx tables in a table folder, by name.
 [[nodiscard]] std::vector<std::filesystem::path> tablesIn(const std::filesystem::path& folder);
 
-// Writes a variant's table folder: its game folder in ppuc/<name>/ (exportForDistribution()), the
+// Writes a variant's table folder: its game folder in ppuc/<game>/ (exportForDistribution()), the
 // files PinMAME, PUP and B2S look for at their places, and for a custom game <Table>.ppuc.yaml
 // beside each table. What else is in the folder is left alone (VPX's NVRAM, the game's state/).
 // `written`, when given, receives the table folder paths of the files copied there.

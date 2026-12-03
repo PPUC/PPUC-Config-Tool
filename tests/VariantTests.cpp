@@ -248,11 +248,11 @@ void testExports()
     const std::filesystem::path table = tables / "Dirty Harry.vpx";
     expect(!project::exportForVpx(game, original, table).ok, "a ROM game does not go to VPX");
     expect(project::exportForVpx(game, custom, table).ok, "a custom game does");
-    expect(std::filesystem::exists(tables / "ppuc" / "minimal-trinity" / runtime::kIniFile),
+    expect(std::filesystem::exists(tables / "ppuc" / "trinity" / runtime::kIniFile),
            "its game folder is in ppuc/ beside the table");
     const io::YamlParseResult sideLoad = io::readYamlFile(tables / "Dirty Harry.ppuc.yaml");
     expect(sideLoad.error.empty() &&
-               model::textField(sideLoad.document, "game") == "ppuc/minimal-trinity" &&
+               model::textField(sideLoad.document, "game") == "ppuc/trinity" &&
                model::textField(sideLoad.document, "rom") == "minimal" &&
                model::textField(sideLoad.document, "altsoundHardware") == "wpcs" &&
                model::textField(sideLoad.document, "coinDoorClosedSwitch") == "22",

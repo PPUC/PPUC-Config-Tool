@@ -42,15 +42,15 @@ keeps a table with everything it plays with:
 
 ```
 tables/dirty-harry-trinity/
-  Trinity.vpx                        the table
-  Trinity.ppuc.yaml                  plays the custom game in place of the table's ROM
-  ppuc/dirty-harry-trinity/          the variant's game folder: ppuc.ini, rules/, music/, ...
-  pinmame/altsound/ppuc_trinity_01/  the AltSound pack (pinmame/roms/ for a ROM variant)
-  pupvideos/ppuc_trinity_01/         the PUP pack
+  ppuc_trinity.vpx                   the table
+  ppuc_trinity.ppuc.yaml             plays the custom game in place of the table's ROM
+  ppuc/trinity/                      the variant's game folder: ppuc.ini, rules/, music/, ...
+  pinmame/altsound/ppuc_trinity/     the AltSound pack (pinmame/roms/ for a ROM variant)
+  pupvideos/ppuc_trinity/            the PUP pack
 ```
 
-- Every save writes each variant's table folder: the game folder in `ppuc/<name>/`, the ROM and
-  the packs where VPX's PinMAME, AltSound and PUP plugins look for them. A table folder is ready
+- Every save writes each variant's table folder: the game folder in `ppuc/<name>/`, named after
+  the variant alone (the table folder carries the machine's name), the ROM and the packs where VPX's PinMAME, AltSound and PUP plugins look for them. A table folder is ready
   to play: open its table in Visual Pinball X, or start it with ppuc-pinmame.
 - The machine's own media (music for every variant) is kept in `tables/shared/`, and each
   variant's table folder gets a copy.
