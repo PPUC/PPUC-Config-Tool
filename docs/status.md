@@ -24,7 +24,8 @@ changed when, and why, is in the git history.
   game in `ppuc/<name>/`, zipped by `Export -> A table package`. The same folder plays in VPX
   (ppuc's plugin) and on the machine (ppuc-pinmame; its side is a change in `ppuc`). Packs and
   music are not kept in git: a project folder keeps them in its git-ignored `tables/`, one table
-  folder per variant, written on every save (`core/project/TableFolder`).
+  folder per variant, written on every save (`core/project/TableFolder`). ppuc-pinmame runs a
+  table folder and its zip since ppuc `a7ce9ff`/`166f2df` (`--game <table folder>`).
 
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 
@@ -145,10 +146,6 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   it does.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when
   saved; copying them as they are needs the entry renamed in miniz.
-- **ppuc-pinmame and table folders**: a table folder is meant to run on the machine as it is, but
-  ppuc-pinmame reads it only once `ppuc` learns to (`--game <table folder>`: the game in
-  `ppuc/<name>/`, the packs beside it). Until then, a machine takes the variant's game folder
-  (`Export -> One variant`), which has the packs inside.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 
