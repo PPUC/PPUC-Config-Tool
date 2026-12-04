@@ -659,6 +659,7 @@ private:
             }
         }
         buildString("Cabinet", Group::Cabinet, cabinet);
+        reportFlasherLeds();
         if (cabinet.empty()) {
             m_plan.note(text::message(QT_TRANSLATE_NOOP(
                 "ppucconfig::core",
@@ -702,6 +703,34 @@ private:
         }
     }
 
+    // How many LEDs each flasher got: a guess, as the manual has a bulb where the machine gets
+    // a few LEDs.
+    void reportFlasherLeds()
+    {
+        if (m_devices.flashers.empty()) {
+            return;
+        }
+        std::map<int, int> byCount;
+        for (const LedEntry& flasher : m_devices.flashers) {
+            ++byCount[flasher.leds];
+        }
+        if (byCount.size() == 1 && byCount.begin()->first == kFlasherLeds) {
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Every flasher got %1 LEDs in its string, all switched by its "
+                                  "number. A flasher dome or insert takes 3 to 5; add or remove "
+                                  "LEDs to match the machine."),
+                kFlasherLeds));
+            return;
+        }
+        m_plan.note(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "Each flasher got the LEDs the input gives it (%1 where it gives "
+                              "none), all switched by its number. Add or remove LEDs to match "
+                              "the machine."),
+            kFlasherLeds));
+    }
+
     void buildString(const std::string& label, Group group,
                      const std::vector<std::pair<LedRole, std::vector<const LedEntry*>>>& byRole)
     {
@@ -742,7 +771,13 @@ private:
         string.orderedByPosition = allPositioned;
         int position = 0;
         for (const auto& [role, led] : flat) {
-            string.leds.push_back({led->number, led->description, role, position++, led->position});
+            // A flasher's LEDs sit next to each other in the string, all on its number.
+            for (int part = 1; part <= led->leds; ++part) {
+                const std::string description =
+                    led->leds > 1 ? led->description + " " + std::to_string(part)
+                                  : led->description;
+                string.leds.push_back({led->number, description, role, position++, led->position});
+            }
         }
         m_plan.strings.push_back(std::move(string));
     }

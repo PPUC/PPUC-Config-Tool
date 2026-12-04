@@ -64,7 +64,7 @@ std::string format()
            "                  \"holdWinding\", \"held\", \"voltage\", \"position\" } ],\n"
            "  \"flippers\": [ { \"name\", \"powerCoil\", \"holdCoil\" } ],\n"
            "  \"flashers\": [ { \"number\", \"description\", and optionally \"location\", "
-           "\"position\" } ],\n"
+           "\"position\", \"leds\" } ],\n"
            "  \"lamps\":    [ { \"number\", \"description\", and optionally \"location\", "
            "\"position\" } ],\n"
            "  \"gi\":       [ { \"number\", \"description\", and optionally \"location\", "
@@ -144,7 +144,9 @@ std::string rules(const std::string& platform)
 
         "Flashers are not coils. Any solenoid row whose type is Flasher goes in\n"
         "\"flashers\", keyed by its solenoid number. They are driven as LEDs here, not as\n"
-        "PWM outputs.",
+        "PWM outputs, 3 per flasher unless the entry gives \"leds\". Leave \"leds\" out; it\n"
+        "is for the author to set from the machine. A flasher on an auxiliary driver board\n"
+        "(WPC's 8-driver board, 37-44) keeps the manual's number too.",
 
         "A motor - a gun, a cannon, a rotating assembly - is a coil with \"type\": \"motor\".\n"
         "Do not give it \"endSwitches\". Its position switches (\"Gun Position\" and the\n"

@@ -27,6 +27,8 @@ const std::vector<std::string> kCoilKeys = {"number",         "description", "cl
                                             "held",           "voltage"};
 const std::vector<std::string> kFlipperKeys = {"name", "position", "powerCoil", "holdCoil"};
 const std::vector<std::string> kLedKeys = {"number", "description", "location", "position"};
+const std::vector<std::string> kFlasherKeys = {"number", "description", "location", "position",
+                                               "leds"};
 const std::vector<std::string> kLocations = {kLocationPlayfield, kLocationCabinet,
                                              kLocationBackbox};
 
@@ -140,7 +142,7 @@ public:
         data.skipped = text::render(data.skippedTexts);
         data.coils = parseCoils(list(document, "coils"));
         data.flippers = parseFlippers(list(document, "flippers"), platform);
-        data.flashers = parseLeds(list(document, "flashers"), "flashers");
+        data.flashers = parseLeds(list(document, "flashers"), "flashers", kFlasherKeys);
         data.lamps = parseLeds(list(document, "lamps"), "lamps");
         data.gi = parseLeds(list(document, "gi"), "gi");
         data.diagrams = parseDiagrams(document.find("diagrams"));
@@ -150,6 +152,9 @@ public:
         checkFastFlipSwitchesExist(data);
         if (m_errors.empty()) {
             renumberFlipperCoils(data);
+        }
+        if (m_errors.empty()) {
+            renumberAuxDrivers(data);
         }
         if (m_errors.empty()) {
             result.data = std::move(data);
@@ -620,8 +625,10 @@ private:
     }
 
     std::vector<LedEntry> parseLeds(const std::vector<const Value*>& items,
-                                    const std::string& section)
+                                    const std::string& section,
+                                    const std::vector<std::string>& keys = kLedKeys)
     {
+        const bool flashers = &keys == &kFlasherKeys;
         std::vector<LedEntry> parsed;
         std::map<int, std::string> seen;
         for (std::size_t index = 0; index < items.size(); ++index) {
@@ -632,7 +639,7 @@ private:
                     QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not an object."), path));
                 continue;
             }
-            rejectUnknownKeys(item, kLedKeys, path);
+            rejectUnknownKeys(item, keys, path);
             const std::optional<int> number = requireNumber(item, path);
             const std::optional<std::string> description = requireDescription(item, path);
             if (!number || !description) {
@@ -657,6 +664,21 @@ private:
             entry.location = *location;
             if (!parsePosition(item, path, *description, entry.position)) {
                 continue;
+            }
+            if (flashers) {
+                entry.leds = kFlasherLeds;
+                if (const Value* leds = item.find("leds"); leds && !leds->isNull()) {
+                    const std::optional<int> count = toNumber(leds);
+                    if (!count || *count < 1 || *count > kMaxFlasherLeds) {
+                        m_errors.push_back(text::message(
+                            QT_TRANSLATE_NOOP("ppucconfig::core",
+                                              "%1 has \"leds\" that is no whole number from 1 "
+                                              "to %2."),
+                            named(path, *description), kMaxFlasherLeds));
+                        continue;
+                    }
+                    entry.leds = *count;
+                }
             }
             parsed.push_back(std::move(entry));
         }
@@ -815,6 +837,51 @@ private:
                                   coil.number, coil.description, it->second, taken->second));
             }
             coil.number = it->second;
+        }
+    }
+
+    // Moves the outputs of an auxiliary driver board, coils and flashers alike, from the manual's
+    // numbers to PinMAME's (WPC's 8-driver board: 37-44 to 51-58).
+    void renumberAuxDrivers(DeviceData& data)
+    {
+        const std::string& platform = data.game.platform;
+        // Every solenoid number in use that does not move, to its description.
+        std::map<int, std::string> kept;
+        auto keep = [&](int number, const std::string& description) {
+            if (auxDriverNumber(platform, number) == number) {
+                kept.emplace(number, description);
+            }
+        };
+        for (const CoilEntry& coil : data.coils) {
+            keep(coil.number, coil.description);
+        }
+        for (const FlipperEntry& flipper : data.flippers) {
+            keep(flipper.powerCoil, flipper.name);
+            keep(flipper.holdCoil, flipper.name);
+        }
+        for (const LedEntry& flasher : data.flashers) {
+            keep(flasher.number, flasher.description);
+        }
+        auto move = [&](int& number, const std::string& description) {
+            const int driven = auxDriverNumber(platform, number);
+            if (driven == number) {
+                return;
+            }
+            if (const auto taken = kept.find(driven); taken != kept.end()) {
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 (\"%2\") is on the auxiliary driver board, which "
+                                      "PinMAME drives as %3, and \"%4\" already uses %3."),
+                    number, description, driven, taken->second));
+                return;
+            }
+            number = driven;
+        };
+        for (CoilEntry& coil : data.coils) {
+            move(coil.number, coil.description);
+        }
+        for (LedEntry& flasher : data.flashers) {
+            move(flasher.number, flasher.description);
         }
     }
 

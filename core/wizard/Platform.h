@@ -46,6 +46,13 @@ struct MachineNumbers {
 // returned as it is.
 [[nodiscard]] int flipperCoilNumber(std::string_view platform, int manualNumber);
 
+// The number PinMAME drives an output of an auxiliary driver board on, given the manual's. WPC's
+// 8-driver board (Demolition Man, Indiana Jones, Road Show, STTNG, Twilight Zone) is C37-C44 in
+// the manual and solenoids 51-58 in PinMAME, so in the ROM's VPX tables and the rules too. PPUC
+// has no such board: its outputs, mostly flashers, become LEDs or PWM outputs on the io-boards,
+// keyed by PinMAME's number. A number the platform does not move is returned as it is.
+[[nodiscard]] int auxDriverNumber(std::string_view platform, int manualNumber);
+
 // Power and pulse times, as config-tool's DeviceDefaults.php. The solenoid type of the manual's
 // table sets the drive power; nothing is inferred from a description or a part number.
 inline constexpr const char* kClassHighPower = "highPower";

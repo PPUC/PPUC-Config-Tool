@@ -74,12 +74,20 @@ struct FlipperEntry {
     int holdCoil = 0;
 };
 
+// How many LEDs a flasher gets when the input does not say: a flasher dome or insert takes 3
+// to 5 of them on the existing games, and 3 is the cautious end. Adjust it on the machine.
+inline constexpr int kFlasherLeds = 3;
+inline constexpr int kMaxFlasherLeds = 16;
+
 // A flasher, lamp or GI string: an LED here, never a PWM output.
 struct LedEntry {
+    // PinMAME's number: an auxiliary driver board's flasher is already moved from the manual's.
     int number = 0;
     std::string description;
     std::string location = kLocationPlayfield;
     std::optional<Point> position;
+    // How many LEDs of the string it lights, all keyed by its number. 1 for a lamp or GI.
+    int leds = 1;
 };
 
 struct DeviceData {

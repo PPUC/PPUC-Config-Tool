@@ -34,6 +34,14 @@ Was das Tool selbst setzt:
   Namen, den das JSON ihm gibt.
 - **Was WPC für jede Maschine festlegt**: den Game-On-Solenoid (31), den Münztür-Schalter (22,
   wenn die Schalterliste ihn hat) und dass die Boards die Flipper ansteuern.
+- **Die Nummern von PinMAME**: Eine auf PPUC umgerüstete Maschine hat kein Zusatz-Treiberboard,
+  alles liegt auf den io-boards. Das ROM und die VPX-Tische steuern seine Ausgänge aber weiter
+  an, deshalb behalten sie die Nummern von PinMAME: Das 8-Treiber-Board von WPC, in der
+  Anleitung 37-44, wird zu 51-58. Das JSON trägt die Nummern der Anleitung.
+- **Flasher als LEDs**: Jeder Flasher bekommt 3 LEDs nebeneinander in seinem Strang, alle über
+  seine Nummer geschaltet; `leds` am Flasher gibt eine andere Anzahl (eine Kuppel braucht oft
+  5). Eine echte Flasher-Lampe an einem PWM-Ausgang ist möglich, aber der Assistent plant keine;
+  die kommt von Hand dazu.
 - **Vorsichtige Werte**, an der Maschine anzupassen: Eine Spule mit `held` (ein Diverter, ein
   Gate, ein Lock-Pin) bekommt 50 ms volle Leistung, dann 64 von 255 für höchstens zwei Sekunden;
   ein Motor läuft mit 64 von 255, oder mit der Leistung für seine `voltage` auf der 48-V-Schiene

@@ -33,6 +33,13 @@ What the tool sets by itself:
   it.
 - **What WPC fixes for every machine**: the game-on solenoid (31), the coin door switch (22,
   when the switch list has it) and that the boards drive the flippers.
+- **PinMAME's numbers**: a machine converted to PPUC has no auxiliary driver board, everything
+  is on the io-boards, but the ROM and the VPX tables still drive its outputs. So they keep
+  PinMAME's numbers: WPC's 8-driver board, 37-44 in the manual, becomes 51-58. The JSON carries
+  the manual's numbers.
+- **Flashers as LEDs**: each flasher gets 3 LEDs next to each other in its string, all switched
+  by its number; a flasher's `leds` gives another count (a dome often takes 5). A real flasher
+  bulb on a PWM output is possible, but the wizard does not plan one; add it by hand.
 - **Cautious drive values**, to be tuned on the machine: a coil marked `held` (a diverter, a
   gate, a lock-up pin) kicks at full power for 50 ms, then holds at 64 of 255 for at most two
   seconds; a motor runs at 64 of 255, or at the power for its `voltage` on the 48 V coil rail

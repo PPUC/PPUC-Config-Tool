@@ -34,7 +34,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - New Game From the Manual: a flipper's channel follows from its coil numbers (Road Show's upper
   left flipper is on WPC's upper right channel); WPC's game-on solenoid, coin door switch and
   board flippers are set; a coil marked `held` gets a cautious kick and hold, a motor the power
-  for its `voltage`.
+  for its `voltage`. The outputs of WPC's 8-driver board (manual 37-44) keep PinMAME's numbers
+  51-58; a flasher is 3 LEDs, or as many as its `leds` gives.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

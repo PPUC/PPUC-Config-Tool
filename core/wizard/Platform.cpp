@@ -16,6 +16,8 @@ struct PlatformTable {
     // The manual's power winding of each flipper channel, to the channel.
     std::map<int, std::string> flipperChannelByPowerCoil;
     MachineNumbers machine;
+    // The auxiliary driver board's outputs, the manual's number to PinMAME's.
+    std::map<int, int> auxDrivers;
 };
 
 const std::map<std::string, PlatformTable, std::less<>>& platformTables()
@@ -43,7 +45,10 @@ const std::map<std::string, PlatformTable, std::less<>>& platformTables()
           // left, power winding first. The channel is the driver's, not where the flipper sits.
           {{29, "lowerRight"}, {31, "lowerLeft"}, {33, "upperRight"}, {35, "upperLeft"}},
           // PinMAME's game-on solenoid, and the coin door's switch in the matrix.
-          {31, 22}}},
+          {31, 22},
+          // The 8-driver board, C37-C44: PinMAME's wpc.c writes it to its custom solenoids,
+          // which start at 51 (CORE_FIRSTCUSTSOL).
+          {{37, 51}, {38, 52}, {39, 53}, {40, 54}, {41, 55}, {42, 56}, {43, 57}, {44, 58}}}},
     };
     return tables;
 }
@@ -127,6 +132,17 @@ int flipperCoilNumber(std::string_view platform, int manualNumber)
     if (const PlatformTable* table = tableOf(platform)) {
         const auto found = table->flipperCoils.find(manualNumber);
         if (found != table->flipperCoils.end()) {
+            return found->second;
+        }
+    }
+    return manualNumber;
+}
+
+int auxDriverNumber(std::string_view platform, int manualNumber)
+{
+    if (const PlatformTable* table = tableOf(platform)) {
+        const auto found = table->auxDrivers.find(manualNumber);
+        if (found != table->auxDrivers.end()) {
             return found->second;
         }
     }

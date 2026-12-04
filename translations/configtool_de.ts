@@ -3671,6 +3671,10 @@
         <translation>%1 hat keinen Namen.</translation>
     </message>
     <message>
+        <source>%1 (&quot;%2&quot;) is on the auxiliary driver board, which PinMAME drives as %3, and &quot;%4&quot; already uses %3.</source>
+        <translation>%1 (&quot;%2&quot;) liegt auf dem Zusatz-Treiberboard, das PinMAME als %3 ansteuert, und &quot;%4&quot; belegt %3 bereits.</translation>
+    </message>
+    <message>
         <source>%1 has position &quot;%2&quot;, which %3 does not define. Expected one of: (none).</source>
         <translation type="vanished">%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: (keine).</translation>
     </message>
@@ -3701,6 +3705,10 @@
     <message>
         <source>%1 reuses number %2, already used by &quot;%3&quot;.</source>
         <translation>%1 verwendet die Nummer %2 erneut, die schon &quot;%3&quot; hat.</translation>
+    </message>
+    <message>
+        <source>%1 has &quot;leds&quot; that is no whole number from 1 to %2.</source>
+        <translation>%1 hat bei &quot;leds&quot; keine ganze Zahl von 1 bis %2.</translation>
     </message>
     <message>
         <source>&quot;diagrams&quot; must be an object keyed by %1.</source>
@@ -3825,6 +3833,14 @@
     <message>
         <source>The %1 string(s) are in the order the LEDs were listed, because not all of them have a position. Reorder them to match how the string actually runs.</source>
         <translation>Die Strings %1 sind in der Reihenfolge, in der die LEDs aufgeführt waren, weil nicht alle eine Position haben. Ordne sie so, wie der String tatsächlich verläuft.</translation>
+    </message>
+    <message>
+        <source>Every flasher got %1 LEDs in its string, all switched by its number. A flasher dome or insert takes 3 to 5; add or remove LEDs to match the machine.</source>
+        <translation>Jeder Flasher hat %1 LEDs in seinem Strang bekommen, alle über seine Nummer geschaltet. Eine Flasher-Kuppel oder ein Insert braucht 3 bis 5; füge LEDs hinzu oder entferne welche, wie es die Maschine verlangt.</translation>
+    </message>
+    <message>
+        <source>Each flasher got the LEDs the input gives it (%1 where it gives none), all switched by its number. Add or remove LEDs to match the machine.</source>
+        <translation>Jeder Flasher hat so viele LEDs bekommen, wie die Eingabe angibt (%1, wo sie keine angibt), alle über seine Nummer geschaltet. Füge LEDs hinzu oder entferne welche, wie es die Maschine verlangt.</translation>
     </message>
     <message>
         <source>Board %1 (&quot;%2&quot;) carries no switches or coils - it is there for its LED connector, since each board has only one. Moving those LEDs onto another string would save a board.</source>

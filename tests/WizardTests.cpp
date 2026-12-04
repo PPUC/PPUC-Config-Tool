@@ -1,9 +1,11 @@
 // The new game wizard (core/wizard): config-tool's prompt, parser, allocator and builder, and the
 // game it makes, which has to be what the validation, the generator and libppuc accept.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <set>
 #include <tuple>
@@ -270,7 +272,8 @@ void build()
     expect(game.ofKind(ComponentKind::Output).size() == 7, "seven outputs");
     expect(game.ofKind(ComponentKind::LedString).size() == 4,
            "lamps, flashers, GI and the cabinet");
-    expect(game.ofKind(ComponentKind::Led).size() == 4, "four LEDs");
+    expect(game.ofKind(ComponentKind::Led).size() == 6,
+           "three LEDs for the flasher, one each for the lamp, the GI and the cabinet");
 
     const Component& button = numbered(game, ComponentKind::Switch, 112);
     const Component& eos = numbered(game, ComponentKind::Switch, 111);
@@ -673,6 +676,48 @@ void roadShow()
                       { "name": "B", "powerCoil": 33, "holdCoil": 34 } ])")),
                     "is on the same flipper channel as \"A\""),
            "two flippers on one channel");
+
+    // The 8-driver board's flashers: the manual's 37-44, PinMAME's 51-58. Each is a few LEDs.
+    const wizard::ParseResult aux = wizard::parseDeviceData(withGame(R"(
+        "coils": [ { "number": 39, "description": "Aux Coil", "class": "lowPower" } ],
+        "flashers": [ { "number": 37, "description": "Red's Mouth", "leds": 5 },
+                      { "number": 38, "description": "Ted's Mouth" },
+                      { "number": 17, "description": "Ramp Flasher" } ])"));
+    expect(aux.data.has_value(), "aux flashers parse");
+    if (!aux.data) {
+        return;
+    }
+    expect(aux.data->flashers[0].number == 51 && aux.data->flashers[1].number == 52 &&
+               aux.data->flashers[2].number == 17 && aux.data->coils[0].number == 53,
+           "the 8-driver board's outputs move to PinMAME's numbers, the others stay");
+    const model::Game auxGame = wizard::buildGame(*aux.data, {}).game;
+    std::map<int64_t, std::vector<const Component*>> byNumber;
+    for (const Component* led : auxGame.ofKind(ComponentKind::Led)) {
+        byNumber[model::intField(led->fields, "number")].push_back(led);
+    }
+    expect(byNumber[51].size() == 5 && byNumber[52].size() == 3 && byNumber[17].size() == 3,
+           "a flasher gets the LEDs it asks for, 3 without");
+    std::vector<int64_t> places;
+    for (const Component* led : byNumber[51]) {
+        places.push_back(model::intField(led->fields, "ledNumber"));
+    }
+    std::sort(places.begin(), places.end());
+    expect(places.back() - places.front() == 4 &&
+               model::textField(byNumber[51].front()->fields, "description") == "Red's Mouth 1",
+           "a flasher's LEDs sit together in the string, numbered in their description");
+    expect(contains(errorsOf(withGame(
+                        R"("flashers": [ { "number": 17, "description": "F", "leds": 0 } ])")),
+                    "flashers[0] (\"F\") has \"leds\" that is no whole number from 1 to 16."),
+           "a flasher with no LEDs");
+    expect(contains(errorsOf(withGame(R"("flashers": [ { "number": 37, "description": "A" },
+                                                         { "number": 51, "description": "B" } ])")),
+                    "37 (\"A\") is on the auxiliary driver board, which PinMAME drives as 51, "
+                    "and \"B\" already uses 51."),
+           "an aux output on a number already in use");
+    expect(contains(errorsOf(withGame(
+                        R"("lamps": [ { "number": 11, "description": "L", "leds": 2 } ])")),
+                    "unknown key \"leds\""),
+           "only a flasher has leds");
 }
 } // namespace
 
