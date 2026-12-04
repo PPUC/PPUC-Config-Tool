@@ -263,6 +263,11 @@ void testKickSafeguards()
     const std::vector<validate::Issue> motor = issuesOf(game, knocker, "maxPulseTime");
     expect(motor.size() == 1 && motor.front().severity == validate::Severity::Warning,
            "a motor nothing bounds is a warning");
+    history.apply(game, edit::setField(game, knocker, "type", Value::plain("flasher")));
+    const std::vector<validate::Issue> bulb = issuesOf(game, knocker, "maxPulseTime");
+    expect(bulb.size() == 1 && bulb.front().severity == validate::Severity::Warning &&
+               bulb.front().message.find("1000 ms") != std::string::npos,
+           "a flasher bulb without a bound is a warning naming the board's fallback");
 }
 
 void testMatrixChecks()

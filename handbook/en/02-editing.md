@@ -126,7 +126,8 @@ The `Issues` panel lists what is wrong with the game, as soon as it is: a switch
 parts on one connector, two switches with one number, a coil nothing stops, a flipper power winding
 without a maximum pulse time of 1 to 40 ms, a matrix with rows its board cannot scan, an LED beyond
 the end of its string. Missing safety settings are warnings: a sling or a jet without a cool-down
-or a kick length, a motor without a maximum pulse time. Errors are what the machine refuses or what can damage it; warnings work,
+or a kick length, a motor without a maximum pulse time, a flasher bulb on an output without one
+(the board cuts it after 1000 ms). Errors are what the machine refuses or what can damage it; warnings work,
 but probably not as meant. A part with an error is red in the tree, and the field to look at is
 marked in its form. Double-click an issue to go there.
 

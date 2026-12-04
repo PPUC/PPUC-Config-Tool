@@ -3475,6 +3475,10 @@
         <translation>keine Kick-Länge: Der minimale Puls ist, wie lange das Board kickt, wenn sein Schalter schließt; ohne ihn kickt es 30 ms</translation>
     </message>
     <message>
+        <source>no maximum pulse time: a flasher bulb left on cooks itself and its socket, and the board cuts it after 1000 ms without one; set the longest it may stay lit</source>
+        <translation>keine maximale Pulszeit: Eine Flasher-Lampe, die an bleibt, grillt sich und ihre Fassung, und ohne Wert schaltet das Board sie nach 1000 ms ab; setze, wie lange sie höchstens leuchten darf</translation>
+    </message>
+    <message>
         <source>nothing bounds this motor: with no maximum pulse time, a motor left on by a hung game runs until the power goes; set the longest it may run</source>
         <translation>nichts begrenzt diesen Motor: Ohne maximale Pulszeit läuft ein Motor, den ein hängendes Spiel eingeschaltet lässt, bis der Strom weg ist; setze, wie lange er höchstens laufen darf</translation>
     </message>

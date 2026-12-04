@@ -184,7 +184,7 @@ private:
     // again at once: the board would ignore the press. A sling's or a jet's cool-down is how soon
     // its switch may fire it again; without one the board falls back to 100 ms, and a kick without
     // a length to 30 ms. Those fallbacks hold, but nobody chose them, so they are warned about,
-    // as libppuc does. So is a motor nothing bounds.
+    // as libppuc does. So is a motor nothing bounds, and a flasher bulb without its own bound.
     void checkTimingSafeguards()
     {
         for (const Component* output : active(ComponentKind::Output)) {
@@ -218,8 +218,17 @@ private:
                             "no kick length: the minimum pulse is how long the board kicks when "
                             "its switch closes; without one it kicks for 30 ms")));
             }
-            // Only a motor: io-boards registers a flasher or a shaker without pulse limits, so a
-            // maximum pulse time would be a promise the board does not keep.
+            // A flasher bulb on a PWM output: the board cuts it at its maximum pulse time, and
+            // after 1000 ms without one (io-boards 0.5.12). A shaker is left out: the board's
+            // effects drive it and no pulse limit applies (deferred).
+            if (type == "flasher" && model::intField(fields, "maxPulseTime") < 1) {
+                warning(*output, "maxPulseTime",
+                        message(QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "no maximum pulse time: a flasher bulb left on cooks itself and its "
+                            "socket, and the board cuts it after 1000 ms without one; set the "
+                            "longest it may stay lit")));
+            }
             if (type == "motor") {
                 const bool holds = model::intField(fields, "holdPower") > 0 &&
                                    model::intField(fields, "holdPowerActivationTime") > 0;

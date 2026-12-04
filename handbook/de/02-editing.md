@@ -137,7 +137,8 @@ auf einem Ausgang, zwei Teile an einem Anschluss, zwei Schalter mit einer Nummer
 durch nichts gestoppt wird, eine Flipper-Kraftwicklung ohne maximale Pulszeit von 1 bis 40 ms,
 eine Matrix mit Zeilen, die ihr Board nicht abfragen kann, eine LED hinter dem Ende ihres
 Strings. Fehlende Sicherheitseinstellungen sind Warnungen: eine Sling oder ein Bumper ohne
-Abkühlzeit oder Kick-Länge, ein Motor ohne maximale Pulszeit. Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
+Abkühlzeit oder Kick-Länge, ein Motor ohne maximale Pulszeit, eine Flasher-Lampe an einem
+Ausgang ohne sie (das Board schaltet sie nach 1000 ms ab). Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
 funktionieren, aber wahrscheinlich nicht wie gemeint. Ein Teil mit einem Fehler ist im Baum rot,
 und das Feld, das du dir ansehen solltest, ist in seinem Formular markiert. Doppelklick auf eine
 Meldung führt dorthin.
