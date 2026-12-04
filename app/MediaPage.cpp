@@ -575,12 +575,13 @@ void MediaPage::listen(int row)
 
 QWidget* MediaPage::createPacks()
 {
-    auto* box = new QGroupBox(tr("Sound and Video Packs"), this);
+    auto* box = new QGroupBox(tr("Sound, Video and Color Packs"), this);
     auto* layout = new QVBoxLayout(box);
     const std::string romOfGame = rom();
     auto* note = new QLabel(
-        tr("An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ "
-           "under its own folder name. Choose the pack's zip or its folder; it is read from there "
+        tr("An AltSound pack goes into pinmame/altsound/%1/, a colorization (Serum's .cRZ, or "
+           "VNI/PAL) into pinmame/altcolor/%1/, a PUP pack into pup/pupvideos/ under its own "
+           "folder name. Choose the pack's zip or its folder; it is read from there "
            "when the project is saved, so keep it until then. A project folder keeps packs, "
            "music and the table in its tables/ folder, out of the repository.")
             .arg(romOfGame.empty() ? tr("<rom>") : fromUtf8(romOfGame)),
@@ -594,7 +595,9 @@ QWidget* MediaPage::createPacks()
     for (const runtime::PackFolder& pack : runtime::packFolders(m_view)) {
         auto* item = new QListWidgetItem(
             tr("%1: %2 (%n file(s))", nullptr, static_cast<int>(pack.files))
-                .arg(pack.kind == runtime::PackKind::AltSound ? tr("AltSound") : tr("PUP"),
+                .arg(pack.kind == runtime::PackKind::AltSound   ? tr("AltSound")
+                     : pack.kind == runtime::PackKind::AltColor ? tr("Colorization")
+                                                                : tr("PUP"),
                      fromUtf8(pack.folder)),
             m_packs);
         item->setData(kFileRole, fromUtf8(pack.folder));
@@ -603,6 +606,7 @@ QWidget* MediaPage::createPacks()
     auto* buttons = new QHBoxLayout;
     for (const auto& [kind, label] :
          {std::pair{runtime::PackKind::AltSound, tr("Add AltSound Pack...")},
+          std::pair{runtime::PackKind::AltColor, tr("Add Colorization...")},
           std::pair{runtime::PackKind::Pup, tr("Add PUP Pack...")}}) {
         auto* add = new QPushButton(label, box);
         add->setEnabled(!romOfGame.empty() || kind == runtime::PackKind::Pup);

@@ -13,6 +13,7 @@ namespace ppucconfig::runtime {
 // ppuc and PinMAME look for them, as config-tool's extractReferencedArchives() did:
 //
 // - an AltSound pack into pinmame/altsound/<rom>/;
+// - a colorization (Serum) into pinmame/altcolor/<rom>/;
 // - a PUP pack into pup/pupvideos/<its folder>/, or pup/pupvideos/<rom>/ when it has none.
 //
 // A pack that wraps everything in one folder is unwrapped (AltSound) or keeps that folder's name
@@ -22,6 +23,8 @@ namespace ppucconfig::runtime {
 enum class PackKind {
     AltSound,
     Pup,
+    // A colorization (Serum's .cRZ/.cROM, or VNI/PAL), into pinmame/altcolor/<rom>/.
+    AltColor,
 };
 
 struct PackPlan {

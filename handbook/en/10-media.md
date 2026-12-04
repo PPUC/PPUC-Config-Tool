@@ -39,15 +39,18 @@ chooser shows. They are written as `music/tracks.yaml`.
 A title whose file is missing is shown in red: remove it, or add the file again. A game
 imported from config-tool keeps the titles and credits config-tool had.
 
-## Sound and video packs
+## Sound, video and color packs
 
-An **AltSound** pack (the ROM's sounds replaced) and a **PUP** pack (videos for PinUP Player)
-come as zip archives, or as folders where Visual Pinball X keeps them. `Add AltSound Pack...` and
+An **AltSound** pack (the ROM's sounds replaced), a **colorization** (Serum's `.cRZ`, or VNI/PAL:
+the ROM's DMD in color) and a **PUP** pack (videos for PinUP Player) come as zip archives, or as
+folders where Visual Pinball X keeps them. `Add AltSound Pack...`, `Add Colorization...` and
 `Add PUP Pack...` take the zip (`From a Zip...`) or the pack's folder (`From a Folder...`) and
 put its files where config-tool put them:
 
 - an AltSound pack into `pinmame/altsound/<rom>/` (the ROM is `[Game] Rom` of `ppuc.ini`); a
   pack that wraps everything in one folder is unwrapped;
+- a colorization into `pinmame/altcolor/<rom>/`, unwrapped the same way; it turns `AltColor` on
+  ([Games](07-games.md), Packs and Rules);
 - a PUP pack into `pup/pupvideos/<its folder>/`, the folder name the pack brings (PUP looks the
   pack up by it), or `pup/pupvideos/<rom>/` when it brings none.
 

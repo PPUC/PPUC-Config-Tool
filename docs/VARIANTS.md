@@ -22,8 +22,9 @@ more **variants**.
 - The platform (WPC, SYS11, ...), playfield positions, cable colors, `wiring.md`, manuals, photos.
 - Board effects on outputs and LEDs, each with an optional filter "only in these variants".
 - The machine's `ppuc.ini`: `[Paths] Serial`, the hardware timing of `[Runtime]` (SwitchReplyDelayUs,
-  SkipBoards, firmware, HardReset, CloseCoinDoor, ...), the screens (`[Translite]`, `[VirtualDMD]`,
-  `[ZeDMD]`, `[Pixelcade]`, `[Backbox]`), `[Audio] Volume`, `[BenchTest]`.
+  SkipBoards, firmware, HardReset, CloseCoinDoor, ...), the displays attached (`[ZeDMD]`,
+  `[Pixelcade]`, ... with their `Enabled`, `[Translite]` for the backbox screen, `[Backbox]`),
+  `[Audio] Volume`, `[BenchTest]`.
 - Default media a variant may override: translite on/off and the attract slides.
 
 **Variant** (per game):
@@ -34,6 +35,11 @@ more **variants**.
   AltSound, Serum/AltColor, PUP pack, directb2s and their `[Runtime]` switches, NvramSave.
 - Custom Game only: `game.yaml` with `emGame` and the kit, the scoreboard, its sounds and music.
 - Both: tilt and ball save (game design, though both engines run them), switch groups.
+- Both: how the game uses the machine's displays (maintainer, 2026-12-04): which attached DMDs
+  (its own `[<DMD>] Enabled = 0` over the machine's) and `[VirtualDMD]`, a virtual DMD on the
+  backbox screen. The original Dirty Harry ROM shows one on the machine's LCD, with its Serum
+  colorization as a pack; Trinity shows its scoreboard there instead. A project from before
+  keeps the machine's `[VirtualDMD]` in every variant.
 - Rules, in two groups: **effects** (Lua beside the ROM: LED shows, GI colors, PUP and Serum
   triggers, speech, interceptor) and **game rules** (a custom game's scoring, modes, bonus,
   attract). A rule may belong to several variants and is edited in one place.

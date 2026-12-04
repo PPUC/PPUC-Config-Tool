@@ -78,8 +78,57 @@ bool isVariantIniKey(std::string_view section, std::string_view key)
     if (section == "Audio") {
         return key == "RomVolume";
     }
-    return false;
+    // How a game uses the backbox screen: a virtual DMD on it is the original ROM's, a custom
+    // game shows its scoreboard there instead. The screen itself is the machine's ([Translite]).
+    return section == "VirtualDMD";
 }
+
+namespace {
+
+// A key the machine held that is a variant's now (a project from before it moved): into every
+// variant that does not set it, so that each game keeps what it had, then off the machine.
+void moveVariantIniKeys(Game& game)
+{
+    Value* machineIni = game.game().fields.find(kGameIni);
+    if (!machineIni || !machineIni->isMap()) {
+        return;
+    }
+    std::vector<std::pair<std::string, std::string>> moved;
+    for (const Value::Member& section : machineIni->members()) {
+        if (!section.second.isMap()) {
+            continue;
+        }
+        for (const Value::Member& entry : section.second.members()) {
+            if (isVariantIniKey(section.first, entry.first)) {
+                moved.emplace_back(section.first, entry.first);
+            }
+        }
+    }
+    if (moved.empty()) {
+        return;
+    }
+    for (Component& component : game.components()) {
+        if (component.kind != ComponentKind::Variant) {
+            continue;
+        }
+        for (const auto& [section, key] : moved) {
+            const std::string path = std::string(kGameIni) + "." + section + "." + key;
+            if (!model::fieldAt(component.fields, path)) {
+                model::setFieldAt(component.fields, path,
+                                  *machineIni->find(section)->find(key));
+            }
+        }
+    }
+    for (const auto& [section, key] : moved) {
+        Value* entries = machineIni->find(section);
+        entries->remove(key);
+        if (entries->members().empty()) {
+            machineIni->remove(section);
+        }
+    }
+}
+
+} // namespace
 
 const std::vector<std::string>& variantIoBoardsKeys()
 {
@@ -235,6 +284,7 @@ std::string ensureVariant(Game& game)
 {
     if (const Component* existing = defaultVariant(game)) {
         const std::string id = existing->id;
+        moveVariantIniKeys(game);
         ensureRuleRoles(game);
         return id;
     }

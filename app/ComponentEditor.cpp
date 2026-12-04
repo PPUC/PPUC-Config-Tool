@@ -772,7 +772,7 @@ QString ComponentEditor::pageTitle(const std::string& page)
         return tr("Virtual DMD");
     }
     if (page == "display:Translite") {
-        return tr("Translite");
+        return tr("Backbox Screen");
     }
     if (page == "sound") {
         return tr("Sound");
@@ -2026,6 +2026,82 @@ void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
     }
 }
 
+void ComponentEditor::addVariantDisplays(const Value* stored)
+{
+    // What the game uses of the machine's displays: the DMDs attached, each on unless the game
+    // turns it off ([<section>] Enabled = 0 on the variant), and the backbox screen.
+    const std::string id = m_id;
+    const Value* machineIni = model::fieldAt(m_game->game().fields, runtime::kGameIni);
+    auto* dmds = new QGroupBox(tr("The machine's DMDs this game uses"), m_content);
+    dmds->setObjectName(QStringLiteral("variantDmds"));
+    auto* dmdLayout = new QVBoxLayout(dmds);
+    int attached = 0;
+    for (const std::string& page : model::displayPages()) {
+        const std::string section = page.substr(8);
+        const auto& sections = model::dmdSections();
+        if (std::find(sections.begin(), sections.end(), section) == sections.end() ||
+            !model::dmdActive(machineIni, section)) {
+            continue;
+        }
+        ++attached;
+        const Value* own = model::fieldAt(
+            m_game->find(id)->fields, std::string(runtime::kGameIni) + "." + section + ".Enabled");
+        const bool off = own && own->isScalar() && (own->text() == "0" || own->text() == "false");
+        auto* uses = new QCheckBox(pageTitle(page), dmds);
+        uses->setObjectName(QStringLiteral("ini.%1.Enabled").arg(fromUtf8(section)));
+        uses->setChecked(!off);
+        connect(uses, &QCheckBox::toggled, this, [this, id, section](bool checked) {
+            emitEdit(edit::setField(
+                *m_game, id, std::string(runtime::kGameIni) + "." + section + ".Enabled",
+                checked ? std::nullopt
+                        : std::optional<Value>(
+                              Value::string(model::dmdEnabledText(section, false)))));
+        });
+        dmdLayout->addWidget(uses);
+    }
+    if (attached == 0) {
+        auto* none = new QLabel(tr("The machine has no DMD attached (the machine's Displays)."),
+                                dmds);
+        none->setWordWrap(true);
+        dmdLayout->addWidget(none);
+    }
+    m_layout->addWidget(dmds);
+
+    // The backbox screen: a virtual DMD on it (an original ROM's), the scoreboard (a custom
+    // game's, from its scoreboard/ folder), the translite, B2S or PUP otherwise.
+    auto* screen = new QGroupBox(tr("The backbox screen"), m_content);
+    auto* screenLayout = new QVBoxLayout(screen);
+    auto* virtualDmd = new QCheckBox(tr("Show a virtual DMD on it"), screen);
+    virtualDmd->setObjectName(QStringLiteral("ini.VirtualDMD.Enabled"));
+    QFont bold = virtualDmd->font();
+    bold.setBold(true);
+    virtualDmd->setFont(bold);
+    virtualDmd->setChecked(model::dmdActive(stored, "VirtualDMD"));
+    virtualDmd->setToolTip(tr("Writes [VirtualDMD] Enabled for this game. Its place and look "
+                              "are below."));
+    connect(virtualDmd, &QCheckBox::toggled, this, [this, id](bool checked) {
+        emitEdit(edit::setField(*m_game, id,
+                                std::string(runtime::kGameIni) + ".VirtualDMD.Enabled",
+                                Value::string(model::dmdEnabledText("VirtualDMD", checked))));
+    });
+    screenLayout->addWidget(virtualDmd);
+    const model::Game resolved = runtime::resolveVariant(*m_game, id);
+    const bool scoreboard =
+        std::any_of(resolved.assets().begin(), resolved.assets().end(),
+                    [](const model::Asset& asset) {
+                        return asset.path == "scoreboard/scoreboard.yaml";
+                    });
+    auto* scoreboardNote = new QLabel(
+        scoreboard ? tr("The game has a scoreboard (scoreboard/scoreboard.yaml): ppuc shows it on "
+                        "the backbox screen.")
+                   : tr("The game has no scoreboard (scoreboard/scoreboard.yaml)."),
+        screen);
+    scoreboardNote->setObjectName(QStringLiteral("scoreboardNote"));
+    scoreboardNote->setWordWrap(true);
+    screenLayout->addWidget(scoreboardNote);
+    m_layout->addWidget(screen);
+}
+
 bool ComponentEditor::isIniPage(const std::string& page)
 {
     return page == model::kRawIniPage || page == "display" || page.rfind("display:", 0) == 0 ||
@@ -2062,14 +2138,16 @@ void ComponentEditor::addIniSettings()
         m_page.rfind("display:", 0) == 0 ? m_page.substr(8) : std::string();
     const bool dmdPage = std::find(dmdList.begin(), dmdList.end(), dmdSection) != dmdList.end();
     if (dmdPage) {
-        auto* active = new QCheckBox(tr("Active: the machine has this display"), m_content);
-        active->setObjectName(QStringLiteral("displayActive"));
+        auto* active = new QCheckBox(tr("Attached: the machine has this display"), m_content);
+        // Named as the field it writes, for an issue to find it.
+        active->setObjectName(QStringLiteral("ini.%1.Enabled").arg(fromUtf8(dmdSection)));
         QFont bold = active->font();
         bold.setBold(true);
         active->setFont(bold);
         active->setChecked(model::dmdActive(stored, dmdSection));
         active->setToolTip(tr("Writes [%1] Enabled. Not set, ppuc's default applies: a ZeDMD on "
-                              "USB is active, the others are not.")
+                              "USB is attached, the others are not. Each game says on its own "
+                              "Displays page whether it uses it.")
                                .arg(fromUtf8(dmdSection)));
         connect(active, &QCheckBox::toggled, this, [this, id, dmdSection](bool checked) {
             emitEdit(edit::setField(
@@ -2077,12 +2155,17 @@ void ComponentEditor::addIniSettings()
                 Value::string(model::dmdEnabledText(dmdSection, checked))));
         });
         m_layout->addWidget(active);
-    } else if (m_page == "display" && !raw) {
+    } else if (m_page == "display" && !raw &&
+               m_game->find(m_id)->kind != ComponentKind::Variant) {
         auto* below = new QLabel(tr("The machine's displays are below Displays in the tree, each "
-                                    "with whether it is active; a machine may have several."),
+                                    "with whether it is attached; a machine may have several. "
+                                    "Which of them a game uses, and whether it shows a virtual "
+                                    "DMD on the backbox screen, is on the game's Displays page."),
                                  m_content);
         below->setWordWrap(true);
         m_layout->addWidget(below);
+    } else if (m_page == "display" && !raw) {
+        addVariantDisplays(stored);
     }
     const auto& dmds = model::dmdSections();
     const auto isDmd = [&dmds](std::string_view section) {
@@ -2216,7 +2299,10 @@ void ComponentEditor::addIniSettings()
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
             if (key.section != section.name ||
-                runtime::isVariantIniKey(key.section, key.key) != variantKeys ||
+                (runtime::isVariantIniKey(key.section, key.key) != variantKeys &&
+                 // A machine's key a variant sets anyway (a DMD it does not use): on its raw
+                 // page.
+                 !(raw && variantKeys && storedValue(key.section, key.key))) ||
                 (!raw && model::iniPage(key.section, key.key) != m_page)) {
                 continue;
             }

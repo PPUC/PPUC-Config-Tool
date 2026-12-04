@@ -91,6 +91,9 @@ private:
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
+    // A variant's Displays: which of the machine's DMDs the game uses, and how it uses the
+    // backbox screen (a virtual DMD, its scoreboard).
+    void addVariantDisplays(const value::Value* stored);
     // The project's start page: its checklist (validate/Checklist.h), filled by setIssues.
     void addOverview();
     void fillOverview(const std::vector<validate::Issue>& issues);

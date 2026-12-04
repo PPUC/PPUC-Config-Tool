@@ -12,12 +12,12 @@ Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Welche
 davon ab, was die Variante ist:
 
 - Ein **Original-ROM** hat `Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound,
-  PUP, Einfärbung, die Regeln), `Medien` und seine Startmenü-Karte. Tilt und Ball Save erledigt
+  PUP, Einfärbung, die Regeln), `Anzeigen`, `Medien` und seine Startmenü-Karte. Tilt und Ball Save erledigt
   das ROM selbst, deshalb sind `Tilt`, `Ball Save`, `Schaltergruppen` und `Spule-GI-Zuordnungen`
   (die den Spulennummern des ROMs folgen) etwas für Experten: Sie erscheinen mit `Alle
   Einstellungen zeigen` oder wenn auf ihnen etwas gesetzt ist.
 - Ein **Custom Game** hat zuerst `Spiel ohne ROM`, seinen Spielablauf, dann `Pakete und Regeln`,
-  `Medien`, die Startmenü-Karte, `Tilt` und `Ball Save`; `Schaltergruppen` nur mit `Alle
+  `Anzeigen`, `Medien`, die Startmenü-Karte, `Tilt` und `Ball Save`; `Schaltergruppen` nur mit `Alle
   Einstellungen zeigen` oder wenn es Gruppen hat.
 
 Die **Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
@@ -90,4 +90,23 @@ ein AltSound-Pack schaltet `AltSound` ein, ein PUP-Pack `PUP`, eine Einfärbung
 AltSound-Pack`); wähle `true` oder `false` nur, um das zu übersteuern. Was das Projekt setzt,
 gewinnt, auch `false`.
 
-Die Einstellungen der Maschine, darunter Anzeigen und Ton, stehen in [Maschine](04-machine.md).
+## Anzeigen
+
+Was ein Spiel von den Displays der Maschine nutzt. Die Maschine sagt, was angeschlossen ist
+([Maschine](04-machine.md)); jedes Spiel sagt, was es davon nutzt und wie:
+
+- `Die DMDs der Maschine, die dieses Spiel nutzt`: jedes an der Maschine angeschlossene DMD,
+  genutzt, außer das Kästchen ist leer (das eigene `[<DMD>] Enabled = 0` des Spiels, über das der
+  Maschine gelegt).
+- `Der Backbox-Bildschirm`: `Ein virtuelles DMD darauf zeigen` für ein Spiel, dessen DMD auf dem
+  Bildschirm gezeichnet wird, wie ein Original-ROM an einer Maschine mit LCD in der Backbox;
+  seine Lage und sein Aussehen (Bildschirm, Größe, Darstellung) darunter. Ein Custom Game zeigt
+  dort stattdessen sein Scoreboard: Die Seite sagt, ob das Spiel eins hat
+  (`scoreboard/scoreboard.yaml`, auf seiner Seite Medien). Was der Bildschirm sonst zeigt, das
+  Translite, ein B2S-Backglass oder PUP-Videos, ergibt sich aus den Dateien des Spiels.
+
+Dirty Harry an einer Maschine mit LCD zum Beispiel: Das Original-ROM zeigt ein virtuelles DMD auf
+dem Bildschirm, mit seiner Serum-Einfärbung als Pack ([Medien](10-media.md)); Trinity, das Custom
+Game, zeigt kein virtuelles DMD, sondern sein Scoreboard.
+
+Die Einstellungen der Maschine, darunter der Ton, stehen in [Maschine](04-machine.md).

@@ -15,13 +15,14 @@ Below it are its pages, the boards with everything on them ([Wiring](05-wiring.m
 The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task, not in
 one form by file. The machine's:
 
-- `Displays`: the rounded corners and the backbox's address. Below it in the tree is every
-  display, a page of its own: each DMD (ZeDMD on USB, over WiFi or on SPI, Pixelcade, PIN2DMD,
-  PinDMD3, the virtual DMD on a screen) and the `Translite`'s screen. A machine may have several
-  DMDs, of different makers and a virtual one besides. `Active` at the top of a DMD's page says
-  whether the machine has it (its `Enabled`); one that is not is grey in the tree and stays
-  there to be switched on. Not set, ppuc's default applies: a ZeDMD on USB is active, the
-  others are not.
+- `Displays`: what is attached to the machine. The rounded corners and the backbox's address;
+  below it in the tree every display, a page of its own: each DMD (ZeDMD on USB, over WiFi or on
+  SPI, Pixelcade, PIN2DMD, PinDMD3) and the `Backbox Screen`, the LCD in the backbox (which
+  screen, its size). A machine may have several DMDs, of different makers. `Attached` at the top
+  of a DMD's page says whether the machine has it (its `Enabled`); one that is not is grey in the
+  tree and stays there to be switched on. Not set, ppuc's default applies: a ZeDMD on USB is
+  attached, the others are not. Which of them a game uses, and whether it shows a virtual DMD
+  or its scoreboard on the backbox screen, is the game's ([Games](07-games.md), Displays).
 - `Sound`: the levels, the music, the speech.
 - `Attract Mode`: the slides on the backbox screen.
 - `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware

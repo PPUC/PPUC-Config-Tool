@@ -59,9 +59,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The packs' and the rules' switches of `ppuc.ini` follow from what a variant holds unless the
   project sets them: an AltSound or PUP pack, a colorization, a backglass, an enabled rule turn
   theirs on (`Packs and Rules` says what is written).
-- Every display is a page below `Displays` in the tree, each DMD and the translite: a machine
-  may have several DMDs and a virtual one besides. `Active` on a DMD's page writes its `Enabled`;
-  an inactive one is grey in the tree. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
+- What is attached and what a game uses are apart. The machine's `Displays` has every DMD and
+  the backbox screen below it in the tree, `Attached` on each DMD (its `Enabled`), a detached one
+  grey; a machine may have several. A variant's new `Displays` page says which attached DMDs
+  the game uses, whether it shows a virtual DMD on the backbox screen (`[VirtualDMD]` is a
+  variant's now, moved into every variant of an older project) and whether it has a scoreboard.
+- A colorization (Serum, VNI/PAL) is a pack, added on the media page into
+  `pinmame/altcolor/<rom>/`. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
   from config-tool, which wrote every key, shows no more than a new one.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.

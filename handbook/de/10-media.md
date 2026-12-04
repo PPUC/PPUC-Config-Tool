@@ -44,15 +44,18 @@ Ein Titel, dessen Datei fehlt, wird rot angezeigt: Entferne ihn oder füge die D
 hinzu. Ein aus config-tool importiertes Spiel behält die Titel und Credits, die config-tool
 hatte.
 
-## Sound- und Video-Packs
+## Sound-, Video- und Farb-Packs
 
-Ein **AltSound**-Pack (die Sounds des ROMs ersetzt) und ein **PUP**-Pack (Videos für PinUP
-Player) kommen als Zip-Archive oder als Ordner, wie Visual Pinball X sie hält. `AltSound-Pack
-hinzufügen...` und `PUP-Pack hinzufügen...` nehmen das Zip (`Aus einem Zip...`) oder den Ordner
+Ein **AltSound**-Pack (die Sounds des ROMs ersetzt), eine **Einfärbung** (Serums `.cRZ` oder
+VNI/PAL: das DMD des ROMs in Farbe) und ein **PUP**-Pack (Videos für PinUP Player) kommen als
+Zip-Archive oder als Ordner, wie Visual Pinball X sie hält. `AltSound-Pack hinzufügen...`,
+`Einfärbung hinzufügen...` und `PUP-Pack hinzufügen...` nehmen das Zip (`Aus einem Zip...`) oder den Ordner
 des Packs (`Aus einem Ordner...`) und legen seine Dateien dort ab, wo config-tool sie abgelegt hat:
 
 - ein AltSound-Pack nach `pinmame/altsound/<rom>/` (das ROM ist `[Game] Rom` aus `ppuc.ini`);
   ein Pack, das alles in einen Ordner verpackt, wird ausgepackt;
+- eine Einfärbung nach `pinmame/altcolor/<rom>/`, genauso ausgepackt; sie schaltet `AltColor`
+  ein ([Spiele](07-games.md), Pakete und Regeln);
 - ein PUP-Pack nach `pup/pupvideos/<sein Ordner>/`, dem Ordnernamen, den das Pack mitbringt (PUP
   sucht das Pack darüber), oder nach `pup/pupvideos/<rom>/`, wenn es keinen mitbringt.
 

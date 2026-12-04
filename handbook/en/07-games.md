@@ -11,11 +11,11 @@ their numbers and wiring. What differs is each variant's.
 loaded; below it are its pages and its DIP switches. The pages depend on what the variant is:
 
 - An **original ROM** has `Packs and Rules` (its part of `ppuc.ini`: the packs, AltSound, PUP,
-  colorization, the rules), `Media` and its start menu card. The ROM runs tilt and ball save
+  colorization, the rules), `Displays`, `Media` and its start menu card. The ROM runs tilt and ball save
   itself, so `Tilt`, `Ball Save`, `Switch Groups` and `Coil-GI Mappings` (which follow the ROM's
   coil numbers) are an expert's: they are there with `Show all settings`, or when they have
   something set.
-- A **custom game** has `Game Without ROM` first, its game flow, then `Packs and Rules`, `Media`,
+- A **custom game** has `Game Without ROM` first, its game flow, then `Packs and Rules`, `Displays`, `Media`,
   the start menu card, `Tilt` and `Ball Save`; `Switch Groups` only with `Show all settings` or
   when it has groups.
 
@@ -83,4 +83,21 @@ writes when it is left unset (`automatic: true, the variant has an AltSound pack
 `automatic: not written, no AltSound pack`); choose `true` or `false` only to override it. What
 the project sets wins, `false` included.
 
-The machine's settings, the displays and the sound among them, are in [Machine](04-machine.md).
+## Displays
+
+What a game uses of the machine's displays. The machine says what is attached ([Machine](04-machine.md));
+each game says which of it it uses and how:
+
+- `The machine's DMDs this game uses`: each DMD attached to the machine, used unless unchecked
+  (the game's own `[<DMD>] Enabled = 0`, laid over the machine's).
+- `The backbox screen`: `Show a virtual DMD on it` for a game whose DMD is drawn on the screen,
+  as an original ROM on a machine with an LCD in the backbox; its place and look (screen,
+  size, renderer) below. A custom game shows its scoreboard there instead: the page says
+  whether the game has one (`scoreboard/scoreboard.yaml`, on its media page). What else the
+  screen shows, the translite, a B2S backglass or PUP videos, follows from the game's files.
+
+Dirty Harry on a machine with an LCD, for example: the original ROM shows a virtual DMD on the
+screen, with its Serum colorization as a pack ([Media](10-media.md)); Trinity, the custom game,
+shows no virtual DMD but its scoreboard.
+
+The machine's settings, the sound among them, are in [Machine](04-machine.md).

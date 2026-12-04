@@ -43,6 +43,10 @@
         <translation>ppuc.ini</translation>
     </message>
     <message>
+        <source>Backbox Screen</source>
+        <translation>Backbox-Bildschirm</translation>
+    </message>
+    <message>
         <source>Media</source>
         <translation>Medien</translation>
     </message>
@@ -1145,10 +1149,6 @@
         <translation>Virtuelles DMD</translation>
     </message>
     <message>
-        <source>Translite</source>
-        <translation>Translite</translation>
-    </message>
-    <message>
         <source>Sound</source>
         <translation>Ton</translation>
     </message>
@@ -1422,20 +1422,36 @@
         <translation>Öffnen</translation>
     </message>
     <message>
+        <source>The machine&apos;s DMDs this game uses</source>
+        <translation>Die DMDs der Maschine, die dieses Spiel nutzt</translation>
+    </message>
+    <message>
+        <source>The machine has no DMD attached (the machine&apos;s Displays).</source>
+        <translation>An der Maschine ist kein DMD angeschlossen (Anzeigen der Maschine).</translation>
+    </message>
+    <message>
+        <source>The backbox screen</source>
+        <translation>Der Backbox-Bildschirm</translation>
+    </message>
+    <message>
+        <source>Show a virtual DMD on it</source>
+        <translation>Ein virtuelles DMD darauf zeigen</translation>
+    </message>
+    <message>
+        <source>Writes [VirtualDMD] Enabled for this game. Its place and look are below.</source>
+        <translation>Schreibt [VirtualDMD] Enabled für dieses Spiel. Seine Lage und sein Aussehen stehen darunter.</translation>
+    </message>
+    <message>
+        <source>The game has a scoreboard (scoreboard/scoreboard.yaml): ppuc shows it on the backbox screen.</source>
+        <translation>Das Spiel hat ein Scoreboard (scoreboard/scoreboard.yaml): ppuc zeigt es auf dem Backbox-Bildschirm.</translation>
+    </message>
+    <message>
+        <source>The game has no scoreboard (scoreboard/scoreboard.yaml).</source>
+        <translation>Das Spiel hat kein Scoreboard (scoreboard/scoreboard.yaml).</translation>
+    </message>
+    <message>
         <source>The settings ppuc-pinmame reads from the game folder&apos;s ppuc.ini. A setting left empty is not written, and ppuc uses its own default; the grey text is the value ppuc&apos;s reference file gives as an example. Hover over a setting for what it does. The settings in bold are the ones a game needs.</source>
         <translation>Die Einstellungen, die ppuc-pinmame aus der ppuc.ini des Spielordners liest. Eine leere Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen Standardwert; der graue Text ist das Beispiel aus ppucs Referenzdatei. Fahre mit der Maus über eine Einstellung, um zu sehen, was sie bewirkt. Die fett gesetzten Einstellungen braucht ein Spiel.</translation>
-    </message>
-    <message>
-        <source>Active: the machine has this display</source>
-        <translation>Aktiv: die Maschine hat dieses Display</translation>
-    </message>
-    <message>
-        <source>Writes [%1] Enabled. Not set, ppuc&apos;s default applies: a ZeDMD on USB is active, the others are not.</source>
-        <translation>Schreibt [%1] Enabled. Nicht gesetzt, gilt ppucs Standard: Ein ZeDMD über USB ist aktiv, die anderen nicht.</translation>
-    </message>
-    <message>
-        <source>The machine&apos;s displays are below Displays in the tree, each with whether it is active; a machine may have several.</source>
-        <translation>Die Displays der Maschine stehen im Baum unter Anzeigen, jedes damit, ob es aktiv ist; eine Maschine kann mehrere haben.</translation>
     </message>
     <message>
         <source>Show all settings</source>
@@ -1480,6 +1496,18 @@
     <message>
         <source>PinDMD3</source>
         <translation>PinDMD3</translation>
+    </message>
+    <message>
+        <source>Attached: the machine has this display</source>
+        <translation>Angeschlossen: die Maschine hat dieses Display</translation>
+    </message>
+    <message>
+        <source>Writes [%1] Enabled. Not set, ppuc&apos;s default applies: a ZeDMD on USB is attached, the others are not. Each game says on its own Displays page whether it uses it.</source>
+        <translation>Schreibt [%1] Enabled. Nicht gesetzt, gilt ppucs Standard: Ein ZeDMD über USB ist angeschlossen, die anderen nicht. Jedes Spiel sagt auf seiner eigenen Seite Anzeigen, ob es das Display nutzt.</translation>
+    </message>
+    <message>
+        <source>The machine&apos;s displays are below Displays in the tree, each with whether it is attached; a machine may have several. Which of them a game uses, and whether it shows a virtual DMD on the backbox screen, is on the game&apos;s Displays page.</source>
+        <translation>Die Displays der Maschine stehen im Baum unter Anzeigen, jedes damit, ob es angeschlossen ist; eine Maschine kann mehrere haben. Welche davon ein Spiel nutzt und ob es ein virtuelles DMD auf dem Backbox-Bildschirm zeigt, steht auf der Seite Anzeigen des Spiels.</translation>
     </message>
     <message>
         <source>the variant has an AltSound pack</source>
@@ -2603,12 +2631,12 @@
         <translation>Der Credit von %1, wie die Lizenz des Titels ihn verlangt:</translation>
     </message>
     <message>
-        <source>Sound and Video Packs</source>
-        <translation>Sound- und Video-Packs</translation>
+        <source>Sound, Video and Color Packs</source>
+        <translation>Sound-, Video- und Farb-Packs</translation>
     </message>
     <message>
-        <source>An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ under its own folder name. Choose the pack&apos;s zip or its folder; it is read from there when the project is saved, so keep it until then. A project folder keeps packs, music and the table in its tables/ folder, out of the repository.</source>
-        <translation>Ein AltSound-Pack kommt nach pinmame/altsound/%1/, ein PUP-Pack nach pup/pupvideos/ unter seinem eigenen Ordnernamen. Wähle das Zip des Packs oder seinen Ordner; es wird beim Speichern des Projekts von dort gelesen, behalte es also bis dahin. Ein Projektordner hält Packs, Musik und den Tisch in seinem Ordner tables/, außerhalb des Repositorys.</translation>
+        <source>An AltSound pack goes into pinmame/altsound/%1/, a colorization (Serum&apos;s .cRZ, or VNI/PAL) into pinmame/altcolor/%1/, a PUP pack into pup/pupvideos/ under its own folder name. Choose the pack&apos;s zip or its folder; it is read from there when the project is saved, so keep it until then. A project folder keeps packs, music and the table in its tables/ folder, out of the repository.</source>
+        <translation>Ein AltSound-Pack kommt nach pinmame/altsound/%1/, eine Einfärbung (Serums .cRZ, oder VNI/PAL) nach pinmame/altcolor/%1/, ein PUP-Pack nach pup/pupvideos/ unter seinem eigenen Ordnernamen. Wähle das Zip des Packs oder seinen Ordner; es wird beim Speichern des Projekts von dort gelesen, behalte es also bis dahin. Ein Projektordner hält Packs, Musik und den Tisch in seinem Ordner tables/, außerhalb des Repositorys.</translation>
     </message>
     <message>
         <source>An AltSound pack goes into pinmame/altsound/%1/, a PUP pack into pup/pupvideos/ under its own folder name. Choose the pack&apos;s zip; it is read from there when the project is saved, so keep it until then.</source>
@@ -2630,12 +2658,20 @@
         <translation>AltSound</translation>
     </message>
     <message>
+        <source>Colorization</source>
+        <translation>Einfärbung</translation>
+    </message>
+    <message>
         <source>PUP</source>
         <translation>PUP</translation>
     </message>
     <message>
         <source>Add AltSound Pack...</source>
         <translation>AltSound-Pack hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add Colorization...</source>
+        <translation>Einfärbung hinzufügen...</translation>
     </message>
     <message>
         <source>Add PUP Pack...</source>

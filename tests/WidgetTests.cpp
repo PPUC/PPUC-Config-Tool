@@ -782,10 +782,9 @@ void testMedia()
     expect(io::writeTextFile(pal, "serum"), "a colorization");
     expect(page()->addFile(pal, "pinmame/altcolor/minimal/minimal.cRZ"), "it is added");
     settle();
-    expect(page()->fileList()->findItems(QStringLiteral("pinmame/altcolor/minimal/minimal.cRZ"),
-                                         Qt::MatchExactly)
-                   .size() == 1,
-           "and listed");
+    expect(page()->packList()->count() == 1 &&
+               page()->packList()->item(0)->text().contains(QLatin1String("Colorization")),
+           "and listed as the colorization pack");
     expect(!page()->addFile(pal, "../outside.cRZ") && !page()->addFile(pal, "io-boards.yaml"),
            "not outside the game folder, nor over a generated file");
     window.grab().save(QString::fromStdString(
@@ -803,7 +802,7 @@ void testMedia()
     settle();
     expect(hasAsset(*window.game(), "pinmame/altsound/minimal/a.ogg"),
            "into pinmame/altsound/minimal/, unwrapped");
-    expect(page()->packList()->count() == 1 &&
+    expect(page()->packList()->count() == 2 &&
                page()->fileList()->findItems(QStringLiteral("altsound"), Qt::MatchContains).isEmpty(),
            "listed as a pack, not as files");
     page()->removePack("pinmame/altsound/minimal/");
@@ -1594,21 +1593,37 @@ void testMachineAndVariantPages()
     window.selectPage("display:Pixelcade");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    auto* active = window.editor()->findChild<QCheckBox*>(QStringLiteral("displayActive"));
+    auto* active = qobject_cast<QCheckBox*>(window.editor()->fieldWidget("ini.Pixelcade.Enabled"));
     expect(window.editor()->shownPage() == "display:Pixelcade" && active &&
-               !active->isChecked() &&
-               window.editor()->fieldWidget("ini.Pixelcade.Enabled") == nullptr,
+               !active->isChecked(),
            "an inactive DMD is reachable, its Active box unchecked");
     active->setChecked(true);
     expect(test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "1",
            "checking it writes its Enabled");
-    window.selectPage("display:VirtualDMD");
+    // A game's use of them, on its own Displays page: the attached DMDs it uses, a virtual DMD
+    // on the backbox screen.
+    const std::string variantId = runtime::variants(*window.game()).front()->id;
+    window.showIssue(variantId, "ini.VirtualDMD.Enabled");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    window.editor()->findChild<QCheckBox*>(QStringLiteral("displayActive"))->setChecked(true);
-    expect(test::settingAt(*window.game(), "ini.VirtualDMD.Enabled")->text() == "true" &&
-               test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "1",
-           "a virtual DMD besides, both active");
+    expect(window.editor()->shownId() == variantId && window.editor()->shownPage() == "display",
+           "the variant has a Displays page");
+    auto* usesPixelcade =
+        qobject_cast<QCheckBox*>(window.editor()->fieldWidget("ini.Pixelcade.Enabled"));
+    auto* virtualDmd =
+        qobject_cast<QCheckBox*>(window.editor()->fieldWidget("ini.VirtualDMD.Enabled"));
+    expect(usesPixelcade && usesPixelcade->isChecked() && virtualDmd &&
+               !virtualDmd->isChecked() &&
+               !window.editor()->fieldWidget("ini.PIN2DMD.Enabled"),
+           "the attached Pixelcade used, a DMD not attached not offered");
+    virtualDmd->setChecked(true);
+    usesPixelcade->setChecked(false);
+    const model::Component* variantNow = window.game()->find(variantId);
+    expect(model::fieldAt(variantNow->fields, "ini.VirtualDMD.Enabled")->text() == "true" &&
+               model::fieldAt(variantNow->fields, "ini.Pixelcade.Enabled")->text() == "0" &&
+               model::fieldAt(window.game()->game().fields, "ini.Pixelcade.Enabled")->text() ==
+                   "1",
+           "the game shows a virtual DMD and leaves the Pixelcade off; the machine keeps it");
     QTreeWidgetItem* zedmd = nullptr;
     QTreeWidgetItem* pixelcade = nullptr;
     QTreeWidgetItemIterator items(window.tree());

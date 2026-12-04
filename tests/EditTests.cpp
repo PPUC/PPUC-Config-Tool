@@ -293,8 +293,8 @@ void testIniTiers()
            "a variant's pages by its type, what it needs first");
     Value variantFields = Value::map();
     expect(model::shownVariantPages("pinmame", variantFields, false) ==
-                   std::vector<std::string_view>({"packs", "media", "menu"}) &&
-               model::shownVariantPages("pinmame", variantFields, true).size() == 7,
+                   std::vector<std::string_view>({"packs", "display", "media", "menu"}) &&
+               model::shownVariantPages("pinmame", variantFields, true).size() == 8,
            "an original ROM's expert pages only with Show all settings");
     model::setFieldAt(variantFields, "ioBoards.coilGiMappings",
                       Value::string("placeholder"));
@@ -304,7 +304,8 @@ void testIniTiers()
            "or when they have something set");
     // Every DMD below Displays, a machine may have several; whether one is active is its
     // Enabled, or ppuc's default.
-    expect(model::displayPages().size() == model::dmdSections().size() + 1 &&
+    // The virtual DMD is not among them: a game's use of the backbox screen.
+    expect(model::displayPages().size() == model::dmdSections().size() &&
                model::displayPages().back() == "display:Translite",
            "every DMD and the translite below Displays");
     expect(model::dmdActive(nullptr, "ZeDMD") && !model::dmdActive(nullptr, "Pixelcade") &&

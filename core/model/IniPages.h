@@ -21,8 +21,9 @@ inline constexpr std::string_view kRawIniPage = "ini";
 // The DMDs a machine can have, as ppuc.ini's sections (libdmdutil's and ppuc's virtual DMD), in
 // the order they are offered.
 [[nodiscard]] const std::vector<std::string_view>& dmdSections();
-// The pages below Displays in the tree: every DMD, a machine may have several (and a virtual one
-// besides), then the translite's screen. "display:<section>".
+// The pages below the machine's Displays in the tree: every DMD that can be attached, a machine
+// may have several, then the backbox screen ([Translite]). "display:<section>". The virtual DMD
+// is a variant's ("display" of the variant): whether a game shows it on the backbox screen.
 [[nodiscard]] std::vector<std::string> displayPages();
 // Whether a DMD is active: its [<section>] Enabled, or, not set, ppuc's default (its reference's
 // example: ZeDMD on USB is, the others are not).

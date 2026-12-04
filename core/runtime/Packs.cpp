@@ -16,6 +16,7 @@ namespace {
 
 constexpr const char* kAltSoundFolder = "pinmame/altsound/";
 constexpr const char* kPupFolder = "pup/pupvideos/";
+constexpr const char* kAltColorFolder = "pinmame/altcolor/";
 
 bool startsWith(const std::string& text, const std::string& prefix)
 {
@@ -78,9 +79,10 @@ PackPlan planPack(PackKind kind, const std::string& rom, const std::vector<std::
         tops.insert(slash == std::string::npos ? name : name.substr(0, slash));
     }
     const std::string wrapper = tops.size() == 1 && allInFolders ? *tops.begin() : std::string();
-    plan.folder = kind == PackKind::AltSound
-                      ? std::string(kAltSoundFolder) + rom + "/"
-                      : std::string(kPupFolder) + (wrapper.empty() ? rom : wrapper) + "/";
+    plan.folder = kind == PackKind::AltSound   ? std::string(kAltSoundFolder) + rom + "/"
+                  : kind == PackKind::AltColor ? std::string(kAltColorFolder) + rom + "/"
+                                               : std::string(kPupFolder) +
+                                                     (wrapper.empty() ? rom : wrapper) + "/";
     for (const std::string& name : names) {
         const std::string inside = wrapper.empty() ? name : name.substr(wrapper.size() + 1);
         plan.files.emplace_back(name, plan.folder + inside);
@@ -204,7 +206,8 @@ PackResult packFromBytes(PackKind kind, const std::string& rom, const std::strin
 
 bool isPackFile(const std::string& path)
 {
-    return startsWith(path, kAltSoundFolder) || startsWith(path, kPupFolder);
+    return startsWith(path, kAltSoundFolder) || startsWith(path, kPupFolder) ||
+           startsWith(path, kAltColorFolder);
 }
 
 std::vector<PackFolder> packFolders(const model::Game& game)
@@ -213,7 +216,8 @@ std::vector<PackFolder> packFolders(const model::Game& game)
     for (const model::Asset& asset : game.assets()) {
         for (const auto& [prefix, kind] :
              {std::pair{std::string(kAltSoundFolder), PackKind::AltSound},
-              std::pair{std::string(kPupFolder), PackKind::Pup}}) {
+              std::pair{std::string(kPupFolder), PackKind::Pup},
+              std::pair{std::string(kAltColorFolder), PackKind::AltColor}}) {
             if (!startsWith(asset.path, prefix)) {
                 continue;
             }

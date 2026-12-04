@@ -66,8 +66,9 @@ std::string_view iniPage(std::string_view section, std::string_view key)
     if (section == "PinDMD3") {
         return "display:PinDMD3";
     }
+    // A variant's: how the game uses the backbox screen.
     if (section == "VirtualDMD") {
-        return "display:VirtualDMD";
+        return "display";
     }
     if (section == "Translite") {
         return "display:Translite";
@@ -106,7 +107,10 @@ std::vector<std::string> displayPages()
 {
     std::vector<std::string> pages;
     for (const std::string_view section : dmdSections()) {
-        pages.push_back("display:" + std::string(section));
+        // The virtual DMD is not hardware: a game's use of the backbox screen.
+        if (section != "VirtualDMD") {
+            pages.push_back("display:" + std::string(section));
+        }
     }
     pages.push_back("display:Translite");
     return pages;

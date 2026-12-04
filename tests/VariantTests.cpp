@@ -8,6 +8,7 @@
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "project/VariantExport.h"
+#include "runtime/Packs.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -396,6 +397,62 @@ void testDerivedIniKeys()
     expect(derived.size() == 3, "AltSound, B2S and Rules follow from the variant");
 }
 
+// The virtual DMD is a game's: an original ROM shows it on the backbox screen, a custom game its
+// scoreboard. A project from before keeps it in every variant.
+void testVirtualDmdIsAVariants()
+{
+    expect(runtime::isVariantIniKey("VirtualDMD", "Enabled") &&
+               runtime::isVariantIniKey("VirtualDMD", "Screen") &&
+               !runtime::isVariantIniKey("Translite", "Screen") &&
+               !runtime::isVariantIniKey("ZeDMD", "Enabled"),
+           "the virtual DMD a variant's, the screen and the DMDs the machine's");
+    model::Game game = importMinimal();
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    model::setFieldAt(game.game().fields, "ini.VirtualDMD.Enabled", Value::string("true"));
+    model::setFieldAt(game.game().fields, "ini.VirtualDMD.Screen", Value::string("1"));
+    apply(game, edit::setField(game, custom, "ini.VirtualDMD.Enabled", Value::string("false")));
+    runtime::ensureVariant(game);
+    const std::string original = runtime::variants(game).front()->id;
+    expect(!model::fieldAt(game.game().fields, "ini.VirtualDMD"), "off the machine");
+    expect(model::fieldAt(game.find(original)->fields, "ini.VirtualDMD.Enabled")->text() == "true" &&
+               model::fieldAt(game.find(custom)->fields, "ini.VirtualDMD.Enabled")->text() ==
+                   "false" &&
+               model::fieldAt(game.find(custom)->fields, "ini.VirtualDMD.Screen")->text() == "1",
+           "into each variant, what a variant set kept");
+    const std::string customIni =
+        fileOf(runtime::generateRuntimePart(runtime::resolveVariant(game, custom)),
+               runtime::kIniFile);
+    expect(customIni.find("[VirtualDMD]") != std::string::npos &&
+               customIni.find("Enabled=false") != std::string::npos,
+           "the custom game's folder has no virtual DMD");
+
+    // A game turns off a DMD the machine has: its own Enabled over the machine's.
+    model::setFieldAt(game.game().fields, "ini.Pixelcade.Enabled", Value::string("1"));
+    apply(game, edit::setField(game, custom, "ini.Pixelcade.Enabled", Value::string("0")));
+    const std::string withoutPixelcade =
+        fileOf(runtime::generateRuntimePart(runtime::resolveVariant(game, custom)),
+               runtime::kIniFile);
+    const std::string withPixelcade =
+        fileOf(runtime::generateRuntimePart(runtime::resolveVariant(game, original)),
+               runtime::kIniFile);
+    const auto pixelcade = [](const std::string& ini) {
+        const std::size_t at = ini.find("[Pixelcade]");
+        return at == std::string::npos ? std::string() : ini.substr(at, 30);
+    };
+    expect(pixelcade(withoutPixelcade).find("Enabled=0") != std::string::npos &&
+               pixelcade(withPixelcade).find("Enabled=1") != std::string::npos,
+           "one game without the Pixelcade, the other with it");
+
+    // A colorization is a pack, unwrapped into pinmame/altcolor/<rom>/.
+    const runtime::PackPlan plan =
+        runtime::planPack(runtime::PackKind::AltColor, "dh_lx2", {"Dirty Harry/dh_lx2.cRZ"});
+    expect(plan.error.empty() && plan.folder == "pinmame/altcolor/dh_lx2/" &&
+               plan.files.size() == 1 &&
+               plan.files.front().second == "pinmame/altcolor/dh_lx2/dh_lx2.cRZ",
+           "a Serum colorization goes where PinMAME looks");
+}
+
 void runVariantTests()
 {
     testImportIsOneVariant();
@@ -405,4 +462,5 @@ void runVariantTests()
     testImportAsVariant();
     testOlderProjectGetsAVariant();
     testDerivedIniKeys();
+    testVirtualDmdIsAVariants();
 }
