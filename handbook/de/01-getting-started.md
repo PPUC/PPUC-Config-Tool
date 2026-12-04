@@ -54,7 +54,7 @@ für einen Lauf; sie werden nicht im Projekt gespeichert.
    Maschine`, damit Boards, Schalter und Spulen aus der Anleitung angelegt werden ([Neues Spiel
    aus der Anleitung](13-wizard.md)).
 2. Auf `Maschine`: die Plattform; dann die Boards und darauf die Schalter und Ausgänge.
-3. `Anzeigen`: welches DMD die Maschine hat.
+3. Unter `Anzeigen`: die DMDs der Maschine, jedes `Aktiv`, das sie hat.
 4. Die Variante: ihr ROM auf ihrer Seite, die ROM-Datei und Packs auf ihrer Seite `Medien`
    ([Medien](10-media.md)).
 5. `Ausführen -> Mit ppuc-pinmame spielen...`, dann `Datei -> Auf USB-Stick exportieren...` für

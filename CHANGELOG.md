@@ -46,8 +46,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   Play dialog passes them to one run, and one a project sets is a warning. The forms of the
   devices, boards, effects and game.yaml's blocks the same way: what a part needs in bold, the
   expert fields with `Show all settings`.
-- `ppuc.ini` on pages by task instead of one page by file: the machine's `Displays` (which DMD
-  first, then only its settings), `Sound`, `Attract Mode` and `Operation`, a variant's `Packs and
+- `ppuc.ini` on pages by task instead of one page by file: the machine's `Displays` (every
+  display below it), `Sound`, `Attract Mode` and `Operation`, a variant's `Packs and
   Rules` and its start menu card. The raw `ppuc.ini` page only with `Show all settings`.
 - A variant's pages by its type, what it needs first: an original ROM's tilt, ball save, switch
   groups and coil-GI mappings (the ROM runs them itself) only with `Show all settings` or when
@@ -59,8 +59,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The packs' and the rules' switches of `ppuc.ini` follow from what a variant holds unless the
   project sets them: an AltSound or PUP pack, a colorization, a backglass, an enabled rule turn
   theirs on (`Packs and Rules` says what is written).
-- Each display the machine has is a page below `Displays` in the tree: the chosen DMD and the
-  translite. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
+- Every display is a page below `Displays` in the tree, each DMD and the translite: a machine
+  may have several DMDs and a virtual one besides. `Active` on a DMD's page writes its `Enabled`;
+  an inactive one is grey in the tree. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
   from config-tool, which wrote every key, shows no more than a new one.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.

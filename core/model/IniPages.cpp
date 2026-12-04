@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "model/IniKeys.h"
+
 namespace ppucconfig::model {
 
 using value::Value;
@@ -100,59 +102,37 @@ const std::vector<std::string_view>& dmdSections()
     return sections;
 }
 
-std::vector<std::string> displayPages(const Value* ini, bool all)
+std::vector<std::string> displayPages()
 {
     std::vector<std::string> pages;
-    const std::string chosen = chosenDmd(ini);
     for (const std::string_view section : dmdSections()) {
-        const Value* entries = ini && ini->isMap() ? ini->find(section) : nullptr;
-        const bool enabled =
-            truthy(entries && entries->isMap() ? entries->find("Enabled") : nullptr);
-        if (all || std::string(section) == chosen || (chosen == "*" && enabled)) {
-            pages.push_back("display:" + std::string(section));
-        }
+        pages.push_back("display:" + std::string(section));
     }
     pages.push_back("display:Translite");
     return pages;
 }
 
-std::string chosenDmd(const Value* ini)
+bool dmdActive(const Value* ini, std::string_view section)
 {
-    std::string chosen;
-    for (const std::string_view section : dmdSections()) {
-        const Value* entries = ini && ini->isMap() ? ini->find(section) : nullptr;
-        if (truthy(entries && entries->isMap() ? entries->find("Enabled") : nullptr)) {
-            if (!chosen.empty()) {
-                return "*";
-            }
-            chosen = std::string(section);
+    const Value* entries = ini && ini->isMap() ? ini->find(section) : nullptr;
+    const Value* enabled = entries && entries->isMap() ? entries->find("Enabled") : nullptr;
+    if (enabled && enabled->isScalar() && !enabled->text().empty()) {
+        return truthy(enabled);
+    }
+    for (const IniKey& key : iniKeys()) {
+        if (key.section == section && key.key == "Enabled") {
+            return key.example == "1" || key.example == "true";
         }
     }
-    return chosen;
+    return false;
 }
 
-Value withDmd(const Value* ini, std::string_view section)
+std::string dmdEnabledText(std::string_view section, bool active)
 {
-    Value result = ini && ini->isMap() ? *ini : Value::map();
-    for (const std::string_view dmd : dmdSections()) {
-        const std::string name(dmd);
-        Value entries = result.find(name) && result.find(name)->isMap() ? *result.find(name)
-                                                                         : Value::map();
-        if (section.empty()) {
-            entries.remove("Enabled");
-        } else {
-            // libdmdutil's sections switch with 1 and 0, ppuc's virtual DMD with true and false.
-            const bool on = dmd == section;
-            entries.set("Enabled", Value::string(dmd == "VirtualDMD" ? (on ? "true" : "false")
-                                                                     : (on ? "1" : "0")));
-        }
-        if (entries.members().empty()) {
-            result.remove(name);
-        } else {
-            result.set(name, std::move(entries));
-        }
+    if (section == "VirtualDMD") {
+        return active ? "true" : "false";
     }
-    return result;
+    return active ? "1" : "0";
 }
 
 } // namespace ppucconfig::model

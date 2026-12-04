@@ -1426,6 +1426,18 @@
         <translation>Die Einstellungen, die ppuc-pinmame aus der ppuc.ini des Spielordners liest. Eine leere Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen Standardwert; der graue Text ist das Beispiel aus ppucs Referenzdatei. Fahre mit der Maus über eine Einstellung, um zu sehen, was sie bewirkt. Die fett gesetzten Einstellungen braucht ein Spiel.</translation>
     </message>
     <message>
+        <source>Active: the machine has this display</source>
+        <translation>Aktiv: die Maschine hat dieses Display</translation>
+    </message>
+    <message>
+        <source>Writes [%1] Enabled. Not set, ppuc&apos;s default applies: a ZeDMD on USB is active, the others are not.</source>
+        <translation>Schreibt [%1] Enabled. Nicht gesetzt, gilt ppucs Standard: Ein ZeDMD über USB ist aktiv, die anderen nicht.</translation>
+    </message>
+    <message>
+        <source>The machine&apos;s displays are below Displays in the tree, each with whether it is active; a machine may have several.</source>
+        <translation>Die Displays der Maschine stehen im Baum unter Anzeigen, jedes damit, ob es aktiv ist; eine Maschine kann mehrere haben.</translation>
+    </message>
+    <message>
         <source>Show all settings</source>
         <translation>Alle Einstellungen zeigen</translation>
     </message>
@@ -1444,10 +1456,6 @@
     <message>
         <source>Remove Mapping</source>
         <translation>Zuordnung entfernen</translation>
-    </message>
-    <message>
-        <source>Not chosen: ppuc&apos;s defaults</source>
-        <translation>Nicht gewählt: ppucs Standardwerte</translation>
     </message>
     <message>
         <source>ZeDMD on USB</source>
@@ -1472,18 +1480,6 @@
     <message>
         <source>PinDMD3</source>
         <translation>PinDMD3</translation>
-    </message>
-    <message>
-        <source>A screen (virtual DMD)</source>
-        <translation>Ein Bildschirm (virtuelles DMD)</translation>
-    </message>
-    <message>
-        <source>Several, as the settings below enable them</source>
-        <translation>Mehrere, wie die Einstellungen unten sie einschalten</translation>
-    </message>
-    <message>
-        <source>Enables this DMD and disables the others ([...] Enabled). Not chosen, no Enabled is written and ppuc&apos;s defaults apply.</source>
-        <translation>Schaltet dieses DMD ein und die anderen aus ([...] Enabled). Nicht gewählt, wird kein Enabled geschrieben, und ppucs Standardwerte gelten.</translation>
     </message>
     <message>
         <source>the variant has an AltSound pack</source>
@@ -1555,10 +1551,6 @@
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Which DMD does the machine have?</source>
-        <translation>Welches DMD hat die Maschine?</translation>
     </message>
     <message>
         <source>For one run only</source>
@@ -2425,6 +2417,10 @@
     <message>
         <source>Export Table Package</source>
         <translation>Tischpaket exportieren</translation>
+    </message>
+    <message>
+        <source>Not active</source>
+        <translation>Nicht aktiv</translation>
     </message>
     <message>
         <source>Not placed</source>

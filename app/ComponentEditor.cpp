@@ -2055,51 +2055,34 @@ void ComponentEditor::addIniSettings()
     // The page's keys (model/IniPages.h); the raw page has all of the component's.
     const bool raw = m_page == model::kRawIniPage;
 
-    // Displays: which DMD the machine has first, then that one's settings only.
-    const std::string dmd = model::chosenDmd(stored);
-    const bool dmdPage = m_page == "display" && !raw;
+    // A DMD's page: whether it is active first, the box standing for its Enabled. A machine
+    // may have several DMDs, and a virtual one besides.
+    const auto& dmdList = model::dmdSections();
+    const std::string dmdSection =
+        m_page.rfind("display:", 0) == 0 ? m_page.substr(8) : std::string();
+    const bool dmdPage = std::find(dmdList.begin(), dmdList.end(), dmdSection) != dmdList.end();
     if (dmdPage) {
-        // In a widget of its own: the rebuild deletes the page's widgets, not nested layouts'.
-        auto* rowWidget = new QWidget(m_content);
-        auto* row = new QFormLayout(rowWidget);
-        row->setContentsMargins(0, 0, 0, 0);
-        auto* choice = new QComboBox(rowWidget);
-        choice->setObjectName(QStringLiteral("dmdChoice"));
-        choice->addItem(tr("Not chosen: ppuc's defaults"), QString());
-        const std::vector<std::pair<std::string_view, QString>> names = {
-            {"ZeDMD", tr("ZeDMD on USB")},
-            {"ZeDMD-WiFi", tr("ZeDMD over WiFi")},
-            {"ZeDMD-SPI", tr("ZeDMD on SPI")},
-            {"Pixelcade", tr("Pixelcade")},
-            {"PIN2DMD", tr("PIN2DMD")},
-            {"PinDMD3", tr("PinDMD3")},
-            {"VirtualDMD", tr("A screen (virtual DMD)")},
-        };
-        for (const auto& [section, name] : names) {
-            choice->addItem(name, fromView(section));
-        }
-        if (dmd == "*") {
-            choice->addItem(tr("Several, as the settings below enable them"),
-                            QStringLiteral("*"));
-        }
-        choice->setCurrentIndex(std::max(0, choice->findData(fromUtf8(dmd))));
-        choice->setToolTip(tr("Enables this DMD and disables the others ([...] Enabled). Not "
-                              "chosen, no Enabled is written and ppuc's defaults apply."));
-        connect(choice, &QComboBox::currentIndexChanged, this, [this, id, choice](int) {
-            const QString section = choice->currentData().toString();
-            if (section == QLatin1String("*")) {
-                return;
-            }
-            const Value* current = model::fieldAt(m_game->find(id)->fields, runtime::kGameIni);
-            emitEdit(edit::setField(*m_game, id, runtime::kGameIni,
-                                    model::withDmd(current, toUtf8(section))));
-        });
-        auto* label = new QLabel(tr("Which DMD does the machine have?"), rowWidget);
-        QFont bold = label->font();
+        auto* active = new QCheckBox(tr("Active: the machine has this display"), m_content);
+        active->setObjectName(QStringLiteral("displayActive"));
+        QFont bold = active->font();
         bold.setBold(true);
-        label->setFont(bold);
-        row->addRow(label, choice);
-        m_layout->addWidget(rowWidget);
+        active->setFont(bold);
+        active->setChecked(model::dmdActive(stored, dmdSection));
+        active->setToolTip(tr("Writes [%1] Enabled. Not set, ppuc's default applies: a ZeDMD on "
+                              "USB is active, the others are not.")
+                               .arg(fromUtf8(dmdSection)));
+        connect(active, &QCheckBox::toggled, this, [this, id, dmdSection](bool checked) {
+            emitEdit(edit::setField(
+                *m_game, id, std::string(runtime::kGameIni) + "." + dmdSection + ".Enabled",
+                Value::string(model::dmdEnabledText(dmdSection, checked))));
+        });
+        m_layout->addWidget(active);
+    } else if (m_page == "display" && !raw) {
+        auto* below = new QLabel(tr("The machine's displays are below Displays in the tree, each "
+                                    "with whether it is active; a machine may have several."),
+                                 m_content);
+        below->setWordWrap(true);
+        m_layout->addWidget(below);
     }
     const auto& dmds = model::dmdSections();
     const auto isDmd = [&dmds](std::string_view section) {
@@ -2237,11 +2220,8 @@ void ComponentEditor::addIniSettings()
                 (!raw && model::iniPage(key.section, key.key) != m_page)) {
                 continue;
             }
-            // The DMD choice on Displays stands for the Enabled keys (unless several are
-            // enabled, which only the keys themselves can say).
-            if (!raw && isDmd(key.section) && key.key == "Enabled" && !allSettings &&
-                dmd != "*") {
-                ++hidden;
+            // On a DMD's page the Active box stands for its Enabled.
+            if (!raw && isDmd(key.section) && key.key == "Enabled") {
                 continue;
             }
             const model::IniTier tier = model::iniTier(key.section, key.key);

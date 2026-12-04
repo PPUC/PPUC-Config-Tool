@@ -51,7 +51,7 @@ chosen for one run when playing, not saved in the project.
    have the boards, switches and coils made from the manual ([New Game From the
    Manual](13-wizard.md)).
 2. On `Machine`: the platform; then the boards, and on them the switches and outputs.
-3. `Displays`: which DMD the machine has.
+3. Below `Displays`: the machine's DMDs, `Active` on each it has.
 4. The variant: its ROM on its page, the ROM file and any packs on its `Media` page
    ([Media](10-media.md)).
 5. `Run -> Play With ppuc-pinmame...`, then `File -> Export To USB Stick...` for the machine

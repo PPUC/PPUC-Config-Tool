@@ -270,7 +270,7 @@ void testIniTiers()
     // the variant's ([Game] on its main page).
     const auto& machinePages = model::gamePages();
     const auto& variantPages = model::variantPages();
-    const std::vector<std::string> displays = model::displayPages(nullptr, true);
+    const std::vector<std::string> displays = model::displayPages();
     for (const model::IniKey& key : model::iniKeys()) {
         std::string_view page = model::iniPage(key.section, key.key);
         // A display's page is below Displays.
@@ -302,25 +302,24 @@ void testIniTiers()
     expect(std::find(withMappings.begin(), withMappings.end(), "coilGiMappings") !=
                withMappings.end(),
            "or when they have something set");
-    expect(model::chosenDmd(nullptr).empty(), "no ini: no DMD chosen");
-    expect(model::displayPages(nullptr, false) == std::vector<std::string>({"display:Translite"}),
-           "no DMD chosen: only the translite below Displays");
-    const Value zedmd = model::withDmd(nullptr, "ZeDMD");
-    expect(model::displayPages(&zedmd, false) ==
-               std::vector<std::string>({"display:ZeDMD", "display:Translite"}),
-           "the chosen DMD below Displays");
-    expect(model::chosenDmd(&zedmd) == "ZeDMD" &&
-               zedmd.find("VirtualDMD")->find("Enabled")->text() == "false" &&
-               zedmd.find("PinDMD3")->find("Enabled")->text() == "0",
-           "a DMD chosen, the others disabled");
-    Value several = zedmd;
-    several.find("Pixelcade")->set("Enabled", Value::string("1"));
-    expect(model::chosenDmd(&several) == "*", "several enabled");
-    several.find("Pixelcade")->set("Device", Value::string("/dev/ttyACM0"));
-    const Value none = model::withDmd(&several, "");
-    expect(model::chosenDmd(&none).empty() && !none.find("ZeDMD") &&
-               none.find("Pixelcade")->find("Device"),
-           "none chosen: no Enabled left, the other settings kept");
+    // Every DMD below Displays, a machine may have several; whether one is active is its
+    // Enabled, or ppuc's default.
+    expect(model::displayPages().size() == model::dmdSections().size() + 1 &&
+               model::displayPages().back() == "display:Translite",
+           "every DMD and the translite below Displays");
+    expect(model::dmdActive(nullptr, "ZeDMD") && !model::dmdActive(nullptr, "Pixelcade") &&
+               !model::dmdActive(nullptr, "VirtualDMD"),
+           "not set: ppuc's defaults, a ZeDMD on USB active");
+    Value dmds = Value::map();
+    model::setFieldAt(dmds, "ZeDMD.Enabled", Value::string("0"));
+    model::setFieldAt(dmds, "Pixelcade.Enabled", Value::string("1"));
+    model::setFieldAt(dmds, "VirtualDMD.Enabled", Value::string("true"));
+    expect(!model::dmdActive(&dmds, "ZeDMD") && model::dmdActive(&dmds, "Pixelcade") &&
+               model::dmdActive(&dmds, "VirtualDMD"),
+           "several active at once, as set");
+    expect(model::dmdEnabledText("VirtualDMD", true) == "true" &&
+               model::dmdEnabledText("PIN2DMD", false) == "0",
+           "Enabled as each section writes it");
 
     model::Game game = minimal();
     edit::History history;

@@ -2299,11 +2299,19 @@ void MainWindow::rebuildTree()
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
         pages[m_game->game().id + "/" + std::string(page)] = item;
-        // The machine's displays below Displays: the DMD it has, the translite's screen.
+        // The machine's displays below Displays, every one: a machine may have several DMDs.
+        // One not active is grey, and stays there to be switched on.
         if (page == "display") {
-            for (const std::string& display : model::displayPages(
-                     model::fieldAt(m_game->game().fields, runtime::kGameIni), rawIni)) {
+            const Value* ini = model::fieldAt(m_game->game().fields, runtime::kGameIni);
+            for (const std::string& display : model::displayPages()) {
                 auto* child = new QTreeWidgetItem(item, {ComponentEditor::pageTitle(display)});
+                const std::string section = display.substr(8);
+                const auto& dmds = model::dmdSections();
+                if (std::find(dmds.begin(), dmds.end(), section) != dmds.end() &&
+                    !model::dmdActive(ini, section)) {
+                    child->setForeground(0, palette().color(QPalette::Disabled, QPalette::Text));
+                    child->setToolTip(0, tr("Not active"));
+                }
                 child->setData(0, kIdRole, fromUtf8(m_game->game().id));
                 child->setData(0, kPageRole, fromUtf8(display));
                 pages[m_game->game().id + "/" + display] = child;

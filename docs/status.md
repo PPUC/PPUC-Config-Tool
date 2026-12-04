@@ -35,7 +35,7 @@ changed when, and why, is in the git history.
   for one run on the real machine, not part of a project. Done: the tiers of `ppuc.ini`
   (`model/IniTiers.cpp`) and of the schema's fields (`FieldSpec::tier`), `Show all settings`,
   the diagnostics in the Play dialog, `ppuc.ini` on pages by task (`model/IniPages.cpp`) with
-  the DMD choice, the raw page with Show all settings, a variant's pages by its type
+  every display below Displays with its Active box, the raw page with Show all settings, a variant's pages by its type
   (`model::variantPageTier`), the overview with its checklist (`validate/Checklist`), New
   Project asking which way, the packs' and rules' keys derived from what a variant holds
   (`runtime::derivedIniKeys`), the handbook along the new structure. The proposal's five steps

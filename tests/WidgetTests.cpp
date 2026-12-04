@@ -1590,34 +1590,42 @@ void testMachineAndVariantPages()
     expect(window.editor()->shownPage() == "operation",
            "no raw ppuc.ini page without Show all settings");
 
-    // Displays: which DMD first, then only its settings.
-    window.selectPage("display");
-    settle();
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    auto* dmd = window.editor()->findChild<QComboBox*>(QStringLiteral("dmdChoice"));
-    expect(dmd && dmd->currentData().toString().isEmpty() &&
-               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr &&
-               window.editor()->fieldWidget("ini.ZeDMD.Brightness") == nullptr,
-           "no DMD chosen: no device's settings");
-    dmd->setCurrentIndex(dmd->findData(QStringLiteral("ZeDMD")));
-    expect(test::settingAt(*window.game(), "ini.ZeDMD.Enabled")->text() == "1" &&
-               test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "0" &&
-               test::settingAt(*window.game(), "ini.VirtualDMD.Enabled")->text() == "false",
-           "choosing a DMD enables it and disables the others");
-    settle();
-    window.selectPage("display:ZeDMD");
-    settle();
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(window.editor()->shownPage() == "display:ZeDMD" &&
-               window.editor()->fieldWidget("ini.ZeDMD.Brightness") != nullptr &&
-               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr,
-           "the chosen DMD is below Displays, with its settings");
+    // Displays: every display below it, a box on each saying whether the machine has it.
     window.selectPage("display:Pixelcade");
     settle();
-    expect(window.editor()->shownPage() == "display:ZeDMD", "the others are not");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* active = window.editor()->findChild<QCheckBox*>(QStringLiteral("displayActive"));
+    expect(window.editor()->shownPage() == "display:Pixelcade" && active &&
+               !active->isChecked() &&
+               window.editor()->fieldWidget("ini.Pixelcade.Enabled") == nullptr,
+           "an inactive DMD is reachable, its Active box unchecked");
+    active->setChecked(true);
+    expect(test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "1",
+           "checking it writes its Enabled");
+    window.selectPage("display:VirtualDMD");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    window.editor()->findChild<QCheckBox*>(QStringLiteral("displayActive"))->setChecked(true);
+    expect(test::settingAt(*window.game(), "ini.VirtualDMD.Enabled")->text() == "true" &&
+               test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "1",
+           "a virtual DMD besides, both active");
+    QTreeWidgetItem* zedmd = nullptr;
+    QTreeWidgetItem* pixelcade = nullptr;
+    QTreeWidgetItemIterator items(window.tree());
+    while (*items) {
+        const QString page = (*items)->data(0, Qt::UserRole + 2).toString();
+        if (page == QLatin1String("display:ZeDMD-WiFi")) {
+            zedmd = *items;
+        } else if (page == QLatin1String("display:Pixelcade")) {
+            pixelcade = *items;
+        }
+        ++items;
+    }
+    expect(zedmd && pixelcade && zedmd->foreground(0) != pixelcade->foreground(0),
+           "an inactive display is grey in the tree");
     window.selectPage("display:Translite");
     settle();
-    expect(window.editor()->shownPage() == "display:Translite", "the translite's screen is");
+    expect(window.editor()->shownPage() == "display:Translite", "the translite's screen is there");
 
     // ppuc's own values count as not set: an imported config-tool game has them all.
     window.applyEdit(edit::setField(*window.game(), window.game()->game().id,

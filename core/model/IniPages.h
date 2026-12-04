@@ -21,14 +21,14 @@ inline constexpr std::string_view kRawIniPage = "ini";
 // The DMDs a machine can have, as ppuc.ini's sections (libdmdutil's and ppuc's virtual DMD), in
 // the order they are offered.
 [[nodiscard]] const std::vector<std::string_view>& dmdSections();
-// The pages below Displays in the tree: the DMD the machine has (each enabled one when several
-// are, every one with `all`), then the translite's screen. "display:<section>".
-[[nodiscard]] std::vector<std::string> displayPages(const value::Value* ini, bool all);
-// The DMD the ini enables: its section, "" when none is enabled (ppuc's defaults apply), "*"
-// when several are.
-[[nodiscard]] std::string chosenDmd(const value::Value* ini);
-// The ini with only `section`'s DMD enabled, every other one disabled; with "" no DMD's
-// `Enabled` set, so that ppuc's defaults apply.
-[[nodiscard]] value::Value withDmd(const value::Value* ini, std::string_view section);
+// The pages below Displays in the tree: every DMD, a machine may have several (and a virtual one
+// besides), then the translite's screen. "display:<section>".
+[[nodiscard]] std::vector<std::string> displayPages();
+// Whether a DMD is active: its [<section>] Enabled, or, not set, ppuc's default (its reference's
+// example: ZeDMD on USB is, the others are not).
+[[nodiscard]] bool dmdActive(const value::Value* ini, std::string_view section);
+// Its Enabled as written for `active`: 1 and 0 for libdmdutil's sections, true and false for the
+// virtual DMD.
+[[nodiscard]] std::string dmdEnabledText(std::string_view section, bool active);
 
 } // namespace ppucconfig::model
