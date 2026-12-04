@@ -49,6 +49,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - `ppuc.ini` on pages by task instead of one page by file: the machine's `Displays` (which DMD
   first, then only its settings), `Sound`, `Attract Mode` and `Operation`, a variant's `Packs and
   Rules` and its start menu card. The raw `ppuc.ini` page only with `Show all settings`.
+- A variant's pages by its type, what it needs first: an original ROM's tilt, ball save, switch
+  groups and coil-GI mappings (the ROM runs them itself) only with `Show all settings` or when
+  something is set on them; a custom game starts with its game flow.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

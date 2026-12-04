@@ -12,11 +12,19 @@ Boards die Flipper steuern, und den seriellen Port.
 
 `Varianten` im Baum listet die Spiele des Projekts. Der Eintrag einer Variante hat ihren Titel,
 ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
-Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Ein Original-ROM hat
-Tilt, Ball Save, Schaltergruppen, Spule-GI-Zuordnungen (die den Spulennummern des ROMs folgen),
-`Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound, PUP, Einfärbung, die Regeln)
-und seine Startmenü-Karte; ein Custom Game hat statt der Spule-GI-Zuordnungen das Spiel ohne ROM. Die
-**Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
+Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Welche Seiten, hängt
+davon ab, was die Variante ist:
+
+- Ein **Original-ROM** hat `Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound,
+  PUP, Einfärbung, die Regeln), `Medien` und seine Startmenü-Karte. Tilt und Ball Save erledigt
+  das ROM selbst, deshalb sind `Tilt`, `Ball Save`, `Schaltergruppen` und `Spule-GI-Zuordnungen`
+  (die den Spulennummern des ROMs folgen) etwas für Experten: Sie erscheinen mit `Alle
+  Einstellungen zeigen` oder wenn auf ihnen etwas gesetzt ist.
+- Ein **Custom Game** hat zuerst `Spiel ohne ROM`, seinen Spielablauf, dann `Pakete und Regeln`,
+  `Medien`, die Startmenü-Karte, `Tilt` und `Ball Save`; `Schaltergruppen` nur mit `Alle
+  Einstellungen zeigen` oder wenn es Gruppen hat.
+
+Die **Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
 `ppuc-menu` für das Spiel zeigt, und sein Platz unter den anderen.
 
 Ein importiertes Spiel, ein älteres Projekt und ein neues Spiel sind eine Variante. `Variante

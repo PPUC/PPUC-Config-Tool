@@ -2191,8 +2191,8 @@ void MainWindow::rebuildTree()
             items[component->id] = item;
             // A variant's settings, a page each, before its DIP switches: those of its engine.
             if (component->kind == ComponentKind::Variant) {
-                std::vector<std::string_view> variantPages =
-                    model::variantPages(runtime::variantEngine(*component));
+                std::vector<std::string_view> variantPages = model::shownVariantPages(
+                    runtime::variantEngine(*component), component->fields, rawIni);
                 if (rawIni) {
                     variantPages.push_back(model::kRawIniPage);
                 }
@@ -2234,7 +2234,9 @@ void MainWindow::rebuildTree()
             groups.push_back({runtime::kRuleGame, tr("Game Rules")});
         }
         int insertAt =
-            static_cast<int>(model::variantPages(runtime::variantEngine(*variant)).size()) +
+            static_cast<int>(model::shownVariantPages(runtime::variantEngine(*variant),
+                                                      variant->fields, rawIni)
+                                 .size()) +
             (rawIni ? 1 : 0);
         for (const auto& [role, title] : groups) {
             auto* group = new QTreeWidgetItem({title});

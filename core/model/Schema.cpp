@@ -500,11 +500,57 @@ const std::vector<std::string_view>& variantPages()
 std::vector<std::string_view> variantPages(std::string_view engine)
 {
     // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
-    // follow its coil numbers.
+    // follow its coil numbers. What the game needs first, the experts' last.
     if (engine == "script") {
-        return {"emGame", "tilt", "ballSave", "switchGroups", "packs", "media", "menu"};
+        return {"emGame", "packs", "media", "menu", "tilt", "ballSave", "switchGroups"};
     }
-    return {"tilt", "ballSave", "switchGroups", "coilGiMappings", "packs", "media", "menu"};
+    return {"packs", "media", "menu", "tilt", "ballSave", "switchGroups", "coilGiMappings"};
+}
+
+Tier variantPageTier(std::string_view engine, std::string_view page)
+{
+    if (engine == "script") {
+        // A custom game is its game flow; ball save and tilt are its to set, the switch groups
+        // only for rules that ask for them.
+        if (page == "emGame") {
+            return Tier::Important;
+        }
+        return page == "switchGroups" ? Tier::Expert : Tier::Optional;
+    }
+    // An original ROM runs tilt, ball save and the rest itself: what ppuc adds to it is for an
+    // expert.
+    if (page == "tilt" || page == "ballSave" || page == "switchGroups" ||
+        page == "coilGiMappings") {
+        return Tier::Expert;
+    }
+    return Tier::Optional;
+}
+
+std::vector<std::string_view> shownVariantPages(std::string_view engine,
+                                                const value::Value& fields, bool all)
+{
+    std::vector<std::string_view> shown;
+    for (const std::string_view page : variantPages(engine)) {
+        if (!all && variantPageTier(engine, page) == Tier::Expert) {
+            // A page with something set stays, so that nothing in effect is out of sight.
+            std::string_view path;
+            if (page == "tilt") {
+                path = "gameYaml.tilt";
+            } else if (page == "ballSave") {
+                path = "gameYaml.ballSave";
+            } else if (page == "switchGroups") {
+                path = "ioBoards.switchGroups";
+            } else if (page == "coilGiMappings") {
+                path = "ioBoards.coilGiMappings";
+            }
+            const value::Value* content = path.empty() ? nullptr : fieldAt(fields, path);
+            if (!content || content->isEmpty()) {
+                continue;
+            }
+        }
+        shown.push_back(page);
+    }
+    return shown;
 }
 
 const std::vector<std::string_view>& platforms()

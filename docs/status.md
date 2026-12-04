@@ -35,8 +35,9 @@ changed when, and why, is in the git history.
   for one run on the real machine, not part of a project. Done: the tiers of `ppuc.ini`
   (`model/IniTiers.cpp`) and of the schema's fields (`FieldSpec::tier`), `Show all settings`,
   the diagnostics in the Play dialog, `ppuc.ini` on pages by task (`model/IniPages.cpp`) with
-  the DMD choice, the raw page with Show all settings. Next: a variant's pages by its type, the
-  packs' keys derived from what the project holds, the start page with its checklist.
+  the DMD choice, the raw page with Show all settings, a variant's pages by its type
+  (`model::variantPageTier`). Next: the start page with its checklist and New Project asking
+  which path, the packs' keys derived from what the project holds.
 
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 

@@ -105,6 +105,15 @@ struct FieldSpec {
 [[nodiscard]] const std::vector<std::string_view>& variantPages();
 // Those a variant of the engine shows ("pinmame" or "script").
 [[nodiscard]] std::vector<std::string_view> variantPages(std::string_view engine);
+// How much a page matters to a variant of the engine: a custom game's game flow is what it needs;
+// for an original ROM, which runs tilt and ball save itself, those pages, the switch groups and
+// the coil-GI mappings are an expert's.
+[[nodiscard]] Tier variantPageTier(std::string_view engine, std::string_view page);
+// The pages the tree shows for a variant: all with `all` (Show all settings), else all but the
+// expert ones, unless an expert page has something set.
+[[nodiscard]] std::vector<std::string_view> shownVariantPages(std::string_view engine,
+                                                              const value::Value& fields,
+                                                              bool all);
 
 [[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
 [[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);

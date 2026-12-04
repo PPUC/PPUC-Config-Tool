@@ -12,10 +12,18 @@ boards drive the flippers, and the serial port.
 
 `Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
 (`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
-loaded; below it are its pages and its DIP switches. An original ROM has tilt, ball save, switch
-groups, coil-GI mappings (which follow the ROM's coil numbers), `Packs and Rules` (its part of
-`ppuc.ini`: the packs, AltSound, PUP, colorization, the rules) and its start menu card; a custom game has the game
-without a ROM instead of the coil-GI mappings. The **start menu card** is `ppuc.ini`'s `[Menu]`:
+loaded; below it are its pages and its DIP switches. The pages depend on what the variant is:
+
+- An **original ROM** has `Packs and Rules` (its part of `ppuc.ini`: the packs, AltSound, PUP,
+  colorization, the rules), `Media` and its start menu card. The ROM runs tilt and ball save
+  itself, so `Tilt`, `Ball Save`, `Switch Groups` and `Coil-GI Mappings` (which follow the ROM's
+  coil numbers) are an expert's: they are there with `Show all settings`, or when they have
+  something set.
+- A **custom game** has `Game Without ROM` first, its game flow, then `Packs and Rules`, `Media`,
+  the start menu card, `Tilt` and `Ball Save`; `Switch Groups` only with `Show all settings` or
+  when it has groups.
+
+The **start menu card** is `ppuc.ini`'s `[Menu]`:
 the title, text and pictures `ppuc-menu` shows for the game, and its place among the others.
 
 An imported game, an older project and a new game are one variant. `Add Variant` in the menu of

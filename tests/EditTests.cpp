@@ -278,6 +278,22 @@ void testIniTiers()
                "[" + std::string(key.section) + "] " + std::string(key.key) +
                    " is on no page of its level");
     }
+    expect(model::variantPageTier("pinmame", "tilt") == Tier::Expert &&
+               model::variantPageTier("script", "tilt") == Tier::Optional &&
+               model::variantPageTier("script", "emGame") == Tier::Important &&
+               model::variantPages("script").front() == "emGame",
+           "a variant's pages by its type, what it needs first");
+    Value variantFields = Value::map();
+    expect(model::shownVariantPages("pinmame", variantFields, false) ==
+                   std::vector<std::string_view>({"packs", "media", "menu"}) &&
+               model::shownVariantPages("pinmame", variantFields, true).size() == 7,
+           "an original ROM's expert pages only with Show all settings");
+    model::setFieldAt(variantFields, "ioBoards.coilGiMappings",
+                      Value::string("placeholder"));
+    const auto withMappings = model::shownVariantPages("pinmame", variantFields, false);
+    expect(std::find(withMappings.begin(), withMappings.end(), "coilGiMappings") !=
+               withMappings.end(),
+           "or when they have something set");
     expect(model::chosenDmd(nullptr).empty(), "no ini: no DMD chosen");
     const Value zedmd = model::withDmd(nullptr, "ZeDMD");
     expect(model::chosenDmd(&zedmd) == "ZeDMD" &&

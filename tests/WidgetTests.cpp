@@ -297,8 +297,21 @@ void testSettingsPages()
     expect(variantItem && variantItem->parent() &&
                variantItem->parent()->text(0) == QLatin1String("Variants") &&
                variantItem->childCount() ==
-                   static_cast<int>(model::variantPages("pinmame").size()) + 1,
+                   static_cast<int>(model::shownVariantPages(
+                                        "pinmame", window.game()->find(variantId)->fields, false)
+                                        .size()) +
+                       1,
            "the variant is under Variants, with its pages");
+    std::vector<QString> pageTitles;
+    for (int i = 0; i < variantItem->childCount(); ++i) {
+        pageTitles.push_back(variantItem->child(i)->text(0));
+    }
+    expect(std::find(pageTitles.begin(), pageTitles.end(), QStringLiteral("Tilt")) !=
+                   pageTitles.end() &&
+               std::find(pageTitles.begin(), pageTitles.end(),
+                         QStringLiteral("Switch Groups")) == pageTitles.end(),
+           "an original ROM's expert pages only when they have something set: the fixture's "
+           "tilt, not its empty switch groups");
     window.selectComponent(variantId);
     settle();
     expect(window.editor()->shownId() == variantId &&
@@ -348,7 +361,15 @@ void testSettingsPages()
     expect(test::settingAt(*window.game(), "ini.Audio.Volume") == nullptr,
            "and an emptied one is not written");
 
-    // Switch groups: a new group is written once it has switches.
+    // Switch groups, an original ROM's expert page: there with Show all settings. A new group
+    // is written once it has switches.
+    window.selectPage("switchGroups");
+    settle();
+    expect(window.editor()->shownPage() == "sound", "no switch groups page without it");
+    auto* showAllPages = window.editor()->findChild<QCheckBox*>(QStringLiteral("allSettings"));
+    expect(showAllPages != nullptr, "the sound page has Show all settings");
+    showAllPages->setChecked(true);
+    settle();
     window.selectPage("switchGroups");
     settle();
     auto* table = qobject_cast<QTableWidget*>(window.editor()->fieldWidget("switchGroups"));
@@ -374,6 +395,7 @@ void testSettingsPages()
     settle();
     expect(test::settingAt(*window.game(), "ioBoards.switchGroups") == nullptr,
            "and undone");
+    QSettings().remove(QStringLiteral("editor/allSettings"));
 }
 
 // Types into a widget, key by key; '\n' is Return.
