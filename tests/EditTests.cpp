@@ -179,6 +179,14 @@ void testChecks()
     history.undo(game);
     history.undo(game);
 
+    // A cool-down: for a coil the game fires again and again, never for a flipper winding.
+    history.apply(game, edit::setField(game, knocker, "coolDownTime", Value::integer(1000)));
+    expect(issuesOf(game, knocker, "coolDownTime").empty(), "a coil takes a cool-down");
+    history.undo(game);
+    history.apply(game, edit::setField(game, flipper, "coolDownTime", Value::integer(100)));
+    expect(!issuesOf(game, flipper, "coolDownTime").empty(), "a flipper winding takes none");
+    history.undo(game);
+
     const std::string coinDoor = numbered(game, ComponentKind::Switch, 22).id;
     history.apply(game, edit::setField(game, coinDoor, "port", Value::integer(19)));
     const std::vector<validate::Issue> port = issuesOf(game, coinDoor, "port");

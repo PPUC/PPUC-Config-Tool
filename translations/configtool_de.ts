@@ -525,6 +525,10 @@
         <translation>Der kürzeste Puls in ms: ein früheres Aus wartet. Für eine Spule, die ein Fast-Flip-Schalter auslöst (Slingshot, Jet), ist es die Kick-Länge.</translation>
     </message>
     <message>
+        <source>How long the board keeps a coil or motor off after it was on, in ms, whatever the game asks meanwhile: a request in that time waits for its end. For a coil the game fires again and again. 0: none. Never on a flipper winding.</source>
+        <translation>Wie lange das Board eine Spule oder einen Motor nach dem Einschalten aus lässt, in ms, egal was das Spiel solange verlangt: Eine Anforderung in dieser Zeit wartet auf ihr Ende. Für eine Spule, die das Spiel immer wieder auslöst. 0: keine. Nie an einer Flipperwicklung.</translation>
+    </message>
+    <message>
         <source>The switch that fires this output on the board itself, without waiting for the host: a flipper button, a sling or jet switch.</source>
         <translation>Der Schalter, der diesen Ausgang direkt auf dem Board auslöst, ohne auf den Host zu warten: eine Flippertaste, ein Slingshot- oder Jet-Schalter.</translation>
     </message>
@@ -1135,6 +1139,10 @@
     <message>
         <source>Number</source>
         <translation>Nummer</translation>
+    </message>
+    <message>
+        <source>Cool-down (ms)</source>
+        <translation>Abkühlzeit (ms)</translation>
     </message>
     <message>
         <source>Wire to the input</source>
@@ -3449,6 +3457,14 @@
     <message>
         <source>switch number %1 is used by %2 too</source>
         <translation>Schalternummer %1 hat auch %2</translation>
+    </message>
+    <message>
+        <source>only a coil or a motor has a cool-down</source>
+        <translation>nur eine Spule oder ein Motor hat eine Abkühlzeit</translation>
+    </message>
+    <message>
+        <source>a flipper winding has no cool-down: a player presses again at once, and the board would ignore the press</source>
+        <translation>eine Flipperwicklung hat keine Abkühlzeit: Ein Spieler drückt sofort wieder, und das Board würde den Druck ignorieren</translation>
     </message>
     <message>
         <source>a hold winding is not stopped by the end-of-stroke switch: it is what keeps the finger up once the switch has closed; set the stop switch on the power winding instead</source>

@@ -283,6 +283,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("maxPulseTime", 0, number),
             level("holdPower"),
             integer("holdPowerActivationTime", 0, number),
+            integer("coolDownTime", 0, 65535),
             reference("fastFlipSwitch", K::Switch, true),
             references("stopSwitches", K::Switch),
             flag("ballSearch"),

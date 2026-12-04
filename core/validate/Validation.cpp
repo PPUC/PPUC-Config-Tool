@@ -35,6 +35,7 @@ public:
         checkDevices();
         checkSwitchNumbers();
         checkCoils();
+        checkCoolDowns();
         checkMatrices();
         checkLeds();
         checkRules();
@@ -170,6 +171,40 @@ private:
                                                     "switch number %1 is used by %2 too"),
                                   number, model::textField(it->second->fields, "description")));
                 }
+            }
+        }
+    }
+
+    // A cool-down keeps a coil or motor off for a while after every activation, on the board
+    // (io-boards 0.5.12). libppuc refuses it on anything else and on a flipper winding, which a
+    // player fires again at once: the board would ignore the press.
+    void checkCoolDowns()
+    {
+        for (const Component* output : active(ComponentKind::Output)) {
+            const Value& fields = output->fields;
+            if (model::intField(fields, "coolDownTime") <= 0) {
+                continue;
+            }
+            const std::string type = model::textField(fields, "type");
+            if (type != "coil" && type != "motor") {
+                error(*output, "coolDownTime",
+                      message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "only a coil or a motor has a cool-down")));
+                continue;
+            }
+            const Value* fastFlip = fields.find("fastFlipSwitch");
+            const bool hasFastFlip =
+                fastFlip && (fastFlip->isString() || fastFlip->toInteger().value_or(0) != 0);
+            const Value* stops = fields.find("stopSwitches");
+            const bool hasStops = stops && stops->isList() && !stops->items().empty();
+            const bool holds = model::intField(fields, "maxPulseTime") == 0 ||
+                               model::intField(fields, "holdPowerActivationTime") > 0 || hasStops;
+            if (type == "coil" && hasFastFlip && holds) {
+                error(*output, "coolDownTime",
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "a flipper winding has no cool-down: a player presses again at "
+                          "once, and the board would ignore the press")));
             }
         }
     }

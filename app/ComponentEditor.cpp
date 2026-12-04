@@ -124,6 +124,12 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The shortest pulse in ms: an off arriving earlier waits. For a coil "
                            "fired by a fast-flip switch (a sling, a jet) it is the kick length.")},
+        {"coolDownTime",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "How long the board keeps a coil or motor off after it was on, in "
+                           "ms, whatever the game asks meanwhile: a request in that time waits "
+                           "for its end. For a coil the game fires again and again. 0: none. "
+                           "Never on a flipper winding.")},
         {"fastFlipSwitch",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The switch that fires this output on the board itself, without "
@@ -847,6 +853,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"maxPulseTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Maximum pulse (ms)")},
         {"holdPower", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Hold power")},
         {"holdPowerActivationTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Hold power after (ms)")},
+        {"coolDownTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cool-down (ms)")},
         {"fastFlipSwitch", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Fast-flip switch")},
         {"stopSwitches", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Stop switches")},
         {"ballSearch", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Ball search")},

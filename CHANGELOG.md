@@ -36,6 +36,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   board flippers are set; a coil marked `held` gets a cautious kick and hold, a motor the power
   for its `voltage`. The outputs of WPC's 8-driver board (manual 37-44) keep PinMAME's numbers
   51-58; a flasher is 3 LEDs, or as many as its `leds` gives.
+- An output's `Cool-down`: the board keeps a coil or motor off that long after every activation
+  (io-boards firmware 0.5.12); refused on a flipper winding.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

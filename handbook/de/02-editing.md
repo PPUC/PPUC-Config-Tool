@@ -39,6 +39,12 @@ Intensität eines Effekts und die `Helligkeit` eines LED-Strings gibst du als 0 
 den Spielordner werden sie so geschrieben, wie ppuc sie liest, als 0 bis 255 (50 % ist 128). Eine
 Stufe, die du nicht änderst, behält ihren Wert.
 
+Das Feld `Maximaler Puls` eines Ausgangs begrenzt, wie lange ein Puls dauert, das Feld `Abkühlzeit`, wie
+bald der nächste kommen darf: Das Board lässt eine Spule oder einen Motor nach jedem Einschalten so
+lange aus, egal was das Spiel solange verlangt, und eine Anforderung in dieser Zeit wartet auf ihr
+Ende. Gib sie einer Spule, die das Spiel immer wieder auslöst, nie einer Flipperwicklung. Sie
+braucht die io-boards-Firmware 0.5.12; ältere Firmware ignoriert sie.
+
 Einen Schalter umzunummerieren ändert sonst nichts: Alles, was ihn nennt, die Fast-Flip- und
 Stopp-Schalter der Ausgänge und die Schalter, die `game.yaml` nennt, folgt von selbst.
 

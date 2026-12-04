@@ -36,6 +36,12 @@ Levels are percentages: an output's `Power` and `Hold power`, an effect's minimu
 intensity and an LED string's `Brightness` are entered as 0 to 100 % and written to the game
 folder as ppuc reads them, 0 to 255 (50 % is 128). A level that is not changed keeps its value.
 
+An output's `Maximum pulse` bounds how long one pulse lasts, its `Cool-down` how soon the next one
+may come: the board keeps a coil or motor off that long after every activation, whatever the game
+asks meanwhile, and a request in that time waits for its end. Give it to a coil the game fires
+again and again, never to a flipper winding. It needs io-boards firmware 0.5.12; older firmware
+ignores it.
+
 Renumbering a switch changes nothing else: everything that names it, the outputs' fast-flip and
 stop switches and the switches `game.yaml` names, follows by itself.
 
