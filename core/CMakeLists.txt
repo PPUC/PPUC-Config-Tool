@@ -20,6 +20,7 @@ add_library(ppuc_config_core STATIC
     model/IniTiers.cpp
     model/LuaApi.cpp
     model/Schema.cpp
+    model/Sources.cpp
     project/ProjectFile.cpp
     project/TableFolder.cpp
     project/VariantExport.cpp

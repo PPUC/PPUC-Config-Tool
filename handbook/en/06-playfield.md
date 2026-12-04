@@ -40,7 +40,7 @@ device's position.
 
 ## Documents
 
-`Machine -> Media -> Documents` keeps the game's manual and other documents in the project
-(`project/media/manuals/`): `Add...`, `Open` in the system's viewer, `Remove`. Like the
-pictures, they never go into the game folder or an export. A game imported from config-tool
-brings its manuals along.
+`Machine -> Manual and Sources` keeps the original manual, the rule sheets and tips, and the
+project's other documents in the project (`project/media/manuals/`) ([Machine](04-machine.md),
+Manual and sources). Like the pictures, they never go into the game folder or an export. A game
+imported from config-tool brings its manuals along.

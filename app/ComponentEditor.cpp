@@ -38,6 +38,7 @@
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
+#include "SourcesPage.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -48,6 +49,7 @@
 #include "model/IniPages.h"
 #include "model/IniTiers.h"
 #include "model/Schema.h"
+#include "model/Sources.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
@@ -811,6 +813,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "library") {
         return tr("Library");
     }
+    if (page == "sources") {
+        return tr("Manual and Sources");
+    }
     return tr("Game");
 }
 
@@ -1206,6 +1211,12 @@ void ComponentEditor::rebuild()
             addLibrary();
         } else if (m_page == "monitors") {
             addMonitors();
+        } else if (m_page == "sources") {
+            m_layout->addWidget(
+                new SourcesPage(
+                    m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
+                    m_content),
+                1);
         } else if (isIniPage(m_page)) {
             addIniSettings();
         } else if (m_page == "wiring") {
@@ -1236,9 +1247,9 @@ void ComponentEditor::rebuild()
                                 m_content),
                             1);
     } else if (m_page != "wiring" && m_page != "playfield" && m_page != "media" &&
-               m_page != "library") {
+               m_page != "library" && m_page != "sources") {
         // A page of fields keeps them at the top; a page that is one view (the wiring, the
-        // playfield, the media, the library) gives it the whole height.
+        // playfield, the media, the library, the sources) gives it the whole height.
         m_layout->addStretch(1);
     }
     m_filling = false;
@@ -2287,6 +2298,20 @@ void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
                                          .toHtmlEscaped()));
         }
         boxLayout->addWidget(status);
+        // Not needed to run, but where the wiring and the rules start.
+        if (step.step == Step::Machine && !model::hasOriginalManual(*m_game)) {
+            auto* hint = new QLabel(
+                QStringLiteral("<a href=\"sources\">%1</a>")
+                    .arg(tr("No original manual yet: add it, and the rule sheets and tips found "
+                            "for the game, on Manual and Sources.")
+                             .toHtmlEscaped()),
+                box);
+            hint->setObjectName(QStringLiteral("manualHint"));
+            hint->setWordWrap(true);
+            connect(hint, &QLabel::linkActivated, this,
+                    [this, gameId] { Q_EMIT openPageRequested(gameId, "sources"); });
+            boxLayout->addWidget(hint);
+        }
 
         auto* buttons = new QHBoxLayout;
         if (step.step == Step::TestRun) {

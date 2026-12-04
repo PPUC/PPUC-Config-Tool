@@ -123,8 +123,19 @@ QString AssetBrowser::usage(const model::Game& game, const LibraryEntry& entry)
     }
     case AssetRole::MenuImage:
         return tr("Start menu card of %1").arg(owner);
-    case AssetRole::Document:
-        return tr("Document of the project");
+    case AssetRole::Manual:
+    case AssetRole::Document: {
+        if (entry.usedBy.empty()) {
+            return tr("Document of the project");
+        }
+        QStringList sources;
+        for (const std::string& title : entry.usedBy) {
+            sources << fromUtf8(title);
+        }
+        return entry.role == AssetRole::Manual
+                   ? tr("Original manual: %1").arg(sources.join(QStringLiteral(", ")))
+                   : tr("Source: %1").arg(sources.join(QStringLiteral(", ")));
+    }
     case AssetRole::ProjectPicture:
         return tr("Picture of the project (playfield, locations)");
     case AssetRole::File:

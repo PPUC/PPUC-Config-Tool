@@ -39,6 +39,31 @@ these pages; there is no page of the file as it is. A setting left empty
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
 
+## Manual and sources
+
+`Manual and Sources`, the machine's last page, keeps what is known about the original game, for
+whoever works on it. Reverse engineering a ROM and writing rules for a game lean on it: the
+manual's switch, lamp and coil tables are where the wiring starts, its adjustments and rule pages
+say what the ROM should do, and players' rule sheets and strategy guides say what it does in play,
+often with values the manual leaves out. Nothing on the page goes into the game folder.
+
+- `Original Manual`: the manual of the original machine, the operations, service or parts manual
+  or the schematics. `Add Manual File...` takes a scan (PDF or pictures) into the project,
+  `Add Link` adds a row for where it is on the web; a row may have both. Until there is one, the
+  overview's first step asks for it.
+- `Rule Sheets, Tips and Strategies`: what the game does and how to play it: rule sheets,
+  strategy guides, players' tips, cheat sheets, easter eggs. Each is a link, a document of the
+  project, or both, of the kind `Rule sheet`, `Tips and strategy` or `Other`.
+- `Other Documents`: the project's other files, the author's handbook, lists of names, notes.
+
+Every manual and source has a `Tag` to cite it by, `M1` for a manual and `R1` for a rule sheet as
+they are added, so that a rule's notes or the author's handbook can say where a value comes from
+("R2: 10M at the right orbit"). Write in `Note` how far to trust it and as of when: a rule sheet
+older than the ROM may describe values the ROM changed, and sources disagree. Double-click a row's
+file, or `Open`, to see it; a link opens in the browser. `Remove` takes a row out, and its file
+with it unless another row names it. The library shows the files as the original manual or the
+source they are.
+
 ## Settings in tiers
 
 A page shows what a game needs and what changes how it plays; the settings in bold are the ones

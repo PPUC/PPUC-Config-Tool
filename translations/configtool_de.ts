@@ -104,6 +104,14 @@
         <translation>Dokument des Projekts</translation>
     </message>
     <message>
+        <source>Original manual: %1</source>
+        <translation>Originalhandbuch: %1</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Quelle: %1</translation>
+    </message>
+    <message>
         <source>Picture of the project (playfield, locations)</source>
         <translation>Bild des Projekts (Spielfeld, Positionen)</translation>
     </message>
@@ -1322,6 +1330,10 @@
         <translation>Bibliothek</translation>
     </message>
     <message>
+        <source>Manual and Sources</source>
+        <translation>Handbuch und Quellen</translation>
+    </message>
+    <message>
         <source>Number</source>
         <translation>Nummer</translation>
     </message>
@@ -1601,6 +1613,10 @@
     <message>
         <source>Done.</source>
         <translation>Erledigt.</translation>
+    </message>
+    <message>
+        <source>No original manual yet: add it, and the rule sheets and tips found for the game, on Manual and Sources.</source>
+        <translation>Noch kein Originalhandbuch: Füge es unter „Handbuch und Quellen“ hinzu, dazu die Regelblätter und Tipps, die es zum Spiel gibt.</translation>
     </message>
     <message>
         <source>Play With ppuc-pinmame...</source>
@@ -2911,26 +2927,6 @@
         <translation>Aus einem Ordner...</translation>
     </message>
     <message>
-        <source>Documents</source>
-        <translation>Dokumente</translation>
-    </message>
-    <message>
-        <source>The game&apos;s manual and other documents, for whoever works on the game. They are kept in the project, not in the game folder.</source>
-        <translation>Die Anleitung des Spiels und andere Dokumente, für alle, die am Spiel arbeiten. Sie bleiben im Projekt, nicht im Spielordner.</translation>
-    </message>
-    <message>
-        <source>Add Document</source>
-        <translation>Dokument hinzufügen</translation>
-    </message>
-    <message>
-        <source>Documents (*.pdf *.txt *.md *.png *.jpg);;All files (*)</source>
-        <translation>Dokumente (*.pdf *.txt *.md *.png *.jpg);;Alle Dateien (*)</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>Öffnen</translation>
-    </message>
-    <message>
         <source>Other Files</source>
         <translation>Weitere Dateien</translation>
     </message>
@@ -3275,6 +3271,137 @@
     <message>
         <source>%1 cannot be read.</source>
         <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::SourcesPage</name>
+    <message>
+        <source>What is known about the original game, for whoever works on it: the original manual, and the rule sheets, tips and strategies found for it. Reverse engineering the ROM and writing rules lean on them; a rule&apos;s notes and the author&apos;s handbook cite them by their tag. Kept in the project, never in the game folder.</source>
+        <translation>Was über das Originalspiel bekannt ist, für alle, die daran arbeiten: das Originalhandbuch und die Regelblätter, Tipps und Spieltaktiken, die es dazu gibt. Das Reverse Engineering des ROMs und das Schreiben von Regeln stützen sich darauf; die Notizen einer Regel und das Autorenhandbuch zitieren sie mit ihrem Kürzel. Im Projekt gehalten, nie im Spielordner.</translation>
+    </message>
+    <message>
+        <source>Original manual</source>
+        <translation>Originalhandbuch</translation>
+    </message>
+    <message>
+        <source>Rule sheet</source>
+        <translation>Regelblatt</translation>
+    </message>
+    <message>
+        <source>Tips and strategy</source>
+        <translation>Tipps und Taktik</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Anderes</translation>
+    </message>
+    <message>
+        <source>Original Manual</source>
+        <translation>Originalhandbuch</translation>
+    </message>
+    <message>
+        <source>The manual of the original machine: operations, service or parts manual, schematics. The switch, lamp and coil tables, the adjustments and the rules in it are where the wiring and the rules start. A scan, a link to it, or both.</source>
+        <translation>Das Handbuch der Originalmaschine: Betriebs-, Service- oder Ersatzteilhandbuch, Schaltpläne. Die Schalter-, Lampen- und Spulentabellen, die Einstellungen und die Regeln darin sind der Ausgangspunkt für Verkabelung und Regeln. Ein Scan, ein Link darauf oder beides.</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Kürzel</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Link</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <source>Add Manual File...</source>
+        <translation>Handbuch-Datei hinzufügen …</translation>
+    </message>
+    <message>
+        <source>Add Original Manual</source>
+        <translation>Originalhandbuch hinzufügen</translation>
+    </message>
+    <message>
+        <source>Manuals (*.pdf *.png *.jpg *.jpeg *.tif *.tiff);;All files (*)</source>
+        <translation>Handbücher (*.pdf *.png *.jpg *.jpeg *.tif *.tiff);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Add Link</source>
+        <translation>Link hinzufügen</translation>
+    </message>
+    <message>
+        <source>Operations manual</source>
+        <translation>Betriebshandbuch</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Rule Sheets, Tips and Strategies</source>
+        <translation>Regelblätter, Tipps und Spieltaktiken</translation>
+    </message>
+    <message>
+        <source>Rule sheets say what the game does, strategy guides and players&apos; tips how to play it; cheat sheets and easter eggs belong here too. Note how far to trust each, and as of when: an early rule sheet may describe an older ROM.</source>
+        <translation>Regelblätter sagen, was das Spiel tut, Strategieführer und Tipps von Spielern, wie man es spielt; Cheat Sheets und Easter Eggs gehören auch hierher. Notiere, wie weit man jeder Quelle trauen kann und auf welchem Stand sie ist: Ein frühes Regelblatt beschreibt vielleicht ein älteres ROM.</translation>
+    </message>
+    <message>
+        <source>Kind</source>
+        <translation>Art</translation>
+    </message>
+    <message>
+        <source>Add File...</source>
+        <translation>Datei hinzufügen …</translation>
+    </message>
+    <message>
+        <source>Add Source</source>
+        <translation>Quelle hinzufügen</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.txt *.md *.html *.htm *.png *.jpg);;All files (*)</source>
+        <translation>Dokumente (*.pdf *.txt *.md *.html *.htm *.png *.jpg);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Cannot Add</source>
+        <translation>Kann nicht hinzufügen</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Other Documents</source>
+        <translation>Weitere Dokumente</translation>
+    </message>
+    <message>
+        <source>The project&apos;s other documents, for whoever works on the game: the author&apos;s handbook, lists of names, notes.</source>
+        <translation>Die weiteren Dokumente des Projekts, für alle, die am Spiel arbeiten: das Autorenhandbuch, Namenslisten, Notizen.</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Hinzufügen …</translation>
+    </message>
+    <message>
+        <source>Add Document</source>
+        <translation>Dokument hinzufügen</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.txt *.md *.xlsx *.ods *.png *.jpg);;All files (*)</source>
+        <translation>Dokumente (*.pdf *.txt *.md *.xlsx *.ods *.png *.jpg);;Alle Dateien (*)</translation>
     </message>
 </context>
 <context>
@@ -4666,6 +4793,18 @@
     <message>
         <source>[%1] %2 = %3 is dropped: the PPUC package&apos;s folders say where the game&apos;s files are</source>
         <translation>[%1] %2 = %3 entfällt: Die Ordner des PPUC-Pakets sagen, wo die Dateien des Spiels liegen</translation>
+    </message>
+    <message>
+        <source>Add original manual %1</source>
+        <translation>Originalhandbuch %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add source %1</source>
+        <translation>Quelle %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove source %1</source>
+        <translation>Quelle %1 entfernen</translation>
     </message>
 </context>
 </TS>

@@ -40,6 +40,8 @@ enum class AssetRole {
     Music,
     SlideImage,
     MenuImage,
+    // The original manual (model/Sources.h), a document of the project.
+    Manual,
     Document,
     ProjectPicture,
     File,
@@ -59,7 +61,8 @@ struct LibraryEntry {
     std::string place;
     // The assets' paths in the project.
     std::vector<std::string> paths;
-    // For a slide's picture: the slides showing it; for a menu image: the card's; else empty.
+    // For a slide's picture: the slides showing it; for a menu image: the card's; for a
+    // document: the sources it is (model/Sources.h); else empty.
     std::vector<std::string> usedBy;
 };
 

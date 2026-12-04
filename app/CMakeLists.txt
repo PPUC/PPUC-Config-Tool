@@ -31,6 +31,8 @@ add_library(ppuc_config_widgets STATIC
     SettingsDialog.h
     SlideEditor.cpp
     SlideEditor.h
+    SourcesPage.cpp
+    SourcesPage.h
     TableEditor.cpp
     TableEditor.h
     Translations.cpp

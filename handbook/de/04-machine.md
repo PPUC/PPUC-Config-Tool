@@ -42,6 +42,34 @@ Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Be
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
 bewirkt.
 
+## Handbuch und Quellen
+
+`Handbuch und Quellen`, die letzte Seite der Maschine, bewahrt, was über das Originalspiel bekannt
+ist, für alle, die daran arbeiten. Das Reverse Engineering eines ROMs und das Schreiben von Regeln
+für ein Spiel stützen sich darauf: Die Schalter-, Lampen- und Spulentabellen des Handbuchs sind
+der Ausgangspunkt der Verkabelung, seine Einstellungen und Regelseiten sagen, was das ROM tun
+soll, und die Regelblätter und Strategieführer von Spielern sagen, was es im Spiel tut, oft mit
+Werten, die das Handbuch auslässt. Nichts von der Seite kommt in den Spielordner.
+
+- `Originalhandbuch`: das Handbuch der Originalmaschine, das Betriebs-, Service- oder
+  Ersatzteilhandbuch oder die Schaltpläne. `Handbuch-Datei hinzufügen …` nimmt einen Scan (PDF
+  oder Bilder) ins Projekt, `Link hinzufügen` legt eine Zeile für seinen Ort im Web an; eine Zeile
+  kann beides haben. Solange keins da ist, fragt der erste Schritt der Übersicht danach.
+- `Regelblätter, Tipps und Spieltaktiken`: was das Spiel tut und wie man es spielt: Regelblätter,
+  Strategieführer, Tipps von Spielern, Cheat Sheets, Easter Eggs. Jede Quelle ist ein Link, ein
+  Dokument des Projekts oder beides, von der Art `Regelblatt`, `Tipps und Taktik` oder `Anderes`.
+- `Weitere Dokumente`: die anderen Dateien des Projekts, das Autorenhandbuch, Namenslisten,
+  Notizen.
+
+Jedes Handbuch und jede Quelle hat ein `Kürzel`, mit dem man sie zitiert, `M1` für ein Handbuch
+und `R1` für ein Regelblatt, so wie sie hinzukommen, damit die Notizen einer Regel oder das
+Autorenhandbuch sagen können, woher ein Wert stammt („R2: 10M am rechten Orbit“). Schreib unter
+`Notiz`, wie weit man ihr trauen kann und auf welchem Stand sie ist: Ein Regelblatt, das älter als
+das ROM ist, beschreibt vielleicht Werte, die das ROM geändert hat, und Quellen widersprechen sich.
+Ein Doppelklick auf die Datei einer Zeile oder `Öffnen` zeigt sie; ein Link öffnet sich im
+Browser. `Entfernen` nimmt eine Zeile heraus, und ihre Datei mit, außer eine andere Zeile nennt
+sie. Die Bibliothek zeigt die Dateien als das Originalhandbuch oder die Quelle, die sie sind.
+
 ## Einstellungen in Stufen
 
 Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten

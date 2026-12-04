@@ -247,6 +247,9 @@ std::vector<FieldSpec> build(ComponentKind kind)
             // The machine's monitors, [{screen, name, width, height}]: on the page "monitors",
             // for choosing a screen by name ([Translite] Screen, a variant's [VirtualDMD] Screen).
             custom(authoring({"monitors", T::Text})),
+            // The original manual, rule sheets, tips and strategies (model/Sources.h): on the
+            // page "sources", never in the game folder.
+            custom(authoring(on("sources", {"sources", T::Text}))),
         };
     case K::Variant: {
         // A game the machine runs: its engine, its ROM, game.yaml's blocks on their pages.
@@ -487,9 +490,9 @@ const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes()
 const std::vector<std::string_view>& gamePages()
 {
     // ppuc.ini by task (model/IniPages.h), the playfield, the wiring and the files of the game
-    // folder (media).
+    // folder (media), and what the project knows about the original game (sources).
     static const std::vector<std::string_view> pages = {
-        "display", "sound", "attract", "operation", "playfield", "wiring", "media"};
+        "display", "sound", "attract", "operation", "playfield", "wiring", "media", "sources"};
     return pages;
 }
 

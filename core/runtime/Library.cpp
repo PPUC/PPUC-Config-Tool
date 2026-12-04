@@ -5,6 +5,7 @@
 #include <map>
 
 #include "model/Schema.h"
+#include "model/Sources.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -170,7 +171,8 @@ std::vector<LibraryEntry> library(const model::Game& game)
         entry.paths.push_back(asset.path);
     }
 
-    // Who uses a slide's picture and a start menu card's image.
+    // Who uses a slide's picture, a start menu card's image and a source's document.
+    const std::vector<model::Source> sources = model::sources(game);
     std::vector<LibraryEntry> result;
     for (const std::string& id : order) {
         LibraryEntry entry = entries[id];
@@ -179,6 +181,16 @@ std::vector<LibraryEntry> library(const model::Game& game)
             for (const Component* slide : game.ofKind(ComponentKind::Slide)) {
                 if (model::textField(slide->fields, "image") == name) {
                     entry.usedBy.push_back(model::textField(slide->fields, "title"));
+                }
+            }
+        }
+        if (entry.role == AssetRole::Document) {
+            for (const model::Source& source : sources) {
+                if (source.file == entry.place) {
+                    if (source.kind == model::SourceKind::Manual) {
+                        entry.role = AssetRole::Manual;
+                    }
+                    entry.usedBy.push_back(source.title.empty() ? source.tag : source.title);
                 }
             }
         }

@@ -80,6 +80,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The machine's monitors (`Displays -> Monitors`): screen number, name and size; the backbox
   screen and a game's virtual DMD choose their screen from them by name. An issue of the
   machine or of a variant shows on the page that has its field, not on every page.
+- `Machine -> Manual and Sources`: the original manual (a scan, a link or both) and the rule
+  sheets, tips and strategy guides found for the game, each with a tag to cite it by and a note on
+  how far to trust it, and the project's other documents, moved there from the Media page. The
+  overview asks for the original manual until there is one; nothing of it is exported.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

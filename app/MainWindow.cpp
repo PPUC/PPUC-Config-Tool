@@ -1953,6 +1953,9 @@ QString MainWindow::contextChapter() const
     if (page == "overview") {
         return QStringLiteral("01-getting-started.md");
     }
+    if (page == "sources") {
+        return QStringLiteral("04-machine.md");
+    }
     if (page == "media" || page == "library") {
         return QStringLiteral("10-media.md");
     }

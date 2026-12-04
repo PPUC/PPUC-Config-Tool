@@ -43,7 +43,7 @@ Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersic
 
 ## Dokumente
 
-`Maschine -> Medien -> Dokumente` bewahrt die Anleitung des Spiels und andere Dokumente im
-Projekt auf (`project/media/manuals/`): `Hinzufügen...`, `Öffnen` im Viewer des Systems,
-`Entfernen`. Wie die Bilder kommen sie nie in den Spielordner oder einen Export. Ein aus
+`Maschine -> Handbuch und Quellen` bewahrt das Originalhandbuch, die Regelblätter und Tipps und
+die weiteren Dokumente im Projekt auf (`project/media/manuals/`) ([Maschine](04-machine.md),
+Handbuch und Quellen). Wie die Bilder kommen sie nie in den Spielordner oder einen Export. Ein aus
 config-tool importiertes Spiel bringt seine Handbücher mit.

@@ -43,6 +43,9 @@
 #include "MainWindow.h"
 #include "HandbookWindow.h"
 #include "AssetBrowser.h"
+#include "SourcesPage.h"
+#include "model/Sources.h"
+#include "runtime/Library.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "Run.h"
@@ -1093,22 +1096,95 @@ void testPlayfield()
     expect(window.game()->find(coin)->fields.find("playfield") != nullptr, "and back with undo");
     expect(page()->canvas()->dots().size() == 1, "the page shows it again");
 
-    // A document of the project.
-    window.selectPage("media");
+    // A document of the project, on Manual and Sources.
+    window.selectPage("sources");
     settle();
-    app::MediaPage* media = nullptr;
-    for (app::MediaPage* candidate : window.editor()->findChildren<app::MediaPage*>()) {
-        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
-            media = candidate;
-        }
-    }
-    expect(media != nullptr, "the media page");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* sources = window.editor()->findChild<app::SourcesPage*>();
+    expect(sources != nullptr, "the page Manual and Sources");
     const std::filesystem::path pdf = folder.path() / "Manual.pdf";
     expect(io::writeTextFile(pdf, "%PDF"), "a manual");
-    expect(media->addDocument(pdf), "added");
+    expect(sources->addDocument(pdf), "added");
     settle();
     expect(hasAsset(*window.game(), std::string(model::kProjectMediaFolder) + "manuals/Manual.pdf"),
            "as a project document");
+}
+
+// The original manual and the rule sheets, tips and strategies: in the project, never in the
+// game folder; the overview asks for the manual until there is one.
+void testSources()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const auto shown = [&]() -> app::SourcesPage* {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return window.editor()->findChild<app::SourcesPage*>();
+    };
+    window.selectPage("overview");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->findChild<QLabel*>(QStringLiteral("manualHint")) != nullptr,
+           "the overview asks for the original manual");
+
+    window.selectPage("sources");
+    settle();
+    expect(window.editor()->shownPage() == "sources" && shown(), "the machine has the page");
+    test::TemporaryFolder folder;
+    const std::filesystem::path scan = folder.path() / "Operations Manual.pdf";
+    expect(io::writeTextFile(scan, "%PDF-1.4"), "a scan");
+    expect(shown()->addSourceFile(model::SourceKind::Manual, scan), "added as the manual");
+    settle();
+    shown()->addSourceLink(model::SourceKind::Strategy, QStringLiteral("Pinball Primer"),
+                           QStringLiteral("https://pinballprimer.github.io/"));
+    settle();
+    std::vector<model::Source> list = model::sources(*window.game());
+    expect(list.size() == 2 && list[0].kind == model::SourceKind::Manual && list[0].tag == "M1" &&
+               list[0].title == "Operations Manual" &&
+               list[0].file == "project/media/manuals/Operations Manual.pdf" &&
+               list[1].kind == model::SourceKind::Strategy && list[1].tag == "R1" &&
+               list[1].url == "https://pinballprimer.github.io/",
+           "a manual M1 with its file, a strategy guide R1 with its link");
+    expect(hasAsset(*window.game(), list[0].file) && model::hasOriginalManual(*window.game()),
+           "the scan is a document of the project");
+    expect(shown()->manualTable()->rowCount() == 1 && shown()->sourceTable()->rowCount() == 1 &&
+               shown()->documentList()->count() == 0,
+           "each in its table, not among the other documents");
+
+    // Edited in place: a note and the kind.
+    QTableWidget* table = shown()->sourceTable();
+    table->item(0, 5)->setText(QStringLiteral("Values for nearly everything"));
+    auto* kind = qobject_cast<QComboBox*>(table->cellWidget(0, 1));
+    expect(kind != nullptr, "the kind is chosen");
+    kind->setCurrentIndex(kind->findData(static_cast<int>(model::SourceKind::RuleSheet)));
+    settle();
+    list = model::sources(*window.game());
+    expect(list[1].note == "Values for nearly everything" &&
+               list[1].kind == model::SourceKind::RuleSheet,
+           "the note and the kind are kept");
+
+    // The library says what a document is.
+    bool manualInLibrary = false;
+    for (const runtime::LibraryEntry& entry : runtime::library(*window.game())) {
+        manualInLibrary = manualInLibrary || (entry.role == runtime::AssetRole::Manual &&
+                                              entry.usedBy == std::vector<std::string>{
+                                                                  "Operations Manual"});
+    }
+    expect(manualInLibrary, "the library knows the original manual");
+
+    // Removing the manual takes its file along, and the overview asks again.
+    shown()->removeSource(0);
+    settle();
+    expect(model::sources(*window.game()).size() == 1 &&
+               !hasAsset(*window.game(), "project/media/manuals/Operations Manual.pdf") &&
+               !model::hasOriginalManual(*window.game()),
+           "the manual and its scan are gone");
+    window.undo();
+    settle();
+    expect(model::hasOriginalManual(*window.game()) &&
+               hasAsset(*window.game(), "project/media/manuals/Operations Manual.pdf"),
+           "and back with undo");
 }
 
 void testHandbook()
@@ -2450,6 +2526,7 @@ int main(int argc, char** argv)
     testIssueLinks();
     testLibrary();
     testMonitors();
+    testSources();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();
