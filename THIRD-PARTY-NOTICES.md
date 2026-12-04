@@ -5,8 +5,10 @@ packages contain the following software of others, under their licenses.
 
 ## Qt
 
-The Qt framework (Qt Core, Qt Gui, Qt Widgets, and their platform plugins), by The Qt Company and
-contributors, under the GNU Lesser General Public License, version 3. Source: https://www.qt.io/.
+The Qt framework (Qt Core, Qt Gui, Qt Widgets, Qt Multimedia, Qt Multimedia Widgets, and their
+platform and media plugins), by The Qt Company and contributors, under the GNU Lesser General
+Public License, version 3. Source: https://www.qt.io/. Qt Multimedia's media plugin may bring
+FFmpeg's libraries (LGPL 2.1 or later, https://ffmpeg.org/) as Qt builds them.
 The packages contain Qt's libraries unmodified, as shared libraries (frameworks on macOS), so
 that they can be replaced.
 

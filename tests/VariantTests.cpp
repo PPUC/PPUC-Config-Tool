@@ -8,6 +8,7 @@
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "project/VariantExport.h"
+#include "runtime/Library.h"
 #include "runtime/Packs.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
@@ -453,6 +454,64 @@ void testVirtualDmdIsAVariants()
            "a Serum colorization goes where PinMAME looks");
 }
 
+// The library: every file once, a pack as one entry, with its role and who uses it.
+void testLibrary()
+{
+    model::Game game = importMinimal();
+    const std::string variant = runtime::variants(game).front()->id;
+    const std::string own = runtime::variantFilesPrefix(variant);
+    auto add = [&](const std::string& path) {
+        model::Asset asset;
+        asset.path = path;
+        asset.bytes = std::make_shared<const std::string>("x");
+        game.assets().push_back(asset);
+    };
+    add(own + "pinmame/altcolor/minimal/minimal.cRZ");
+    add(own + "pup/pupvideos/minimal/Topper/intro.mp4");
+    add(own + "pup/pupvideos/minimal/screens.pup");
+    add("slides/rules.png");
+    std::string slide;
+    apply(game, edit::addComponent(game, ComponentKind::Slide, game.game().id, &slide));
+    apply(game, edit::setField(game, slide, "title", Value::string("How to play")));
+    apply(game, edit::setField(game, slide, "image", Value::string("rules.png")));
+
+    const std::vector<runtime::LibraryEntry> entries = runtime::library(game);
+    auto find = [&](const std::string& place) -> const runtime::LibraryEntry* {
+        for (const runtime::LibraryEntry& entry : entries) {
+            if (entry.place == place) {
+                return &entry;
+            }
+        }
+        return nullptr;
+    };
+    const runtime::LibraryEntry* pup = find("pup/pupvideos/minimal/");
+    expect(pup && pup->owner == variant && pup->paths.size() == 2 &&
+               pup->role == runtime::AssetRole::Pack && pup->type == runtime::AssetType::PupPack,
+           "a PUP pack is one entry, the variant's");
+    const runtime::LibraryEntry* color = find("pinmame/altcolor/minimal/");
+    expect(color && color->type == runtime::AssetType::Colorization, "the colorization too");
+    const runtime::LibraryEntry* picture = find("slides/rules.png");
+    expect(picture && picture->role == runtime::AssetRole::SlideImage &&
+               picture->type == runtime::AssetType::Image && picture->usedBy.size() == 1 &&
+               picture->usedBy.front() == "How to play",
+           "a slide's picture, with the slide that shows it");
+    const runtime::LibraryEntry* translite = find("translite-on.png");
+    expect(translite && translite->role == runtime::AssetRole::Translite,
+           "the fixture's translite");
+
+    // Used elsewhere: the same sources at another place.
+    const std::vector<model::Asset> moved = runtime::placedAt(game, *pup, "pup/pupvideos/other/");
+    expect(moved.size() == 2 &&
+               std::any_of(moved.begin(), moved.end(),
+                           [](const model::Asset& asset) {
+                               return asset.path == "pup/pupvideos/other/Topper/intro.mp4";
+                           }),
+           "a pack placed in another folder keeps its layout");
+    expect(runtime::placedAt(game, *translite, "translite-off.png").front().path ==
+               "translite-off.png",
+           "a file placed under another name");
+}
+
 void runVariantTests()
 {
     testImportIsOneVariant();
@@ -463,4 +522,5 @@ void runVariantTests()
     testOlderProjectGetsAVariant();
     testDerivedIniKeys();
     testVirtualDmdIsAVariants();
+    testLibrary();
 }

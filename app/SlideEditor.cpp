@@ -18,6 +18,7 @@
 #include <cmath>
 #include <set>
 
+#include "AssetBrowser.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "project/ProjectFile.h"
@@ -457,11 +458,13 @@ SlideEditor::SlideEditor(const model::Game* game, std::string slideId,
     row->addWidget(m_pictures, 1);
     auto* add = new QPushButton(tr("Add Picture..."), this);
     connect(add, &QPushButton::clicked, this, [this] {
-        const QString file = QFileDialog::getOpenFileName(
-            this, tr("Add Slide Picture"), QString(),
-            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"));
-        if (!file.isEmpty()) {
-            usePictureFile(io::pathFromUtf8(toUtf8(file)));
+        const AssetPicker::Choice choice = AssetPicker::choose(
+            m_game, {runtime::AssetType::Image}, tr("Add Slide Picture"),
+            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"), this);
+        if (choice.entry) {
+            usePictureEntry(*choice.entry);
+        } else if (choice.file) {
+            usePictureFile(*choice.file);
         }
     });
     row->addWidget(add);
@@ -544,6 +547,32 @@ bool SlideEditor::usePictureFile(const std::filesystem::path& file)
     emitEdit(
         edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add slide picture")),
                       {edit::setAsset(*m_game, kSlidesPrefix + name, std::move(asset)),
+                       edit::setField(*m_game, m_id, "image", Value::string(name))}));
+    return true;
+}
+
+bool SlideEditor::usePictureEntry(const runtime::LibraryEntry& entry)
+{
+    if (entry.owner.empty() && entry.role == runtime::AssetRole::SlideImage) {
+        usePicture(entry.place.substr(kSlidesPrefix.size()));
+        return true;
+    }
+    std::string name = entry.name;
+    const std::size_t dot = name.rfind('.');
+    const std::string base = dot == std::string::npos ? name : name.substr(0, dot);
+    const std::string extension = dot == std::string::npos ? std::string() : name.substr(dot);
+    for (int suffix = 2; std::any_of(m_game->assets().begin(), m_game->assets().end(),
+                                     [&](const Asset& a) { return a.path == kSlidesPrefix + name; });
+         ++suffix) {
+        name = base + "-" + std::to_string(suffix) + extension;
+    }
+    std::vector<Asset> placed = runtime::placedAt(*m_game, entry, kSlidesPrefix + name);
+    if (placed.empty()) {
+        return false;
+    }
+    emitEdit(
+        edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add slide picture")),
+                      {edit::setAsset(*m_game, kSlidesPrefix + name, std::move(placed.front())),
                        edit::setField(*m_game, m_id, "image", Value::string(name))}));
     return true;
 }

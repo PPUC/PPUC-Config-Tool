@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <set>
 
+#include "AssetBrowser.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -236,11 +237,13 @@ QWidget* MediaPage::createTransliteSlot(bool attract)
     choose->setObjectName(attract ? QStringLiteral("chooseAttractTranslite")
                                   : QStringLiteral("chooseGameTranslite"));
     connect(choose, &QPushButton::clicked, this, [this, attract] {
-        const QString file = QFileDialog::getOpenFileName(
-            this, tr("Choose Translite"), QString(),
-            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"));
-        if (!file.isEmpty()) {
-            setTranslite(attract, io::pathFromUtf8(toUtf8(file)));
+        const AssetPicker::Choice choice = AssetPicker::choose(
+            m_game, {runtime::AssetType::Image}, tr("Choose Translite"),
+            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"), this);
+        if (choice.entry) {
+            setTranslite(attract, *choice.entry);
+        } else if (choice.file) {
+            setTranslite(attract, *choice.file);
         }
     });
     buttons->addWidget(choose);
@@ -326,6 +329,17 @@ QWidget* MediaPage::createMusic()
     });
 
     auto* buttons = new QHBoxLayout;
+    auto* fromLibrary = new QPushButton(tr("From the Library..."), box);
+    connect(fromLibrary, &QPushButton::clicked, this, [this] {
+        const AssetPicker::Choice choice = AssetPicker::choose(
+            m_game, {runtime::AssetType::Audio}, tr("Add Music"),
+            tr("Audio (*.mp3 *.ogg *.wav *.flac *.opus *.m4a);;All files (*)"), this);
+        if (choice.entry) {
+            addMusic(*choice.entry);
+        } else if (choice.file) {
+            addMusic(std::vector<std::filesystem::path>{*choice.file});
+        }
+    });
     auto* add = new QPushButton(tr("Add..."), box);
     connect(add, &QPushButton::clicked, this, [this] {
         const QStringList files = QFileDialog::getOpenFileNames(
@@ -354,6 +368,7 @@ QWidget* MediaPage::createMusic()
         }
     });
     buttons->addWidget(add);
+    buttons->addWidget(fromLibrary);
     buttons->addWidget(remove);
     buttons->addWidget(play);
     buttons->addStretch(1);
@@ -611,6 +626,20 @@ QWidget* MediaPage::createPacks()
         auto* add = new QPushButton(label, box);
         add->setEnabled(!romOfGame.empty() || kind == runtime::PackKind::Pup);
         auto* menu = new QMenu(add);
+        menu->addAction(tr("From the Library..."), this, [this, kind = kind] {
+            const runtime::AssetType type = kind == runtime::PackKind::AltSound
+                                                ? runtime::AssetType::AltSound
+                                            : kind == runtime::PackKind::AltColor
+                                                ? runtime::AssetType::Colorization
+                                                : runtime::AssetType::PupPack;
+            const AssetPicker::Choice choice = AssetPicker::choose(
+                m_game, {type}, tr("Add Pack"), tr("Zip archives (*.zip)"), this);
+            if (choice.entry) {
+                addPack(kind, *choice.entry);
+            } else if (choice.file) {
+                addPack(kind, *choice.file);
+            }
+        });
         menu->addAction(tr("From a Zip..."), this, [this, kind = kind] {
             const QString zip = QFileDialog::getOpenFileName(this, tr("Add Pack"), QString(),
                                                              tr("Zip archives (*.zip)"));
@@ -663,6 +692,80 @@ bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip
     emitEdit(edit::combine(
         text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add pack %1"), pack.folder),
         std::move(commands)));
+    return true;
+}
+
+bool MediaPage::addPack(runtime::PackKind kind, const runtime::LibraryEntry& entry)
+{
+    // Where this game looks for it: under its ROM, a PUP pack under its own folder name.
+    const std::string folder =
+        kind == runtime::PackKind::AltSound   ? "pinmame/altsound/" + rom() + "/"
+        : kind == runtime::PackKind::AltColor ? "pinmame/altcolor/" + rom() + "/"
+                                              : "pup/pupvideos/" + entry.name + "/";
+    if (kind != runtime::PackKind::Pup && rom().empty()) {
+        return false;
+    }
+    std::vector<edit::Command> commands;
+    for (const Asset& existing : ownAssets()) {
+        if (startsWith(existing.path, folder)) {
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+        }
+    }
+    for (Asset& asset : runtime::placedAt(*m_game, entry, folder)) {
+        const std::string path = asset.path;
+        commands.push_back(setOwnAsset(path, std::move(asset)));
+    }
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add pack %1"), folder),
+        std::move(commands)));
+    return true;
+}
+
+bool MediaPage::setTranslite(bool attract, const runtime::LibraryEntry& entry)
+{
+    const std::size_t dot = entry.place.rfind('.');
+    const std::string path = (attract ? "translite-off" : "translite-on") +
+                             (dot == std::string::npos ? std::string() : entry.place.substr(dot));
+    std::vector<edit::Command> commands;
+    for (const Asset& existing : ownAssets()) {
+        if (isTranslite(existing.path, attract) && existing.path != path) {
+            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+        }
+    }
+    for (Asset& asset : runtime::placedAt(*m_game, entry, path)) {
+        commands.push_back(setOwnAsset(path, std::move(asset)));
+    }
+    emitEdit(edit::combine(
+        text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Change attract translite")
+                              : QT_TRANSLATE_NOOP("ppucconfig::core", "Change translite")),
+        std::move(commands)));
+    return true;
+}
+
+bool MediaPage::addMusic(const runtime::LibraryEntry& entry)
+{
+    const std::string name = entry.name;
+    if (!io::zipEntryIsSafe(kMusicPrefix + name)) {
+        return false;
+    }
+    std::vector<edit::Command> commands;
+    for (Asset& asset : runtime::placedAt(*m_game, entry, kMusicPrefix + name)) {
+        commands.push_back(setOwnAsset(kMusicPrefix + name, std::move(asset)));
+    }
+    Value list = musicList();
+    const bool listed =
+        std::any_of(list.items().begin(), list.items().end(),
+                    [&](const Value& track) { return model::textField(track, "file") == name; });
+    if (!listed) {
+        Value track = Value::map();
+        track.set("file", Value::string(name));
+        const std::size_t dot = name.rfind('.');
+        track.set("title", Value::string(dot == std::string::npos ? name : name.substr(0, dot)));
+        list.push(std::move(track));
+    }
+    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add music")),
+                           std::move(commands)));
     return true;
 }
 

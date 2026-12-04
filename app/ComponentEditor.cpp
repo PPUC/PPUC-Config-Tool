@@ -30,6 +30,7 @@
 #include <array>
 #include <map>
 
+#include "AssetBrowser.h"
 #include "FieldWidgets.h"
 #include "LuaEditor.h"
 #include "LuaLanguageServer.h"
@@ -804,6 +805,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "overview") {
         return tr("Overview");
     }
+    if (page == "library") {
+        return tr("Library");
+    }
     return tr("Game");
 }
 
@@ -1151,6 +1155,8 @@ void ComponentEditor::rebuild()
             addCoilGiMappings();
         } else if (m_page == "overview") {
             addOverview();
+        } else if (m_page == "library") {
+            addLibrary();
         } else if (isIniPage(m_page)) {
             addIniSettings();
         } else if (m_page == "wiring") {
@@ -1882,6 +1888,65 @@ QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
             Qt::QueuedConnection);
     });
     return showAll;
+}
+
+void ComponentEditor::addLibrary()
+{
+    auto* intro = new QLabel(tr("Every file of the project, once: ROMs, packs, pictures, videos, "
+                                "sounds, music, backglasses, tables and documents. A pack is one "
+                                "entry. The forms choose from here; Go There opens where a file "
+                                "is used."),
+                             m_content);
+    intro->setWordWrap(true);
+    m_layout->addWidget(intro);
+    auto* browser = new AssetBrowser(m_game, {}, m_content);
+    browser->setMinimumHeight(420);
+    m_layout->addWidget(browser, 1);
+    auto* buttons = new QHBoxLayout;
+    auto* goThere = new QPushButton(tr("Go There"), m_content);
+    goThere->setObjectName(QStringLiteral("goThere"));
+    goThere->setEnabled(false);
+    buttons->addWidget(goThere);
+    buttons->addStretch(1);
+    // In a widget of its own: the rebuild deletes the page's widgets, not nested layouts'.
+    auto* row = new QWidget(m_content);
+    row->setLayout(buttons);
+    m_layout->addWidget(row);
+    const auto go = [this](const runtime::LibraryEntry& entry) {
+        const std::string gameId = m_game->game().id;
+        const std::string owner = entry.owner.empty() ? gameId : entry.owner;
+        switch (entry.role) {
+        case runtime::AssetRole::SlideImage: {
+            const std::string name =
+                entry.place.substr(std::string(runtime::kSlidesFolder).size() + 1);
+            for (const Component* slide : m_game->ofKind(ComponentKind::Slide)) {
+                if (model::textField(slide->fields, "image") == name) {
+                    Q_EMIT openRequested(slide->id);
+                    return;
+                }
+            }
+            Q_EMIT openPageRequested(gameId, "media");
+            return;
+        }
+        case runtime::AssetRole::MenuImage:
+            Q_EMIT openPageRequested(owner, "menu");
+            return;
+        case runtime::AssetRole::ProjectPicture:
+            Q_EMIT openPageRequested(gameId, "playfield");
+            return;
+        default:
+            Q_EMIT openPageRequested(owner, "media");
+            return;
+        }
+    };
+    connect(browser, &AssetBrowser::currentChanged, goThere,
+            [browser, goThere] { goThere->setEnabled(browser->current().has_value()); });
+    connect(goThere, &QPushButton::clicked, this, [browser, go] {
+        if (const std::optional<runtime::LibraryEntry> entry = browser->current()) {
+            go(*entry);
+        }
+    });
+    connect(browser, &AssetBrowser::activated, this, go);
 }
 
 void ComponentEditor::addOverview()

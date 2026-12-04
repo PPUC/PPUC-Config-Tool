@@ -4,6 +4,23 @@
 schreibt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
 Speichern in die Projektdatei.
 
+## Die Bibliothek
+
+`Bibliothek`, ganz unten im Baum, zeigt jede Datei des Projekts einmal: ROMs, AltSound- und
+PUP-Packs, Einfärbungen, Scoreboards, Backglasses, Tische, Bilder, Videos, Sounds, Musik und
+Dokumente. Ein Pack oder ein Scoreboard ist ein Eintrag für seinen Ordner. Wähle einen Typ oder
+suche nach dem Namen; das Raster zeigt Bilder als Vorschaubilder. Daneben steht der gewählte
+Eintrag: ein Bild groß, ein Video oder ein Sound zum Abspielen an Ort und Stelle (`Abspielen`,
+`Stopp`), die Dateien eines Packs, jede davon mit Vorschau, und wer ihn nutzt („Translite von
+Trinity“, „Bild der Folien So wird gespielt“). `Dorthin gehen` oder ein Doppelklick öffnet die
+Seite, auf der er genutzt wird.
+
+Die Formulare wählen aus der Bibliothek: `Auswählen...` beim Translite, `Bild hinzufügen...` bei einer
+Folie, `Aus der Bibliothek...` bei der Musik und im Menü jedes Packs. Die Auswahl zeigt nur, was das
+Formular nimmt, mit derselben Vorschau; `Aus einer Datei...` nimmt stattdessen eine Datei von der
+Festplatte. Eine Datei aus der Bibliothek für ein anderes Spiel oder einen anderen Ort ist dann
+auch die dieses Spiels: dieselbe Datei, dort abgelegt, wo dieses Spiel sie sucht.
+
 ## Eigene Dateien einer Variante
 
 Jede Variante hat ebenfalls eine Seite `Medien`, für ihre eigenen Dateien: ihr ROM, ihre AltSound-

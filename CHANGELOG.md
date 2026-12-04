@@ -67,6 +67,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - A colorization (Serum, VNI/PAL) is a pack, added on the media page into
   `pinmame/altcolor/<rom>/`. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
   from config-tool, which wrote every key, shows no more than a new one.
+- The library: every file of the project once (a pack as one entry), with thumbnails, videos and
+  sounds played in place (Qt Multimedia) and who uses each. The translite, a slide's picture,
+  the music and the packs choose from it, a picker with the same preview, or from a file.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

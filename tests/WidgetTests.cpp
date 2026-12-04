@@ -42,6 +42,7 @@
 #include "LuaLanguageServer.h"
 #include "MainWindow.h"
 #include "HandbookWindow.h"
+#include "AssetBrowser.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "Run.h"
@@ -115,9 +116,10 @@ void testEditThroughTheForm()
            "the window opens the minimal game");
     settle();
     QTreeWidgetItem* root = window.tree()->topLevelItem(0);
-    expect(root && root->childCount() == 2 && root->child(0)->text(0) == QLatin1String("Machine") &&
-               root->child(1)->text(0) == QLatin1String("Variants"),
-           "the machine and the variants under the game");
+    expect(root && root->childCount() == 3 && root->child(0)->text(0) == QLatin1String("Machine") &&
+               root->child(1)->text(0) == QLatin1String("Variants") &&
+               root->child(2)->text(0) == QLatin1String("Library"),
+           "the machine, the variants and the library under the game");
     auto lastChild = [](QTreeWidgetItem* item) {
         return item->childCount() ? item->child(item->childCount() - 1) : nullptr;
     };
@@ -2128,6 +2130,60 @@ void testIssueLinks()
     expect(!app::ComponentEditor::showAllSettings(), "neither needed Show all settings");
 }
 
+// The library: every file once, on its page and in the picker; a file used from it elsewhere.
+void testLibrary()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    window.selectPage("library");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* browser = window.editor()->findChild<app::AssetBrowser*>();
+    expect(browser && browser->grid()->count() >= 2, "the library lists the fixture's files");
+    QListWidgetItem* translite = nullptr;
+    for (int i = 0; i < browser->grid()->count(); ++i) {
+        if (browser->grid()->item(i)->text() == QLatin1String("translite-on.png")) {
+            translite = browser->grid()->item(i);
+        }
+    }
+    expect(translite != nullptr, "with the translite");
+    browser->grid()->setCurrentItem(translite);
+    expect(browser->details()->text().contains(QLatin1String("Translite of")),
+           "it says who uses it");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-library.png").string()));
+
+    // The picker shows only what the form takes.
+    app::AssetPicker picker(window.game(), {runtime::AssetType::Image}, QStringLiteral("Pick"),
+                            QString(), &window);
+    bool onlyImages = picker.browser()->grid()->count() >= 1;
+    for (int i = 0; i < picker.browser()->grid()->count(); ++i) {
+        onlyImages = onlyImages && picker.browser()->grid()->item(i)->text().endsWith(
+                                       QLatin1String(".png"));
+    }
+    expect(onlyImages, "the picker offers pictures only");
+
+    // Used from the library: the machine's translite as the variant's attract translite, the
+    // same file under the variant's name for it.
+    std::optional<runtime::LibraryEntry> entry;
+    for (const runtime::LibraryEntry& candidate : runtime::library(*window.game())) {
+        if (candidate.place == "translite-on.png") {
+            entry = candidate;
+        }
+    }
+    app::MediaPage page(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    }, nullptr, variant);
+    expect(entry && page.setTranslite(true, *entry), "the translite from the library");
+    const std::string placed = runtime::variantFilesPrefix(variant) + "translite-off.png";
+    expect(std::any_of(window.game()->assets().begin(), window.game()->assets().end(),
+                       [&](const model::Asset& asset) { return asset.path == placed; }),
+           "is the variant's attract translite now");
+}
+
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
 void testRunHelpers()
 {
@@ -2296,6 +2352,7 @@ int main(int argc, char** argv)
     testRunHelpers();
     testOverviewAndNewProject();
     testIssueLinks();
+    testLibrary();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

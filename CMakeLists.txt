@@ -37,7 +37,8 @@ add_subdirectory(cli)
 add_subdirectory(tools/libppuc-check)
 
 if(PPUC_CONFIG_BUILD_APP)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
+    # Multimedia: the library's preview plays videos and sounds in place.
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets)
     add_subdirectory(app)
 endif()
 

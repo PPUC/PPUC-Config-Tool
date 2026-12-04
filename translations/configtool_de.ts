@@ -2,6 +2,155 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de_DE">
 <context>
+    <name>ppucconfig::app::AssetBrowser</name>
+    <message>
+        <source>ROM</source>
+        <translation>ROM</translation>
+    </message>
+    <message>
+        <source>AltSound pack</source>
+        <translation>AltSound-Pack</translation>
+    </message>
+    <message>
+        <source>Colorization</source>
+        <translation>Einfärbung</translation>
+    </message>
+    <message>
+        <source>PUP pack</source>
+        <translation>PUP-Pack</translation>
+    </message>
+    <message>
+        <source>Scoreboard</source>
+        <translation>Scoreboard</translation>
+    </message>
+    <message>
+        <source>Backglass</source>
+        <translation>Backglass</translation>
+    </message>
+    <message>
+        <source>VPX table</source>
+        <translation>VPX-Tisch</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Sound</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Dokument</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>the machine</source>
+        <translation>der Maschine</translation>
+    </message>
+    <message>
+        <source>ROM of %1</source>
+        <translation>ROM von %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>Scoreboard of %1</source>
+        <translation>Scoreboard von %1</translation>
+    </message>
+    <message>
+        <source>Translite of %1</source>
+        <translation>Translite von %1</translation>
+    </message>
+    <message>
+        <source>Attract mode translite of %1</source>
+        <translation>Attract-Translite von %1</translation>
+    </message>
+    <message>
+        <source>Backglass of %1</source>
+        <translation>Backglass von %1</translation>
+    </message>
+    <message>
+        <source>Table of %1</source>
+        <translation>Tisch von %1</translation>
+    </message>
+    <message>
+        <source>Music of %1</source>
+        <translation>Musik von %1</translation>
+    </message>
+    <message>
+        <source>Slide picture, shown by no slide</source>
+        <translation>Folienbild, von keiner Folie gezeigt</translation>
+    </message>
+    <message>
+        <source>Picture of the slides %1</source>
+        <translation>Bild der Folien %1</translation>
+    </message>
+    <message>
+        <source>Start menu card of %1</source>
+        <translation>Startmenü-Karte von %1</translation>
+    </message>
+    <message>
+        <source>Document of the project</source>
+        <translation>Dokument des Projekts</translation>
+    </message>
+    <message>
+        <source>Picture of the project (playfield, locations)</source>
+        <translation>Bild des Projekts (Spielfeld, Positionen)</translation>
+    </message>
+    <message>
+        <source>File in the game folder of %1</source>
+        <translation>Datei im Spielordner von %1</translation>
+    </message>
+    <message>
+        <source>All types</source>
+        <translation>Alle Typen</translation>
+    </message>
+    <message>
+        <source>Search by name</source>
+        <translation>Nach Namen suchen</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s)</source>
+        <translation>
+            <numerusform>%n Datei</numerusform>
+            <numerusform>%n Dateien</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No preview</source>
+        <translation>Keine Vorschau</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::AssetPicker</name>
+    <message>
+        <source>Use</source>
+        <translation>Verwenden</translation>
+    </message>
+    <message>
+        <source>From a File...</source>
+        <translation>Aus einer Datei...</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::ColorEdit</name>
     <message>
         <source>Pick a color</source>
@@ -1169,6 +1318,10 @@
         <translation>Übersicht</translation>
     </message>
     <message>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
+    </message>
+    <message>
         <source>Number</source>
         <translation>Nummer</translation>
     </message>
@@ -1315,6 +1468,14 @@
     <message>
         <source>Also the expert settings: paths the game folder implies, timings, debouncing, firmware updates, rendering details.</source>
         <translation>Auch die Experteneinstellungen: Pfade, die sich aus dem Spielordner ergeben, Zeiten, Entprellung, Firmware-Updates, Details der Darstellung.</translation>
+    </message>
+    <message>
+        <source>Every file of the project, once: ROMs, packs, pictures, videos, sounds, music, backglasses, tables and documents. A pack is one entry. The forms choose from here; Go There opens where a file is used.</source>
+        <translation>Jede Datei des Projekts, einmal: ROMs, Packs, Bilder, Videos, Sounds, Musik, Backglasses, Tische und Dokumente. Ein Pack ist ein Eintrag. Die Formulare wählen von hier; Dorthin gehen öffnet, wo eine Datei genutzt wird.</translation>
+    </message>
+    <message>
+        <source>Go There</source>
+        <translation>Dorthin gehen</translation>
     </message>
     <message>
         <source>The way to a game that runs, step by step. Each step says what it still lacks and what the checks found; Open goes there.</source>
@@ -2597,6 +2758,10 @@
     <message>
         <source>Credit</source>
         <translation>Credit</translation>
+    </message>
+    <message>
+        <source>From the Library...</source>
+        <translation>Aus der Bibliothek...</translation>
     </message>
     <message>
         <source>Add...</source>

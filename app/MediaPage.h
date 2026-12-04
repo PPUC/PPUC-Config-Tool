@@ -10,6 +10,7 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "runtime/Library.h"
 #include "runtime/Packs.h"
 
 class QLabel;
@@ -36,6 +37,10 @@ public:
                                                                   bool attract);
     // What the buttons do, for the tests too.
     bool setTranslite(bool attract, const std::filesystem::path& file);
+    // The same from the project's library (runtime/Library.h): its file used here as well.
+    bool setTranslite(bool attract, const runtime::LibraryEntry& entry);
+    bool addPack(runtime::PackKind kind, const runtime::LibraryEntry& entry);
+    bool addMusic(const runtime::LibraryEntry& entry);
     void removeTranslite(bool attract);
     bool addMusic(const std::vector<std::filesystem::path>& files);
     // Files relative to music/.

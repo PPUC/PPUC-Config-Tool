@@ -5,6 +5,8 @@ set(CMAKE_AUTOMOC ON)
 add_library(ppuc_config_widgets STATIC
     Appearance.cpp
     Appearance.h
+    AssetBrowser.cpp
+    AssetBrowser.h
     ColorEdit.cpp
     ColorEdit.h
     ComponentEditor.cpp
@@ -37,7 +39,8 @@ add_library(ppuc_config_widgets STATIC
     WizardDialog.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets)
+target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets Qt6::Multimedia
+                                                  Qt6::MultimediaWidgets)
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
 ppuc_config_enable_warnings(ppuc_config_widgets)
 

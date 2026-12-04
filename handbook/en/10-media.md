@@ -3,6 +3,22 @@
 `Machine -> Media` holds the files of the game folder the tool does not write itself. Every
 change here is one step for `Edit -> Undo` and goes into the project file when it is saved.
 
+## The library
+
+`Library`, last in the tree, lists every file of the project once: ROMs, AltSound and PUP packs,
+colorizations, scoreboards, backglasses, tables, pictures, videos, sounds, music and documents.
+A pack or a scoreboard is one entry for its folder. Choose a type or search by name; the grid
+shows pictures as thumbnails. The side shows the chosen one: a picture large, a video or a sound
+played in place (`Play`, `Stop`), a pack's files, each of them to preview, and who uses it
+("Translite of Trinity", "Picture of the slides How to play"). `Go There`, or a double-click,
+opens the page where it is used.
+
+The forms choose from the library: a translite's `Choose...`, a slide's `Add Picture...`,
+`From the Library...` in the music and in each pack's menu. The picker shows only what the form
+takes, with the same preview; `From a File...` takes a file from the disk instead. A file used
+from the library for another game or another place is that game's as well: the same file, put
+where that game looks for it.
+
 ## A variant's own files
 
 Every variant has a `Media` page too, for its own files: its ROM, its AltSound and PUP packs, its

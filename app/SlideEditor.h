@@ -10,6 +10,7 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "runtime/Library.h"
 #include "value/Value.h"
 
 class QComboBox;
@@ -87,6 +88,8 @@ public:
 
     // Adds the file as a picture of the game's slides and gives it to this slide.
     bool usePictureFile(const std::filesystem::path& file);
+    // A picture of the project's library: a slide picture as it is, any other copied to slides/.
+    bool usePictureEntry(const runtime::LibraryEntry& entry);
     void usePicture(const std::string& name);
 
     [[nodiscard]] SlideCanvas* canvas() const { return m_canvas; }

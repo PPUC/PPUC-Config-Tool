@@ -191,11 +191,19 @@ MainWindow::MainWindow()
             [this](const std::string& id) { selectComponent(id); });
     connect(m_editor, &ComponentEditor::openPageRequested, this,
             [this](const std::string& id, const std::string& page) {
-                if (m_game && id == m_game->game().id) {
-                    selectPage(page);
-                } else {
-                    selectComponent(id);
+                // A page of the machine or of a variant; the component itself without one.
+                QTreeWidgetItemIterator it(m_tree);
+                while (*it) {
+                    if (inActive(*it) && toUtf8((*it)->data(0, kIdRole).toString()) == id &&
+                        toUtf8((*it)->data(0, kPageRole).toString()) == page &&
+                        !(*it)->data(0, kHeadingRole).isValid()) {
+                        m_tree->setCurrentItem(*it);
+                        m_tree->scrollToItem(*it);
+                        return;
+                    }
+                    ++it;
                 }
+                selectComponent(id);
             });
     connect(m_editor, &ComponentEditor::playRequested, this, [this](bool vpx) {
         if (vpx) {
@@ -1965,7 +1973,7 @@ QString MainWindow::contextChapter() const
     if (page == "overview") {
         return QStringLiteral("01-getting-started.md");
     }
-    if (page == "media") {
+    if (page == "media" || page == "library") {
         return QStringLiteral("10-media.md");
     }
     if (page == "playfield") {
@@ -2473,6 +2481,12 @@ void MainWindow::rebuildTree()
         item->setData(0, kTableRole, static_cast<int>(kind));
         tableItems[kind] = item;
     }
+
+    // The library: every file of the project, last.
+    auto* libraryItem = new QTreeWidgetItem(root, {ComponentEditor::pageTitle("library")});
+    libraryItem->setData(0, kIdRole, fromUtf8(m_game->game().id));
+    libraryItem->setData(0, kPageRole, QStringLiteral("library"));
+    pages[m_game->game().id + "/library"] = libraryItem;
 
     const std::function<void(QTreeWidgetItem*)> reopen = [&](QTreeWidgetItem* item) {
         if (!fresh && expanded.count(keyOf(item))) {

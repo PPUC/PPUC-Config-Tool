@@ -96,6 +96,8 @@ private:
     void addVariantDisplays(const value::Value* stored);
     // The project's start page: its checklist (validate/Checklist.h), filled by setIssues.
     void addOverview();
+    // The project's library (runtime/Library.h): every file, with a preview, and where it is used.
+    void addLibrary();
     void fillOverview(const std::vector<validate::Issue>& issues);
     // The box that switches `Show all settings`, naming how many settings it hides.
     QCheckBox* makeShowAllToggle(int hidden);
