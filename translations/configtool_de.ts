@@ -3467,6 +3467,18 @@
         <translation>eine Flipperwicklung hat keine Abkühlzeit: Ein Spieler drückt sofort wieder, und das Board würde den Druck ignorieren</translation>
     </message>
     <message>
+        <source>no cool-down: how soon its switch may fire it again, as a kick rattles the leaf shut; the board waits %1 ms without one, the value to set unless the machine needs less</source>
+        <translation>keine Abkühlzeit: Sie bestimmt, wie bald sein Schalter ihn wieder auslösen darf, denn ein Kick rüttelt den Kontakt wieder zu; ohne sie wartet das Board %1 ms, der Wert, den du setzen solltest, solange die Maschine nicht weniger braucht</translation>
+    </message>
+    <message>
+        <source>no kick length: the minimum pulse is how long the board kicks when its switch closes; without one it kicks for 30 ms</source>
+        <translation>keine Kick-Länge: Der minimale Puls ist, wie lange das Board kickt, wenn sein Schalter schließt; ohne ihn kickt es 30 ms</translation>
+    </message>
+    <message>
+        <source>nothing bounds this motor: with no maximum pulse time, a motor left on by a hung game runs until the power goes; set the longest it may run</source>
+        <translation>nichts begrenzt diesen Motor: Ohne maximale Pulszeit läuft ein Motor, den ein hängendes Spiel eingeschaltet lässt, bis der Strom weg ist; setze, wie lange er höchstens laufen darf</translation>
+    </message>
+    <message>
         <source>a hold winding is not stopped by the end-of-stroke switch: it is what keeps the finger up once the switch has closed; set the stop switch on the power winding instead</source>
         <translation>eine Haltewicklung schaltet der End-of-Stroke-Schalter nicht ab: Sie hält den Flipperfinger oben, wenn der Schalter geschlossen hat; setze den Stopp-Schalter stattdessen an der Leistungswicklung</translation>
     </message>

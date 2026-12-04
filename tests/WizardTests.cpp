@@ -307,6 +307,9 @@ void build()
                model::intField(sling.fields, "minPulseTime") == 30 &&
                model::intField(sling.fields, "maxPulseTime") == 150,
            "the slingshot fires from its switch on its board, a 30 ms kick");
+    expect(model::intField(sling.fields, "coolDownTime") == 100 &&
+               !numbered(game, ComponentKind::Output, 45).fields.find("coolDownTime"),
+           "the slingshot gets the board's 100 ms cool-down, the flipper none");
     const Component& motor = numbered(game, ComponentKind::Output, 20);
     expect(model::textField(motor.fields, "type") == "motor" &&
                model::intField(motor.fields, "power") == 64 &&

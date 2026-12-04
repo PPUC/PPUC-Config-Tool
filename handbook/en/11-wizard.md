@@ -43,7 +43,8 @@ What the tool sets by itself:
 - **Cautious drive values**, to be tuned on the machine: a coil marked `held` (a diverter, a
   gate, a lock-up pin) kicks at full power for 50 ms, then holds at 64 of 255 for at most two
   seconds; a motor runs at 64 of 255, or at the power for its `voltage` on the 48 V coil rail
-  when the manual gives one. The preview lists each of them.
+  when the manual gives one; a sling or a jet gets a 30 ms kick and a 100 ms cool-down. The
+  preview lists each of them.
 
 On the command line, `ppuc-config wizard <devices.json> <new.ppuc | project folder>
 [--title TITLE]` builds the game from the JSON and saves it, with the original ROM as its

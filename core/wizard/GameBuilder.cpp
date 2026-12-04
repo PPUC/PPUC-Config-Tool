@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "model/BoardTypes.h"
+#include "model/Coils.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -260,6 +261,11 @@ private:
             }
             if (!stops.isEmpty()) {
                 fields.set("stopSwitches", std::move(stops));
+            }
+            // A sling or a jet gets the cool-down the board would fall back to, so that it is
+            // chosen rather than assumed; tune it on the machine.
+            if (model::isKick(fields)) {
+                fields.set("coolDownTime", Value::integer(model::kProposedKickCoolDownMs));
             }
             if (coil->entry.position) {
                 fields.set("playfield", positionToValue(*coil->entry.position));

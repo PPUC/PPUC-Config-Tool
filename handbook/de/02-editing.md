@@ -42,8 +42,12 @@ Stufe, die du nicht änderst, behält ihren Wert.
 Das Feld `Maximaler Puls` eines Ausgangs begrenzt, wie lange ein Puls dauert, das Feld `Abkühlzeit`, wie
 bald der nächste kommen darf: Das Board lässt eine Spule oder einen Motor nach jedem Einschalten so
 lange aus, egal was das Spiel solange verlangt, und eine Anforderung in dieser Zeit wartet auf ihr
-Ende. Gib sie einer Spule, die das Spiel immer wieder auslöst, nie einer Flipperwicklung. Sie
-braucht die io-boards-Firmware 0.5.12; ältere Firmware ignoriert sie.
+Ende. Gib sie einer Spule, die das Spiel immer wieder auslöst, nie einer Flipperwicklung. Bei
+einer Sling oder einem Bumper bestimmt sie, wie bald sein Schalter ihn wieder auslösen darf, denn
+ein Kick rüttelt den Kontakt wieder zu: Bekommt eine Spule einen `Fast-Flip-Schalter`, der sie dazu
+macht, schlägt das Tool 100 ms vor, auf die das Board auch ohne Wert zurückfällt; ein kleinerer
+Wert wie 80 ms wird übernommen. Sie braucht die io-boards-Firmware 0.5.12; ältere Firmware
+ignoriert sie.
 
 Einen Schalter umzunummerieren ändert sonst nichts: Alles, was ihn nennt, die Fast-Flip- und
 Stopp-Schalter der Ausgänge und die Schalter, die `game.yaml` nennt, folgt von selbst.
@@ -132,7 +136,8 @@ Das Feld `Meldungen` listet auf, was mit dem Spiel nicht stimmt, sobald es so is
 auf einem Ausgang, zwei Teile an einem Anschluss, zwei Schalter mit einer Nummer, eine Spule, die
 durch nichts gestoppt wird, eine Flipper-Kraftwicklung ohne maximale Pulszeit von 1 bis 40 ms,
 eine Matrix mit Zeilen, die ihr Board nicht abfragen kann, eine LED hinter dem Ende ihres
-Strings. Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
+Strings. Fehlende Sicherheitseinstellungen sind Warnungen: eine Sling oder ein Bumper ohne
+Abkühlzeit oder Kick-Länge, ein Motor ohne maximale Pulszeit. Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
 funktionieren, aber wahrscheinlich nicht wie gemeint. Ein Teil mit einem Fehler ist im Baum rot,
 und das Feld, das du dir ansehen solltest, ist in seinem Formular markiert. Doppelklick auf eine
 Meldung führt dorthin.

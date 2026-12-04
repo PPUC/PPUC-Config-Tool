@@ -5,6 +5,7 @@
 #include <set>
 
 #include "edit/Clipboard.h"
+#include "model/Coils.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 
@@ -215,7 +216,17 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
     return replaceWith(
         game, id, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1"), key),
         id + "/" + key,
-        [&](Component& component) { model::setFieldAt(component.fields, key, std::move(value)); });
+        [&](Component& component) {
+            model::setFieldAt(component.fields, key, std::move(value));
+            // A coil its switch now fires for a kick (a sling, a jet) gets the cool-down the
+            // board would fall back to, proposed in the form and undone with the switch.
+            if (key == "fastFlipSwitch" && component.kind == ComponentKind::Output &&
+                model::isKick(component.fields) &&
+                model::intField(component.fields, "coolDownTime") <= 0) {
+                component.fields.set("coolDownTime",
+                                     Value::integer(model::kProposedKickCoolDownMs));
+            }
+        });
 }
 
 Command setAttachment(const Game& game, const std::string& id, const std::string& name,

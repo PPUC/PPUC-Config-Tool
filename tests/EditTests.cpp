@@ -233,6 +233,38 @@ void testChecks()
     expect(issuesOf(game, coinDoor).empty(), "a disabled switch is not judged");
 }
 
+// A sling or a jet: the cool-down proposed with its switch, warned about without one.
+void testKickSafeguards()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string knocker = numbered(game, ComponentKind::Output, 7).id;
+    const std::string button = numbered(game, ComponentKind::Switch, 13).id;
+    history.apply(game, edit::setField(game, knocker, "fastFlipSwitch", Value::string(button)));
+    expect(model::intField(game.find(knocker)->fields, "coolDownTime") == 100,
+           "a coil its switch now kicks gets the board's 100 ms proposed");
+    expect(issuesOf(game, knocker, "coolDownTime").empty(), "and is not warned about");
+    history.apply(game, edit::setField(game, knocker, "coolDownTime", Value::integer(0)));
+    const std::vector<validate::Issue> missing = issuesOf(game, knocker, "coolDownTime");
+    expect(missing.size() == 1 && missing.front().severity == validate::Severity::Warning,
+           "a kick without a cool-down is a warning");
+    history.undo(game);
+    history.undo(game);
+    expect(!game.find(knocker)->fields.find("coolDownTime"),
+           "undoing the switch takes the proposal with it");
+
+    const std::string flipper = numbered(game, ComponentKind::Output, 45).id;
+    const Value flipperButton = *game.find(flipper)->fields.find("fastFlipSwitch");
+    history.apply(game, edit::setField(game, flipper, "fastFlipSwitch", flipperButton));
+    expect(!game.find(flipper)->fields.find("coolDownTime"), "a flipper winding gets none");
+
+    history.apply(game, edit::setField(game, knocker, "type", Value::plain("motor")));
+    history.apply(game, edit::setField(game, knocker, "maxPulseTime", Value::integer(0)));
+    const std::vector<validate::Issue> motor = issuesOf(game, knocker, "maxPulseTime");
+    expect(motor.size() == 1 && motor.front().severity == validate::Severity::Warning,
+           "a motor nothing bounds is a warning");
+}
+
 void testMatrixChecks()
 {
     model::Game game = minimal();
@@ -659,6 +691,7 @@ void runEditTests()
     testAddComponent();
     testRemoveComponent();
     testChecks();
+    testKickSafeguards();
     testMatrixChecks();
     testBulkEdits();
     testAssets();

@@ -6,6 +6,7 @@
 #include <set>
 
 #include "model/BoardTypes.h"
+#include "model/Coils.h"
 #include "model/LuaApi.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -35,7 +36,7 @@ public:
         checkDevices();
         checkSwitchNumbers();
         checkCoils();
-        checkCoolDowns();
+        checkTimingSafeguards();
         checkMatrices();
         checkLeds();
         checkRules();
@@ -175,36 +176,61 @@ private:
         }
     }
 
-    // A cool-down keeps a coil or motor off for a while after every activation, on the board
-    // (io-boards 0.5.12). libppuc refuses it on anything else and on a flipper winding, which a
-    // player fires again at once: the board would ignore the press.
-    void checkCoolDowns()
+    // The board's timing safeguards beyond a coil's bound (checkCoils), and what it does
+    // without them.
+    //
+    // A cool-down keeps a coil or motor off for a while after every activation (io-boards
+    // 0.5.12). libppuc refuses it on anything else and on a flipper winding, which a player fires
+    // again at once: the board would ignore the press. A sling's or a jet's cool-down is how soon
+    // its switch may fire it again; without one the board falls back to 100 ms, and a kick without
+    // a length to 30 ms. Those fallbacks hold, but nobody chose them, so they are warned about,
+    // as libppuc does. So is a motor nothing bounds.
+    void checkTimingSafeguards()
     {
         for (const Component* output : active(ComponentKind::Output)) {
             const Value& fields = output->fields;
-            if (model::intField(fields, "coolDownTime") <= 0) {
-                continue;
-            }
             const std::string type = model::textField(fields, "type");
-            if (type != "coil" && type != "motor") {
-                error(*output, "coolDownTime",
-                      message(QT_TRANSLATE_NOOP("ppucconfig::core",
-                                                "only a coil or a motor has a cool-down")));
-                continue;
+            if (model::intField(fields, "coolDownTime") > 0) {
+                if (type != "coil" && type != "motor") {
+                    error(*output, "coolDownTime",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "only a coil or a motor has a cool-down")));
+                } else if (model::holdsWhileSwitchClosed(fields)) {
+                    error(*output, "coolDownTime",
+                          message(QT_TRANSLATE_NOOP(
+                              "ppucconfig::core",
+                              "a flipper winding has no cool-down: a player presses again at "
+                              "once, and the board would ignore the press")));
+                }
+            } else if (model::isKick(fields)) {
+                warning(*output, "coolDownTime",
+                        message(QT_TRANSLATE_NOOP(
+                                    "ppucconfig::core",
+                                    "no cool-down: how soon its switch may fire it again, as a "
+                                    "kick rattles the leaf shut; the board waits %1 ms without "
+                                    "one, the value to set unless the machine needs less"),
+                                model::kProposedKickCoolDownMs));
             }
-            const Value* fastFlip = fields.find("fastFlipSwitch");
-            const bool hasFastFlip =
-                fastFlip && (fastFlip->isString() || fastFlip->toInteger().value_or(0) != 0);
-            const Value* stops = fields.find("stopSwitches");
-            const bool hasStops = stops && stops->isList() && !stops->items().empty();
-            const bool holds = model::intField(fields, "maxPulseTime") == 0 ||
-                               model::intField(fields, "holdPowerActivationTime") > 0 || hasStops;
-            if (type == "coil" && hasFastFlip && holds) {
-                error(*output, "coolDownTime",
-                      message(QT_TRANSLATE_NOOP(
-                          "ppucconfig::core",
-                          "a flipper winding has no cool-down: a player presses again at "
-                          "once, and the board would ignore the press")));
+            if (model::isKick(fields) && model::intField(fields, "minPulseTime") == 0) {
+                warning(*output, "minPulseTime",
+                        message(QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "no kick length: the minimum pulse is how long the board kicks when "
+                            "its switch closes; without one it kicks for 30 ms")));
+            }
+            // Only a motor: io-boards registers a flasher or a shaker without pulse limits, so a
+            // maximum pulse time would be a promise the board does not keep.
+            if (type == "motor") {
+                const bool holds = model::intField(fields, "holdPower") > 0 &&
+                                   model::intField(fields, "holdPowerActivationTime") > 0;
+                if (model::intField(fields, "maxPulseTime") < 1 && !holds) {
+                    warning(*output, "maxPulseTime",
+                            message(QT_TRANSLATE_NOOP(
+                                "ppucconfig::core",
+                                "nothing bounds this motor: with no maximum pulse time, a motor "
+                                "left on by a hung game runs until the power goes; set the "
+                                "longest it may run")));
+                }
             }
         }
     }

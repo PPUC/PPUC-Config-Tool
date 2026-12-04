@@ -45,7 +45,8 @@ Was das Tool selbst setzt:
 - **Vorsichtige Werte**, an der Maschine anzupassen: Eine Spule mit `held` (ein Diverter, ein
   Gate, ein Lock-Pin) bekommt 50 ms volle Leistung, dann 64 von 255 für höchstens zwei Sekunden;
   ein Motor läuft mit 64 von 255, oder mit der Leistung für seine `voltage` auf der 48-V-Schiene
-  der Spulen, wenn die Anleitung sie nennt. Die Vorschau listet jede davon.
+  der Spulen, wenn die Anleitung sie nennt; eine Sling oder ein Bumper bekommt 30 ms Kick und
+  100 ms Abkühlzeit. Die Vorschau listet jede davon.
 
 Auf der Kommandozeile baut `ppuc-config wizard <devices.json> <new.ppuc | Projektordner>
 [--title TITEL]` das Spiel aus dem JSON und speichert es, mit dem Original-ROM als Variante.

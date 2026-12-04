@@ -39,8 +39,10 @@ folder as ppuc reads them, 0 to 255 (50 % is 128). A level that is not changed k
 An output's `Maximum pulse` bounds how long one pulse lasts, its `Cool-down` how soon the next one
 may come: the board keeps a coil or motor off that long after every activation, whatever the game
 asks meanwhile, and a request in that time waits for its end. Give it to a coil the game fires
-again and again, never to a flipper winding. It needs io-boards firmware 0.5.12; older firmware
-ignores it.
+again and again, never to a flipper winding. For a sling or a jet it is how soon its switch may
+fire it again, as a kick rattles the leaf shut: giving a coil a `Fast-flip switch` that makes it
+one proposes 100 ms, which the board also falls back to without a value; a lower value such as 80
+ms is taken. It needs io-boards firmware 0.5.12; older firmware ignores it.
 
 Renumbering a switch changes nothing else: everything that names it, the outputs' fast-flip and
 stop switches and the switches `game.yaml` names, follows by itself.
@@ -123,7 +125,8 @@ is one step. Saving does not end the history; undoing past a save marks the game
 The `Issues` panel lists what is wrong with the game, as soon as it is: a switch on an output, two
 parts on one connector, two switches with one number, a coil nothing stops, a flipper power winding
 without a maximum pulse time of 1 to 40 ms, a matrix with rows its board cannot scan, an LED beyond
-the end of its string. Errors are what the machine refuses or what can damage it; warnings work,
+the end of its string. Missing safety settings are warnings: a sling or a jet without a cool-down
+or a kick length, a motor without a maximum pulse time. Errors are what the machine refuses or what can damage it; warnings work,
 but probably not as meant. A part with an error is red in the tree, and the field to look at is
 marked in its form. Double-click an issue to go there.
 
