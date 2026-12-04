@@ -2299,6 +2299,19 @@ void MainWindow::rebuildTree()
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
         pages[m_game->game().id + "/" + std::string(page)] = item;
+        // The machine's displays below Displays: the DMD it has, the translite's screen.
+        if (page == "display") {
+            for (const std::string& display : model::displayPages(
+                     model::fieldAt(m_game->game().fields, runtime::kGameIni), rawIni)) {
+                auto* child = new QTreeWidgetItem(item, {ComponentEditor::pageTitle(display)});
+                child->setData(0, kIdRole, fromUtf8(m_game->game().id));
+                child->setData(0, kPageRole, fromUtf8(display));
+                pages[m_game->game().id + "/" + display] = child;
+            }
+            if (fresh) {
+                item->setExpanded(true);
+            }
+        }
     }
 
     // Every component under what it belongs to (a switch under its board, an LED under its

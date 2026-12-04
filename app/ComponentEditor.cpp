@@ -749,6 +749,31 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "display") {
         return tr("Displays");
     }
+    // A display below Displays.
+    if (page == "display:ZeDMD") {
+        return tr("ZeDMD on USB");
+    }
+    if (page == "display:ZeDMD-WiFi") {
+        return tr("ZeDMD over WiFi");
+    }
+    if (page == "display:ZeDMD-SPI") {
+        return tr("ZeDMD on SPI");
+    }
+    if (page == "display:Pixelcade") {
+        return tr("Pixelcade");
+    }
+    if (page == "display:PIN2DMD") {
+        return tr("PIN2DMD");
+    }
+    if (page == "display:PinDMD3") {
+        return tr("PinDMD3");
+    }
+    if (page == "display:VirtualDMD") {
+        return tr("Virtual DMD");
+    }
+    if (page == "display:Translite") {
+        return tr("Translite");
+    }
     if (page == "sound") {
         return tr("Sound");
     }
@@ -2003,7 +2028,8 @@ void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
 
 bool ComponentEditor::isIniPage(const std::string& page)
 {
-    return page == model::kRawIniPage || page == "display" || page == "sound" ||
+    return page == model::kRawIniPage || page == "display" || page.rfind("display:", 0) == 0 ||
+           page == "sound" ||
            page == "attract" || page == "operation" || page == "packs" || page == "menu";
 }
 
@@ -2180,9 +2206,19 @@ void ComponentEditor::addIniSettings()
         }
         form->addRow(label, widget);
     };
+    // A value that is ppuc's own (its reference's example) changes nothing: config-tool wrote
+    // every key with its default, and those do not count as set.
     const auto hasValue = [&](std::string_view section, std::string_view key) {
         const Value* value = storedValue(section, key);
-        return value && value->isScalar() && !value->text().empty();
+        if (!value || !value->isScalar() || value->text().empty()) {
+            return false;
+        }
+        const auto spec =
+            std::find_if(model::iniKeys().begin(), model::iniKeys().end(),
+                         [&](const model::IniKey& entry) {
+                             return entry.section == section && entry.key == key;
+                         });
+        return spec == model::iniKeys().end() || value->text() != spec->example;
     };
 
     // The machine's keys on the game, a game's on its variant (runtime/Variants.h).
@@ -2201,17 +2237,12 @@ void ComponentEditor::addIniSettings()
                 (!raw && model::iniPage(key.section, key.key) != m_page)) {
                 continue;
             }
-            // The DMD choice stands for the Enabled keys, and only the chosen DMD's section is
-            // shown (all of them when several are enabled).
-            if (dmdPage && isDmd(key.section) && !allSettings) {
-                const bool shown = key.key == "Enabled"
-                                       ? dmd == "*"
-                                       : key.section == dmd || dmd == "*" ||
-                                             hasValue(key.section, key.key);
-                if (!shown) {
-                    ++hidden;
-                    continue;
-                }
+            // The DMD choice on Displays stands for the Enabled keys (unless several are
+            // enabled, which only the keys themselves can say).
+            if (!raw && isDmd(key.section) && key.key == "Enabled" && !allSettings &&
+                dmd != "*") {
+                ++hidden;
+                continue;
             }
             const model::IniTier tier = model::iniTier(key.section, key.key);
             if (tier == model::IniTier::RunTime) {

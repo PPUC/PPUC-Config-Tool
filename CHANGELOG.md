@@ -59,6 +59,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The packs' and the rules' switches of `ppuc.ini` follow from what a variant holds unless the
   project sets them: an AltSound or PUP pack, a colorization, a backglass, an enabled rule turn
   theirs on (`Packs and Rules` says what is written).
+- Each display the machine has is a page below `Displays` in the tree: the chosen DMD and the
+  translite. A `ppuc.ini` value that is ppuc's own default counts as not set, so a game imported
+  from config-tool, which wrote every key, shows no more than a new one.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

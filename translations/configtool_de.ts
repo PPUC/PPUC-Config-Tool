@@ -1141,6 +1141,14 @@
         <translation>Anzeigen</translation>
     </message>
     <message>
+        <source>Virtual DMD</source>
+        <translation>Virtuelles DMD</translation>
+    </message>
+    <message>
+        <source>Translite</source>
+        <translation>Translite</translation>
+    </message>
+    <message>
         <source>Sound</source>
         <translation>Ton</translation>
     </message>

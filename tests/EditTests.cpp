@@ -270,8 +270,15 @@ void testIniTiers()
     // the variant's ([Game] on its main page).
     const auto& machinePages = model::gamePages();
     const auto& variantPages = model::variantPages();
+    const std::vector<std::string> displays = model::displayPages(nullptr, true);
     for (const model::IniKey& key : model::iniKeys()) {
-        const std::string_view page = model::iniPage(key.section, key.key);
+        std::string_view page = model::iniPage(key.section, key.key);
+        // A display's page is below Displays.
+        if (page.rfind("display:", 0) == 0) {
+            expect(std::find(displays.begin(), displays.end(), page) != displays.end(),
+                   std::string(page) + " is no display page");
+            page = "display";
+        }
         const auto& pages = runtime::isVariantIniKey(key.section, key.key) ? variantPages
                                                                             : machinePages;
         expect((key.section == "Game" && page.empty()) ||
@@ -296,7 +303,12 @@ void testIniTiers()
                withMappings.end(),
            "or when they have something set");
     expect(model::chosenDmd(nullptr).empty(), "no ini: no DMD chosen");
+    expect(model::displayPages(nullptr, false) == std::vector<std::string>({"display:Translite"}),
+           "no DMD chosen: only the translite below Displays");
     const Value zedmd = model::withDmd(nullptr, "ZeDMD");
+    expect(model::displayPages(&zedmd, false) ==
+               std::vector<std::string>({"display:ZeDMD", "display:Translite"}),
+           "the chosen DMD below Displays");
     expect(model::chosenDmd(&zedmd) == "ZeDMD" &&
                zedmd.find("VirtualDMD")->find("Enabled")->text() == "false" &&
                zedmd.find("PinDMD3")->find("Enabled")->text() == "0",

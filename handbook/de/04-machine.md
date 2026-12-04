@@ -15,9 +15,12 @@ Darunter stehen ihre Seiten, die Boards mit allem darauf ([Verkabelung](05-wirin
 Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
 nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
 
-- `Anzeigen`: welches DMD die Maschine hat, dann dessen Einstellungen, das Translite und der
-  Bildschirm des virtuellen DMDs. Ein DMD zu wählen schaltet es ein und die anderen aus (ihr
-  `Enabled`); `Nicht gewählt` schreibt gar kein `Enabled`, und ppucs Standardwerte gelten.
+- `Anzeigen`: welches DMD die Maschine hat, die abgerundeten Ecken und die Adresse der Backbox.
+  Ein DMD zu wählen schaltet es ein und die anderen aus (ihr `Enabled`); `Nicht gewählt` schreibt
+  gar kein `Enabled`, und ppucs Standardwerte gelten. Unter `Anzeigen` steht im Baum jedes
+  Display der Maschine als eigene Seite: das gewählte DMD (jedes eingeschaltete, wenn es mehrere
+  sind) und der Bildschirm des `Translite`. Die anderen erscheinen mit `Alle Einstellungen
+  zeigen`.
 - `Ton`: die Lautstärken, die Musik, die Sprachausgabe.
 - `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
 - `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,
@@ -37,7 +40,9 @@ Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die
 Einstellungen braucht ein Spiel (das ROM, die Engine, seine Packs, das DMD). `Alle Einstellungen
 zeigen` nimmt die Experteneinstellungen dazu: Pfade, die sich aus dem Spielordner ergeben, Zeiten,
 Firmware-Updates, Details der Darstellung. Das Kästchen sagt, wie viele ausgeblendet sind, und das
-Tool merkt sich die Wahl. Eine Einstellung mit einem Wert wird immer gezeigt.
+Tool merkt sich die Wahl. Eine Einstellung mit einem Wert wird immer gezeigt, außer der Wert ist ppucs eigener Standardwert:
+Ein aus config-tool importiertes Spiel hat jeden Schlüssel mit seinem Standardwert geschrieben, und
+die zählen als nicht gesetzt.
 
 ## Diagnosen für einen Lauf
 

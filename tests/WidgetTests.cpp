@@ -1604,15 +1604,38 @@ void testMachineAndVariantPages()
                test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "0" &&
                test::settingAt(*window.game(), "ini.VirtualDMD.Enabled")->text() == "false",
            "choosing a DMD enables it and disables the others");
+    settle();
+    window.selectPage("display:ZeDMD");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownPage() == "display:ZeDMD" &&
+               window.editor()->fieldWidget("ini.ZeDMD.Brightness") != nullptr &&
+               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr,
+           "the chosen DMD is below Displays, with its settings");
+    window.selectPage("display:Pixelcade");
+    settle();
+    expect(window.editor()->shownPage() == "display:ZeDMD", "the others are not");
+    window.selectPage("display:Translite");
+    settle();
+    expect(window.editor()->shownPage() == "display:Translite", "the translite's screen is");
+
+    // ppuc's own values count as not set: an imported config-tool game has them all.
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Backbox.Port", value::Value::string("6789")));
+    window.selectPage("display");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->fieldWidget("ini.Backbox.Port") == nullptr,
+           "an expert setting at ppuc's default stays hidden");
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Backbox.Port", value::Value::string("7000")));
     window.selectPage("machine");
     settle();
     window.selectPage("display");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(window.editor()->fieldWidget("ini.ZeDMD.Brightness") != nullptr &&
-               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr &&
-               window.editor()->fieldWidget("ini.Pixelcade.Device") == nullptr,
-           "the chosen DMD's settings, not the others'");
+    expect(window.editor()->fieldWidget("ini.Backbox.Port") != nullptr,
+           "one that differs is shown");
     window.grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-display.png").string()));
 

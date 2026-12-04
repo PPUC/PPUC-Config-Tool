@@ -8,12 +8,6 @@ using value::Value;
 
 namespace {
 
-bool isDmdSection(std::string_view section)
-{
-    const auto& sections = dmdSections();
-    return std::find(sections.begin(), sections.end(), section) != sections.end();
-}
-
 bool truthy(const Value* value)
 {
     return value && value->isScalar() && (value->text() == "1" || value->text() == "true");
@@ -43,15 +37,40 @@ std::string_view iniPage(std::string_view section, std::string_view key)
             return "sound";
         }
         if (key == "Translite" || key == "TransliteAttract") {
-            return "display";
+            return "display:Translite";
         }
         if (key == "Rom" || key == "PinmamePath" || key == "Rules") {
             return "packs";
         }
         return "operation";
     }
-    if (isDmdSection(section) || section == "Translite" || section == "OutputFilters" ||
-        section == "Backbox") {
+    // Each display is a page of its own below Displays ("display:ZeDMD"), shown in the tree
+    // when the machine has it (displayPages()).
+    if (section == "ZeDMD") {
+        return "display:ZeDMD";
+    }
+    if (section == "ZeDMD-WiFi") {
+        return "display:ZeDMD-WiFi";
+    }
+    if (section == "ZeDMD-SPI") {
+        return "display:ZeDMD-SPI";
+    }
+    if (section == "Pixelcade") {
+        return "display:Pixelcade";
+    }
+    if (section == "PIN2DMD") {
+        return "display:PIN2DMD";
+    }
+    if (section == "PinDMD3") {
+        return "display:PinDMD3";
+    }
+    if (section == "VirtualDMD") {
+        return "display:VirtualDMD";
+    }
+    if (section == "Translite") {
+        return "display:Translite";
+    }
+    if (section == "OutputFilters" || section == "Backbox") {
         return "display";
     }
     if (section == "Runtime") {
@@ -79,6 +98,22 @@ const std::vector<std::string_view>& dmdSections()
     static const std::vector<std::string_view> sections = {
         "ZeDMD", "ZeDMD-WiFi", "ZeDMD-SPI", "Pixelcade", "PIN2DMD", "PinDMD3", "VirtualDMD"};
     return sections;
+}
+
+std::vector<std::string> displayPages(const Value* ini, bool all)
+{
+    std::vector<std::string> pages;
+    const std::string chosen = chosenDmd(ini);
+    for (const std::string_view section : dmdSections()) {
+        const Value* entries = ini && ini->isMap() ? ini->find(section) : nullptr;
+        const bool enabled =
+            truthy(entries && entries->isMap() ? entries->find("Enabled") : nullptr);
+        if (all || std::string(section) == chosen || (chosen == "*" && enabled)) {
+            pages.push_back("display:" + std::string(section));
+        }
+    }
+    pages.push_back("display:Translite");
+    return pages;
 }
 
 std::string chosenDmd(const Value* ini)

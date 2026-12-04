@@ -15,9 +15,11 @@ Below it are its pages, the boards with everything on them ([Wiring](05-wiring.m
 The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task, not in
 one form by file. The machine's:
 
-- `Displays`: which DMD the machine has, then that one's settings, the translite and the virtual
-  DMD's screen. Choosing a DMD enables it and disables the others (their `Enabled`); `Not
-  chosen` writes no `Enabled` at all, and ppuc's defaults apply.
+- `Displays`: which DMD the machine has, the rounded corners and the backbox's address. Choosing
+  a DMD enables it and disables the others (their `Enabled`); `Not chosen` writes no `Enabled`
+  at all, and ppuc's defaults apply. Below `Displays` in the tree is each display the machine
+  has, a page of its own: the chosen DMD (each enabled one, when several are) and the
+  `Translite`'s screen. The others are there with `Show all settings`.
 - `Sound`: the levels, the music, the speech.
 - `Attract Mode`: the slides on the backbox screen.
 - `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware
@@ -34,7 +36,8 @@ gives as an example, which is often the default. Hover over a setting for what i
 A page shows what a game needs and what changes how it plays; the settings in bold are the ones
 a game needs (the ROM, the engine, its packs, the DMD). `Show all settings` adds the expert ones:
 paths the game folder implies, timings, firmware updates, rendering details. The box says how
-many are hidden, and the tool remembers the choice. A setting with a value is shown either way.
+many are hidden, and the tool remembers the choice. A setting with a value is shown either way, unless the value is ppuc's own default: a game
+imported from config-tool has every key written with its default, and those count as not set.
 
 ## Diagnostics for one run
 
