@@ -1742,6 +1742,18 @@
         </translation>
     </message>
     <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Start Menu Card Picture</source>
+        <translation>Bild der Startmenü-Karte</translation>
+    </message>
+    <message>
+        <source>Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)</source>
+        <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.webp);;Alle Dateien (*)</translation>
+    </message>
+    <message>
         <source>For one run only</source>
         <translation>Nur für einen Lauf</translation>
     </message>
@@ -4598,6 +4610,10 @@
     <message>
         <source>the import&apos;s machine differs from the project&apos;s; the project&apos;s stays as it is:</source>
         <translation>die Maschine des Imports unterscheidet sich von der des Projekts; die des Projekts bleibt, wie sie ist:</translation>
+    </message>
+    <message>
+        <source>Choose start menu picture</source>
+        <translation>Bild der Startmenü-Karte wählen</translation>
     </message>
 </context>
 </TS>

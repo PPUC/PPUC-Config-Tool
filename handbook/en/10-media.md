@@ -13,8 +13,10 @@ played in place (`Play`, `Stop`), a pack's files, each of them to preview, and w
 ("Translite of Trinity", "Picture of the slides How to play"). `Go There`, or a double-click,
 opens the page where it is used.
 
-The forms choose from the library: a translite's `Choose...`, a slide's `Add Picture...`,
-`From the Library...` in the music and in each pack's menu. The picker shows only what the form
+The forms choose from the library: a translite's `Choose...`, a slide's and the playfield's
+`Add Picture...`, `Choose...` beside a start menu card's `Image` and `SelectedImage`, `From the
+Library...` in the music and in each pack's menu. A card's picture that is a file of the game's
+folder is named as it is; any other is copied into the variant's `menu/`. The picker shows only what the form
 takes, with the same preview; `From a File...` takes a file from the disk instead. A file used
 from the library for another game or another place is that game's as well: the same file, put
 where that game looks for it.

@@ -12,6 +12,7 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "runtime/Library.h"
 #include "wizard/PlayfieldDiagram.h"
 
 class QComboBox;
@@ -93,6 +94,9 @@ public:
     void usePicture(const std::string& path);
     // Adds a file as a location picture of the project.
     bool addPicture(const std::filesystem::path& file);
+    // A picture of the project's library: one of the project's own as it is, any other copied
+    // to the project's location pictures.
+    bool addPicture(const runtime::LibraryEntry& entry);
     // Places a device at a point of the picture (fractions from its top left); nothing takes it
     // off. Stored as a playfield position, through the picture's corners.
     void place(const std::string& id, std::optional<QPointF> position);

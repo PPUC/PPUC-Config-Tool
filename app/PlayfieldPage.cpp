@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "AssetBrowser.h"
 #include "ComponentEditor.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -290,11 +291,13 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     row->addWidget(m_pictureBox, 1);
     auto* add = new QPushButton(tr("Add Picture..."), this);
     connect(add, &QPushButton::clicked, this, [this] {
-        const QString file = QFileDialog::getOpenFileName(
-            this, tr("Add Playfield Picture"), QString(),
-            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"));
-        if (!file.isEmpty()) {
-            addPicture(io::pathFromUtf8(toUtf8(file)));
+        const AssetPicker::Choice choice = AssetPicker::choose(
+            m_game, {runtime::AssetType::Image}, tr("Add Playfield Picture"),
+            tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"), this);
+        if (choice.entry) {
+            addPicture(*choice.entry);
+        } else if (choice.file) {
+            addPicture(*choice.file);
         }
     });
     row->addWidget(add);
@@ -593,6 +596,24 @@ bool PlayfieldPage::addPicture(const std::filesystem::path& file)
     asset.bytes = std::make_shared<const std::string>(std::move(*bytes));
     lastPicture() = path;
     emitEdit(edit::setAsset(*m_game, path, std::move(asset)));
+    return true;
+}
+
+bool PlayfieldPage::addPicture(const runtime::LibraryEntry& entry)
+{
+    if (entry.role == runtime::AssetRole::ProjectPicture) {
+        usePicture(entry.place);
+        return true;
+    }
+    std::string name = entry.name;
+    std::replace(name.begin(), name.end(), '/', '_');
+    const std::string path = kLocations + name;
+    std::vector<Asset> placed = runtime::placedAt(*m_game, entry, path);
+    if (placed.empty()) {
+        return false;
+    }
+    lastPicture() = path;
+    emitEdit(edit::setAsset(*m_game, path, std::move(placed.front())));
     return true;
 }
 

@@ -16,7 +16,9 @@ Trinity“, „Bild der Folien So wird gespielt“). `Dorthin gehen` oder ein Do
 Seite, auf der er genutzt wird.
 
 Die Formulare wählen aus der Bibliothek: `Auswählen...` beim Translite, `Bild hinzufügen...` bei einer
-Folie, `Aus der Bibliothek...` bei der Musik und im Menü jedes Packs. Die Auswahl zeigt nur, was das
+Folie und beim Spielfeld, `Auswählen...` neben `Image` und `SelectedImage` der Startmenü-Karte, `Aus
+der Bibliothek...` bei der Musik und im Menü jedes Packs. Ist ein Bild der Karte eine Datei aus dem
+Spielordner, wird es so benannt, wie es ist; jedes andere kommt in das `menu/` der Variante. Die Auswahl zeigt nur, was das
 Formular nimmt, mit derselben Vorschau; `Aus einer Datei...` nimmt stattdessen eine Datei von der
 Festplatte. Eine Datei aus der Bibliothek für ein anderes Spiel oder einen anderen Ort ist dann
 auch die dieses Spiels: dieselbe Datei, dort abgelegt, wo dieses Spiel sie sucht.

@@ -39,6 +39,9 @@
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "Translations.h"
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "io/Zip.h"
 #include "lsp/LuaWorkspace.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
@@ -1890,6 +1893,54 @@ QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
     return showAll;
 }
 
+bool ComponentEditor::setMenuImage(const std::string& key, const runtime::LibraryEntry& entry)
+{
+    const Component* variant = m_game ? m_game->find(m_id) : nullptr;
+    if (!variant || variant->kind != ComponentKind::Variant) {
+        return false;
+    }
+    const std::string field = std::string(runtime::kGameIni) + ".Menu." + key;
+    // A file of this game's folder already (the machine's or the variant's own): named as it is.
+    if ((entry.owner.empty() || entry.owner == m_id) && !model::isProjectMedia(entry.place) &&
+        entry.paths.size() == 1) {
+        emitEdit(edit::setField(*m_game, m_id, field, Value::string(entry.place)));
+        return true;
+    }
+    // Any other: into the variant's own files, menu/<name>.
+    const std::string place = "menu/" + entry.name;
+    std::vector<model::Asset> placed =
+        runtime::placedAt(*m_game, entry, runtime::variantFilesPrefix(m_id) + place);
+    if (placed.empty()) {
+        return false;
+    }
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Choose start menu picture")),
+        {edit::setAsset(*m_game, runtime::variantFilesPrefix(m_id) + place,
+                        std::move(placed.front())),
+         edit::setField(*m_game, m_id, field, Value::string(place))}));
+    return true;
+}
+
+bool ComponentEditor::setMenuImage(const std::string& key, const std::filesystem::path& file)
+{
+    const std::optional<std::string> bytes = io::readTextFile(file);
+    if (!bytes || !m_game || !m_game->find(m_id)) {
+        return false;
+    }
+    const std::string place = "menu/" + io::utf8FromPath(file.filename());
+    if (!io::zipEntryIsSafe(place)) {
+        return false;
+    }
+    model::Asset asset;
+    asset.bytes = std::make_shared<const std::string>(*bytes);
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Choose start menu picture")),
+        {edit::setAsset(*m_game, runtime::variantFilesPrefix(m_id) + place, std::move(asset)),
+         edit::setField(*m_game, m_id, std::string(runtime::kGameIni) + ".Menu." + key,
+                        Value::string(place))}));
+    return true;
+}
+
 void ComponentEditor::addLibrary()
 {
     auto* intro = new QLabel(tr("Every file of the project, once: ROMs, packs, pictures, videos, "
@@ -2334,6 +2385,29 @@ void ComponentEditor::addIniSettings()
             QFont bold = label->font();
             bold.setBold(true);
             label->setFont(bold);
+        }
+        // A start menu card's pictures: chosen from the library too.
+        if (section == "Menu" && (key == "Image" || key == "SelectedImage")) {
+            auto* row = new QWidget(m_content);
+            auto* rowLayout = new QHBoxLayout(row);
+            rowLayout->setContentsMargins(0, 0, 0, 0);
+            widget->setParent(row);
+            rowLayout->addWidget(widget, 1);
+            auto* choose = new QPushButton(tr("Choose..."), row);
+            choose->setObjectName(fromUtf8(path) + QStringLiteral(".choose"));
+            connect(choose, &QPushButton::clicked, this, [this, key] {
+                const AssetPicker::Choice choice = AssetPicker::choose(
+                    m_game, {runtime::AssetType::Image}, tr("Start Menu Card Picture"),
+                    tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)"), this);
+                if (choice.entry) {
+                    setMenuImage(key, *choice.entry);
+                } else if (choice.file) {
+                    setMenuImage(key, *choice.file);
+                }
+            });
+            rowLayout->addWidget(choose);
+            form->addRow(label, row);
+            return;
         }
         form->addRow(label, widget);
     };

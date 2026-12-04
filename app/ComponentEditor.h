@@ -2,12 +2,14 @@
 
 #include <QWidget>
 
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "runtime/Library.h"
 #include "validate/Validation.h"
 
 class QCheckBox;
@@ -58,6 +60,10 @@ public:
     [[nodiscard]] LuaEditor* luaEditor() const { return m_lua; }
     // Shows a line of the shown rule's Lua.
     void showLuaLine(int line);
+    // A start menu card's picture ([Menu] Image or SelectedImage) from the library: a file of
+    // the game's folder named as it is, any other copied to the variant's menu/; or from a file.
+    bool setMenuImage(const std::string& key, const runtime::LibraryEntry& entry);
+    bool setMenuImage(const std::string& key, const std::filesystem::path& file);
     // Scrolls to the widget editing the field and puts the cursor in it; false when the form
     // has none (an expert field hidden, a field of another page).
     bool focusField(const QString& key);

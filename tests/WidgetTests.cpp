@@ -2182,6 +2182,45 @@ void testLibrary()
     expect(std::any_of(window.game()->assets().begin(), window.game()->assets().end(),
                        [&](const model::Asset& asset) { return asset.path == placed; }),
            "is the variant's attract translite now");
+
+    // A playfield picture from the library: copied to the project's location pictures.
+    app::PlayfieldPage playfield(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    });
+    expect(playfield.addPicture(*entry) &&
+               std::any_of(window.game()->assets().begin(), window.game()->assets().end(),
+                           [](const model::Asset& asset) {
+                               return asset.path == "project/media/locations/translite-on.png";
+                           }),
+           "a playfield picture from the library");
+
+    // The start menu card's pictures: a file of the game folder named as it is, a project
+    // picture copied into the variant's menu/.
+    window.showIssue(variant, "ini.Menu.Image");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownPage() == "menu" &&
+               window.editor()->fieldWidget("ini.Menu.Image.choose") != nullptr,
+           "the card's picture has Choose...");
+    expect(window.editor()->setMenuImage("Image", *entry) &&
+               model::fieldAt(window.game()->find(variant)->fields, "ini.Menu.Image")->text() ==
+                   "translite-on.png",
+           "a file of the game folder, named as it is");
+    std::optional<runtime::LibraryEntry> projectPicture;
+    for (const runtime::LibraryEntry& candidate : runtime::library(*window.game())) {
+        if (candidate.role == runtime::AssetRole::ProjectPicture) {
+            projectPicture = candidate;
+        }
+    }
+    expect(projectPicture && window.editor()->setMenuImage("SelectedImage", *projectPicture) &&
+               model::fieldAt(window.game()->find(variant)->fields, "ini.Menu.SelectedImage")
+                       ->text() == "menu/translite-on.png" &&
+               std::any_of(window.game()->assets().begin(), window.game()->assets().end(),
+                           [&](const model::Asset& asset) {
+                               return asset.path == runtime::variantFilesPrefix(variant) +
+                                                        "menu/translite-on.png";
+                           }),
+           "a project picture, copied into the variant's menu/");
 }
 
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
