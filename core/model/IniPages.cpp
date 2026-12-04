@@ -45,16 +45,7 @@ std::string_view iniPage(std::string_view section, std::string_view key)
         return "sound";
     }
     if (section == "Paths") {
-        if (key == "MusicFiles" || key == "MusicGapMs") {
-            return "sound";
-        }
-        if (key == "Translite" || key == "TransliteAttract") {
-            return "display:Translite";
-        }
-        if (key == "Rom" || key == "PinmamePath" || key == "Rules") {
-            return "packs";
-        }
-        return "operation";
+        return key == "MusicGapMs" ? "sound" : "operation";
     }
     // Each display is a page of its own below Displays ("display:ZeDMD"), shown in the tree
     // when the machine has it (displayPages()).
@@ -89,7 +80,7 @@ std::string_view iniPage(std::string_view section, std::string_view key)
     if (section == "Runtime") {
         static const std::vector<std::string_view> packs = {
             "Rules", "AltColor", "SerumTimeout", "SerumSkipFrames", "SerumResolution", "PUP",
-            "AltSound", "AltSoundMode", "AltSoundFolder", "PUPFolder", "B2S",
+            "AltSound", "AltSoundMode", "B2S",
             "B2SSegmentAngleDegrees", "B2SSegmentGlow", "B2SSegmentSmoothing", "NvramSave"};
         if (std::find(packs.begin(), packs.end(), key) != packs.end()) {
             return "packs";

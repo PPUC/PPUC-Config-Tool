@@ -397,15 +397,7 @@ struct IniKey {
 const std::vector<IniKey>& iniKeys()
 {
     static const std::vector<IniKey> keys = {
-        {"Paths", "ConfigFile", "field_ini_config_file", ""},
-        {"Paths", "Rom", "field_ini_paths_rom", ""},
-        {"Paths", "Serial", "field_ini_serial", ""},
-        {"Paths", "PinmamePath", "field_ini_pinmame_path", ""},
-        {"Paths", "Rules", "field_ini_rules_path", ""},
-        {"Paths", "MusicFiles", "field_ini_music_files", ""},
         {"Paths", "MusicGapMs", "field_ini_music_gap_ms", "2000"},
-        {"Paths", "Translite", "field_ini_translite", ""},
-        {"Paths", "TransliteAttract", "field_ini_translite_attract", ""},
         {"Audio", "Volume", "field_ini_volume", "100"},
         {"Audio", "RomVolume", "field_ini_rom_volume", "100"},
         {"Audio", "SpeechVolume", "field_ini_speech_volume", "100"},
@@ -442,8 +434,6 @@ const std::vector<IniKey>& iniKeys()
         {"Runtime", "B2SSegmentGlow", "field_ini_b2s_glow", "80.0"},
         {"Runtime", "B2SSegmentSmoothing", "field_ini_b2s_smoothing", "true"},
         {"Runtime", "PluginDir", "field_ini_plugin_dir", ""},
-        {"Runtime", "PUPFolder", "field_ini_pup_folder", ""},
-        {"Runtime", "AltSoundFolder", "field_ini_altsound_folder", ""},
         {"Runtime", "ConsoleDisplay", "field_ini_console_display", "false"},
         {"Runtime", "DumpDisplay", "field_ini_dump_display", "false"},
         {"Runtime", "SkipBoards", "field_ini_skip_boards", ""},
@@ -922,7 +912,20 @@ private:
 
     void noteSettings(const Entity& settings)
     {
-        std::set<std::string> known = {"field_game", "field_ini_game_rom"};
+        // The fields of the path settings of older layouts are known, and left behind: a
+        // package's folders say where the files are (model::isObsoleteIniKey).
+        std::set<std::string> known = {"field_game",
+                                       "field_ini_game_rom",
+                                       "field_ini_config_file",
+                                       "field_ini_paths_rom",
+                                       "field_ini_serial",
+                                       "field_ini_pinmame_path",
+                                       "field_ini_rules_path",
+                                       "field_ini_music_files",
+                                       "field_ini_translite",
+                                       "field_ini_translite_attract",
+                                       "field_ini_pup_folder",
+                                       "field_ini_altsound_folder"};
         for (const IniKey& key : iniKeys()) {
             known.insert(key.field);
         }

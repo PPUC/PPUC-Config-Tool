@@ -934,8 +934,8 @@
         <translation>Die Spule, die das ROM einschaltet, solange ein Spiel läuft (WPC: 31, System 3-11 und Data East: 23); die Boards feuern Spulen nur, solange sie an ist.</translation>
     </message>
     <message>
-        <source>The serial port of the RS485 adapter; ppuc.ini&apos;s [Paths] Serial wins over it.</source>
-        <translation>Der serielle Port des RS485-Adapters; [Paths] Serial in der ppuc.ini hat Vorrang.</translation>
+        <source>The serial port of the RS485 adapter; ppuc-pinmame --serial overrides it for one run.</source>
+        <translation>Der serielle Port des RS485-Adapters; ppuc-pinmame --serial ersetzt ihn für einen Lauf.</translation>
     </message>
     <message>
         <source>pinmame runs the original ROM. script runs a custom game in Lua with ppuc&apos;s game core, without a ROM.</source>

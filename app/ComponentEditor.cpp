@@ -356,7 +356,7 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "East: 23); the boards fire coils only while it is on.")},
         {"ioBoards.serialPort",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The serial port of the RS485 adapter; ppuc.ini's [Paths] Serial wins over it.")},
+                           "The serial port of the RS485 adapter; ppuc-pinmame --serial overrides it for one run.")},
         {"ini.Game.Engine",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "pinmame runs the original ROM. script runs a custom game in Lua with ppuc's "
@@ -2446,10 +2446,6 @@ void ComponentEditor::addIniSettings()
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
-            // A path setting of an older layout: never offered (model::isObsoleteIniKey).
-            if (model::isObsoleteIniKey(key.section, key.key)) {
-                continue;
-            }
             if (key.section != section.name ||
                 (runtime::isVariantIniKey(key.section, key.key) != variantKeys &&
                  // A machine's key a variant sets anyway (a DMD it does not use): on its raw
