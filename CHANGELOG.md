@@ -77,6 +77,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   AltSoundFolder, PUPFolder) are no longer offered or written; opening or importing a game
   takes them out and says so, `[Paths] Rom` into `[Game] Rom`, `[Paths] Serial` into the
   machine's serial port.
+- The machine's monitors (`Displays -> Monitors`): screen number, name and size; the backbox
+  screen and a game's virtual DMD choose their screen from them by name. An issue of the
+  machine or of a variant shows on the page that has its field, not on every page.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

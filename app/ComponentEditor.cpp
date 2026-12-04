@@ -750,6 +750,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "display") {
         return tr("Displays");
     }
+    if (page == "monitors") {
+        return tr("Monitors");
+    }
     // A display below Displays.
     if (page == "display:ZeDMD") {
         return tr("ZeDMD on USB");
@@ -1009,6 +1012,39 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
     return fromUtf8(key);
 }
 
+std::string ComponentEditor::pageOfField(const Component& component, const std::string& field)
+{
+    if (component.kind != ComponentKind::Game && component.kind != ComponentKind::Variant) {
+        return {};
+    }
+    std::string page;
+    if (field.rfind("ini.", 0) == 0) {
+        const std::string rest = field.substr(4);
+        const std::size_t dot = rest.find('.');
+        page = dot == std::string::npos
+                   ? std::string()
+                   : std::string(model::iniPage(rest.substr(0, dot), rest.substr(dot + 1)));
+        // A DMD's Enabled is a variant's box on its Displays page.
+        if (component.kind == ComponentKind::Variant && page.rfind("display:", 0) == 0) {
+            page = "display";
+        }
+    } else if (field.rfind("ioBoards.switchGroups", 0) == 0) {
+        page = "switchGroups";
+    } else if (field.rfind("ioBoards.coilGiMappings", 0) == 0) {
+        page = "coilGiMappings";
+    } else if (const model::FieldSpec* spec = model::fieldSpec(component.kind, field)) {
+        page = std::string(spec->page);
+    } else if (field.rfind("gameYaml.", 0) == 0) {
+        // A key below a block's field: the block's page ("gameYaml.tilt.switches.0").
+        const std::string rest = field.substr(9);
+        page = rest.substr(0, rest.find('.'));
+    }
+    if (page.empty() && component.kind == ComponentKind::Game) {
+        page = "machine";
+    }
+    return page;
+}
+
 void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
 {
     if (!m_issues) {
@@ -1016,8 +1052,18 @@ void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
     }
     QStringList lines;
     std::map<std::string, QStringList> byField;
+    // The machine's and a variant's issues on the page that has their field, not on every page.
+    const Component* shown = m_game ? m_game->find(m_id) : nullptr;
+    const bool paged = shown && (shown->kind == ComponentKind::Game ||
+                                 shown->kind == ComponentKind::Variant);
+    const std::string page = m_page.empty() && shown && shown->kind == ComponentKind::Game
+                                 ? std::string("machine")
+                                 : m_page;
     for (const validate::Issue& issue : issues) {
         if (issue.componentId != m_id) {
+            continue;
+        }
+        if (paged && pageOfField(*shown, issue.field) != page) {
             continue;
         }
         const QString text = translated(issue.text, issue.message);
@@ -1101,6 +1147,7 @@ void ComponentEditor::rebuild()
     auto* title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped()), m_content);
     m_layout->addWidget(title);
     m_issues = new QLabel(m_content);
+    m_issues->setObjectName(QStringLiteral("pageIssues"));
     m_issues->setWordWrap(true);
     m_issues->setStyleSheet(QStringLiteral("color: #b02020;"));
     m_issues->hide();
@@ -1157,6 +1204,8 @@ void ComponentEditor::rebuild()
             addOverview();
         } else if (m_page == "library") {
             addLibrary();
+        } else if (m_page == "monitors") {
+            addMonitors();
         } else if (isIniPage(m_page)) {
             addIniSettings();
         } else if (m_page == "wiring") {
@@ -1666,6 +1715,121 @@ void ComponentEditor::addEmNames()
         m_filling = false;
         connect(box, &QComboBox::activated, this, [commit](int) { commit(); });
         table->editItem(table->item(table->rowCount() - 1, 1));
+    });
+    connect(remove, &QPushButton::clicked, this, [table, commit] {
+        if (table->currentRow() >= 0) {
+            table->removeRow(table->currentRow());
+            commit();
+        }
+    });
+    m_layout->addWidget(buttons);
+}
+
+std::vector<ComponentEditor::Monitor> ComponentEditor::monitorsOf(const model::Game& game)
+{
+    std::vector<Monitor> result;
+    const Value* list = game.game().fields.find("monitors");
+    if (!list || !list->isList()) {
+        return result;
+    }
+    for (const Value& item : list->items()) {
+        Monitor monitor;
+        monitor.screen = model::intField(item, "screen");
+        monitor.name = fromUtf8(model::textField(item, "name"));
+        monitor.width = model::intField(item, "width");
+        monitor.height = model::intField(item, "height");
+        result.push_back(monitor);
+    }
+    return result;
+}
+
+void ComponentEditor::addMonitors()
+{
+    auto* note = new QLabel(
+        tr("The monitors of the machine, by the screen number ppuc gives them (0 the first). "
+           "Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, "
+           "and often a second one for a virtual DMD. The backbox screen and each game's virtual "
+           "DMD choose from them by name; further monitors a PUP pack uses by itself. Not "
+           "written to the game folder."),
+        m_content);
+    note->setWordWrap(true);
+    m_layout->addWidget(note);
+
+    const std::string id = m_game->game().id;
+    auto* table = new QTableWidget(0, 4, m_content);
+    table->setObjectName(QStringLiteral("monitors"));
+    table->setHorizontalHeaderLabels({tr("Screen"), tr("Name"), tr("Width"), tr("Height")});
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    table->verticalHeader()->hide();
+    for (const Monitor& monitor : monitorsOf(*m_game)) {
+        const int row = table->rowCount();
+        table->insertRow(row);
+        table->setItem(row, 0, new QTableWidgetItem(QString::number(monitor.screen)));
+        table->setItem(row, 1, new QTableWidgetItem(monitor.name));
+        table->setItem(row, 2, new QTableWidgetItem(
+                                   monitor.width > 0 ? QString::number(monitor.width) : QString()));
+        table->setItem(row, 3, new QTableWidgetItem(monitor.height > 0
+                                                        ? QString::number(monitor.height)
+                                                        : QString()));
+    }
+    auto commit = [this, table, id] {
+        Value list = Value::list();
+        for (int row = 0; row < table->rowCount(); ++row) {
+            const auto text = [&](int column) {
+                const QTableWidgetItem* item = table->item(row, column);
+                return item ? item->text().trimmed() : QString();
+            };
+            bool numbered = false;
+            const int screen = text(0).toInt(&numbered);
+            if (!numbered || screen < 0) {
+                continue;
+            }
+            Value monitor = Value::map();
+            monitor.set("screen", Value::integer(screen));
+            monitor.set("name", Value::string(toUtf8(text(1))));
+            if (const int width = text(2).toInt(); width > 0) {
+                monitor.set("width", Value::integer(width));
+            }
+            if (const int height = text(3).toInt(); height > 0) {
+                monitor.set("height", Value::integer(height));
+            }
+            list.push(std::move(monitor));
+        }
+        emitEdit(edit::setField(*m_game, id, "monitors",
+                                list.isEmpty() ? std::nullopt : std::optional<Value>(list)));
+    };
+    connect(table, &QTableWidget::itemChanged, this, [this, commit](QTableWidgetItem*) {
+        if (!m_filling) {
+            commit();
+        }
+    });
+    m_layout->addWidget(table, 1);
+
+    auto* buttons = new QWidget(m_content);
+    auto* row = new QHBoxLayout(buttons);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* add = new QPushButton(tr("Add Monitor"), buttons);
+    add->setObjectName(QStringLiteral("addMonitor"));
+    auto* remove = new QPushButton(tr("Remove Monitor"), buttons);
+    row->addWidget(add);
+    row->addWidget(remove);
+    row->addStretch(1);
+    connect(add, &QPushButton::clicked, this, [table, commit] {
+        int next = 0;
+        for (int i = 0; i < table->rowCount(); ++i) {
+            if (const QTableWidgetItem* item = table->item(i, 0)) {
+                next = std::max(next, item->text().toInt() + 1);
+            }
+        }
+        const QSignalBlocker blocker(table);
+        const int index = table->rowCount();
+        table->insertRow(index);
+        table->setItem(index, 0, new QTableWidgetItem(QString::number(next)));
+        table->setItem(index, 1,
+                       new QTableWidgetItem(next == 0 ? tr("Backbox") : tr("DMD monitor")));
+        table->setItem(index, 2, new QTableWidgetItem());
+        table->setItem(index, 3, new QTableWidgetItem());
+        commit();
     });
     connect(remove, &QPushButton::clicked, this, [table, commit] {
         if (table->currentRow() >= 0) {
@@ -2349,7 +2513,30 @@ void ComponentEditor::addIniSettings()
             options = spec->choices;
         }
         const auto automaticText = automatic.find(section + "." + key);
-        if (!options.empty()) {
+        // A screen number: one of the machine's monitors, by name.
+        const std::vector<Monitor> monitors = monitorsOf(*m_game);
+        if (key == "Screen" && (section == "Translite" || section == "VirtualDMD") &&
+            !monitors.empty()) {
+            auto* box = new QComboBox(m_content);
+            box->addItem(spec && !spec->example.empty()
+                             ? tr("(not set; example: %1)").arg(fromView(spec->example))
+                             : tr("(not set)"),
+                         QString());
+            for (const Monitor& monitor : monitors) {
+                QString label = tr("%1: %2").arg(monitor.screen).arg(monitor.name);
+                if (monitor.width > 0 && monitor.height > 0) {
+                    label += QStringLiteral(" (%1x%2)").arg(monitor.width).arg(monitor.height);
+                }
+                box->addItem(label, QString::number(monitor.screen));
+            }
+            if (!current.isEmpty() && box->findData(current) < 0) {
+                box->addItem(tr("%1: not among the monitors").arg(current), current);
+            }
+            box->setCurrentIndex(std::max(0, box->findData(current)));
+            connect(box, &QComboBox::currentIndexChanged, this,
+                    [set, box](int) { set(box->currentData().toString()); });
+            widget = box;
+        } else if (!options.empty()) {
             auto* box = new QComboBox(m_content);
             box->addItem(automaticText != automatic.end()
                              ? QStringLiteral("(%1)").arg(automaticText->second)

@@ -137,7 +137,8 @@ the end of its string. Missing safety settings are warnings: a sling or a jet wi
 or a kick length, a motor without a maximum pulse time, a flasher bulb on an output without one
 (the board cuts it after 1000 ms). Errors are what the machine refuses or what can damage it; warnings work,
 but probably not as meant. A part with an error is red in the tree, and the field to look at is
-marked in its form. Each issue is a link: a click goes where it is fixed, the part or the page
+marked in its form; an issue of the machine or of a variant is shown on the page that has its
+field. Each issue is a link: a click goes where it is fixed, the part or the page
 that has the field (a variant's page, the machine's `Operation` for a `ppuc.ini` setting, ...),
 and puts the cursor in the field. Where that field or page is an expert's, `Show all settings`
 is switched on.

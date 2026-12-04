@@ -21,7 +21,13 @@ nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
   Bildschirm, seine Größe). Eine Maschine kann mehrere DMDs haben, von verschiedenen Herstellern.
   `Angeschlossen` oben auf der Seite eines DMDs sagt, ob die Maschine es hat (sein `Enabled`); ein
   nicht angeschlossenes ist im Baum grau und bleibt dort erreichbar, um es einzuschalten. Nicht
-  gesetzt, gilt ppucs Standard: Ein ZeDMD über USB ist angeschlossen, die anderen nicht. Welche
+  gesetzt, gilt ppucs Standard: Ein ZeDMD über USB ist angeschlossen, die anderen nicht.
+  `Monitore`, als Erstes unter `Anzeigen`, listet die Monitore der Maschine nach der
+  Bildschirmnummer, die ppuc ihnen gibt, mit Namen und Größe: meist der große Backbox-Monitor mit
+  dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles
+  DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen ihren Bildschirm dann nach
+  Namen daraus; weitere Monitore spricht ein PUP-Pack selbst an. Die Liste wird nicht in den
+  Spielordner geschrieben. Welche
   davon ein Spiel nutzt und ob es ein virtuelles DMD oder sein Scoreboard auf dem
   Backbox-Bildschirm zeigt, entscheidet das Spiel ([Spiele](07-games.md), Anzeigen).
 - `Ton`: die Lautstärken, die Musik, die Sprachausgabe.

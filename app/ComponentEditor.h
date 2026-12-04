@@ -50,7 +50,20 @@ public:
     // `Show all settings`: whether expert settings and the raw ppuc.ini page are shown
     // (model/Tier.h).
     [[nodiscard]] static bool showAllSettings();
-    // Whether the page edits ppuc.ini: by task (model/IniPages.h), or the raw page.
+    // A monitor of the machine, as its page lists it.
+    struct Monitor {
+        int64_t screen = 0;
+        QString name;
+        int64_t width = 0;
+        int64_t height = 0;
+    };
+    [[nodiscard]] static std::vector<Monitor> monitorsOf(const model::Game& game);
+    // The page of the machine or of a variant that has the field ("operation" for
+    // ini.Runtime.SwitchMinHoldMs, "tilt" for gameYaml.tilt.switches, "machine" for the
+    // machine's own); empty for any other component, or a variant's main page.
+    [[nodiscard]] static std::string pageOfField(const model::Component& component,
+                                                 const std::string& field);
+    // Whether the page edits ppuc.ini: by task (model/IniPages.h).
     [[nodiscard]] static bool isIniPage(const std::string& page);
     // The title of a page of the game's settings, translated.
     [[nodiscard]] static QString pageTitle(const std::string& page);
@@ -94,6 +107,8 @@ private:
     // the Lua goes into m_code.
     QVBoxLayout* addRuleSidebar(const model::Component& rule);
     void addSwitchGroups();
+    // The machine's monitors (its field "monitors"), for choosing a screen by name.
+    void addMonitors();
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();

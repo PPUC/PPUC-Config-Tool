@@ -2231,6 +2231,55 @@ void testLibrary()
            "a project picture, copied into the variant's menu/");
 }
 
+// The machine's monitors, the screens chosen from them by name; a machine's issue on its page.
+void testMonitors()
+{
+    QSettings().remove(QStringLiteral("editor/allSettings"));
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    window.selectPage("monitors");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* add = window.editor()->findChild<QPushButton*>(QStringLiteral("addMonitor"));
+    expect(window.editor()->shownPage() == "monitors" && add, "Displays has Monitors");
+    add->click();
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    window.editor()->findChild<QPushButton*>(QStringLiteral("addMonitor"))->click();
+    settle();
+    const value::Value* monitors = window.game()->game().fields.find("monitors");
+    expect(monitors && monitors->items().size() == 2 &&
+               model::intField(monitors->items()[1], "screen") == 1,
+           "two monitors, screens 0 and 1");
+    window.selectPage("display:Translite");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* screen = qobject_cast<QComboBox*>(window.editor()->fieldWidget("ini.Translite.Screen"));
+    expect(screen && screen->count() == 3 && screen->itemText(1).contains(QLatin1String("Backbox")),
+           "the backbox screen chooses a monitor by name");
+    screen->setCurrentIndex(screen->findData(QStringLiteral("0")));
+    expect(test::settingAt(*window.game(), "ini.Translite.Screen")->text() == "0",
+           "and writes its number");
+
+    // An issue of the machine's on the page with its field only.
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Runtime.DebugSwitches", value::Value::string("true")));
+    window.selectPage("library");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* issues = window.editor()->findChild<QLabel*>(QStringLiteral("pageIssues"));
+    expect(issues && (issues->isHidden() || !issues->text().contains(QLatin1String("Debug"))),
+           "not on the library");
+    window.selectPage("operation");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    issues = window.editor()->findChild<QLabel*>(QStringLiteral("pageIssues"));
+    expect(issues && issues->text().contains(QLatin1String("DebugSwitches")),
+           "on Operation, where it is cleared");
+}
+
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
 void testRunHelpers()
 {
@@ -2400,6 +2449,7 @@ int main(int argc, char** argv)
     testOverviewAndNewProject();
     testIssueLinks();
     testLibrary();
+    testMonitors();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

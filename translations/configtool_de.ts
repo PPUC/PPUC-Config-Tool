@@ -1290,6 +1290,10 @@
         <translation>Anzeigen</translation>
     </message>
     <message>
+        <source>Monitors</source>
+        <translation>Monitore</translation>
+    </message>
+    <message>
         <source>Virtual DMD</source>
         <translation>Virtuelles DMD</translation>
     </message>
@@ -1428,6 +1432,38 @@
     <message>
         <source>Remove Name</source>
         <translation>Name entfernen</translation>
+    </message>
+    <message>
+        <source>The monitors of the machine, by the screen number ppuc gives them (0 the first). Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD. The backbox screen and each game&apos;s virtual DMD choose from them by name; further monitors a PUP pack uses by itself. Not written to the game folder.</source>
+        <translation>Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Bildschirm</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation>Höhe</translation>
+    </message>
+    <message>
+        <source>Add Monitor</source>
+        <translation>Monitor hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove Monitor</source>
+        <translation>Monitor entfernen</translation>
+    </message>
+    <message>
+        <source>Backbox</source>
+        <translation>Backbox</translation>
+    </message>
+    <message>
+        <source>DMD monitor</source>
+        <translation>DMD-Monitor</translation>
     </message>
     <message>
         <source>Switches the Lua rules ask about together (ppuc.switchGroupState). &apos;buttons&apos; is ppuc&apos;s own group of the cabinet buttons and is not listed here.</source>
@@ -1721,6 +1757,14 @@
     <message>
         <source>(not set)</source>
         <translation>(nicht gesetzt)</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1: not among the monitors</source>
+        <translation>%1: nicht unter den Monitoren</translation>
     </message>
     <message>
         <source>not set; example: %1</source>

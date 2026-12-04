@@ -150,7 +150,8 @@ Strings. Fehlende Sicherheitseinstellungen sind Warnungen: eine Sling oder ein B
 Abkühlzeit oder Kick-Länge, ein Motor ohne maximale Pulszeit, eine Flasher-Lampe an einem
 Ausgang ohne sie (das Board schaltet sie nach 1000 ms ab). Fehler sind, was die Maschine ablehnt oder was sie beschädigen kann; Warnungen
 funktionieren, aber wahrscheinlich nicht wie gemeint. Ein Teil mit einem Fehler ist im Baum rot,
-und das Feld, das du dir ansehen solltest, ist in seinem Formular markiert. Jede Meldung ist ein
+und das Feld, das du dir ansehen solltest, ist in seinem Formular markiert; eine Meldung der
+Maschine oder einer Variante steht auf der Seite, die ihr Feld hat. Jede Meldung ist ein
 Link: Ein Klick führt dorthin, wo sie behoben wird, zum Teil oder zur Seite mit dem Feld (die Seite
 einer Variante, `Betrieb` der Maschine für eine `ppuc.ini`-Einstellung, ...), und setzt den
 Cursor in das Feld. Ist dieses Feld oder diese Seite etwas für Experten, wird `Alle Einstellungen

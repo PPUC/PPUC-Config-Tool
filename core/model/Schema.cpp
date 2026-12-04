@@ -244,6 +244,9 @@ std::vector<FieldSpec> build(ComponentKind kind)
             flag("ioBoards.boardFlippers"),
             text("ioBoards.serialPort"),
             authoring(longText("notes")),
+            // The machine's monitors, [{screen, name, width, height}]: on the page "monitors",
+            // for choosing a screen by name ([Translite] Screen, a variant's [VirtualDMD] Screen).
+            custom(authoring({"monitors", T::Text})),
         };
     case K::Variant: {
         // A game the machine runs: its engine, its ROM, game.yaml's blocks on their pages.

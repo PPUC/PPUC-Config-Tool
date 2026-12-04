@@ -21,7 +21,12 @@ one form by file. The machine's:
   screen, its size). A machine may have several DMDs, of different makers. `Attached` at the top
   of a DMD's page says whether the machine has it (its `Enabled`); one that is not is grey in the
   tree and stays there to be switched on. Not set, ppuc's default applies: a ZeDMD on USB is
-  attached, the others are not. Which of them a game uses, and whether it shows a virtual DMD
+  attached, the others are not. `Monitors`, first below `Displays`, lists the machine's monitors
+  by the screen number ppuc gives them, with a name and a size: usually the large backbox monitor
+  with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD.
+  The backbox screen and each game's virtual DMD then choose their screen from them by name;
+  further monitors a PUP pack uses by itself. The list is not written to the game folder.
+  Which of them a game uses, and whether it shows a virtual DMD
   or its scoreboard on the backbox screen, is the game's ([Games](07-games.md), Displays).
 - `Sound`: the levels, the music, the speech.
 - `Attract Mode`: the slides on the backbox screen.

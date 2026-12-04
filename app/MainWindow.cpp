@@ -652,30 +652,7 @@ void MainWindow::showIssue(const std::string& issueId, const std::string& field,
         return;
     }
     // The page with the field: a game's or a variant's settings are on pages.
-    std::string page;
-    if (component->kind == ComponentKind::Game || component->kind == ComponentKind::Variant) {
-        const bool machine = component->kind == ComponentKind::Game;
-        if (field.rfind("ini.", 0) == 0) {
-            const std::string rest = field.substr(4);
-            const std::size_t dot = rest.find('.');
-            page = dot == std::string::npos
-                       ? std::string()
-                       : std::string(model::iniPage(rest.substr(0, dot), rest.substr(dot + 1)));
-        } else if (field.rfind("ioBoards.switchGroups", 0) == 0) {
-            page = "switchGroups";
-        } else if (field.rfind("ioBoards.coilGiMappings", 0) == 0) {
-            page = "coilGiMappings";
-        } else if (const model::FieldSpec* spec = model::fieldSpec(component->kind, field)) {
-            page = std::string(spec->page);
-        } else if (field.rfind("gameYaml.", 0) == 0) {
-            // A key below a block's field: the block's page ("gameYaml.tilt.switches.0").
-            const std::string rest = field.substr(9);
-            page = rest.substr(0, rest.find('.'));
-        }
-        if (page.empty() && machine) {
-            page = "machine";
-        }
-    }
+    const std::string page = ComponentEditor::pageOfField(*component, field);
     // A page or field only Show all settings shows: switched on.
     const auto findPage = [&]() -> QTreeWidgetItem* {
         QTreeWidgetItemIterator it(m_tree);
@@ -2319,6 +2296,11 @@ void MainWindow::rebuildTree()
         // One not active is grey, and stays there to be switched on.
         if (page == "display") {
             const Value* ini = model::fieldAt(m_game->game().fields, runtime::kGameIni);
+            // The machine's monitors first, then each display.
+            auto* monitors = new QTreeWidgetItem(item, {ComponentEditor::pageTitle("monitors")});
+            monitors->setData(0, kIdRole, fromUtf8(m_game->game().id));
+            monitors->setData(0, kPageRole, QStringLiteral("monitors"));
+            pages[m_game->game().id + "/monitors"] = monitors;
             for (const std::string& display : model::displayPages()) {
                 auto* child = new QTreeWidgetItem(item, {ComponentEditor::pageTitle(display)});
                 const std::string section = display.substr(8);
