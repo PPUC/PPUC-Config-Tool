@@ -11,7 +11,7 @@ make it wider. The tool keeps both, for every rule and the next start.
 
 ## Effects and game rules
 
-Rules are under the variants they run in ([Game Settings](03-game-settings.md)), in two groups:
+Rules are under the variants they run in ([Games](07-games.md)), in two groups:
 
 - **Effects** run beside the game, the original ROM's or a custom game's: LED shows, GI colors,
   PUP and Serum triggers, speech, the interceptor. Every variant has them.

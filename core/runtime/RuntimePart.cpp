@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -763,6 +764,46 @@ Value slidesDocument(const Game& game)
     return document;
 }
 
+std::vector<DerivedIniKey> derivedIniKeys(const Game& game)
+{
+    auto has = [&](const std::function<bool(const std::string&)>& match) {
+        return std::any_of(game.assets().begin(), game.assets().end(),
+                           [&](const model::Asset& asset) { return match(asset.path); });
+    };
+    auto startsWith = [](const std::string& path, const char* prefix) {
+        return path.rfind(prefix, 0) == 0;
+    };
+    std::vector<DerivedIniKey> keys;
+    if (has([&](const std::string& path) { return startsWith(path, "pinmame/altsound/"); })) {
+        keys.push_back({"Runtime", "AltSound", "true", DerivedReason::AltSoundPack});
+    }
+    if (has([&](const std::string& path) { return startsWith(path, "pup/pupvideos/"); })) {
+        keys.push_back({"Runtime", "PUP", "true", DerivedReason::PupPack});
+    }
+    if (has([&](const std::string& path) { return startsWith(path, "pinmame/altcolor/"); })) {
+        keys.push_back({"Runtime", "AltColor", "true", DerivedReason::Colorization});
+    }
+    if (has([](const std::string& path) {
+            std::string lower = path;
+            std::transform(lower.begin(), lower.end(), lower.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            const std::string b2s = ".directb2s";
+            return lower.size() > b2s.size() &&
+                   lower.compare(lower.size() - b2s.size(), b2s.size(), b2s) == 0;
+        })) {
+        keys.push_back({"Runtime", "B2S", "true", DerivedReason::Backglass});
+    }
+    const std::vector<const Component*> rules = game.ofKind(ComponentKind::Rule);
+    if (std::any_of(rules.begin(), rules.end(), [](const Component* rule) {
+            const auto lua = rule->attachments.find("lua");
+            return model::isEnabled(rule->fields) && lua != rule->attachments.end() &&
+                   !lua->second.empty();
+        })) {
+        keys.push_back({"Runtime", "Rules", "true", DerivedReason::Rules});
+    }
+    return keys;
+}
+
 RuntimePart generateRuntimePart(const Game& game)
 {
     if (!variants(game).empty()) {
@@ -779,9 +820,24 @@ RuntimePart generateRuntimePart(const Game& game)
             {kGameFile, io::writeYaml(gameYaml, generatedHeader(game, "The game definition"))});
     }
 
-    const Value* ini = game.game().fields.find(kGameIni);
-    if (ini && !ini->isEmpty()) {
-        part.files.push_back({kIniFile, io::writeIni(*ini)});
+    // The project's ppuc.ini, with the packs' and rules' switches it leaves unset following
+    // from what the game holds.
+    Value ini = game.game().fields.find(kGameIni) && game.game().fields.find(kGameIni)->isMap()
+                    ? *game.game().fields.find(kGameIni)
+                    : Value::map();
+    for (const DerivedIniKey& derived : derivedIniKeys(game)) {
+        Value* section = ini.find(derived.section);
+        if (section && section->isMap() && section->find(derived.key)) {
+            continue;
+        }
+        if (!section || !section->isMap()) {
+            ini.set(derived.section, Value::map());
+            section = ini.find(derived.section);
+        }
+        section->set(derived.key, Value::string(derived.value));
+    }
+    if (!ini.isEmpty()) {
+        part.files.push_back({kIniFile, io::writeIni(ini)});
     }
 
     const Value* music = game.game().fields.find(kGameMusic);

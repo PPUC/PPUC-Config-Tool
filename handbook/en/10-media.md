@@ -57,7 +57,7 @@ or the folder when the project is saved, not before: packs run to gigabytes. Kee
 have saved. `Remove` takes the selected pack out.
 
 A project folder keeps the packs, the music and the table out of its own files, in its table
-folders (see [Project Files](01-project-files.md)), so that a repository does not hold them. A
+folders (see [Project Files](02-project-files.md)), so that a repository does not hold them. A
 pack folder can also be copied into the variant's table folder by hand; the next opening finds
 it.
 
@@ -68,6 +68,6 @@ A game imported from config-tool brings its packs along, unpacked the same way.
 Everything else of the game folder: the ROM (`pinmame/roms/`), colorizations
 (`pinmame/altcolor/<rom>/`). `Add...` asks for the file, then for the
 folder it goes in. `Remove` takes the selected files out, `Save As...` saves one where you
-choose. Slide pictures are chosen on their slides (see [Slides](07-slides.md)). The generated
+choose. Slide pictures are chosen on their slides (see [Slides](11-slides.md)). The generated
 files (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, `music/tracks.yaml`,
 `slides/slides.yaml`) are not files here: they are written from the project.

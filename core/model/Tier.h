@@ -11,6 +11,9 @@ enum class Tier {
     Important,
     // What changes how the game plays or looks, with a default that works.
     Optional,
+    // What follows from what the project holds unless it is set (the packs' and the rules'
+    // switches in ppuc.ini, runtime::derivedIniKeys): shown, set only to override.
+    Automatic,
     // What only matters on unusual hardware or for tuning: paths the game folder implies,
     // timings, debouncing, firmware updates, rendering details.
     Expert,

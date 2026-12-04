@@ -1478,6 +1478,54 @@
         <translation>Schaltet dieses DMD ein und die anderen aus ([...] Enabled). Nicht gewählt, wird kein Enabled geschrieben, und ppucs Standardwerte gelten.</translation>
     </message>
     <message>
+        <source>the variant has an AltSound pack</source>
+        <translation>die Variante hat ein AltSound-Pack</translation>
+    </message>
+    <message>
+        <source>no AltSound pack</source>
+        <translation>kein AltSound-Pack</translation>
+    </message>
+    <message>
+        <source>the variant has a PUP pack</source>
+        <translation>die Variante hat ein PUP-Pack</translation>
+    </message>
+    <message>
+        <source>no PUP pack</source>
+        <translation>kein PUP-Pack</translation>
+    </message>
+    <message>
+        <source>the variant has a colorization</source>
+        <translation>die Variante hat eine Einfärbung</translation>
+    </message>
+    <message>
+        <source>no colorization</source>
+        <translation>keine Einfärbung</translation>
+    </message>
+    <message>
+        <source>the variant has a backglass</source>
+        <translation>die Variante hat ein Backglass</translation>
+    </message>
+    <message>
+        <source>no backglass</source>
+        <translation>kein Backglass</translation>
+    </message>
+    <message>
+        <source>the variant has rules</source>
+        <translation>die Variante hat Regeln</translation>
+    </message>
+    <message>
+        <source>no rules</source>
+        <translation>keine Regeln</translation>
+    </message>
+    <message>
+        <source>automatic: true, %1</source>
+        <translation>automatisch: true, %1</translation>
+    </message>
+    <message>
+        <source>automatic: not written, %1</source>
+        <translation>automatisch: nicht geschrieben, %1</translation>
+    </message>
+    <message>
         <source>(not set; example: %1)</source>
         <translation>(nicht gesetzt; Beispiel: %1)</translation>
     </message>

@@ -4,12 +4,7 @@
 shown: a rule's, a table's, the playfield's. Search it at the top.
 
 The window shows each open project on the left. Its own entry, the project's name at the top, is
-its **overview**, shown when it opens: the way to a game that runs in four steps (the machine,
-the wiring, the games, a test run). Each step says what it still lacks (no boards yet, an
-original ROM without its ROM) and how many errors and warnings the checks found there; `Open`
-goes to the first of them, or to the step's place. The test run plays the game from there.
-
-Below it, a project has three parts:
+its overview ([Getting Started](01-getting-started.md)). Below it, a project has three parts:
 
 - `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
   door and serial port; below it are its settings by task (displays, sound, attract mode,
@@ -17,7 +12,7 @@ Below it, a project has three parts:
   attract slides, and `Summaries`: every part of a kind in one table. LEDs and effects are under their string or output, matrix switches and lamps
   under their matrix.
 - `Variants`: the games the machine runs, the original ROM and custom games, each with its pages,
-  its DIP switches and its rules ([Game Settings](03-game-settings.md), [Rules](04-rules.md)),
+  its DIP switches and its rules ([Games](07-games.md), [Rules](08-rules.md)),
   and `Summaries` of all rules and DIP switches.
 
 Choose an entry, and its fields are on the right.
@@ -67,12 +62,12 @@ Fields the tool has no box for are listed under `Other fields`, as they are in t
 kept, and plain values can be changed there.
 
 A rule's Lua is edited below its fields, with colors, completion and checks; see
-[Rules](04-rules.md).
+[Rules](08-rules.md).
 
 ## Back and forward
 
 The arrows at the top of the window, as in a web browser, go back to what was shown before and
-forward again: a part, a page of the game's settings or a table. `View -> Back` and
+forward again: a part, a page of the machine or of a game, or a table. `View -> Back` and
 `View -> Forward` do the same (Cmd+[ and Cmd+] on macOS, Alt+Left and Alt+Right elsewhere). A part
 deleted in between is skipped.
 
@@ -80,7 +75,7 @@ deleted in between is skipped.
 
 `File -> Settings...` (on macOS `PPUC Config Tool -> Settings...`, Cmd+,) holds the tool's own
 settings, not the game's (and, under `Run`, where ppuc-pinmame and Visual Pinball X are and the
-games folder on the USB stick; see [Project Files](01-project-files.md)):
+games folder on the USB stick; see [Project Files](02-project-files.md)):
 
 - **Theme**: light, dark, or as the operating system has it. It changes at once.
 - **Language**: the tool speaks the language of the operating system when it has it (English,

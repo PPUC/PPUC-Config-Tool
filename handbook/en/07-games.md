@@ -1,12 +1,8 @@
-# Game Settings
+# Games
 
 A project is one machine that can run several games: the original ROM and custom games written in
 Lua, each a **variant**. The machine is the same for all of them: boards, switches, outputs, LEDs,
 their numbers and wiring. What differs is each variant's.
-
-The machine's settings are under `Machine` at the top of the tree, a page each, and `Machine`
-itself has the main ones: title, platform, the coin door switch, the game-on solenoid, whether the
-boards drive the flippers, and the serial port.
 
 ## Variants
 
@@ -23,8 +19,8 @@ loaded; below it are its pages and its DIP switches. The pages depend on what th
   the start menu card, `Tilt` and `Ball Save`; `Switch Groups` only with `Show all settings` or
   when it has groups.
 
-The **start menu card** is `ppuc.ini`'s `[Menu]`:
-the title, text and pictures `ppuc-menu` shows for the game, and its place among the others.
+The **start menu card** is `ppuc.ini`'s `[Menu]`: the title, text and pictures `ppuc-menu`
+shows for the game, and its place among the others.
 
 An imported game, an older project and a new game are one variant. `Add Variant` in the menu of
 `Variants` (or of the project's top entry) adds another, a custom game. A rule or an output's or
@@ -41,7 +37,7 @@ check. It is one step, which `Edit -> Undo` takes back.
 
 Saving writes the game folder of the first enabled variant into the project file, as before; the
 checks look at every enabled variant. `File -> Export...` exports one variant, all of them for the
-start menu, or a custom game for Visual Pinball X ([Project Files](01-project-files.md)).
+start menu, or a custom game for Visual Pinball X ([Project Files](02-project-files.md)).
 
 ## Tilt, Ball Save, Game Without ROM
 
@@ -77,36 +73,14 @@ folder, with an issue saying so.
 For Williams System 11 games that drive GI strings from a coil: while the coil is on, ppuc sets the
 GI string to the `On` brightness, otherwise to `Off` (0 to 8).
 
-## ppuc.ini
+## Packs and Rules
 
-The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task. The
-machine's:
+A variant's part of `ppuc.ini`: whether its packs, its colorization and its rules are used, and
+their settings. The switches follow from what the variant holds: an AltSound pack turns
+`AltSound` on, a PUP pack `PUP`, a colorization (`pinmame/altcolor/`) `AltColor`, a backglass
+(`.directb2s`) `B2S`, an enabled rule `Rules`. The first entry of each list says what the tool
+writes when it is left unset (`automatic: true, the variant has an AltSound pack`, or
+`automatic: not written, no AltSound pack`); choose `true` or `false` only to override it. What
+the project sets wins, `false` included.
 
-- `Displays`: which DMD the machine has, then that one's settings, the translite and the virtual
-  DMD's screen. Choosing a DMD enables it and disables the others (their `Enabled`); `Not
-  chosen` writes no `Enabled` at all, and ppuc's defaults apply.
-- `Sound`: the levels, the music, the speech.
-- `Attract Mode`: the slides on the backbox screen.
-- `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware
-  updates, the service tools.
-
-A game's are on its variant: `Packs and Rules` (the ROM's packs, colorization, the rules, the
-NVRAM) and the `Start Menu Card`. With `Show all settings`, the whole `ppuc.ini` of the machine
-and of each variant is a page of its own too, by section as in the file. A setting left empty
-is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
-gives as an example, which is often the default. Hover over a setting for what it does.
-
-A page shows what a game needs and what changes how it plays; the settings in bold are the ones
-a game needs (the ROM, the engine, its packs, the DMD). `Show all settings` adds the expert ones:
-paths the game folder implies, timings, firmware updates, rendering details. The box says how
-many are hidden, and the tool remembers the choice. A setting with a value is shown either way.
-
-Diagnostics are not part of a project: the debug output, the bench tests, `NoSound`,
-`SwitchMonitor` and the like are chosen for one run in the Play dialog (Playing from the tool).
-One a project sets anyway, an imported game's for example, is listed under `For one run only`
-to be cleared, and the checks warn about it: saved, it applies on every start of the machine.
-
-A game imported from config-tool has every setting written, with config-tool's defaults, because
-config-tool wrote them all. Settings in the file that ppuc's reference does not know are listed at
-the end of `Operation` (the machine's) or `Packs and Rules` (a variant's), under `Not in ppuc's
-reference`.
+The machine's settings, the displays and the sound among them, are in [Machine](04-machine.md).

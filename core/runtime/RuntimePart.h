@@ -90,6 +90,27 @@ struct RuntimePart {
 [[nodiscard]] value::Value ioBoardsDocument(const model::Game& game,
                                             std::vector<std::string>* issues = nullptr);
 
+// What ppuc.ini's switches for the packs and the rules follow from what the game holds, when the
+// project does not set them: [Runtime] AltSound with an AltSound pack (pinmame/altsound/), PUP
+// with a PUP pack (pup/pupvideos/), AltColor with a colorization (pinmame/altcolor/), B2S with a
+// backglass (*.directb2s), Rules with an enabled rule. Only ever "true": a key the game has no
+// content for is left to ppuc's default, and one the project sets, "false" included, wins.
+enum class DerivedReason {
+    AltSoundPack,
+    PupPack,
+    Colorization,
+    Backglass,
+    Rules,
+};
+struct DerivedIniKey {
+    std::string section;
+    std::string key;
+    std::string value;
+    DerivedReason reason = DerivedReason::Rules;
+};
+// For one game as it runs (a resolved variant), whether the project sets the keys or not.
+[[nodiscard]] std::vector<DerivedIniKey> derivedIniKeys(const model::Game& game);
+
 // For a project with variants (runtime/Variants.h): its default variant's game folder; another
 // variant's is generateRuntimePart(resolveVariant(game, id)).
 [[nodiscard]] RuntimePart generateRuntimePart(const model::Game& game);

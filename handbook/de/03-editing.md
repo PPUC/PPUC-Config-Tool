@@ -4,13 +4,8 @@
 gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es oben.
 
 Das Fenster zeigt links jedes offene Projekt. Sein eigener Eintrag, der Name des Projekts ganz
-oben, ist seine **Übersicht**, die beim Öffnen erscheint: der Weg zu einem lauffähigen Spiel in
-vier Schritten (die Maschine, die Verkabelung, die Spiele, ein Testlauf). Jeder Schritt sagt, was
-ihm noch fehlt (noch keine Boards, ein Original-ROM ohne sein ROM) und wie viele Fehler und
-Warnungen die Prüfungen dort gefunden haben; `Öffnen` führt zum ersten davon oder zum Ort des
-Schritts. Der Testlauf startet das Spiel von dort.
-
-Darunter hat ein Projekt drei Teile:
+oben, ist seine Übersicht ([Erste Schritte](01-getting-started.md)). Darunter hat ein Projekt drei
+Teile:
 
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
   Plattform, Münztür und seriellen Port; darunter stehen ihre Einstellungen nach Aufgaben
@@ -19,8 +14,8 @@ Darunter hat ein Projekt drei Teile:
   Tabelle. LEDs und Effekte stehen unter ihrem String oder
   Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.
 - `Varianten`: die Spiele, die die Maschine laufen lässt, das Original-ROM und Custom Games, jedes
-  mit seinen Seiten, DIP-Schaltern und Regeln ([Spieleinstellungen](03-game-settings.md),
-  [Regeln](04-rules.md)), und `Übersichten` aller Regeln und DIP-Schalter.
+  mit seinen Seiten, DIP-Schaltern und Regeln ([Spiele](07-games.md),
+  [Regeln](08-rules.md)), und `Übersichten` aller Regeln und DIP-Schalter.
 
 Wähle einen Eintrag, und seine Felder stehen rechts.
 
@@ -74,12 +69,12 @@ Felder, für die das Tool kein eigenes Eingabefeld hat, stehen unter `Weitere Fe
 in der Datei stehen. Sie bleiben erhalten, und einfache Werte kannst du dort ändern.
 
 Das Lua einer Regel bearbeitest du unter ihren Feldern, mit Farben, Vervollständigung und
-Prüfungen; siehe [Regeln](04-rules.md).
+Prüfungen; siehe [Regeln](08-rules.md).
 
 ## Zurück und vor
 
 Die Pfeile oben im Fenster gehen wie in einem Webbrowser zurück zu dem, was vorher gezeigt wurde,
-und wieder vor: ein Teil, eine Seite der Spieleinstellungen oder eine Tabelle. `Ansicht -> Zurück`
+und wieder vor: ein Teil, eine Seite der Maschine oder eines Spiels oder eine Tabelle. `Ansicht -> Zurück`
 und `Ansicht -> Vor` tun dasselbe (Cmd+[ und Cmd+] unter macOS, sonst Alt+Links und Alt+Rechts).
 Ein zwischendurch gelöschter Teil wird übersprungen.
 
@@ -88,7 +83,7 @@ Ein zwischendurch gelöschter Teil wird übersprungen.
 `Datei -> Einstellungen...` (unter macOS `PPUC Config Tool -> Einstellungen...`, Cmd+,) enthält die
 Einstellungen des Tools selbst, nicht die des Spiels (und unter `Ausführen`, wo ppuc-pinmame und
 Visual Pinball X liegen und welcher Spieleordner auf dem USB-Stick ist; siehe
-[Projektdateien](01-project-files.md)):
+[Projektdateien](02-project-files.md)):
 
 - **Design**: hell, dunkel oder wie das Betriebssystem. Es wechselt sofort.
 - **Sprache**: Das Tool spricht die Sprache des Betriebssystems, wenn es sie hat (Englisch,

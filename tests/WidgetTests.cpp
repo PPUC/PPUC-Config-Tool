@@ -1130,7 +1130,7 @@ void testHandbook()
         }
     }
 
-    expect(app::HandbookWindow::chapterTitle(QStringLiteral("04-rules.md")) == QLatin1String("Rules"),
+    expect(app::HandbookWindow::chapterTitle(QStringLiteral("08-rules.md")) == QLatin1String("Rules"),
            "titled by its heading");
 
     app::MainWindow window;
@@ -1140,25 +1140,36 @@ void testHandbook()
     // F1 opens the chapter about what is shown.
     window.selectTable(ComponentKind::Switch);
     settle();
-    expect(window.contextChapter() == QLatin1String("05-tables.md"), "tables");
+    expect(window.contextChapter() == QLatin1String("12-tables.md"), "tables");
     window.selectComponent(window.game()->ofKind(ComponentKind::Rule).front()->id);
     settle();
-    expect(window.contextChapter() == QLatin1String("04-rules.md"), "rules");
+    expect(window.contextChapter() == QLatin1String("08-rules.md"), "rules");
     window.selectPage("playfield");
     settle();
-    expect(window.contextChapter() == QLatin1String("10-playfield.md"), "the playfield");
+    expect(window.contextChapter() == QLatin1String("06-playfield.md"), "the playfield");
+    window.selectPage("display");
+    settle();
+    expect(window.contextChapter() == QLatin1String("04-machine.md"), "a machine's page");
+    window.selectPage("packs");
+    settle();
+    expect(window.contextChapter() == QLatin1String("07-games.md"), "a variant's page");
+    window.selectPage("overview");
+    settle();
+    expect(window.contextChapter() == QLatin1String("01-getting-started.md"), "the overview");
+    window.selectPage("playfield");
+    settle();
     window.showHandbook();
     settle();
     app::HandbookWindow* handbook = window.handbook();
     expect(handbook && handbook->isVisible() &&
-               handbook->shownChapter() == QLatin1String("10-playfield.md") &&
+               handbook->shownChapter() == QLatin1String("06-playfield.md") &&
                handbook->text()->toPlainText().contains(QLatin1String("Placing")),
            "the handbook opens at it");
 
     // A link to another chapter stays in the window.
-    handbook->showChapter(QStringLiteral("02-editing.md"));
-    Q_EMIT handbook->text()->anchorClicked(QUrl(QStringLiteral("04-rules.md")));
-    expect(handbook->shownChapter() == QLatin1String("04-rules.md"), "links between chapters");
+    handbook->showChapter(QStringLiteral("03-editing.md"));
+    Q_EMIT handbook->text()->anchorClicked(QUrl(QStringLiteral("08-rules.md")));
+    expect(handbook->shownChapter() == QLatin1String("08-rules.md"), "links between chapters");
     handbook->grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-handbook.png").string()));
 
@@ -1168,7 +1179,7 @@ void testHandbook()
     for (int i = 0; i < handbook->chapterList()->count(); ++i) {
         shown += handbook->chapterList()->item(i)->isHidden() ? 0 : 1;
     }
-    expect(shown == 1 && handbook->shownChapter() == QLatin1String("08-wiring.md"),
+    expect(shown == 1 && handbook->shownChapter() == QLatin1String("05-wiring.md"),
            "the search finds the wiring chapter");
     handbook->search(QString());
     expect(!handbook->chapterList()->item(0)->isHidden(), "and shows all again");
@@ -1984,6 +1995,19 @@ void testOverviewAndNewProject()
     expect(window.editor()->shownPage() == "machine" ||
                window.editor()->shownId() != window.game()->game().id,
            "Open goes to the step's place");
+
+    // Packs and Rules says what the generator writes for the switches the project leaves unset.
+    window.selectComponent(runtime::variants(*window.game()).front()->id);
+    settle();
+    window.selectPage("packs");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* rules = qobject_cast<QComboBox*>(window.editor()->fieldWidget("ini.Runtime.Rules"));
+    auto* altSound =
+        qobject_cast<QComboBox*>(window.editor()->fieldWidget("ini.Runtime.AltSound"));
+    expect(rules && rules->itemText(0).contains(QLatin1String("automatic: true")) && altSound &&
+               altSound->itemText(0).contains(QLatin1String("automatic: not written")),
+           "the rules on by the fixture's rule, no AltSound without a pack");
 
     window.newProjectOf(app::MainWindow::NewPath::CustomGame);
     settle();

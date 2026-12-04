@@ -13,7 +13,7 @@ merkt sich beides, für jede Regel und den nächsten Start.
 
 ## Zusatzeffekte und Spielregeln
 
-Regeln stehen unter den Varianten, in denen sie laufen ([Spieleinstellungen](03-game-settings.md)),
+Regeln stehen unter den Varianten, in denen sie laufen ([Spiele](07-games.md)),
 in zwei Gruppen:
 
 - **Zusatzeffekte** laufen neben dem Spiel, dem des Original-ROMs oder eines Custom Games:

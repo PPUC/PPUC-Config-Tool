@@ -1,12 +1,8 @@
-# Spieleinstellungen
+# Spiele
 
 Ein Projekt ist eine Maschine, die mehrere Spiele laufen lassen kann: das Original-ROM und Custom
 Games in Lua, jedes eine **Variante**. Die Maschine ist für alle gleich: Boards, Schalter,
 Ausgänge, LEDs, ihre Nummern und ihre Verkabelung. Was sich unterscheidet, gehört der Variante.
-
-Die Einstellungen der Maschine stehen unter `Maschine` oben im Baum, je eine Seite, und `Maschine`
-selbst hat die wichtigsten: Titel, Plattform, den Schalter der Münztür, die Game-On-Spule, ob die
-Boards die Flipper steuern, und den seriellen Port.
 
 ## Varianten
 
@@ -44,7 +40,7 @@ damit du es prüfen kannst. Es ist ein Schritt, den `Bearbeiten -> Rückgängig`
 Speichern schreibt wie bisher den Spielordner der ersten aktiven Variante in die Projektdatei; die
 Prüfungen sehen sich jede aktive Variante an. `Datei -> Exportieren...` exportiert eine Variante,
 alle für das Startmenü oder ein Custom Game für Visual Pinball X
-([Projektdateien](01-project-files.md)).
+([Projektdateien](02-project-files.md)).
 
 ## Tilt, Ball Save, Spiel ohne ROM
 
@@ -83,40 +79,15 @@ die das sagt.
 Für Williams-System-11-Spiele, die GI-Strings über eine Spule steuern: Solange die Spule an ist,
 setzt ppuc den GI-String auf die Helligkeit `An`, sonst auf `Aus` (0 bis 8).
 
-## ppuc.ini
+## Pakete und Regeln
 
-Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
-nach Aufgaben. Die der Maschine:
+Der Teil der `ppuc.ini`, der einer Variante gehört: ob ihre Packs, ihre Einfärbung und ihre Regeln
+benutzt werden, und deren Einstellungen. Die Schalter ergeben sich aus dem, was die Variante hat:
+ein AltSound-Pack schaltet `AltSound` ein, ein PUP-Pack `PUP`, eine Einfärbung
+(`pinmame/altcolor/`) `AltColor`, ein Backglass (`.directb2s`) `B2S`, eine eingeschaltete Regel
+`Rules`. Der erste Eintrag jeder Liste sagt, was das Tool schreibt, wenn sie nicht gesetzt ist
+(`automatisch: true, die Variante hat ein AltSound-Pack` oder `automatisch: nicht geschrieben, kein
+AltSound-Pack`); wähle `true` oder `false` nur, um das zu übersteuern. Was das Projekt setzt,
+gewinnt, auch `false`.
 
-- `Anzeigen`: welches DMD die Maschine hat, dann dessen Einstellungen, das Translite und der
-  Bildschirm des virtuellen DMDs. Ein DMD zu wählen schaltet es ein und die anderen aus (ihr
-  `Enabled`); `Nicht gewählt` schreibt gar kein `Enabled`, und ppucs Standardwerte gelten.
-- `Ton`: die Lautstärken, die Musik, die Sprachausgabe.
-- `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
-- `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,
-  Firmware-Updates, die Service-Werkzeuge.
-
-Die eines Spiels stehen bei seiner Variante: `Pakete und Regeln` (die Packs des ROMs, die
-Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Mit `Alle Einstellungen zeigen` ist
-die ganze `ppuc.ini` der Maschine und jeder Variante auch eine eigene Seite, nach Abschnitten wie
-in der Datei. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
-Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
-das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
-bewirkt.
-
-Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten
-Einstellungen braucht ein Spiel (das ROM, die Engine, seine Packs, das DMD). `Alle Einstellungen
-zeigen` nimmt die Experteneinstellungen dazu: Pfade, die sich aus dem Spielordner ergeben, Zeiten,
-Firmware-Updates, Details der Darstellung. Das Kästchen sagt, wie viele ausgeblendet sind, und das
-Tool merkt sich die Wahl. Eine Einstellung mit einem Wert wird immer gezeigt.
-
-Diagnosen gehören nicht zu einem Projekt: die Debug-Ausgaben, die Testmodi, `NoSound`,
-`SwitchMonitor` und Ähnliches wählst du für einen Lauf im Dialog `Mit ppuc-pinmame spielen` (Aus dem
-Tool spielen). Setzt ein Projekt trotzdem eine, etwa ein importiertes Spiel, steht sie unter `Nur
-für einen Lauf`, um sie zu löschen, und die Prüfungen warnen: Gespeichert wirkt sie bei jedem Start
-der Maschine.
-
-Ein aus config-tool importiertes Spiel hat jede Einstellung geschrieben, mit den Standardwerten
-von config-tool, weil config-tool sie alle geschrieben hat. Einstellungen in der Datei, die die
-Referenz von ppuc nicht kennt, stehen am Ende von `Betrieb` (die der Maschine) oder `Pakete und
-Regeln` (die einer Variante), unter `Nicht in ppucs Referenz`.
+Die Einstellungen der Maschine, darunter Anzeigen und Ton, stehen in [Maschine](04-machine.md).

@@ -1,0 +1,51 @@
+# Machine
+
+A project is one machine that can run several games ([Games](07-games.md)). The machine is the
+same for all of them: the platform, the boards, switches, outputs and LEDs with their numbers and
+wiring, the displays, the sound and how the machine runs.
+
+`Machine` at the top of the tree has the main settings itself: the title, the platform, the coin
+door switch, the game-on solenoid, whether the boards drive the flippers, and the serial port.
+Below it are its pages, the boards with everything on them ([Wiring](05-wiring.md),
+[Playfield](06-playfield.md)) and the attract slides ([Slides](11-slides.md)).
+
+## Displays, Sound, Attract Mode, Operation
+
+
+The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task, not in
+one form by file. The machine's:
+
+- `Displays`: which DMD the machine has, then that one's settings, the translite and the virtual
+  DMD's screen. Choosing a DMD enables it and disables the others (their `Enabled`); `Not
+  chosen` writes no `Enabled` at all, and ppuc's defaults apply.
+- `Sound`: the levels, the music, the speech.
+- `Attract Mode`: the slides on the backbox screen.
+- `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware
+  updates, the service tools.
+
+A game's are on its variant: `Packs and Rules` (the ROM's packs, colorization, the rules, the
+NVRAM) and the `Start Menu Card` ([Games](07-games.md)). With `Show all settings`, the whole `ppuc.ini` of the machine
+and of each variant is a page of its own too, by section as in the file. A setting left empty
+is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
+gives as an example, which is often the default. Hover over a setting for what it does.
+
+## Settings in tiers
+
+A page shows what a game needs and what changes how it plays; the settings in bold are the ones
+a game needs (the ROM, the engine, its packs, the DMD). `Show all settings` adds the expert ones:
+paths the game folder implies, timings, firmware updates, rendering details. The box says how
+many are hidden, and the tool remembers the choice. A setting with a value is shown either way.
+
+## Diagnostics for one run
+
+Diagnostics are not part of a project: the debug output, the bench tests, `NoSound`,
+`SwitchMonitor` and the like are chosen for one run in the Play dialog ([Project Files](02-project-files.md), Playing from the tool).
+One a project sets anyway, an imported game's for example, is listed under `For one run only`
+to be cleared, and the checks warn about it: saved, it applies on every start of the machine.
+
+## From config-tool
+
+A game imported from config-tool has every setting written, with config-tool's defaults, because
+config-tool wrote them all. Settings in the file that ppuc's reference does not know are listed at
+the end of `Operation` (the machine's) or `Packs and Rules` (a variant's), under `Not in ppuc's
+reference`.

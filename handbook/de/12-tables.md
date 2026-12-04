@@ -20,7 +20,7 @@ zieh einen Kopf, um die Spalte zu verschieben.
 - **Duplizieren**, **Kopieren**, **Einfügen** (Rechtsklick): Kopien der markierten Teile mit dem,
   was zu ihnen gehört (die Effekte eines Ausgangs, die Geräte eines Boards), jede mit der nächsten
   freien Nummer und, auf einem Board, dem nächsten freien Anschluss; siehe
-  [Bearbeiten](02-editing.md).
+  [Bearbeiten](03-editing.md).
 - **Umnummerieren...** (Rechtsklick): nummeriert die markierten Zeilen ab einer ersten Nummer, in
   Schritten, die du wählst, in der Reihenfolge, in der die Tabelle sie zeigt. Sortiere die Tabelle
   vorher, um die Reihenfolge zu wählen.

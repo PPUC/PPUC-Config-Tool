@@ -140,17 +140,6 @@ folder* there starts VPX with `-PrefPath` on it: a VPinballX.ini of its own with
 and AltSound plugins enabled, and the PPUC plugin in its `plugins/ppuc`, so VPX's usual settings
 stay as they are.
 
-## A new project
-
-`File -> New Project` asks what you want to make, and the project starts as that:
-
-- **A machine with its original ROM**: a machine converted to PPUC, whose ROM PinMAME runs. Its
-  variant is an original ROM; set the ROM on its page and add the file on its media page.
-- **A game of my own in Lua**: a custom game, its game flow (`Game Without ROM`) on.
-- **From the machine's manual**: the wizard (New Game From the Manual) makes the boards, switches
-  and coils from the manual's tables.
-- **Open or import an existing game**: `File -> Open...`.
-
 ## Opening
 
 `File -> Open...` opens a project file. It also opens a zipped game folder, and
@@ -196,7 +185,7 @@ import: config-tool's exports sometimes carried another game along.
 The import does what config-tool's export did: connector pins become GPIOs, the game's ppuc
 settings become `ppuc.ini` (every key, with config-tool's defaults), and the ROM, translites,
 colorization and music go where config-tool put them in a game folder, the music with its
-titles and credits (see [Media](06-media.md)). The roles config-tool
+titles and credits (see [Media](10-media.md)). The roles config-tool
 gave devices (trough, tilt, trough kick, ...) become the switches and coils `game.yaml` names.
 Every board, switch and LED keeps the ID it had in config-tool.
 

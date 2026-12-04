@@ -16,6 +16,7 @@ struct TierEntry {
 constexpr IniTier I = IniTier::Important;
 constexpr IniTier O = IniTier::Optional;
 constexpr IniTier E = IniTier::Expert;
+constexpr IniTier A = IniTier::Automatic;
 constexpr IniTier R = IniTier::RunTime;
 
 const std::vector<TierEntry>& tiers()
@@ -74,20 +75,19 @@ const std::vector<TierEntry>& tiers()
         {"Runtime", "DebugAudio", R},
         {"Runtime", "DebugSegments", R},
         {"Runtime", "SwitchMonitor", R},
-        // The packs and the rules: set by hand for now, to be derived from what the project
-        // holds later.
-        {"Runtime", "Rules", I},
-        {"Runtime", "AltColor", I},
+        // The packs and the rules: derived from what the project holds (runtime::derivedIniKeys).
+        {"Runtime", "Rules", A},
+        {"Runtime", "AltColor", A},
         {"Runtime", "SerumTimeout", E},
         {"Runtime", "SerumSkipFrames", E},
         {"Runtime", "SerumResolution", E},
-        {"Runtime", "PUP", I},
-        {"Runtime", "AltSound", I},
+        {"Runtime", "PUP", A},
+        {"Runtime", "AltSound", A},
         {"Runtime", "AltSoundMode", O},
         {"Runtime", "AltSoundFolder", E},
         {"Runtime", "PUPFolder", E},
         {"Runtime", "PluginDir", E},
-        {"Runtime", "B2S", I},
+        {"Runtime", "B2S", A},
         {"Runtime", "B2SSegmentAngleDegrees", E},
         {"Runtime", "B2SSegmentGlow", E},
         {"Runtime", "B2SSegmentSmoothing", E},

@@ -63,7 +63,7 @@ Packs werden gigabytegroß. Behalte sie, bis du gespeichert hast. `Entfernen` ni
 Pack heraus.
 
 Ein Projektordner hält die Packs, die Musik und den Tisch aus seinen eigenen Dateien heraus, in
-seinen Tischordnern (siehe [Projektdateien](01-project-files.md)), damit ein Repository sie nicht
+seinen Tischordnern (siehe [Projektdateien](02-project-files.md)), damit ein Repository sie nicht
 enthält. Ein Pack-Ordner kann auch von Hand in den Tischordner der Variante kopiert werden; das
 nächste Öffnen findet ihn.
 
@@ -75,6 +75,6 @@ Alles Weitere im Spielordner: das ROM (`pinmame/roms/`), Kolorierungen
 (`pinmame/altcolor/<rom>/`). `Hinzufügen...` fragt nach der Datei, dann nach dem
 Ordner, in den sie kommt. `Entfernen` nimmt die ausgewählten Dateien heraus, `Speichern unter...`
 speichert eine dort, wo du willst. Folienbilder werden bei ihren Folien gewählt (siehe
-[Folien](07-slides.md)). Die erzeugten Dateien (`io-boards.yaml`, `game.yaml`, `ppuc.ini`,
+[Folien](11-slides.md)). Die erzeugten Dateien (`io-boards.yaml`, `game.yaml`, `ppuc.ini`,
 `rules/`, `music/tracks.yaml`, `slides/slides.yaml`) sind hier keine Dateien: Sie werden aus dem
 Projekt geschrieben.

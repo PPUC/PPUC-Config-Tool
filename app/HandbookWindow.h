@@ -20,7 +20,7 @@ class HandbookWindow : public QDialog {
 public:
     explicit HandbookWindow(QWidget* parent = nullptr);
 
-    // The chapters' files, in order ("01-project-files.md", ...).
+    // The chapters' files, in order ("02-project-files.md", ...).
     [[nodiscard]] static QStringList chapters();
     // A chapter's title: its first heading.
     [[nodiscard]] static QString chapterTitle(const QString& file);

@@ -2065,6 +2065,35 @@ void ComponentEditor::addIniSettings()
         const Value* entries = stored ? stored->find(section) : nullptr;
         return entries && entries->isMap() ? entries->find(key) : nullptr;
     };
+    // A variant's packs' and rules' switches follow from what it holds unless set: say what
+    // the generator writes for them.
+    std::map<std::string, QString> automatic;
+    if (m_game->find(m_id)->kind == ComponentKind::Variant) {
+        const model::Game resolved = runtime::resolveVariant(*m_game, m_id);
+        const std::vector<runtime::DerivedIniKey> derived = runtime::derivedIniKeys(resolved);
+        const std::vector<std::tuple<const char*, runtime::DerivedReason, QString, QString>>
+            reasons = {
+                {"AltSound", runtime::DerivedReason::AltSoundPack,
+                 tr("the variant has an AltSound pack"), tr("no AltSound pack")},
+                {"PUP", runtime::DerivedReason::PupPack, tr("the variant has a PUP pack"),
+                 tr("no PUP pack")},
+                {"AltColor", runtime::DerivedReason::Colorization,
+                 tr("the variant has a colorization"), tr("no colorization")},
+                {"B2S", runtime::DerivedReason::Backglass, tr("the variant has a backglass"),
+                 tr("no backglass")},
+                {"Rules", runtime::DerivedReason::Rules, tr("the variant has rules"),
+                 tr("no rules")},
+            };
+        for (const auto& [key, reason, present, absent] : reasons) {
+            const bool on = std::any_of(derived.begin(), derived.end(),
+                                        [reason = reason](const runtime::DerivedIniKey& entry) {
+                                            return entry.reason == reason;
+                                        });
+            automatic[std::string("Runtime.") + key] =
+                on ? tr("automatic: true, %1").arg(present)
+                   : tr("automatic: not written, %1").arg(absent);
+        }
+    }
     auto addKey = [&](QFormLayout* form, const std::string& section, const std::string& key,
                       const model::IniKey* spec) {
         const std::string path = std::string(runtime::kGameIni) + "." + section + "." + key;
@@ -2085,9 +2114,12 @@ void ComponentEditor::addIniSettings()
         } else if (spec) {
             options = spec->choices;
         }
+        const auto automaticText = automatic.find(section + "." + key);
         if (!options.empty()) {
             auto* box = new QComboBox(m_content);
-            box->addItem(spec && !spec->example.empty()
+            box->addItem(automaticText != automatic.end()
+                             ? QStringLiteral("(%1)").arg(automaticText->second)
+                         : spec && !spec->example.empty()
                              ? tr("(not set; example: %1)").arg(fromView(spec->example))
                              : tr("(not set)"),
                          QString());

@@ -56,6 +56,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   games, test run), each with what it lacks and the errors and warnings found there, and a
   button to go there or to play. `File -> New Project` asks what to make: a machine with its
   original ROM, a custom game in Lua, a game from the manual, or an existing game to open.
+- The packs' and the rules' switches of `ppuc.ini` follow from what a variant holds unless the
+  project sets them: an AltSound or PUP pack, a colorization, a backglass, an enabled rule turn
+  theirs on (`Packs and Rules` says what is written).
+- The handbook along the window's structure: Getting Started (new project, overview, first
+  steps), Machine and Games instead of Game Settings, the chapters in the order of the work.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

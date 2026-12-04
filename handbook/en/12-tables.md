@@ -16,7 +16,7 @@ field. Click a column's header to sort by it; drag a header to move the column.
     A check box of a selected row works the same way.
 - **Duplicate**, **Copy**, **Paste** (right-click): copies of the selected parts with what
   belongs to them (an output's effects, a board's devices), each with the next free number and,
-  on a board, the next free connector; see [Editing](02-editing.md).
+  on a board, the next free connector; see [Editing](03-editing.md).
 - **Renumber...** (right-click): numbers the selected rows from a first number, in steps you
   choose, in the order the table shows them. Sort the table first to choose the order.
 - **Delete** (right-click, or the Delete key): the selected parts with what belongs to them.

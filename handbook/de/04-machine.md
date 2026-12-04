@@ -1,0 +1,54 @@
+# Maschine
+
+Ein Projekt ist eine Maschine, die mehrere Spiele laufen lassen kann ([Spiele](07-games.md)). Die
+Maschine ist für alle gleich: die Plattform, die Boards, Schalter, Ausgänge und LEDs mit ihren
+Nummern und ihrer Verkabelung, die Anzeigen, der Ton und wie die Maschine läuft.
+
+`Maschine` oben im Baum hat selbst die wichtigsten Einstellungen: Titel, Plattform, den Schalter
+der Münztür, die Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen Port.
+Darunter stehen ihre Seiten, die Boards mit allem darauf ([Verkabelung](05-wiring.md),
+[Spielfeld](06-playfield.md)) und die Attract-Folien ([Folien](11-slides.md)).
+
+## Anzeigen, Ton, Attract-Modus, Betrieb
+
+
+Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
+nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
+
+- `Anzeigen`: welches DMD die Maschine hat, dann dessen Einstellungen, das Translite und der
+  Bildschirm des virtuellen DMDs. Ein DMD zu wählen schaltet es ein und die anderen aus (ihr
+  `Enabled`); `Nicht gewählt` schreibt gar kein `Enabled`, und ppucs Standardwerte gelten.
+- `Ton`: die Lautstärken, die Musik, die Sprachausgabe.
+- `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
+- `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,
+  Firmware-Updates, die Service-Werkzeuge.
+
+Die eines Spiels stehen bei seiner Variante: `Pakete und Regeln` (die Packs des ROMs, die
+Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Mit `Alle Einstellungen zeigen` ist
+die ganze `ppuc.ini` der Maschine und jeder Variante auch eine eigene Seite, nach Abschnitten wie
+in der Datei. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
+Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
+das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
+bewirkt.
+
+## Einstellungen in Stufen
+
+Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten
+Einstellungen braucht ein Spiel (das ROM, die Engine, seine Packs, das DMD). `Alle Einstellungen
+zeigen` nimmt die Experteneinstellungen dazu: Pfade, die sich aus dem Spielordner ergeben, Zeiten,
+Firmware-Updates, Details der Darstellung. Das Kästchen sagt, wie viele ausgeblendet sind, und das
+Tool merkt sich die Wahl. Eine Einstellung mit einem Wert wird immer gezeigt.
+
+## Diagnosen für einen Lauf
+
+Diagnosen gehören nicht zu einem Projekt: die Debug-Ausgaben, die Testmodi, `NoSound`,
+`SwitchMonitor` und Ähnliches wählst du für einen Lauf im Dialog `Mit ppuc-pinmame spielen` ([Projektdateien](02-project-files.md), Aus dem Tool spielen). Setzt ein Projekt trotzdem eine, etwa ein importiertes Spiel, steht sie unter `Nur
+für einen Lauf`, um sie zu löschen, und die Prüfungen warnen: Gespeichert wirkt sie bei jedem Start
+der Maschine.
+
+## Aus config-tool
+
+Ein aus config-tool importiertes Spiel hat jede Einstellung geschrieben, mit den Standardwerten
+von config-tool, weil config-tool sie alle geschrieben hat. Einstellungen in der Datei, die die
+Referenz von ppuc nicht kennt, stehen am Ende von `Betrieb` (die der Maschine) oder `Pakete und
+Regeln` (die einer Variante), unter `Nicht in ppucs Referenz`.

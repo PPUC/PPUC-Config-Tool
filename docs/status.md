@@ -37,8 +37,9 @@ changed when, and why, is in the git history.
   the diagnostics in the Play dialog, `ppuc.ini` on pages by task (`model/IniPages.cpp`) with
   the DMD choice, the raw page with Show all settings, a variant's pages by its type
   (`model::variantPageTier`), the overview with its checklist (`validate/Checklist`), New
-  Project asking which way. Next: the packs' keys derived from what the project holds, the
-  handbook along the new structure.
+  Project asking which way, the packs' and rules' keys derived from what a variant holds
+  (`runtime::derivedIniKeys`), the handbook along the new structure. The proposal's five steps
+  are done.
 
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 

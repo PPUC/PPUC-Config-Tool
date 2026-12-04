@@ -362,6 +362,40 @@ void testOlderProjectGetsAVariant()
 
 } // namespace
 
+// The packs' and rules' switches of ppuc.ini follow from what the variant holds unless the
+// project sets them (runtime::derivedIniKeys).
+void testDerivedIniKeys()
+{
+    model::Game game = importMinimal();
+    const std::string variant = runtime::variants(game).front()->id;
+    std::string ini = fileOf(runtime::generateRuntimePart(game), runtime::kIniFile);
+    expect(ini.find("Rules=true") != std::string::npos,
+           "the fixture's rule turns the rules on");
+    expect(ini.find("AltSound=") == std::string::npos && ini.find("PUP=") == std::string::npos,
+           "no pack, no switch written");
+
+    model::Asset pack;
+    pack.path = "pinmame/altsound/minimal/altsound.csv";
+    pack.bytes = std::make_shared<const std::string>("ID,CHANNEL\n");
+    game.assets().push_back(pack);
+    model::Asset backglass;
+    backglass.path = "Minimal.directB2S";
+    backglass.bytes = std::make_shared<const std::string>("<B2S/>");
+    game.assets().push_back(backglass);
+    ini = fileOf(runtime::generateRuntimePart(game), runtime::kIniFile);
+    expect(ini.find("AltSound=true") != std::string::npos && ini.find("B2S=true") != std::string::npos,
+           "an AltSound pack and a backglass turn theirs on");
+
+    apply(game, edit::setField(game, variant, "ini.Runtime.AltSound", Value::string("false")));
+    ini = fileOf(runtime::generateRuntimePart(game), runtime::kIniFile);
+    expect(ini.find("AltSound=false") != std::string::npos &&
+               ini.find("AltSound=true") == std::string::npos,
+           "what the project sets wins, false included");
+    const std::vector<runtime::DerivedIniKey> derived =
+        runtime::derivedIniKeys(runtime::resolveVariant(game, variant));
+    expect(derived.size() == 3, "AltSound, B2S and Rules follow from the variant");
+}
+
 void runVariantTests()
 {
     testImportIsOneVariant();
@@ -370,4 +404,5 @@ void runVariantTests()
     testExports();
     testImportAsVariant();
     testOlderProjectGetsAVariant();
+    testDerivedIniKeys();
 }

@@ -1874,39 +1874,45 @@ void MainWindow::runExport(const std::function<project::ExportResult()>& exporte
 QString MainWindow::contextChapter() const
 {
     if (currentTable()) {
-        return QStringLiteral("05-tables.md");
+        return QStringLiteral("12-tables.md");
     }
     const std::string page = currentPage();
     if (page == "overview") {
-        return QStringLiteral("02-editing.md");
+        return QStringLiteral("01-getting-started.md");
     }
     if (page == "media") {
-        return QStringLiteral("06-media.md");
+        return QStringLiteral("10-media.md");
     }
     if (page == "playfield") {
-        return QStringLiteral("10-playfield.md");
+        return QStringLiteral("06-playfield.md");
     }
     if (page == "wiring") {
-        return QStringLiteral("08-wiring.md");
-    }
-    if (!page.empty()) {
-        return QStringLiteral("03-game-settings.md");
+        return QStringLiteral("05-wiring.md");
     }
     const std::string id = currentId();
     const Component* component = m_game && !id.empty() ? m_game->find(id) : nullptr;
+    if (!page.empty()) {
+        // The machine's pages, or a variant's.
+        return component && component->kind == ComponentKind::Variant
+                   ? QStringLiteral("07-games.md")
+                   : QStringLiteral("04-machine.md");
+    }
     if (!component) {
-        return QStringLiteral("01-project-files.md");
+        return QStringLiteral("02-project-files.md");
     }
     switch (component->kind) {
+    case ComponentKind::Variant:
+    case ComponentKind::DipSwitch:
+        return QStringLiteral("07-games.md");
     case ComponentKind::Rule:
-        return QStringLiteral("04-rules.md");
+        return QStringLiteral("08-rules.md");
     case ComponentKind::Slide:
-        return QStringLiteral("07-slides.md");
+        return QStringLiteral("11-slides.md");
     case ComponentKind::PwmEffect:
     case ComponentKind::LedEffect:
         return QStringLiteral("09-effects.md");
     default:
-        return QStringLiteral("02-editing.md");
+        return QStringLiteral("03-editing.md");
     }
 }
 
