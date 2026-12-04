@@ -1,6 +1,11 @@
 #include "Appearance.h"
 
 #include <QApplication>
+#include <QBoxLayout>
+#include <QEvent>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLabel>
 #include <QPalette>
 #include <QSettings>
 #include <QStyle>
@@ -127,6 +132,80 @@ void applyTheme(Theme theme)
     QApplication::setPalette(theme == Theme::Dark ? darkPalette()
                                                   : QApplication::style()->standardPalette());
     g_paletteSet = true;
+}
+
+namespace {
+
+// Turns a group box's title into a heading inside it, once, when the box is first shown.
+class SectionHeadings : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (event->type() == QEvent::Polish) {
+            if (auto* box = qobject_cast<QGroupBox*>(watched)) {
+                convert(box);
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    static void convert(QGroupBox* box)
+    {
+        if (box->title().isEmpty() || box->isCheckable() || !box->layout()) {
+            return;
+        }
+        auto* heading = new QLabel(box->title(), box);
+        heading->setObjectName(QStringLiteral("sectionHeading"));
+        QFont font = heading->font();
+        font.setBold(true);
+        font.setPointSizeF(font.pointSizeF() * 1.25);
+        heading->setFont(font);
+        heading->setToolTip(box->toolTip());
+        auto* boxLayout = qobject_cast<QBoxLayout*>(box->layout());
+        if (boxLayout && (boxLayout->direction() == QBoxLayout::LeftToRight ||
+                          boxLayout->direction() == QBoxLayout::RightToLeft)) {
+            // Side by side: the parts move into a row of their own, the heading above it.
+            auto* row = new QHBoxLayout;
+            row->setDirection(boxLayout->direction());
+            row->setContentsMargins(0, 0, 0, 0);
+            row->setSpacing(boxLayout->spacing());
+            while (QLayoutItem* item = boxLayout->takeAt(0)) {
+                row->addItem(item);
+            }
+            const QMargins margins = boxLayout->contentsMargins();
+            delete boxLayout;
+            auto* column = new QVBoxLayout(box);
+            column->setContentsMargins(margins);
+            column->addWidget(heading);
+            column->addLayout(row);
+        } else if (boxLayout) {
+            boxLayout->insertWidget(0, heading);
+        } else if (auto* form = qobject_cast<QFormLayout*>(box->layout())) {
+            form->insertRow(0, heading);
+        } else {
+            // A grid or another layout: left with its title.
+            delete heading;
+            return;
+        }
+        // Kept for whoever asks the box what it is (accessibility, tests).
+        box->setProperty("sectionTitle", box->title());
+        box->setTitle(QString());
+    }
+};
+
+} // namespace
+
+void installSectionHeadings()
+{
+    static SectionHeadings* filter = nullptr;
+    if (!filter && qApp) {
+        filter = new SectionHeadings(qApp);
+        qApp->installEventFilter(filter);
+    }
 }
 
 } // namespace ppucconfig::app

@@ -21,4 +21,9 @@ void applyTheme(Theme theme);
 // Whether the window shows a dark theme now, however it came about.
 [[nodiscard]] bool isDarkThemeShown();
 
+// Every titled group box of the application, when it is first shown, gets its title as a bold
+// heading inside it, larger than the text: a group box's own title is too small to tell the
+// parts of a page apart. A checkable group box keeps its title, the box it is checked by.
+void installSectionHeadings();
+
 } // namespace ppucconfig::app

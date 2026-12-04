@@ -162,6 +162,8 @@ bool changesStructure(const std::string& key)
 
 MainWindow::MainWindow()
 {
+    // The parts of every page and dialog under headings one can tell apart.
+    installSectionHeadings();
     auto* splitter = new QSplitter(this);
     m_tree = new QTreeWidget(splitter);
     m_tree->setHeaderHidden(true);
