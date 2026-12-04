@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QHeaderView>
+#include <QIcon>
 #include <QInputDialog>
 #include <QKeySequence>
 #include <QListWidget>
@@ -2030,11 +2031,20 @@ void MainWindow::showHandbook(const QString& chapter)
 
 void MainWindow::showAbout()
 {
-    QMessageBox::about(this, tr("About PPUC Config Tool"),
-                       tr("<b>PPUC Config Tool</b> %1<br>Configures PPUC machines: the boards, "
-                          "what is wired to them, and the game's rules.<br>"
-                          "<a href=\"https://github.com/PPUC\">github.com/PPUC</a>")
-                           .arg(QStringLiteral(PPUC_CONFIG_VERSION)));
+    QMessageBox box(this);
+    box.setWindowTitle(tr("About PPUC Config Tool"));
+    box.setTextFormat(Qt::RichText);
+    box.setText(tr("<b>PPUC Config Tool</b> %1<br>Configures PPUC machines: the boards, "
+                   "what is wired to them, and the game's rules.<br>"
+                   "<a href=\"https://github.com/PPUC\">github.com/PPUC</a>")
+                    .arg(QStringLiteral(PPUC_CONFIG_VERSION)));
+    // The PPUC logo, the application's icon (app/icons, packaging/icon/ppuc-logo.png).
+    const QIcon logo(QStringLiteral(":/icons/configtool-512.png"));
+    if (!logo.isNull()) {
+        box.setIconPixmap(logo.pixmap(QSize(128, 128), devicePixelRatioF()));
+    }
+    box.setStandardButtons(QMessageBox::Ok);
+    box.exec();
 }
 
 void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> path,
