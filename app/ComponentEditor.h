@@ -58,6 +58,9 @@ public:
     [[nodiscard]] LuaEditor* luaEditor() const { return m_lua; }
     // Shows a line of the shown rule's Lua.
     void showLuaLine(int line);
+    // Scrolls to the widget editing the field and puts the cursor in it; false when the form
+    // has none (an expert field hidden, a field of another page).
+    bool focusField(const QString& key);
 
     // The label of a field, translated.
     [[nodiscard]] static QString fieldLabel(model::ComponentKind kind, const std::string& key);

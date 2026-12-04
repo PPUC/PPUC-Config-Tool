@@ -86,6 +86,8 @@ namespace {
 constexpr int kIdRole = Qt::UserRole;
 // An issue's line in a rule's Lua.
 constexpr int kLineRole = Qt::UserRole + 3;
+// An issue's field.
+constexpr int kFieldRole = Qt::UserRole + 9;
 // On a heading ("Rules"): the kind it lists, for its menu.
 constexpr int kHeadingRole = Qt::UserRole + 1;
 // On a page of the game's settings ("Tilt"): the page.
@@ -231,13 +233,14 @@ MainWindow::MainWindow()
                 updateActions();
             });
     connect(m_tree, &QTreeWidget::customContextMenuRequested, this, &MainWindow::showTreeMenu);
-    connect(m_issueList, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
-        const std::string id = toUtf8(item->data(kIdRole).toString());
-        if (!id.empty()) {
-            selectComponent(id);
-            m_editor->showLuaLine(item->data(kLineRole).toInt());
-        }
-    });
+    // An issue is a link to where it can be fixed: one click goes there.
+    const auto goToIssue = [this](QListWidgetItem* item) {
+        showIssue(toUtf8(item->data(kIdRole).toString()),
+                  toUtf8(item->data(kFieldRole).toString()), item->data(kLineRole).toInt());
+    };
+    connect(m_issueList, &QListWidget::itemClicked, this, goToIssue);
+    connect(m_issueList, &QListWidget::itemActivated, this, goToIssue);
+    m_issueList->viewport()->setCursor(Qt::PointingHandCursor);
 
     createMenus();
     resize(1200, 800);
@@ -624,6 +627,88 @@ void MainWindow::selectPage(const std::string& page)
             return;
         }
         ++it;
+    }
+}
+
+void MainWindow::showIssue(const std::string& issueId, const std::string& field, int line)
+{
+    if (!m_game) {
+        return;
+    }
+    const std::string id = issueId.empty() ? m_game->game().id : issueId;
+    const Component* component = m_game->find(id);
+    if (!component) {
+        return;
+    }
+    // The page with the field: a game's or a variant's settings are on pages.
+    std::string page;
+    if (component->kind == ComponentKind::Game || component->kind == ComponentKind::Variant) {
+        const bool machine = component->kind == ComponentKind::Game;
+        if (field.rfind("ini.", 0) == 0) {
+            const std::string rest = field.substr(4);
+            const std::size_t dot = rest.find('.');
+            page = dot == std::string::npos
+                       ? std::string(model::kRawIniPage)
+                       : std::string(model::iniPage(rest.substr(0, dot), rest.substr(dot + 1)));
+        } else if (field.rfind("ioBoards.switchGroups", 0) == 0) {
+            page = "switchGroups";
+        } else if (field.rfind("ioBoards.coilGiMappings", 0) == 0) {
+            page = "coilGiMappings";
+        } else if (const model::FieldSpec* spec = model::fieldSpec(component->kind, field)) {
+            page = std::string(spec->page);
+        } else if (field.rfind("gameYaml.", 0) == 0) {
+            // A key below a block's field: the block's page ("gameYaml.tilt.switches.0").
+            const std::string rest = field.substr(9);
+            page = rest.substr(0, rest.find('.'));
+        }
+        if (page.empty() && machine) {
+            page = "machine";
+        }
+    }
+    // A page or field only Show all settings shows: switched on.
+    const auto findPage = [&]() -> QTreeWidgetItem* {
+        QTreeWidgetItemIterator it(m_tree);
+        while (*it) {
+            if (inActive(*it) && toUtf8((*it)->data(0, kIdRole).toString()) == id &&
+                (page.empty() ? !(*it)->data(0, kPageRole).isValid()
+                              : toUtf8((*it)->data(0, kPageRole).toString()) == page) &&
+                !(*it)->data(0, kHeadingRole).isValid()) {
+                return *it;
+            }
+            ++it;
+        }
+        return nullptr;
+    };
+    const auto showAll = [this] {
+        QSettings().setValue(QStringLiteral("editor/allSettings"), true);
+        rebuildTree();
+    };
+    QTreeWidgetItem* item = findPage();
+    if (!item && !ComponentEditor::showAllSettings()) {
+        showAll();
+        item = findPage();
+    }
+    if (!item) {
+        return;
+    }
+    // Already shown: its form may predate Show all settings.
+    const bool already = m_tree->currentItem() == item;
+    m_tree->setCurrentItem(item);
+    m_tree->scrollToItem(item);
+    if (already) {
+        refreshEditor();
+    }
+    if (line > 0) {
+        m_editor->showLuaLine(line);
+        return;
+    }
+    if (field.empty()) {
+        return;
+    }
+    if (!m_editor->focusField(fromUtf8(field)) && !ComponentEditor::showAllSettings()) {
+        showAll();
+        refreshEditor();
+        m_editor->focusField(fromUtf8(field));
     }
 }
 
@@ -2413,6 +2498,8 @@ void MainWindow::refreshIssues(bool rebuild)
                                 where + translated(issue.text, issue.message), m_issueList);
         item->setData(kIdRole, fromUtf8(issue.componentId));
         item->setData(kLineRole, issue.line);
+        item->setData(kFieldRole, fromUtf8(issue.field));
+        item->setToolTip(tr("Click to go where it is fixed."));
     }
     // Rebuilt for the marks of components with errors.
     if (rebuild) {

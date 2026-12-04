@@ -2029,6 +2029,59 @@ void testOverviewAndNewProject()
            "its overview says the ROM is missing");
 }
 
+// An issue is a link: one click goes to the page with its field.
+void testIssueLinks()
+{
+    QSettings().remove(QStringLiteral("editor/allSettings"));
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const model::Game& game = *window.game();
+    const model::Component* knocker = nullptr;
+    const model::Component* button = nullptr;
+    for (const model::Component* output : game.ofKind(ComponentKind::Output)) {
+        if (model::intField(output->fields, "number") == 7) {
+            knocker = output;
+        }
+    }
+    for (const model::Component* sw : game.ofKind(ComponentKind::Switch)) {
+        if (model::intField(sw->fields, "number") == 13) {
+            button = sw;
+        }
+    }
+    expect(knocker && button, "the fixture's knocker and switch 13");
+    const std::string knockerId = knocker->id;
+    window.applyEdit(edit::setField(game, knockerId, "fastFlipSwitch",
+                                    value::Value::string(button->id)));
+    window.applyEdit(edit::setField(*window.game(), knockerId, "coolDownTime",
+                                    value::Value::integer(0)));
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Runtime.DebugSwitches", value::Value::string("true")));
+    settle();
+    auto click = [&](const char* text) {
+        for (int i = 0; i < window.issueList()->count(); ++i) {
+            QListWidgetItem* item = window.issueList()->item(i);
+            if (item->text().contains(QLatin1String(text))) {
+                Q_EMIT window.issueList()->itemClicked(item);
+                settle();
+                QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+                return true;
+            }
+        }
+        return false;
+    };
+    expect(click("no cool-down") && window.editor()->shownId() == knockerId &&
+               window.editor()->fieldWidget("coolDownTime") != nullptr,
+           "a kick's missing cool-down: its output, with the field");
+    expect(click("DebugSwitches") &&
+               window.editor()->shownId() == window.game()->game().id &&
+               window.editor()->shownPage() == "operation" &&
+               window.editor()->fieldWidget("ini.Runtime.DebugSwitches") != nullptr,
+           "a diagnostic saved in the project: the machine's Operation page");
+    expect(!app::ComponentEditor::showAllSettings(), "neither needed Show all settings");
+}
+
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
 void testRunHelpers()
 {
@@ -2196,6 +2249,7 @@ int main(int argc, char** argv)
     testHelpAndWires();
     testRunHelpers();
     testOverviewAndNewProject();
+    testIssueLinks();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

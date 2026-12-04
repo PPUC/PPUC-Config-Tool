@@ -694,6 +694,24 @@ ComponentEditor::ComponentEditor(QWidget* parent)
     m_layout = new QVBoxLayout(m_content);
 }
 
+bool ComponentEditor::focusField(const QString& key)
+{
+    // A field's widget, or a part of one ("cableColors.0", a table cell's key).
+    QWidget* widget = fieldWidget(key);
+    for (QString prefix = key; !widget && prefix.contains(QLatin1Char('.'));) {
+        prefix.truncate(prefix.lastIndexOf(QLatin1Char('.')));
+        widget = fieldWidget(prefix);
+    }
+    if (!widget) {
+        return false;
+    }
+    if (auto* scroll = findChild<QScrollArea*>(); scroll && scroll->widget() == m_content) {
+        scroll->ensureWidgetVisible(widget, 20, 40);
+    }
+    widget->setFocus(Qt::OtherFocusReason);
+    return true;
+}
+
 void ComponentEditor::setEditHandler(std::function<void(edit::Command)> handler)
 {
     m_handler = std::move(handler);

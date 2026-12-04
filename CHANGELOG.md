@@ -59,6 +59,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The packs' and the rules' switches of `ppuc.ini` follow from what a variant holds unless the
   project sets them: an AltSound or PUP pack, a colorization, a backglass, an enabled rule turn
   theirs on (`Packs and Rules` says what is written).
+- An issue is a link: one click goes to the part or page with its field, the field focused,
+  Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first
   steps), Machine and Games instead of Game Settings, the chapters in the order of the work.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a

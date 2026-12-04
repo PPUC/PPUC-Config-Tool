@@ -105,6 +105,10 @@ public:
     void selectComponent(const std::string& id);
     // Selects a page of the game's settings (model::gamePages()).
     void selectPage(const std::string& page);
+    // Goes where an issue can be fixed: its component, on the page that has the field (the
+    // machine's, a variant's or ppuc.ini's by task), with Show all settings switched on when the
+    // field or page is an expert's, and the cursor in the field.
+    void showIssue(const std::string& id, const std::string& field, int line = 0);
     // Back and forward through what the window showed, as in a web browser.
     void goBack();
     void goForward();

@@ -2431,6 +2431,10 @@
         <translation>Übersichten</translation>
     </message>
     <message>
+        <source>Click to go where it is fixed.</source>
+        <translation>Klicken, um dorthin zu gehen, wo es behoben wird.</translation>
+    </message>
+    <message>
         <source>No issues.</source>
         <translation>Keine Meldungen.</translation>
     </message>
