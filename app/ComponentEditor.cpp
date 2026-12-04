@@ -1189,7 +1189,10 @@ void ComponentEditor::rebuild()
                                 [this](edit::Command command) { emitEdit(std::move(command)); },
                                 m_content),
                             1);
-    } else {
+    } else if (m_page != "wiring" && m_page != "playfield" && m_page != "media" &&
+               m_page != "library") {
+        // A page of fields keeps them at the top; a page that is one view (the wiring, the
+        // playfield, the media, the library) gives it the whole height.
         m_layout->addStretch(1);
     }
     m_filling = false;

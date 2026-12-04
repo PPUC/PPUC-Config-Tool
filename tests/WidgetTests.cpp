@@ -1740,6 +1740,10 @@ void testMachineAndVariantPages()
     auto* wiring = window.editor()->findChild<QTextBrowser*>(QStringLiteral("wiring"));
     expect(wiring && wiring->toPlainText().contains(QLatin1String("Wiring")),
            "the wiring page shows wiring.md");
+    window.resize(1200, 800);
+    window.grab();
+    expect(wiring->height() > window.editor()->height() / 2,
+           "wiring.md takes the page's height, not a strip at its top");
 
     window.selectComponent(variant);
     settle();
