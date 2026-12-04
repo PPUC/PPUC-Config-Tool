@@ -2060,9 +2060,18 @@ void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
                       "adapter, or a custom game in Visual Pinball X.");
             break;
         }
-        auto* box = new QGroupBox(tr("%1. %2").arg(number).arg(title), m_overview);
+        // The step's name as a heading inside its box: a group box's title is too small to
+        // tell the steps apart.
+        auto* box = new QGroupBox(m_overview);
         box->setObjectName(QStringLiteral("step%1").arg(number));
         auto* boxLayout = new QVBoxLayout(box);
+        auto* heading = new QLabel(tr("%1. %2").arg(number).arg(title), box);
+        heading->setObjectName(QStringLiteral("heading"));
+        QFont headingFont = heading->font();
+        headingFont.setBold(true);
+        headingFont.setPointSizeF(headingFont.pointSizeF() * 1.4);
+        heading->setFont(headingFont);
+        boxLayout->addWidget(heading);
         auto* description = new QLabel(what, box);
         description->setWordWrap(true);
         boxLayout->addWidget(description);
