@@ -183,8 +183,10 @@ void removeFile(const std::filesystem::path& root, const std::string& path)
 
 bool isLocalFile(const std::string& gamePath)
 {
-    return startsWith(gamePath, "pinmame/altsound/") || startsWith(gamePath, kPupVideos) ||
-           startsWith(gamePath, "music/") || isTableFile(gamePath);
+    // The ROM too: a manufacturer's, not the project's to publish.
+    return startsWith(gamePath, "pinmame/roms/") || startsWith(gamePath, "pinmame/altsound/") ||
+           startsWith(gamePath, kPupVideos) || startsWith(gamePath, "music/") ||
+           isTableFile(gamePath);
 }
 
 std::string tablePath(const std::string& gamePath, const std::string& gameName)

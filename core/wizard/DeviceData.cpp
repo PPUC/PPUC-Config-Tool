@@ -23,7 +23,8 @@ const std::vector<std::string> kSwitchKeys = {"number",   "description", "opto",
                                               "location", "button",      "position"};
 const std::vector<std::string> kCoilKeys = {"number",         "description", "class",
                                             "type",           "location",    "fastFlipSwitch",
-                                            "holdWinding",    "position",    "endSwitches"};
+                                            "holdWinding",    "position",    "endSwitches",
+                                            "held",           "voltage"};
 const std::vector<std::string> kFlipperKeys = {"name", "position", "powerCoil", "holdCoil"};
 const std::vector<std::string> kLedKeys = {"number", "description", "location", "position"};
 const std::vector<std::string> kLocations = {kLocationPlayfield, kLocationCabinet,
@@ -523,6 +524,21 @@ private:
                 continue;
             }
             entry.holdWinding = *hold;
+            const std::optional<bool> held = flag(item, "held", path, *description);
+            if (!held) {
+                continue;
+            }
+            entry.held = *held;
+            if (const Value* voltage = item.find("voltage"); voltage && !voltage->isNull()) {
+                entry.voltage = toNumber(voltage);
+                if (!entry.voltage || *entry.voltage <= 0) {
+                    m_errors.push_back(text::message(
+                        QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "%1 has a voltage that is no positive whole number."),
+                        where));
+                    continue;
+                }
+            }
             parsed.push_back(std::move(entry));
         }
         return parsed;
@@ -549,32 +565,6 @@ private:
                 continue;
             }
             const text::Message where = named(path, name);
-            const std::string position = scalarText(item.find("position")).value_or("");
-            const std::optional<int> button = flipperButtonNumber(platform, position);
-            if (!button) {
-                const std::string positions = joined(flipperPositions(platform));
-                m_errors.push_back(
-                    positions.empty()
-                        ? text::message(
-                              QT_TRANSLATE_NOOP("ppucconfig::core",
-                                                "%1 has position \"%2\", which %3 does not define. "
-                                                "Expected one of: (none)."),
-                              where, position, platform)
-                        : text::message(
-                              QT_TRANSLATE_NOOP("ppucconfig::core",
-                                                "%1 has position \"%2\", which %3 does not define. "
-                                                "Expected one of: %4."),
-                              where, position, platform, positions));
-                continue;
-            }
-            if (const auto it = seenPosition.find(position); it != seenPosition.end()) {
-                m_errors.push_back(text::message(
-                    QT_TRANSLATE_NOOP("ppucconfig::core",
-                                      "%1 reuses position \"%2\", already used by \"%3\"."),
-                    where, position, it->second));
-                continue;
-            }
-            seenPosition.emplace(position, name);
             const std::optional<int> power = toNumber(item.find("powerCoil"));
             const std::optional<int> hold = toNumber(item.find("holdCoil"));
             if (!power || !hold) {
@@ -584,6 +574,30 @@ private:
                     where));
                 continue;
             }
+            // The channel - and with it the button and end-of-stroke switch the ROM reads - is
+            // the driver's, so it follows from the power winding's number, not from where the
+            // flipper sits: Road Show's upper left flipper is on WPC's upper right channel.
+            // A "position" in the input is the flipper's place and named only.
+            const std::optional<std::string> channel = flipperChannelOf(platform, *power);
+            const std::optional<int> button =
+                channel ? flipperButtonNumber(platform, *channel) : std::nullopt;
+            if (!button) {
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 has powerCoil %2, which is no flipper power winding on "
+                                      "%3."),
+                    where, *power, platform));
+                continue;
+            }
+            const std::string position = *channel;
+            if (const auto it = seenPosition.find(position); it != seenPosition.end()) {
+                m_errors.push_back(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "%1 is on the same flipper channel as \"%2\"."),
+                    where, it->second));
+                continue;
+            }
+            seenPosition.emplace(position, name);
             if (*power == *hold) {
                 m_errors.push_back(
                     text::message(QT_TRANSLATE_NOOP("ppucconfig::core",

@@ -172,6 +172,7 @@ public:
         nameBoards();
         reportBoardsCarryingNoDevices();
         reportMotors();
+        reportHeld();
         if (m_positionsUsed > 0) {
             m_plan.note(text::message(
                 QT_TRANSLATE_NOOP(
@@ -232,8 +233,17 @@ private:
                 // gun search takes about twenty seconds.
                 const bool isMotor = entry.type == "motor";
                 const bool unbounded = entry.holdWinding || isMotor;
-                coil.power = powerFor(entry.coilClass, entry.type);
+                coil.power = isMotor && entry.voltage ? motorPowerFor(*entry.voltage)
+                                                      : powerFor(entry.coilClass, entry.type);
                 coil.maxPulseTime = unbounded ? 0 : kMaxPulseTimeMs;
+                // One the ROM holds: a cautious kick, a quarter of the power after it, and a
+                // bound that keeps a stuck output from cooking the coil. Meant to be tuned on
+                // the machine.
+                if (entry.held && !unbounded) {
+                    coil.holdPowerActivationTime = kHeldKickMs;
+                    coil.holdPower = kHeldHoldPower;
+                    coil.maxPulseTime = kHeldMaxPulseTimeMs;
+                }
                 // A sling or a jet: its switch fires it on the board, for this long.
                 coil.minPulseTime = !unbounded && entry.fastFlipSwitch ? kKickPulseTimeMs : 0;
                 coil.holdWinding = entry.holdWinding;
@@ -808,12 +818,22 @@ private:
             if (coil.entry.type != "motor") {
                 continue;
             }
-            const text::Message head = text::message(
-                QT_TRANSLATE_NOOP(
-                    "ppucconfig::core",
-                    "\"%1\" (coil %2) is a motor, driven at %3 of 255 for a low-voltage motor on "
-                    "a high-voltage rail."),
-                coil.entry.description, coil.entry.number, coil.power);
+            const text::Message head =
+                coil.entry.voltage
+                    ? text::message(
+                          QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "\"%1\" (coil %2) is a %3 V motor, driven at %4 of "
+                                            "255 on the %5 V coil rail. Check the voltage on the "
+                                            "machine before it runs."),
+                          coil.entry.description, coil.entry.number, *coil.entry.voltage,
+                          coil.power, kCoilRailVolts)
+                    : text::message(
+                          QT_TRANSLATE_NOOP(
+                              "ppucconfig::core",
+                              "\"%1\" (coil %2) is a motor, driven at %3 of 255 for a "
+                              "low-voltage motor on a high-voltage rail: the manual gives no "
+                              "voltage. Measure it on the machine and set the power."),
+                          coil.entry.description, coil.entry.number, coil.power);
             if (!coil.entry.endSwitches.empty()) {
                 std::vector<text::Message> ends;
                 for (const int end : coil.entry.endSwitches) {
@@ -836,6 +856,23 @@ private:
                         "longest run and set a maximum pulse time above it."),
                     head));
             }
+        }
+    }
+
+    // The coils the ROM holds: cautious values, to be tuned on the machine.
+    void reportHeld()
+    {
+        for (const PlannedCoil& coil : m_plan.coils) {
+            if (coil.holdPower == 0) {
+                continue;
+            }
+            m_plan.note(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "\"%1\" (coil %2) is held: full power for %3 ms, then %4 of "
+                                  "255, for at most %5 ms. Cautious values: watch it on the "
+                                  "machine and set the kick, the hold and the bound it needs."),
+                coil.entry.description, coil.entry.number, coil.holdPowerActivationTime,
+                coil.holdPower, coil.maxPulseTime));
         }
     }
 

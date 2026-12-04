@@ -10,6 +10,11 @@
 //   ppuc-config table <project> [<package.zip | table folder>] [--variant TITLE|ID]
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
+//   ppuc-config save <project file | project folder> [--author NAME]
+//   ppuc-config add-variant <project file | project folder> <game> [--title TITLE]
+//                           [--author NAME]
+//   ppuc-config wizard <devices.json> <new.ppuc | project folder> [--title TITLE]
+//                      [--author NAME]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -23,6 +28,8 @@
 #include <string>
 #include <vector>
 
+#include "edit/History.h"
+#include "edit/VariantImport.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
 #include "io/TarGz.h"
@@ -36,6 +43,8 @@
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
 #include "validate/Validation.h"
+#include "wizard/DeviceData.h"
+#include "wizard/GameBuilder.h"
 
 namespace {
 
@@ -54,7 +63,14 @@ int usage()
                  "  ppuc-config table <project> [<package.zip | table folder>] "
                  "[--variant TITLE|ID]\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
-                 "  ppuc-config wiring <project> [wiring.md]\n";
+                 "  ppuc-config wiring <project> [wiring.md]\n"
+                 "  ppuc-config save <project file | project folder> [--author NAME]\n"
+                 "  ppuc-config add-variant <project file | project folder> <game> "
+                 "[--title TITLE]\n"
+                 "                          [--author NAME]\n"
+                 "  ppuc-config wizard <devices.json> <new.ppuc | project folder> "
+                 "[--title TITLE]\n"
+                 "                     [--author NAME]\n";
     return 2;
 }
 
@@ -198,6 +214,121 @@ int importGame(const std::filesystem::path& source, const std::filesystem::path&
     }
     std::cout << "wrote " << target.string() << '\n';
     return 0;
+}
+
+int saveTo(model::Game& game, const std::filesystem::path& target, const std::string& author)
+{
+    project::SaveOptions options;
+    options.toolVersion = PPUC_CONFIG_VERSION;
+    options.author = author;
+    const project::SaveResult saved = project::saveProject(game, target, options);
+    printAll("issue: ", saved.issues);
+    if (!saved.ok) {
+        std::cerr << "error: " << saved.error << '\n';
+        return 1;
+    }
+    std::cout << "wrote " << io::utf8FromPath(target) << '\n';
+    return 0;
+}
+
+// Only a project is saved in place: a game folder or a download would become one.
+bool isProject(const std::filesystem::path& path)
+{
+    std::error_code code;
+    return project::hasProjectExtension(path) ||
+           std::filesystem::exists(path / "project" / "manifest.json", code);
+}
+
+// File -> Save: what the window writes when a project is opened and saved, for files put into
+// a table folder or project/media/ by hand, or an edit made outside the tool.
+int saveProject(const std::filesystem::path& source, const std::string& author)
+{
+    if (!isProject(source)) {
+        std::cerr << "error: " << io::utf8FromPath(source)
+                  << " is no project file or project folder; ppuc-config import makes one\n";
+        return 1;
+    }
+    std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    return saveTo(*game, source, author);
+}
+
+// File -> Add Variant From...: another game of the machine as a further variant.
+int addVariant(const std::filesystem::path& source, const std::filesystem::path& other,
+               const std::string& title, const std::string& author)
+{
+    if (!isProject(source)) {
+        std::cerr << "error: " << io::utf8FromPath(source)
+                  << " is no project file or project folder\n";
+        return 1;
+    }
+    std::optional<model::Game> game = open(source);
+    std::optional<model::Game> imported = game ? open(other) : std::nullopt;
+    if (!game || !imported) {
+        return 1;
+    }
+    edit::VariantImport added = edit::importAsVariant(*game, *imported);
+    if (added.variantId.empty()) {
+        std::cerr << "error: " << io::utf8FromPath(other) << " has no enabled variant\n";
+        return 1;
+    }
+    for (const text::Message& difference : added.differences) {
+        std::cout << "difference: " << text::render(difference) << '\n';
+    }
+    for (const text::Message& note : added.notes) {
+        std::cout << "note: " << text::render(note) << '\n';
+    }
+    edit::History history;
+    history.apply(*game, added.command);
+    if (!title.empty()) {
+        if (model::Component* variant = game->find(added.variantId)) {
+            variant->fields.set("title", value::Value::string(title));
+        }
+    }
+    runtime::ensureRuleRoles(*game);
+    return saveTo(*game, source, author);
+}
+
+// File -> New Game From the Manual, from the device data the manual's pages gave (the prompt's
+// JSON): the machine with its ROM variant, as a new project.
+int wizardGame(const std::filesystem::path& json, const std::filesystem::path& target,
+               const std::string& title, const std::string& author)
+{
+    const std::optional<std::string> text = io::readTextFile(json);
+    if (!text) {
+        std::cerr << "error: cannot read " << io::utf8FromPath(json) << '\n';
+        return 1;
+    }
+    std::error_code code;
+    if (std::filesystem::exists(target, code) &&
+        !(std::filesystem::is_directory(target, code) &&
+          std::filesystem::is_empty(target, code))) {
+        std::cerr << "error: " << io::utf8FromPath(target) << " exists already\n";
+        return 1;
+    }
+    const wizard::ParseResult parsed = wizard::parseDeviceData(*text);
+    printAll("error: ", parsed.errors);
+    if (!parsed.data) {
+        return 1;
+    }
+    printAll("skipped: ", parsed.data->skipped);
+    wizard::BuildOptions options;
+    options.sourceJson = *text;
+    wizard::WizardBuild build = wizard::buildGame(*parsed.data, options);
+    std::cout << build.heading << '\n';
+    printAll("  ", build.willCreate);
+    printAll("note: ", build.notes);
+    model::Game game = std::move(build.game);
+    const std::string id = runtime::ensureVariant(game);
+    runtime::ensureRuleRoles(game);
+    if (!title.empty()) {
+        if (model::Component* variant = game.find(id)) {
+            variant->fields.set("title", value::Value::string(title));
+        }
+    }
+    return saveTo(game, target, author);
 }
 
 // The variant a title or an ID names; empty with an error when none does.
@@ -348,6 +479,7 @@ int main(int argc, char** argv)
     std::string author;
     std::string contentGame;
     std::string variant;
+    std::string title;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -355,6 +487,8 @@ int main(int argc, char** argv)
             author = args[++i];
         } else if (args[i] == "--game" && i + 1 < args.size()) {
             contentGame = args[++i];
+        } else if (args[i] == "--title" && i + 1 < args.size()) {
+            title = args[++i];
         } else if (args[i] == "--variant" && i + 1 < args.size()) {
             variant = args[++i];
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
@@ -407,6 +541,15 @@ int main(int argc, char** argv)
     }
     if (command == "check" && positional.size() == 2) {
         return check(path(1), checker);
+    }
+    if (command == "save" && positional.size() == 2) {
+        return saveProject(path(1), author);
+    }
+    if (command == "add-variant" && positional.size() == 3) {
+        return addVariant(path(1), path(2), title, author);
+    }
+    if (command == "wizard" && positional.size() == 3) {
+        return wizardGame(path(1), path(2), title, author);
     }
     return usage();
 }

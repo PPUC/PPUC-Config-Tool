@@ -61,8 +61,8 @@ std::string format()
            "                  \"button\", \"location\", \"position\" } ],\n"
            "  \"coils\":    [ { \"number\", \"description\", \"class\", and optionally \"type\",\n"
            "                  \"location\", \"fastFlipSwitch\", \"endSwitches\",\n"
-           "                  \"holdWinding\", \"position\" } ],\n"
-           "  \"flippers\": [ { \"name\", \"position\", \"powerCoil\", \"holdCoil\" } ],\n"
+           "                  \"holdWinding\", \"held\", \"voltage\", \"position\" } ],\n"
+           "  \"flippers\": [ { \"name\", \"powerCoil\", \"holdCoil\" } ],\n"
            "  \"flashers\": [ { \"number\", \"description\", and optionally \"location\", "
            "\"position\" } ],\n"
            "  \"lamps\":    [ { \"number\", \"description\", and optionally \"location\", "
@@ -150,15 +150,22 @@ std::string rules(const std::string& platform)
         "Do not give it \"endSwitches\". Its position switches (\"Gun Position\" and the\n"
         "like) belong in the switch list like any other: the ROM reads them and stops the\n"
         "motor itself. An end switch would stop it on the board as well, and a motor\n"
-        "parked on that switch could then never be started again.",
+        "parked on that switch could then never be started again. Where the manual gives\n"
+        "a motor's voltage (\"12V\", \"20V\"), put it in \"voltage\" as a number; leave it\n"
+        "out otherwise.",
+
+        "A diverter, a gate, a lock-up or post pin - a coil the game keeps energised for a\n"
+        "while rather than pulsing - gets \"held\": true. Not a trap door with a hold\n"
+        "winding of its own (\"holdWinding\"), not a flipper, not a motor.",
 
         "If two solenoid rows drive one device as a power and a hold winding - the same\n"
         "coil part number, named \"... High\" and \"... Hold\" - put \"holdWinding\": true on\n"
         "the hold one. Flippers are the exception: they go in \"flippers\" instead.",
 
         "Flippers come from the solenoid table's flipper block, which lists them as pairs.\n"
-        "Each entry names its two coil numbers and a position, one of:\n"
-        "  lowerRight, lowerLeft, upperRight, upperLeft\n"
+        "Each entry has a \"name\" saying where the flipper sits (\"Upper Left\") and its\n"
+        "two coil numbers, \"powerCoil\" and \"holdCoil\". The tool knows the driver channel\n"
+        "from the coil numbers; a flipper may sit elsewhere than its channel's name says.\n"
         "Use the numbers printed in the table, as everywhere else. Where the ROM drives a\n"
         "winding on a different number, the tool converts it.\n"
         "Do not create flipper button or end-of-stroke switches - the tool creates those\n"
@@ -257,7 +264,7 @@ std::string example()
     { "number": 30, "description": "Lower Right Flipper Hold", "class": "lowPower" }
   ],
   "flippers": [
-    { "name": "Lower Right", "position": "lowerRight", "powerCoil": 29, "holdCoil": 30 }
+    { "name": "Lower Right", "powerCoil": 29, "holdCoil": 30 }
   ],
   "flashers": [ { "number": 17, "description": "Headquarters" } ],
   "lamps": [

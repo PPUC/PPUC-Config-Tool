@@ -124,7 +124,7 @@ void prompt()
     expect(contains(text, "The machine is a WPC game"), "the prompt names the platform");
     expect(contains(text, "RULES\n\n 1. The numbers are the manual's own."),
            "the rules are numbered as config-tool numbers them");
-    expect(contains(text, "\n10. Dedicated or direct switches"), "rule 10 is the direct switches");
+    expect(contains(text, "\n11. Dedicated or direct switches"), "rule 11 is the direct switches");
     expect(contains(text, "      \"switches\" = Switch Locations\n"),
            "the diagram keys are listed with their pages");
     expect(contains(text, "      \"flipperLeft\"  = playfield x 0, y 0\n"),
@@ -209,9 +209,9 @@ void parser()
            "a flag that is not one");
     expect(contains(errorsOf(withGame(R"("flippers": [ { "name": "Middle", "position": "middle",
                                          "powerCoil": 1, "holdCoil": 2 } ])")),
-                    "flippers[0] (\"Middle\") has position \"middle\", which WPC does not "
-                    "define. Expected one of: lowerRight, lowerLeft, upperRight, upperLeft."),
-           "a flipper position the platform does not have");
+                    "flippers[0] (\"Middle\") has powerCoil 1, which is no flipper power "
+                    "winding on WPC."),
+           "a flipper on no flipper channel");
     expect(contains(errorsOf(withGame(R"("flippers": [ { "name": "LR", "position": "lowerRight",
                                          "powerCoil": 29, "holdCoil": 30 } ])")),
                     "Flipper \"LR\" names powerCoil 29, which is not in the coils section."),
@@ -620,6 +620,60 @@ void positionsAndPages()
     expect(refused, "a page that is not a picture is said to be left out");
 }
 
+
+// Road Show (gaps found making its project): an upper left flipper on WPC's upper right channel,
+// coils the ROM holds, a motor of a known voltage, and what WPC fixes for every machine.
+void roadShow()
+{
+    const wizard::ParseResult parsed = wizard::parseDeviceData(withGame(R"(
+        "switches": [ { "number": 22, "description": "Coin Door Closed", "location": "cabinet" } ],
+        "coils": [
+          { "number": 4, "description": "Right Ramp Diverter", "class": "lowPower", "held": true },
+          { "number": 23, "description": "Bulldozer Motor", "class": "lowPower", "type": "motor",
+            "voltage": 12 },
+          { "number": 28, "description": "Shaker Motor", "class": "lowPower", "type": "motor" },
+          { "number": 33, "description": "Upper Left Flipper Power", "class": "highPower" },
+          { "number": 34, "description": "Upper Left Flipper Hold", "class": "lowPower" },
+          { "number": 35, "description": "Middle Left Flipper Power", "class": "highPower" },
+          { "number": 36, "description": "Middle Left Flipper Hold", "class": "lowPower" } ],
+        "flippers": [
+          { "name": "Upper Left", "position": "upperLeft", "powerCoil": 33, "holdCoil": 34 },
+          { "name": "Middle Left", "powerCoil": 35, "holdCoil": 36 } ])"));
+    expect(parsed.data.has_value(), "Road Show's devices parse");
+    if (!parsed.data) {
+        return;
+    }
+    const wizard::WizardBuild built = wizard::buildGame(*parsed.data, {});
+    const model::Game& game = built.game;
+    expect(model::textField(numbered(game, ComponentKind::Switch, 116).fields, "description") ==
+                   "Upper Left Flipper Button" &&
+               model::textField(numbered(game, ComponentKind::Switch, 118).fields,
+                                "description") == "Middle Left Flipper Button",
+           "a flipper gets its channel's button from its coils and keeps its own name");
+    const Component& diverter = numbered(game, ComponentKind::Output, 4);
+    expect(model::intField(diverter.fields, "holdPowerActivationTime") == 50 &&
+               model::intField(diverter.fields, "holdPower") == 64 &&
+               model::intField(diverter.fields, "maxPulseTime") == 2000,
+           "a held coil: a cautious kick, a quarter after it, bounded at two seconds");
+    expect(model::intField(numbered(game, ComponentKind::Output, 23).fields, "power") == 64 &&
+               model::intField(numbered(game, ComponentKind::Output, 28).fields, "power") == 64,
+           "a motor's power follows its voltage, and is a quarter without one");
+    const Value& fields = game.game().fields;
+    const Value* gameOn = model::fieldAt(fields, "ioBoards.gameOnSolenoid");
+    const Value* coinDoor = model::fieldAt(fields, "ioBoards.coinDoorClosedSwitch");
+    const Value* boardFlippers = model::fieldAt(fields, "ioBoards.boardFlippers");
+    expect(gameOn && gameOn->toInteger() == 31 && coinDoor && coinDoor->toInteger() == 22 &&
+               boardFlippers && boardFlippers->toBool(),
+           "WPC's game-on solenoid, coin door switch and board flippers");
+
+    expect(contains(errorsOf(withGame(R"(
+        "coils": [ { "number": 33, "description": "P", "class": "highPower" },
+                   { "number": 34, "description": "H", "class": "lowPower" } ],
+        "flippers": [ { "name": "A", "powerCoil": 33, "holdCoil": 34 },
+                      { "name": "B", "powerCoil": 33, "holdCoil": 34 } ])")),
+                    "is on the same flipper channel as \"A\""),
+           "two flippers on one channel");
+}
 } // namespace
 
 void runWizardTests()
@@ -627,6 +681,7 @@ void runWizardTests()
     prompt();
     parser();
     build();
+    roadShow();
     optoColumns();
     allocationParity();
     positionsAndPages();

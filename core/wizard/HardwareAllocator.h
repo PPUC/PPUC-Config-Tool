@@ -53,6 +53,9 @@ struct PlannedCoil {
     int power = 0;
     int maxPulseTime = 0;
     int minPulseTime = 0;
+    // A held coil: full power for holdPowerActivationTime, then holdPower.
+    int holdPower = 0;
+    int holdPowerActivationTime = 0;
     bool holdWinding = false;
     bool ignoreGameOn = false;
     // Switches that cut the output on the board: a motor's end positions, a flipper power

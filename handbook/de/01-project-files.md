@@ -57,8 +57,8 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
 
 Die großen Dateien, mit denen ein Spiel spielt, liegen nicht zwischen den Dateien eines
 Projektordners, damit ein Repository das Spiel enthält und nicht Gigabytes an Medien: der Tisch
-von Visual Pinball X (`.vpx`) und sein Backglass (`.directb2s`), die PUP- und AltSound-Packs und
-die Musik. Ein Projektordner hält sie in `tables/` neben `project/`, einen *Tischordner* je
+von Visual Pinball X (`.vpx`) und sein Backglass (`.directb2s`), das ROM, die PUP- und
+AltSound-Packs und die Musik. Ein Projektordner hält sie in `tables/` neben `project/`, einen *Tischordner* je
 Variante, so angelegt, wie Visual Pinball X einen Tisch mit allem hält, womit er spielt:
 
 ```
@@ -90,6 +90,10 @@ Spielordner einer Variante, `ppuc-config stick <Projekt> <Spieleordner>` das, wa
 exportieren` schreibt, `ppuc-config vpx <Projekt> <Tisch.vpx> --variant <Titel>` ein Custom
 Game neben einen Tisch von Visual Pinball X, und `ppuc-config table <Projekt> [<Paket.zip>]
 --variant <Titel>` den Tischordner einer Variante, oder mit einem `.zip` ihr Tischpaket.
+`ppuc-config save <Projekt>` öffnet und speichert eine Projektdatei oder einen Projektordner wie
+`Datei -> Speichern`, damit von Hand in einen Tischordner gelegte Dateien zum Projekt gehören;
+`ppuc-config add-variant <Projekt> <Spiel> [--title <Titel>]` fügt ein weiteres Spiel der
+Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`.
 
 ## Ausführen
 

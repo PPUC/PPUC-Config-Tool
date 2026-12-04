@@ -13,6 +13,9 @@ struct PlatformTable {
     // offered.
     std::vector<std::pair<std::string, std::pair<int, int>>> flippers;
     std::map<int, int> flipperCoils;
+    // The manual's power winding of each flipper channel, to the channel.
+    std::map<int, std::string> flipperChannelByPowerCoil;
+    MachineNumbers machine;
 };
 
 const std::map<std::string, PlatformTable, std::less<>>& platformTables()
@@ -35,7 +38,12 @@ const std::map<std::string, PlatformTable, std::less<>>& platformTables()
            {"upperRight", {116, 115}},
            {"upperLeft", {118, 117}}},
           // PinMAME uses 29-31 itself (state bits, game on), so the lower flippers move to 45-48.
-          {{29, 45}, {30, 46}, {31, 47}, {32, 48}}}},
+          {{29, 45}, {30, 46}, {31, 47}, {32, 48}},
+          // Fliptronic II: 29/30 lower right, 31/32 lower left, 33/34 upper right, 35/36 upper
+          // left, power winding first. The channel is the driver's, not where the flipper sits.
+          {{29, "lowerRight"}, {31, "lowerLeft"}, {33, "upperRight"}, {35, "upperLeft"}},
+          // PinMAME's game-on solenoid, and the coin door's switch in the matrix.
+          {31, 22}}},
     };
     return tables;
 }
@@ -97,6 +105,23 @@ std::optional<int> flipperEosNumber(std::string_view platform, std::string_view 
     return numbers ? std::optional<int>(numbers->second) : std::nullopt;
 }
 
+std::optional<std::string> flipperChannelOf(std::string_view platform, int manualPowerCoil)
+{
+    if (const PlatformTable* table = tableOf(platform)) {
+        const auto found = table->flipperChannelByPowerCoil.find(manualPowerCoil);
+        if (found != table->flipperChannelByPowerCoil.end()) {
+            return found->second;
+        }
+    }
+    return std::nullopt;
+}
+
+MachineNumbers machineNumbers(std::string_view platform)
+{
+    const PlatformTable* table = tableOf(platform);
+    return table ? table->machine : MachineNumbers{};
+}
+
 int flipperCoilNumber(std::string_view platform, int manualNumber)
 {
     if (const PlatformTable* table = tableOf(platform)) {
@@ -134,6 +159,11 @@ int powerFor(std::string_view coilClass, std::string_view type)
     // that a class with a lower power can be added here without the input changing.
     (void)coilClass;
     return type == "motor" ? kMotorPower : kCoilPower;
+}
+
+int motorPowerFor(int volts)
+{
+    return std::clamp((volts * 255 + kCoilRailVolts / 2) / kCoilRailVolts, 1, 255);
 }
 
 } // namespace ppucconfig::wizard

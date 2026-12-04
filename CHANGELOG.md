@@ -27,6 +27,14 @@ tagged; the changes since the last tag are listed under *Next version*.
   a table played in VPX) is named after the variant alone: `ppuc/trinity/`.
 - The tree's `Tables` are `Summaries` now: the machine's parts under `Machine`, the rules and DIP
   switches under `Variants`.
+- `ppuc-config save`, `add-variant` and `wizard`: open and save a project, add a game as a
+  variant, and build a game from the manual's device data, without the window.
+- The ROM is a local file like the packs: a project folder keeps it in its table folder, out of
+  git.
+- New Game From the Manual: a flipper's channel follows from its coil numbers (Road Show's upper
+  left flipper is on WPC's upper right channel); WPC's game-on solenoid, coin door switch and
+  board flippers are set; a coil marked `held` gets a cautious kick and hold, a motor the power
+  for its `voltage`.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

@@ -57,7 +57,7 @@ is a `.lua` file of its own in `project/rules/`.
 
 The large files a game plays with are not kept among a project folder's files, so that a
 repository holds the game and not gigabytes of media: the Visual Pinball X table (`.vpx`) and its
-backglass (`.directb2s`), the PUP and AltSound packs, and the music. A project folder keeps them
+backglass (`.directb2s`), the ROM, the PUP and AltSound packs, and the music. A project folder keeps them
 in `tables/` beside `project/`, one *table folder* per variant, laid out as Visual Pinball X
 keeps a table with everything it plays with:
 
@@ -88,7 +88,10 @@ On the command line, `ppuc-config export <project> <folder> --variant <title>` w
 variant's game folder, `ppuc-config stick <project> <games folder>` what `Export To USB Stick`
 writes, `ppuc-config vpx <project> <table.vpx> --variant <title>` a custom game beside a
 Visual Pinball X table, and `ppuc-config table <project> [<package.zip>] --variant <title>` a
-variant's table folder, or with a `.zip` its table package.
+variant's table folder, or with a `.zip` its table package. `ppuc-config save <project>` opens
+and saves a project file or folder as `File -> Save` does, so that files put into a table folder
+by hand become the project's; `ppuc-config add-variant <project> <game> [--title <title>]` adds
+another game of the machine as a variant, as `File -> Add Variant From...` does.
 
 ## Running it
 

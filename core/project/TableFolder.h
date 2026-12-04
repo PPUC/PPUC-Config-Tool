@@ -18,11 +18,11 @@ namespace ppucconfig::project {
 //   <Table>.ppuc.yaml                which game plays in place of the table's ROM (custom games)
 //   ppuc/<game>/                     the variant's game folder: game.yaml, io-boards.yaml,
 //                                    ppuc.ini, rules/, scoreboard/, music/ (music: local files)
-//   pinmame/roms/, pinmame/altsound/<rom>/   PinMAME's files; the AltSound pack is local
+//   pinmame/roms/, pinmame/altsound/<rom>/   PinMAME's files: the ROM and the AltSound pack, local
 //   pupvideos/<rom>/                 the PUP pack (local files)
 //
-// Local files are the large media a game plays with but a repository does not keep: the table,
-// its backglass, the PUP and AltSound packs and the music. In the project they are assets as any
+// Local files are what a game plays with but a repository does not keep: the table, its
+// backglass, the ROM (the manufacturer's), the PUP and AltSound packs and the music. In the project they are assets as any
 // other (the variant's own under project/media/variants/<id>/, the machine's at their place); a
 // project folder keeps them in tables/ beside project/, not among its own files: a variant's in
 // its table folder, the machine's in tables/shared/ at their game folder paths. tables/ ignores

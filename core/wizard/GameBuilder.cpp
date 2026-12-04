@@ -62,6 +62,25 @@ public:
             model::setFieldAt(fields, std::string(runtime::kGameIni) + ".Game.Rom",
                               Value::string(m_devices.game.rom));
         }
+        // What the platform fixes for every machine: ppuc refuses a custom game whose game-on
+        // coil the machine does not declare, and the coin door switch turns the high power off.
+        const std::string ioBoards = runtime::kGameIoBoards;
+        const MachineNumbers machine = machineNumbers(m_devices.game.platform);
+        if (machine.gameOnSolenoid != 0) {
+            model::setFieldAt(fields, ioBoards + ".gameOnSolenoid",
+                              Value::integer(machine.gameOnSolenoid));
+        }
+        if (machine.coinDoorClosedSwitch != 0 &&
+            std::any_of(plan.switches.begin(), plan.switches.end(), [&](const auto& planned) {
+                return planned.entry.number == machine.coinDoorClosedSwitch;
+            })) {
+            model::setFieldAt(fields, ioBoards + ".coinDoorClosedSwitch",
+                              Value::integer(machine.coinDoorClosedSwitch));
+        }
+        // The boards drive the flippers from their buttons, as the wizard wires them.
+        if (!m_devices.flippers.empty()) {
+            model::setFieldAt(fields, ioBoards + ".boardFlippers", Value::boolean(true));
+        }
 
         addComponents(game, plan);
         addLocationPages(game, build);
@@ -214,8 +233,8 @@ private:
             fields.set("board", Value::string(boardIds[coil->board]));
             port(fields, coil->board, coil->pin);
             fields.set("power", Value::integer(coil->power));
-            fields.set("holdPower", Value::integer(0));
-            fields.set("holdPowerActivationTime", Value::integer(0));
+            fields.set("holdPower", Value::integer(coil->holdPower));
+            fields.set("holdPowerActivationTime", Value::integer(coil->holdPowerActivationTime));
             fields.set("minPulseTime", Value::integer(coil->minPulseTime));
             fields.set("maxPulseTime", Value::integer(coil->maxPulseTime));
             const auto fastFlip = coil->entry.fastFlipSwitch

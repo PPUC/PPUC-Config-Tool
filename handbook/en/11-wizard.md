@@ -24,3 +24,20 @@ How the devices are spread over the boards follows config-tool: by their positio
 playfield where there is one, jets and slingshots on boards of their own, each flipper's button,
 end-of-stroke switch and windings on one board. The JSON is kept in the project, so the game can
 be built again from a corrected version.
+
+What the tool sets by itself:
+
+- **A flipper's channel** follows from its coil numbers, not from where it sits: its button and
+  end-of-stroke switch are the ones the ROM reads for that channel. Road Show's upper left
+  flipper is on WPC's upper right channel (33/34, button 116); it keeps the name the JSON gives
+  it.
+- **What WPC fixes for every machine**: the game-on solenoid (31), the coin door switch (22,
+  when the switch list has it) and that the boards drive the flippers.
+- **Cautious drive values**, to be tuned on the machine: a coil marked `held` (a diverter, a
+  gate, a lock-up pin) kicks at full power for 50 ms, then holds at 64 of 255 for at most two
+  seconds; a motor runs at 64 of 255, or at the power for its `voltage` on the 48 V coil rail
+  when the manual gives one. The preview lists each of them.
+
+On the command line, `ppuc-config wizard <devices.json> <new.ppuc | project folder>
+[--title TITLE]` builds the game from the JSON and saves it, with the original ROM as its
+variant.

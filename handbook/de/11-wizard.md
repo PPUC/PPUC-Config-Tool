@@ -25,3 +25,19 @@ Wie die Geräte auf die Boards verteilt werden, folgt config-tool: nach ihrer Po
 Spielfeld, wo es eine gibt, Jets und Slingshots auf eigenen Boards, Taste, End-of-Stroke-Schalter
 und Wicklungen jedes Flippers auf einem Board. Das JSON wird im Projekt aufbewahrt, so kann das
 Spiel aus einer korrigierten Fassung neu gebaut werden.
+
+Was das Tool selbst setzt:
+
+- **Den Kanal eines Flippers** bestimmen seine Spulennummern, nicht wo er sitzt: Seine Taste und
+  sein End-of-Stroke-Schalter sind die, die das ROM für diesen Kanal liest. Der obere linke
+  Flipper von Road Show hängt am oberen rechten Kanal von WPC (33/34, Taste 116); er behält den
+  Namen, den das JSON ihm gibt.
+- **Was WPC für jede Maschine festlegt**: den Game-On-Solenoid (31), den Münztür-Schalter (22,
+  wenn die Schalterliste ihn hat) und dass die Boards die Flipper ansteuern.
+- **Vorsichtige Werte**, an der Maschine anzupassen: Eine Spule mit `held` (ein Diverter, ein
+  Gate, ein Lock-Pin) bekommt 50 ms volle Leistung, dann 64 von 255 für höchstens zwei Sekunden;
+  ein Motor läuft mit 64 von 255, oder mit der Leistung für seine `voltage` auf der 48-V-Schiene
+  der Spulen, wenn die Anleitung sie nennt. Die Vorschau listet jede davon.
+
+Auf der Kommandozeile baut `ppuc-config wizard <devices.json> <new.ppuc | Projektordner>
+[--title TITEL]` das Spiel aus dem JSON und speichert es, mit dem Original-ROM als Variante.

@@ -54,12 +54,17 @@ struct CoilEntry {
     std::vector<int> endSwitches;
     // The hold half of a pair driven as two outputs (a trap door's "High" and "Hold").
     bool holdWinding = false;
+    // One winding the ROM holds energised for a while: a diverter, a gate, a lock-up pin.
+    bool held = false;
+    // A motor's voltage, when the manual gives it; sets its power on the coil rail.
+    std::optional<int> voltage;
     std::optional<Point> position;
 };
 
 struct FlipperEntry {
     std::string name;
-    // lowerRight, lowerLeft, upperRight or upperLeft.
+    // The driver channel: lowerRight, lowerLeft, upperRight or upperLeft, from the power
+    // winding's number. Not where the flipper sits; its name says that.
     std::string position;
     // The platform's switches for the position, which the tool creates itself.
     int buttonSwitch = 0;

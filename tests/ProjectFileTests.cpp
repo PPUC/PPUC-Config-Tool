@@ -232,8 +232,10 @@ void testProjectFolder()
     expect(saved.ok, "saves into a new folder: " + saved.error);
     expect(std::filesystem::exists(project / "project" / "manifest.json") &&
                std::filesystem::exists(project / "io-boards.yaml") &&
-               std::filesystem::exists(project / "pinmame" / "roms" / "minimal.zip"),
-           "the folder holds what the project file would");
+               !std::filesystem::exists(project / "pinmame" / "roms" / "minimal.zip") &&
+               std::filesystem::exists(project / "tables" / "minimal" / "pinmame" / "roms" /
+                                       "minimal.zip"),
+           "the folder holds what the project file would, the ROM in tables/");
 
     model::Game opened = openGame(project);
     expect(opened.projectId() == imported.projectId() &&

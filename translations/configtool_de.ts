@@ -3663,24 +3663,36 @@
         <translation>%1 hat einen nicht numerischen Eintrag in endSwitches.</translation>
     </message>
     <message>
+        <source>%1 has a voltage that is no positive whole number.</source>
+        <translation>%1 hat eine Spannung, die keine positive ganze Zahl ist.</translation>
+    </message>
+    <message>
         <source>%1 has no name.</source>
         <translation>%1 hat keinen Namen.</translation>
     </message>
     <message>
         <source>%1 has position &quot;%2&quot;, which %3 does not define. Expected one of: (none).</source>
-        <translation>%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: (keine).</translation>
+        <translation type="vanished">%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: (keine).</translation>
     </message>
     <message>
         <source>%1 has position &quot;%2&quot;, which %3 does not define. Expected one of: %4.</source>
-        <translation>%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: %4.</translation>
+        <translation type="vanished">%1 hat die Position &quot;%2&quot;, die %3 nicht festlegt. Erwartet eine von: %4.</translation>
     </message>
     <message>
         <source>%1 reuses position &quot;%2&quot;, already used by &quot;%3&quot;.</source>
-        <translation>%1 verwendet die Position &quot;%2&quot; erneut, die schon &quot;%3&quot; hat.</translation>
+        <translation type="vanished">%1 verwendet die Position &quot;%2&quot; erneut, die schon &quot;%3&quot; hat.</translation>
     </message>
     <message>
         <source>%1 needs both powerCoil and holdCoil numbers.</source>
         <translation>%1 braucht Nummern für powerCoil und holdCoil.</translation>
+    </message>
+    <message>
+        <source>%1 has powerCoil %2, which is no flipper power winding on %3.</source>
+        <translation>%1 hat powerCoil %2, die auf %3 keine Leistungswicklung eines Flippers ist.</translation>
+    </message>
+    <message>
+        <source>%1 is on the same flipper channel as &quot;%2&quot;.</source>
+        <translation>%1 liegt auf demselben Flipper-Kanal wie &quot;%2&quot;.</translation>
     </message>
     <message>
         <source>%1 uses %2 for both windings. They are two separate outputs.</source>
@@ -3819,8 +3831,20 @@
         <translation>Board %1 (&quot;%2&quot;) trägt keine Schalter oder Spulen - es ist für seinen LED-Anschluss da, weil jedes Board nur einen hat. Diese LEDs auf einen anderen String zu legen, spart ein Board.</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; (coil %2) is a %3 V motor, driven at %4 of 255 on the %5 V coil rail. Check the voltage on the machine before it runs.</source>
+        <translation>&quot;%1&quot; (Spule %2) ist ein %3-V-Motor, angesteuert mit %4 von 255 auf der %5-V-Schiene der Spulen. Prüfe die Spannung an der Maschine, bevor er läuft.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; (coil %2) is a motor, driven at %3 of 255 for a low-voltage motor on a high-voltage rail: the manual gives no voltage. Measure it on the machine and set the power.</source>
+        <translation>&quot;%1&quot; (Spule %2) ist ein Motor, angesteuert mit %3 von 255 für einen Niedervolt-Motor an einer Hochvolt-Schiene: Die Anleitung nennt keine Spannung. Miss sie an der Maschine und stelle die Leistung ein.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; (coil %2) is held: full power for %3 ms, then %4 of 255, for at most %5 ms. Cautious values: watch it on the machine and set the kick, the hold and the bound it needs.</source>
+        <translation>&quot;%1&quot; (Spule %2) wird gehalten: %3 ms volle Leistung, dann %4 von 255, höchstens %5 ms lang. Vorsichtige Werte: Beobachte sie an der Maschine und stelle Kick, Halten und Grenze so ein, wie sie es braucht.</translation>
+    </message>
+    <message>
         <source>&quot;%1&quot; (coil %2) is a motor, driven at %3 of 255 for a low-voltage motor on a high-voltage rail.</source>
-        <translation>&quot;%1&quot; (Spule %2) ist ein Motor, angesteuert mit %3 von 255 für einen Niedervoltmotor an einer Hochvoltschiene.</translation>
+        <translation type="vanished">&quot;%1&quot; (Spule %2) ist ein Motor, angesteuert mit %3 von 255 für einen Niedervoltmotor an einer Hochvoltschiene.</translation>
     </message>
     <message>
         <source>%1 Switches %2 stop it on board %3 and keep it from starting while one is closed. That is right only if nothing else stops it: a motor the ROM drives could never leave a closed switch again.</source>

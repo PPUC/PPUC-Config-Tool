@@ -53,12 +53,12 @@ void testPaths()
     expect(project::isLocalFile("pup/pupvideos/rom/a.mp4") &&
                project::isLocalFile("pinmame/altsound/rom/altsound.csv") &&
                project::isLocalFile("music/a.ogg") && project::isLocalFile("Table.VPX") &&
-               project::isLocalFile("Table.directb2s"),
-           "packs, music, the table and its backglass are local files");
-    expect(!project::isLocalFile("pinmame/roms/rom.zip") && !project::isLocalFile("rules/a.lua") &&
-               !project::isLocalFile("scoreboard/frame.png") &&
+               project::isLocalFile("Table.directb2s") &&
+               project::isLocalFile("pinmame/roms/rom.zip"),
+           "packs, music, the table, its backglass and the ROM are local files");
+    expect(!project::isLocalFile("rules/a.lua") && !project::isLocalFile("scoreboard/frame.png") &&
                !project::isLocalFile("sub/Table.vpx"),
-           "the ROM, the rules, the scoreboard are not; a table only at the top");
+           "the rules, the scoreboard are not; a table only at the top");
     expect(project::tablePath("pup/pupvideos/rom/a.mp4", "g") == "pupvideos/rom/a.mp4" &&
                project::tablePath("pinmame/roms/rom.zip", "g") == "pinmame/roms/rom.zip" &&
                project::tablePath("music/a.ogg", "g") == "ppuc/g/music/a.ogg" &&
@@ -67,7 +67,7 @@ void testPaths()
     expect(project::localGamePath("pupvideos/rom/a.mp4", "g") == "pup/pupvideos/rom/a.mp4" &&
                project::localGamePath("ppuc/g/music/a.ogg", "g") == "music/a.ogg" &&
                !project::localGamePath("ppuc/g/ppuc.ini", "g") &&
-               !project::localGamePath("pinmame/roms/rom.zip", "g") &&
+               project::localGamePath("pinmame/roms/rom.zip", "g") == "pinmame/roms/rom.zip" &&
                !project::localGamePath("ppuc/other/music/a.ogg", "g") &&
                !project::localGamePath("ppuc/g/state/music/a.ogg", "g"),
            "and back, for local files only");
@@ -122,6 +122,8 @@ void testSaveOpenAndPackage()
                model::textField(sideLoad.document, "game") == "ppuc/trinity" &&
                model::textField(sideLoad.document, "rom") == "ppuc_trinity",
            "and the custom game plays in place of the table's ROM");
+    expect(!fs::exists(folder / "project/media/variants" / original / "pinmame"),
+           "the ROM is no project file either");
     expect(fs::exists(tables / "minimal/pinmame/roms/minimal.zip") &&
                fs::exists(tables / "minimal/ppuc/minimal" / runtime::kIniFile),
            "the ROM game's table folder: its ROM where PinMAME looks");

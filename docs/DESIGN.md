@@ -236,7 +236,8 @@ naming it. `<name>` is the variant's own (`trinity`): the table folder
 for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
 
 - **Local files** (`core/project/TableFolder.h`): the table, its backglass,
-  the packs and the music. They stay assets of the project as before (a
+  the ROM (the manufacturer's, not the project's to publish; since
+  2026-12-04), the packs and the music. They stay assets of the project as before (a
   variant's under `project/media/variants/<id>/`, the machine's at their game
   folder paths), so every page and export works with them unchanged; only
   where a project folder keeps them differs. A project file keeps them inside.
