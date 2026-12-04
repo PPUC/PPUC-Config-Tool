@@ -54,6 +54,17 @@ Diagnosen gehören nicht zu einem Projekt: die Debug-Ausgaben, die Testmodi, `No
 für einen Lauf`, um sie zu löschen, und die Prüfungen warnen: Gespeichert wirkt sie bei jedem Start
 der Maschine.
 
+## Nur das PPUC-Paket
+
+Ein Spiel ist ein PPUC-Paket: ein Tischordner mit dem Spiel in `ppuc/<spiel>/`, dessen Ordner
+sagen, wo seine Dateien liegen (`io-boards.yaml`, `pinmame/`, `rules/`, `music/`, `translite-on.*`,
+`pup/`). Ältere Layouts werden nicht unterstützt, und die Pfad-Einstellungen, die sie brauchten,
+werden nicht angeboten: `[Paths]` ConfigFile, Rom, Serial, PinmamePath, Rules, MusicFiles,
+Translite, TransliteAttract und `[Runtime]` AltSoundFolder, PUPFolder. Ein Spiel, das sie hat,
+verliert sie beim Öffnen oder Importieren, und das Tool sagt es: `[Paths] Rom` wird zu `[Game]
+Rom` und `[Paths] Serial` zum seriellen Port der Maschine, wo diese nicht gesetzt sind; die
+anderen entfallen. Speichere das Projekt danach.
+
 ## Aus config-tool
 
 Ein aus config-tool importiertes Spiel hat jede Einstellung geschrieben, mit den Standardwerten

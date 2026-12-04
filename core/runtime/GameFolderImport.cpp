@@ -498,6 +498,9 @@ ImportResult importGameFolder(const FolderSource& source)
     edit::addSegmentLeds(game);
     // A game folder is one game: the machine and its one variant (runtime/Variants.h).
     ensureVariant(game);
+    for (text::Message& message : dropObsoleteIniKeys(game)) {
+        result.add(std::move(message));
+    }
     result.game = std::move(game);
     return result;
 }

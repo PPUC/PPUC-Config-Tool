@@ -10,6 +10,7 @@
 
 #include "TestSupport.h"
 #include "import/ContentImport.h"
+#include "model/IniPages.h"
 #include "model/Schema.h"
 #include "io/Ini.h"
 #include "io/Yaml.h"
@@ -304,6 +305,14 @@ void testFlashArchive()
     const Value generatedIni = io::parseIni(generatedFile(part, runtime::kIniFile)->bytes);
     for (const Value::Member& section : exportedIni.members()) {
         for (const Value::Member& key : section.second.members()) {
+            // A path setting of an older layout is not carried over: the package's folders
+            // say where the files are (runtime::dropObsoleteIniKeys).
+            if (model::isObsoleteIniKey(section.first, key.first)) {
+                expect(!generatedIni.find(section.first) ||
+                           !generatedIni.find(section.first)->find(key.first),
+                       "ppuc.ini [" + section.first + "] " + key.first + " is not written");
+                continue;
+            }
             const Value* ours = generatedIni.find(section.first)
                                     ? generatedIni.find(section.first)->find(key.first)
                                     : nullptr;

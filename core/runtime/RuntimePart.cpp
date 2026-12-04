@@ -10,6 +10,7 @@
 
 #include "io/Ini.h"
 #include "io/Yaml.h"
+#include "model/IniPages.h"
 
 namespace ppucconfig::runtime {
 
@@ -825,6 +826,28 @@ RuntimePart generateRuntimePart(const Game& game)
     Value ini = game.game().fields.find(kGameIni) && game.game().fields.find(kGameIni)->isMap()
                     ? *game.game().fields.find(kGameIni)
                     : Value::map();
+    // Never a path setting of an older layout: the package's folders say where the files are.
+    std::vector<std::string> emptied;
+    for (Value::Member& section : ini.members()) {
+        if (!section.second.isMap()) {
+            continue;
+        }
+        std::vector<std::string> keys;
+        for (const Value::Member& entry : section.second.members()) {
+            if (model::isObsoleteIniKey(section.first, entry.first)) {
+                keys.push_back(entry.first);
+            }
+        }
+        for (const std::string& key : keys) {
+            section.second.remove(key);
+        }
+        if (!keys.empty() && section.second.members().empty()) {
+            emptied.push_back(section.first);
+        }
+    }
+    for (const std::string& section : emptied) {
+        ini.remove(section);
+    }
     for (const DerivedIniKey& derived : derivedIniKeys(game)) {
         Value* section = ini.find(derived.section);
         if (section && section->isMap() && section->find(derived.key)) {

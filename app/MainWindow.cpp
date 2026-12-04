@@ -404,7 +404,7 @@ bool MainWindow::openPath(const QString& path)
     if (!opened.imported) {
         projectPath = toPath(path);
     }
-    setGame(std::move(*opened.game), projectPath, opened.imported);
+    setGame(std::move(*opened.game), projectPath, opened.imported || opened.changed);
     if (!opened.messages.empty()) {
         showMessages(opened.imported ? tr("Imported") : tr("Opened"), opened.messageTexts);
     }

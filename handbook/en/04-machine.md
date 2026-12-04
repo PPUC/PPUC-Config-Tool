@@ -49,6 +49,16 @@ Diagnostics are not part of a project: the debug output, the bench tests, `NoSou
 One a project sets anyway, an imported game's for example, is listed under `For one run only`
 to be cleared, and the checks warn about it: saved, it applies on every start of the machine.
 
+## Only the PPUC package
+
+A game is a PPUC package: a table folder with the game in `ppuc/<game>/`, whose folders say where
+its files are (`io-boards.yaml`, `pinmame/`, `rules/`, `music/`, `translite-on.*`, `pup/`).
+Older layouts are not supported, and the path settings they needed are not offered:
+`[Paths]` ConfigFile, Rom, Serial, PinmamePath, Rules, MusicFiles, Translite, TransliteAttract
+and `[Runtime]` AltSoundFolder, PUPFolder. Opening or importing a game that has them takes them
+out and says so: `[Paths] Rom` becomes `[Game] Rom` and `[Paths] Serial` the machine's serial
+port where those are not set; the others are dropped. Save the project afterwards.
+
 ## From config-tool
 
 A game imported from config-tool has every setting written, with config-tool's defaults, because

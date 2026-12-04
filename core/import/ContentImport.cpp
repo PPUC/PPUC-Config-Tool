@@ -2181,6 +2181,9 @@ ContentImportResult importContent(const std::filesystem::path& folder, const std
     result.game = importer.run();
     // config-tool's game is one game: the machine and its one variant (runtime/Variants.h).
     runtime::ensureVariant(*result.game);
+    for (text::Message& message : runtime::dropObsoleteIniKeys(*result.game)) {
+        result.add(std::move(message));
+    }
     return result;
 }
 

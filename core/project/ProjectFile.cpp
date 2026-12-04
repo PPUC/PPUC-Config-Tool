@@ -532,6 +532,10 @@ OpenResult readProjectPart(EntrySource& reader, const std::filesystem::path& pat
 
     // A project file from before variants: its game becomes a machine with one variant.
     runtime::ensureVariant(game);
+    // Path settings of older layouts: the PPUC package's folders say where the files are.
+    for (text::Message& message : runtime::dropObsoleteIniKeys(game, &result.changed)) {
+        result.add(std::move(message));
+    }
     // The game folder holds the default variant's own files at their place too; they are the
     // variant's (project/media/variants/), not the machine's.
     if (const Component* variant = runtime::defaultVariant(game)) {

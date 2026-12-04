@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "model/Game.h"
+#include "text/Message.h"
 #include "value/Value.h"
 
 namespace ppucconfig::runtime {
@@ -56,6 +57,13 @@ inline constexpr const char* kVariantFilesFolder = "project/media/variants/";
 // and the DIP switches become its. Called on everything that makes a game: an import, an older
 // project file, a new game. Its ID, or the existing default variant's.
 std::string ensureVariant(model::Game& game);
+
+// Takes the path settings the package's layout implies (model::isObsoleteIniKey) out of the
+// machine's and every variant's ppuc.ini: [Paths] Rom into [Game] Rom and [Paths] Serial into the
+// machine's serial port where those are not set, the others dropped. What had a value is said.
+// `removed`, when given, says whether anything was taken out, a key without a value too.
+[[nodiscard]] std::vector<text::Message> dropObsoleteIniKeys(model::Game& game,
+                                                             bool* removed = nullptr);
 
 // A rule is an effect, which runs beside any game (LED shows, PUP triggers, the interceptor), or
 // a custom game's own rule ("game"), which runs only where the script engine does.

@@ -17,6 +17,16 @@ bool truthy(const Value* value)
 
 } // namespace
 
+bool isObsoleteIniKey(std::string_view section, std::string_view key)
+{
+    if (section == "Paths") {
+        return key == "ConfigFile" || key == "Rom" || key == "Serial" || key == "PinmamePath" ||
+               key == "Rules" || key == "MusicFiles" || key == "Translite" ||
+               key == "TransliteAttract";
+    }
+    return section == "Runtime" && (key == "AltSoundFolder" || key == "PUPFolder");
+}
+
 std::string_view iniPage(std::string_view section, std::string_view key)
 {
     if (section == "Game") {

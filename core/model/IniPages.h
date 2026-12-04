@@ -18,6 +18,13 @@ namespace ppucconfig::model {
 
 inline constexpr std::string_view kRawIniPage = "ini";
 
+// A path setting the PPUC package's layout implies (a table folder with the game in
+// ppuc/<game>/: io-boards.yaml, pinmame/, rules/, music/, translite-on.*, pup/): [Paths]
+// ConfigFile, Rom, Serial, PinmamePath, Rules, MusicFiles, Translite, TransliteAttract and
+// [Runtime] AltSoundFolder, PUPFolder. Older layouts are not supported: the tool never offers or
+// writes them (runtime::dropObsoleteIniKeys).
+[[nodiscard]] bool isObsoleteIniKey(std::string_view section, std::string_view key);
+
 // The DMDs a machine can have, as ppuc.ini's sections (libdmdutil's and ppuc's virtual DMD), in
 // the order they are offered.
 [[nodiscard]] const std::vector<std::string_view>& dmdSections();

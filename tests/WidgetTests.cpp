@@ -1571,11 +1571,13 @@ void testMachineAndVariantPages()
     window.selectPage("operation");
     settle();
     expect(window.editor()->shownId() == window.game()->game().id &&
-               window.editor()->fieldWidget("ini.Paths.Serial") != nullptr &&
+               window.editor()->fieldWidget("ini.Runtime.SwitchReplyDelayUs") != nullptr &&
+               window.editor()->fieldWidget("ini.Paths.Serial") == nullptr &&
                window.editor()->fieldWidget("ini.Game.Rom") == nullptr &&
                window.editor()->fieldWidget("ini.Menu.Title") == nullptr &&
                window.editor()->fieldWidget("ini.Audio.Volume") == nullptr,
-           "the machine's operation page has the serial line, not the game's keys or the sound");
+           "the machine's operation page has the bus timing, no path of an older layout, not "
+           "the game's keys or the sound");
 
     // Tiers: an expert setting only with Show all settings; a diagnostic only when one is set,
     // apart.

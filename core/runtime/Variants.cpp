@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
+#include "model/IniPages.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 
@@ -278,6 +279,81 @@ Game resolveDefault(const Game& game)
 {
     const Component* variant = defaultVariant(game);
     return resolveVariant(game, variant ? variant->id : std::string());
+}
+
+std::vector<text::Message> dropObsoleteIniKeys(Game& game, bool* removed)
+{
+    std::vector<text::Message> said;
+    if (removed) {
+        *removed = false;
+    }
+    auto clean = [&](Component& component) {
+        Value* ini = component.fields.find(kGameIni);
+        if (!ini || !ini->isMap()) {
+            return;
+        }
+        std::vector<std::pair<std::string, std::string>> gone;
+        for (const Value::Member& section : ini->members()) {
+            if (!section.second.isMap()) {
+                continue;
+            }
+            for (const Value::Member& entry : section.second.members()) {
+                if (model::isObsoleteIniKey(section.first, entry.first)) {
+                    gone.emplace_back(section.first, entry.first);
+                }
+            }
+        }
+        for (const auto& [section, key] : gone) {
+            Value* entries = ini->find(section);
+            const std::string text =
+                entries->find(key)->isScalar() ? entries->find(key)->text() : std::string();
+            if (!text.empty()) {
+                const bool rom = section == "Paths" && key == "Rom";
+                const bool serial = section == "Paths" && key == "Serial";
+                const std::string target = rom ? std::string(kGameIni) + ".Game.Rom"
+                                                : std::string(kGameIoBoards) + ".serialPort";
+                const Value* existing =
+                    (rom || serial) ? model::fieldAt(serial ? game.game().fields
+                                                            : component.fields,
+                                                     target)
+                                    : nullptr;
+                const bool free = (rom || serial) &&
+                                  (!existing || !existing->isScalar() ||
+                                   existing->text().empty() || existing->text() == "dummy");
+                if (free) {
+                    model::setFieldAt(serial ? game.game().fields : component.fields, target,
+                                      Value::string(text));
+                    said.push_back(text::message(
+                        rom ? QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "[Paths] Rom %1 is [Game] Rom now")
+                            : QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "[Paths] Serial %1 is the machine's serial port "
+                                                "now (io-boards.yaml)"),
+                        text));
+                } else {
+                    said.push_back(text::message(
+                        QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "[%1] %2 = %3 is dropped: the PPUC package's folders "
+                                          "say where the game's files are"),
+                        section, key, text));
+                }
+            }
+            entries->remove(key);
+            if (removed) {
+                *removed = true;
+            }
+            if (entries->members().empty()) {
+                ini->remove(section);
+            }
+        }
+    };
+    clean(game.game());
+    for (Component& component : game.components()) {
+        if (component.kind == ComponentKind::Variant) {
+            clean(component);
+        }
+    }
+    return said;
 }
 
 std::string ensureVariant(Game& game)

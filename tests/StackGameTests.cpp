@@ -46,6 +46,12 @@ void roundTrip(const std::string& name, const std::filesystem::path& folder)
     for (const char* block : {"tilt", "ballSave", "emGame", "kit"}) {
         original.document.remove(block);
     }
+    // An older layout's [Paths] Serial is the machine's serial port now
+    // (runtime::dropObsoleteIniKeys), in place of the file's placeholder.
+    if (const Value* port = original.document.find("serialPort");
+        port && port->text() == "dummy" && generated.find("serialPort")) {
+        original.document.set("serialPort", *generated.find("serialPort"));
+    }
     std::string where;
     expect(test::sameDocument(generated, original.document, &where),
            name + ": io-boards.yaml comes back as it was: " + where);

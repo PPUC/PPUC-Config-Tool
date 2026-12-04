@@ -512,6 +512,36 @@ void testLibrary()
            "a file placed under another name");
 }
 
+// Only the PPUC package's layout: path settings of older ones are taken out on opening, a ROM
+// and a serial line moved where they belong now.
+void testObsoletePathSettings()
+{
+    model::Game game = importMinimal();
+    const std::string variant = runtime::variants(game).front()->id;
+    model::Component* own = game.find(variant);
+    own->fields.find(runtime::kGameIni)->find("Game")->remove("Rom");
+    model::setFieldAt(own->fields, "ini.Paths.Rom", Value::string("minimal"));
+    model::setFieldAt(own->fields, "ini.Runtime.PUPFolder", Value::string("/old/pup"));
+    model::setFieldAt(game.game().fields, "ini.Paths.Serial", Value::string("/dev/ttyUSB0"));
+    model::setFieldAt(game.game().fields, "ini.Paths.MusicFiles", Value::string("a.mp3,b.mp3"));
+    model::setFieldAt(game.game().fields, "ini.Paths.MusicGapMs", Value::string("3000"));
+    model::setFieldAt(game.game().fields, "ini.Paths.ConfigFile", Value::string(""));
+    bool removed = false;
+    const std::vector<text::Message> said = runtime::dropObsoleteIniKeys(game, &removed);
+    expect(removed && said.size() == 4, "four with a value are said, the empty one is not");
+    expect(model::fieldAt(own->fields, "ini.Game.Rom")->text() == "minimal" &&
+               !model::fieldAt(own->fields, "ini.Paths") &&
+               !model::fieldAt(own->fields, "ini.Runtime.PUPFolder"),
+           "[Paths] Rom is [Game] Rom now; the PUP folder is dropped");
+    expect(model::fieldAt(game.game().fields, "ioBoards.serialPort")->text() == "/dev/ttyUSB0" &&
+               !model::fieldAt(game.game().fields, "ini.Paths.Serial") &&
+               !model::fieldAt(game.game().fields, "ini.Paths.MusicFiles") &&
+               model::fieldAt(game.game().fields, "ini.Paths.MusicGapMs")->text() == "3000",
+           "the serial line is the machine's port; the music's gap stays, its list goes");
+    bool again = true;
+    expect(runtime::dropObsoleteIniKeys(game, &again).empty() && !again, "once is enough");
+}
+
 void runVariantTests()
 {
     testImportIsOneVariant();
@@ -523,4 +553,5 @@ void runVariantTests()
     testDerivedIniKeys();
     testVirtualDmdIsAVariants();
     testLibrary();
+    testObsoletePathSettings();
 }

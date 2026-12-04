@@ -71,6 +71,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   sounds played in place (Qt Multimedia) and who uses each. The translite, a slide's and the
   playfield's picture, the start menu card's pictures, the music and the packs choose from it,
   a picker with the same preview, or from a file.
+- Only the PPUC package's layout: path settings older layouts needed (`[Paths]` ConfigFile, Rom,
+  Serial, PinmamePath, Rules, MusicFiles, Translite, TransliteAttract, `[Runtime]`
+  AltSoundFolder, PUPFolder) are no longer offered or written; opening or importing a game
+  takes them out and says so, `[Paths] Rom` into `[Game] Rom`, `[Paths] Serial` into the
+  machine's serial port.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

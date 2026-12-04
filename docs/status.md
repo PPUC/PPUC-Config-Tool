@@ -5,6 +5,11 @@ changed when, and why, is in the git history.
 
 ## Decisions in force (maintainer, 2026-12-01)
 
+- **Only the PPUC package's layout** (maintainer, 2026-12-04): owners of real machines move to
+  the new PPUC; older layouts are not supported. Path settings the package's folders imply
+  (`model::isObsoleteIniKey`) are never offered or written, and opening or importing a game
+  takes them out and says so (`runtime::dropObsoleteIniKeys`). ppuc itself still reads them.
+
 - **Teams are paused** (maintainer, 2026-12-01): it is not settled that ColorizingDMD's team
   projects fit this tool. The work so far (team state in the project file, change packages,
   merges with conflicts, claims, the Team menu, sharing through a folder or GitHub with

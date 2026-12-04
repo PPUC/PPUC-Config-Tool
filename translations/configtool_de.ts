@@ -4615,5 +4615,17 @@
         <source>Choose start menu picture</source>
         <translation>Bild der Startmenü-Karte wählen</translation>
     </message>
+    <message>
+        <source>[Paths] Rom %1 is [Game] Rom now</source>
+        <translation>[Paths] Rom %1 ist jetzt [Game] Rom</translation>
+    </message>
+    <message>
+        <source>[Paths] Serial %1 is the machine&apos;s serial port now (io-boards.yaml)</source>
+        <translation>[Paths] Serial %1 ist jetzt der serielle Port der Maschine (io-boards.yaml)</translation>
+    </message>
+    <message>
+        <source>[%1] %2 = %3 is dropped: the PPUC package&apos;s folders say where the game&apos;s files are</source>
+        <translation>[%1] %2 = %3 entfällt: Die Ordner des PPUC-Pakets sagen, wo die Dateien des Spiels liegen</translation>
+    </message>
 </context>
 </TS>

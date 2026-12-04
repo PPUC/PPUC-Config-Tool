@@ -80,6 +80,9 @@ struct OpenResult {
     bool imported = false;
     // The same as messages, for the window to translate.
     std::vector<text::Message> messageTexts;
+    // The project was brought up to date on opening (settings of an older layout taken out):
+    // what is open differs from the file until it is saved.
+    bool changed = false;
 
     void add(text::Message message) { text::add(messages, messageTexts, std::move(message)); }
 };
