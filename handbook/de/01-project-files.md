@@ -93,7 +93,8 @@ Game neben einen Tisch von Visual Pinball X, und `ppuc-config table <Projekt> [<
 `ppuc-config save <Projekt>` öffnet und speichert eine Projektdatei oder einen Projektordner wie
 `Datei -> Speichern`, damit von Hand in einen Tischordner gelegte Dateien zum Projekt gehören;
 `ppuc-config add-variant <Projekt> <Spiel> [--title <Titel>]` fügt ein weiteres Spiel der
-Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`.
+Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`. Ein Bestandteil, den ein
+Befehl ändert, bekommt als Autor `--author <Name>`, ohne die Option den Anmeldenamen.
 
 ## Ausführen
 

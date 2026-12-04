@@ -91,7 +91,8 @@ Visual Pinball X table, and `ppuc-config table <project> [<package.zip>] --varia
 variant's table folder, or with a `.zip` its table package. `ppuc-config save <project>` opens
 and saves a project file or folder as `File -> Save` does, so that files put into a table folder
 by hand become the project's; `ppuc-config add-variant <project> <game> [--title <title>]` adds
-another game of the machine as a variant, as `File -> Add Variant From...` does.
+another game of the machine as a variant, as `File -> Add Variant From...` does. A component a
+command changes is stamped with `--author <name>`, or with the login name without it.
 
 ## Running it
 

@@ -70,7 +70,8 @@ int usage()
                  "                          [--author NAME]\n"
                  "  ppuc-config wizard <devices.json> <new.ppuc | project folder> "
                  "[--title TITLE]\n"
-                 "                     [--author NAME]\n";
+                 "                     [--author NAME]\n"
+                 "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
 
@@ -495,6 +496,16 @@ int main(int argc, char** argv)
             checker = args[++i];
         } else {
             positional.push_back(args[i]);
+        }
+    }
+    if (author.empty()) {
+        // As the window does without a name in its settings: a save without one blanked the
+        // author of every component it changed.
+        for (const char* variable : {"USER", "USERNAME"}) {
+            if (const char* name = std::getenv(variable); name && *name) {
+                author = name;
+                break;
+            }
         }
     }
     if (positional.empty()) {
