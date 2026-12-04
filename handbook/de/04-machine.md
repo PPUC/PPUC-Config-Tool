@@ -30,9 +30,8 @@ nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
   Firmware-Updates, die Service-Werkzeuge.
 
 Die eines Spiels stehen bei seiner Variante: `Pakete und Regeln` (die Packs des ROMs, die
-Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Mit `Alle Einstellungen zeigen` ist
-die ganze `ppuc.ini` der Maschine und jeder Variante auch eine eigene Seite, nach Abschnitten wie
-in der Datei. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
+Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Jede Einstellung der `ppuc.ini`
+steht auf einer dieser Seiten; eine Seite der Datei, wie sie ist, gibt es nicht. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
 Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
 bewirkt.

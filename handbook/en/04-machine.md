@@ -29,8 +29,8 @@ one form by file. The machine's:
   updates, the service tools.
 
 A game's are on its variant: `Packs and Rules` (the ROM's packs, colorization, the rules, the
-NVRAM) and the `Start Menu Card` ([Games](07-games.md)). With `Show all settings`, the whole `ppuc.ini` of the machine
-and of each variant is a page of its own too, by section as in the file. A setting left empty
+NVRAM) and the `Start Menu Card` ([Games](07-games.md)). Every setting of `ppuc.ini` is on one of
+these pages; there is no page of the file as it is. A setting left empty
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
 

@@ -747,9 +747,6 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "coilGiMappings") {
         return tr("Coil-GI Mappings");
     }
-    if (page == "ini") {
-        return tr("ppuc.ini");
-    }
     if (page == "display") {
         return tr("Displays");
     }
@@ -1884,7 +1881,7 @@ QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
     connect(showAll, &QCheckBox::toggled, this, [this](bool checked) {
         QSettings().setValue(QStringLiteral("editor/allSettings"), checked);
         // Not from inside the box's own signal: the rebuild deletes it. The window adds or
-        // takes away the raw ppuc.ini page.
+        // shows or hides a variant's expert pages.
         QMetaObject::invokeMethod(
             this,
             [this] {
@@ -2232,7 +2229,7 @@ void ComponentEditor::addVariantDisplays(const Value* stored)
 
 bool ComponentEditor::isIniPage(const std::string& page)
 {
-    return page == model::kRawIniPage || page == "display" || page.rfind("display:", 0) == 0 ||
+    return page == "display" || page.rfind("display:", 0) == 0 ||
            page == "sound" ||
            page == "attract" || page == "operation" || page == "packs" || page == "menu";
 }
@@ -2256,8 +2253,7 @@ void ComponentEditor::addIniSettings()
 
     const std::string id = m_id;
     const Value* stored = model::fieldAt(m_game->find(m_id)->fields, runtime::kGameIni);
-    // The page's keys (model/IniPages.h); the raw page has all of the component's.
-    const bool raw = m_page == model::kRawIniPage;
+    // The page's keys (model/IniPages.h): every key is on its page by task.
 
     // A DMD's page: whether it is active first, the box standing for its Enabled. A machine
     // may have several DMDs, and a virtual one besides.
@@ -2283,7 +2279,7 @@ void ComponentEditor::addIniSettings()
                 Value::string(model::dmdEnabledText(dmdSection, checked))));
         });
         m_layout->addWidget(active);
-    } else if (m_page == "display" && !raw &&
+    } else if (m_page == "display" &&
                m_game->find(m_id)->kind != ComponentKind::Variant) {
         auto* below = new QLabel(tr("The machine's displays are below Displays in the tree, each "
                                     "with whether it is attached; a machine may have several. "
@@ -2292,7 +2288,7 @@ void ComponentEditor::addIniSettings()
                                  m_content);
         below->setWordWrap(true);
         m_layout->addWidget(below);
-    } else if (m_page == "display" && !raw) {
+    } else if (m_page == "display") {
         addVariantDisplays(stored);
     }
     const auto& dmds = model::dmdSections();
@@ -2449,16 +2445,13 @@ void ComponentEditor::addIniSettings()
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
-            if ((raw ? key.section : model::iniGroup(key.section, key.key)) != section.name ||
-                (runtime::isVariantIniKey(key.section, key.key) != variantKeys &&
-                 // A machine's key a variant sets anyway (a DMD it does not use): on its raw
-                 // page.
-                 !(raw && variantKeys && storedValue(key.section, key.key))) ||
-                (!raw && model::iniPage(key.section, key.key) != m_page)) {
+            if (model::iniGroup(key.section, key.key) != section.name ||
+                runtime::isVariantIniKey(key.section, key.key) != variantKeys ||
+                model::iniPage(key.section, key.key) != m_page) {
                 continue;
             }
             // On a DMD's page the Active box stands for its Enabled.
-            if (!raw && isDmd(key.section) && key.key == "Enabled") {
+            if (isDmd(key.section) && key.key == "Enabled") {
                 continue;
             }
             const model::IniTier tier = model::iniTier(key.section, key.key);
@@ -2508,9 +2501,9 @@ void ComponentEditor::addIniSettings()
     }
 
     // Keys the reference does not have (an older or newer ppuc, a key only libdmdutil reads): on
-    // the raw page, and on the machine's operation page or the variant's packs page.
+    // the machine's operation page or the variant's packs page.
     if (stored && stored->isMap() &&
-        (raw || m_page == (variantKeys ? "packs" : "operation"))) {
+        m_page == (variantKeys ? "packs" : "operation")) {
         QGroupBox* others = nullptr;
         QFormLayout* form = nullptr;
         for (const Value::Member& section : stored->members()) {

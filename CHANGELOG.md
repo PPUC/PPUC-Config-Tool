@@ -48,7 +48,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   expert fields with `Show all settings`.
 - `ppuc.ini` on pages by task instead of one page by file: the machine's `Displays` (every
   display below it), `Sound`, `Attract Mode` and `Operation`, a variant's `Packs and
-  Rules` and its start menu card. The raw `ppuc.ini` page only with `Show all settings`.
+  Rules` and its start menu card; every key is on one of them, and there is no page of the file
+  as it is.
 - A variant's pages by its type, what it needs first: an original ROM's tilt, ball save, switch
   groups and coil-GI mappings (the ROM runs them itself) only with `Show all settings` or when
   something is set on them; a custom game starts with its game flow.

@@ -41,7 +41,7 @@ changed when, and why, is in the git history.
   (`model/IniTiers.cpp`) and of the schema's fields (`FieldSpec::tier`), `Show all settings`,
   the diagnostics in the Play dialog, `ppuc.ini` on pages by task (`model/IniPages.cpp`) with
   every display below Displays with its Attached box, a variant's Displays page (which DMDs it uses, a virtual DMD, its scoreboard), the colorization as a pack, the library (`runtime/Library`, a view of the assets where they
-  are) with previews and a picker in the forms, the raw page with Show all settings, a variant's pages by its type
+  are) with previews and a picker in the forms, no page of the file as it is, a variant's pages by its type
   (`model::variantPageTier`), the overview with its checklist (`validate/Checklist`), New
   Project asking which way, the packs' and rules' keys derived from what a variant holds
   (`runtime::derivedIniKeys`), the handbook along the new structure. The proposal's five steps

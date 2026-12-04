@@ -12,15 +12,12 @@ namespace ppucconfig::model {
 // machine's keys (runtime::isVariantIniKey false) are on "display", "sound", "attract" and
 // "operation" (each display on a page of its own below "display": "display:ZeDMD",
 // "display:Translite"), a variant's on "packs" and "menu". "" for [Game]: those keys are the variant's
-// own fields (Engine, Rom, AltSoundHardware), on its main page. Every key is on the raw page
-// "ini" too, which the window shows with `Show all settings`.
+// own fields (Engine, Rom, AltSoundHardware), on its main page. There is no page of ppuc.ini as
+// the file has it: every key is on its page by task (a test makes sure).
 [[nodiscard]] std::string_view iniPage(std::string_view section, std::string_view key);
 
-inline constexpr std::string_view kRawIniPage = "ini";
-
 // The heading a key is under on a page by task: its section, but where the section is only the
-// file's place for it, the section it belongs with ([Paths] MusicGapMs with [Audio]). The raw page
-// keeps the file's sections.
+// file's place for it, the section it belongs with ([Paths] MusicGapMs with [Audio]).
 [[nodiscard]] std::string_view iniGroup(std::string_view section, std::string_view key);
 
 // A path setting the PPUC package's layout implies (a table folder with the game in

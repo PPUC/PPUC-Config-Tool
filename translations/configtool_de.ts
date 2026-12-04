@@ -188,10 +188,6 @@
         <translation>Spule-GI-Zuordnungen</translation>
     </message>
     <message>
-        <source>ppuc.ini</source>
-        <translation>ppuc.ini</translation>
-    </message>
-    <message>
         <source>Backbox Screen</source>
         <translation>Backbox-Bildschirm</translation>
     </message>

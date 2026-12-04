@@ -484,7 +484,7 @@ const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes()
 const std::vector<std::string_view>& gamePages()
 {
     // ppuc.ini by task (model/IniPages.h), the playfield, the wiring and the files of the game
-    // folder (media). The raw ppuc.ini (kRawIniPage) is the window's, with Show all settings.
+    // folder (media).
     static const std::vector<std::string_view> pages = {
         "display", "sound", "attract", "operation", "playfield", "wiring", "media"};
     return pages;

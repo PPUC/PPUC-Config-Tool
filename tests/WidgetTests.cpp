@@ -1596,8 +1596,7 @@ void testMachineAndVariantPages()
            "the machine's settings without the expert ones and the diagnostics");
     window.selectPage("ini");
     settle();
-    expect(window.editor()->shownPage() == "operation",
-           "no raw ppuc.ini page without Show all settings");
+    expect(window.editor()->shownPage() == "operation", "no page of ppuc.ini as a file");
 
     // Displays: every display below it, a box on each saying whether the machine has it.
     window.selectPage("display:Pixelcade");
@@ -1686,11 +1685,8 @@ void testMachineAndVariantPages()
            "all settings: the expert ones too, still no diagnostics");
     window.selectPage("ini");
     settle();
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect(window.editor()->shownPage() == "ini" &&
-               window.editor()->fieldWidget("ini.ZeDMD.Enabled") != nullptr &&
-               window.editor()->fieldWidget("ini.Audio.Volume") != nullptr,
-           "with Show all settings, the raw ppuc.ini page has every key of the machine");
+    expect(window.editor()->shownPage() == "operation",
+           "no page of ppuc.ini as a file with Show all settings either");
     QSettings().remove(QStringLiteral("editor/allSettings"));
     window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
                                     "ini.Runtime.DebugSwitches", value::Value::string("true")));
