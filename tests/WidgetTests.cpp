@@ -1574,6 +1574,34 @@ void testMachineAndVariantPages()
     expect(window.editor()->fieldWidget("ini.Runtime.HardReset") != nullptr,
            "an expert setting with a value is shown without Show all settings");
 
+    // The same for a device's fields: an output's romSpeed is an expert's.
+    const model::Component* output = nullptr;
+    for (const model::Component* candidate : window.game()->ofKind(model::ComponentKind::Output)) {
+        if (!candidate->fields.find("romSpeed") && candidate->fields.find("board")) {
+            output = candidate;
+            break;
+        }
+    }
+    expect(output != nullptr, "the fixture has an output without romSpeed");
+    window.selectComponent(output->id);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* deviceToggle = window.editor()->findChild<QCheckBox*>(QStringLiteral("allSettings"));
+    expect(window.editor()->fieldWidget("romSpeed") == nullptr &&
+               window.editor()->fieldWidget("maxPulseTime") != nullptr && deviceToggle &&
+               !deviceToggle->isChecked(),
+           "an output's form without the expert fields, with Show all settings");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-output.png").string()));
+    deviceToggle->setChecked(true);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->fieldWidget("romSpeed") != nullptr,
+           "Show all settings shows an output's expert fields");
+    QSettings().remove(QStringLiteral("editor/allSettings"));
+    window.selectPage("machine");
+    settle();
+
     window.selectPage("wiring");
     settle();
     auto* wiring = window.editor()->findChild<QTextBrowser*>(QStringLiteral("wiring"));

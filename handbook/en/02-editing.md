@@ -19,7 +19,14 @@ Choose an entry, and its fields are on the right.
 ## Fields
 
 Numbers are changed in their boxes, flags by checking them, choices from their lists. Hold the
-mouse over a field or its name for what it means. Where a field names another part of the game,
+mouse over a field or its name for what it means.
+
+A form shows what a part needs and what changes how it works. The names in bold are what it
+needs: a device's board, connector and number, an output's power and maximum pulse, a board's
+type. Expert fields (debouncing, a board's polling, a coil's ROM speed, an effect's priority, the
+timings of game.yaml's blocks, ...) are left out until you check `Show all settings`, which says
+how many a form hides; the tool remembers the choice for every form. A field with a value is
+shown either way. Where a field names another part of the game,
 the list offers them by number and name:
 
 - `Board`: the board a device is on. Changing it moves the device in the tree, and `Connector`

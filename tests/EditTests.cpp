@@ -252,6 +252,17 @@ void testIniTiers()
                model::iniTier("Nowhere", "Unknown") == model::IniTier::Expert,
            "the tiers of a few keys");
 
+    using model::ComponentKind;
+    using model::Tier;
+    expect(model::fieldSpec(ComponentKind::Output, "board")->tier == Tier::Important &&
+               model::fieldSpec(ComponentKind::Output, "maxPulseTime")->tier == Tier::Important &&
+               model::fieldSpec(ComponentKind::Output, "coolDownTime")->tier == Tier::Optional &&
+               model::fieldSpec(ComponentKind::Output, "romSpeed")->tier == Tier::Expert &&
+               model::fieldSpec(ComponentKind::Switch, "debounce")->tier == Tier::Expert &&
+               model::fieldSpec(ComponentKind::Variant, "gameYaml.tilt.debounceMs")->tier ==
+                   Tier::Expert,
+           "the tiers of a few fields");
+
     model::Game game = minimal();
     edit::History history;
     const std::string id = game.game().id;

@@ -10,6 +10,7 @@
 #include "model/Game.h"
 #include "validate/Validation.h"
 
+class QCheckBox;
 class QFormLayout;
 class QLabel;
 class QTableWidget;
@@ -76,6 +77,10 @@ private:
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
+    // `Show all settings`: whether expert settings are shown (model/Tier.h), and the box that
+    // switches it, naming how many it hides.
+    [[nodiscard]] static bool showAllSettings();
+    QCheckBox* makeShowAllToggle(int hidden);
     void addWiring();
     void addCableColors(const model::Component& component, const value::Value* value);
     void emitEdit(edit::Command command);

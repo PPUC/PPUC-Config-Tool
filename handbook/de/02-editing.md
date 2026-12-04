@@ -20,7 +20,15 @@ Wähle einen Eintrag, und seine Felder stehen rechts.
 ## Felder
 
 Zahlen änderst du in ihren Feldern, Optionen durch Ankreuzen, Auswahlen aus ihren Listen. Halte
-die Maus über ein Feld oder seinen Namen, um zu sehen, was es bedeutet. Wo ein Feld einen anderen
+die Maus über ein Feld oder seinen Namen, um zu sehen, was es bedeutet.
+
+Ein Formular zeigt, was ein Teil braucht und was ändert, wie es arbeitet. Die fett gesetzten Namen
+braucht es: das Board, den Anschluss und die Nummer eines Geräts, die Leistung und den maximalen
+Puls eines Ausgangs, den Typ eines Boards. Expertenfelder (Entprellung, das Polling eines Boards,
+die ROM-Geschwindigkeit einer Spule, die Priorität eines Effekts, die Zeiten der Blöcke von
+game.yaml, ...) bleiben weg, bis du `Alle Einstellungen zeigen` ankreuzt; das Kästchen sagt, wie
+viele ein Formular ausblendet, und das Tool merkt sich die Wahl für alle Formulare. Ein Feld mit
+einem Wert wird immer gezeigt. Wo ein Feld einen anderen
 Teil des Spiels nennt, bietet die Liste diese nach Nummer und Name an:
 
 - `Board`: das Board, auf dem ein Gerät sitzt. Änderst du es, wandert das Gerät im Baum, und

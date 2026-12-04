@@ -1041,6 +1041,10 @@ void ComponentEditor::rebuild()
     m_form = new QFormLayout(formWidget);
     m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_fields->addWidget(formWidget);
+    // Expert fields (model/Tier.h) only with `Show all settings`, unless they have a value.
+    const bool allSettings = showAllSettings();
+    int expertFields = 0;
+    int hidden = 0;
     for (const FieldSpec& spec : model::fieldsOf(component->kind)) {
         if (spec.custom) {
             continue;
@@ -1048,7 +1052,20 @@ void ComponentEditor::rebuild()
         if (paged && spec.page != fieldPage) {
             continue;
         }
-        addField({spec, *component, model::fieldAt(component->fields, spec.key)});
+        const Value* value = model::fieldAt(component->fields, spec.key);
+        const bool set = value && !value->isEmpty() &&
+                         !(value->isScalar() && value->text().empty());
+        if (spec.tier == model::Tier::Expert && !set) {
+            ++expertFields;
+            if (!allSettings) {
+                ++hidden;
+                continue;
+            }
+        }
+        addField({spec, *component, value});
+    }
+    if (expertFields > 0) {
+        m_fields->insertWidget(m_fields->indexOf(formWidget), makeShowAllToggle(hidden));
     }
     if (paged) {
         if (m_page == "tilt" || m_page == "ballSave" || m_page == "emGame") {
@@ -1123,6 +1140,11 @@ void ComponentEditor::addField(const FieldContext& context)
     widget->setToolTip(help);
     // The label shows it too: that is where the mouse goes to read what a field is.
     auto* label = new QLabel(fieldLabel(component.kind, key), m_content);
+    if (spec.tier == model::Tier::Important) {
+        QFont bold = label->font();
+        bold.setBold(true);
+        label->setFont(bold);
+    }
     label->setToolTip(help);
     label->setBuddy(widget);
     m_form->addRow(label, widget);
@@ -1763,6 +1785,28 @@ void ComponentEditor::addWiring()
     m_layout->addWidget(view, 1);
 }
 
+bool ComponentEditor::showAllSettings()
+{
+    return QSettings().value(QStringLiteral("editor/allSettings")).toBool();
+}
+
+QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
+{
+    auto* showAll = new QCheckBox(hidden > 0 ? tr("Show all settings (%n more)", nullptr, hidden)
+                                             : tr("Show all settings"),
+                                  m_content);
+    showAll->setObjectName(QStringLiteral("allSettings"));
+    showAll->setChecked(showAllSettings());
+    showAll->setToolTip(tr("Also the expert settings: paths the game folder implies, timings, "
+                           "debouncing, firmware updates, rendering details."));
+    connect(showAll, &QCheckBox::toggled, this, [this](bool checked) {
+        QSettings().setValue(QStringLiteral("editor/allSettings"), checked);
+        // Not from inside the box's own signal: the rebuild deletes it.
+        QMetaObject::invokeMethod(this, [this] { rebuild(); }, Qt::QueuedConnection);
+    });
+    return showAll;
+}
+
 void ComponentEditor::addIniSettings()
 {
     auto* note = new QLabel(tr("The settings ppuc-pinmame reads from the game folder's ppuc.ini. "
@@ -1776,17 +1820,8 @@ void ComponentEditor::addIniSettings()
 
     // Expert settings (model/IniTiers.h) only when asked for; a setting with a value is always
     // shown, so that nothing in effect is out of sight.
-    const bool allSettings = QSettings().value(QStringLiteral("editor/allSettings")).toBool();
-    auto* showAll = new QCheckBox(tr("Show all settings"), m_content);
-    showAll->setObjectName(QStringLiteral("allSettings"));
-    showAll->setChecked(allSettings);
-    showAll->setToolTip(tr("Also the expert settings: paths the game folder implies, timings, "
-                           "firmware updates, rendering details."));
-    connect(showAll, &QCheckBox::toggled, this, [this](bool checked) {
-        QSettings().setValue(QStringLiteral("editor/allSettings"), checked);
-        // Not from inside the box's own signal: the rebuild deletes it.
-        QMetaObject::invokeMethod(this, [this] { rebuild(); }, Qt::QueuedConnection);
-    });
+    const bool allSettings = showAllSettings();
+    QCheckBox* showAll = makeShowAllToggle(0);
     m_layout->addWidget(showAll);
 
     const std::string id = m_id;
@@ -1906,6 +1941,7 @@ void ComponentEditor::addIniSettings()
     if (hidden > 0) {
         showAll->setText(tr("Show all settings (%n more)", nullptr, hidden));
     }
+    showAll->setVisible(hidden > 0 || allSettings);
     if (!oneRun.empty()) {
         auto* box = new QGroupBox(tr("For one run only"), m_content);
         box->setObjectName(QStringLiteral("oneRunSettings"));

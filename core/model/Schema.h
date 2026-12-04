@@ -9,6 +9,7 @@
 
 #include "model/BoardTypes.h"
 #include "model/Game.h"
+#include "model/Tier.h"
 #include "value/Value.h"
 
 namespace ppucconfig::model {
@@ -74,6 +75,8 @@ struct FieldSpec {
     // An 8-bit level (an output's power, an effect's intensity, a string's brightness): shown
     // and entered as 0 to 100 %, written as 0 to 255.
     bool percent = false;
+    // Shown without `Show all settings` unless Expert (model/Tier.h).
+    Tier tier = Tier::Optional;
 };
 
 // An 8-bit level as a percentage and back; percentToByte(byteToPercent(b)) keeps every

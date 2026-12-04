@@ -102,6 +102,18 @@ FieldSpec level(std::string_view key)
     return spec;
 }
 
+FieldSpec important(FieldSpec spec)
+{
+    spec.tier = Tier::Important;
+    return spec;
+}
+
+FieldSpec expert(FieldSpec spec)
+{
+    spec.tier = Tier::Expert;
+    return spec;
+}
+
 FieldSpec authoring(FieldSpec spec)
 {
     spec.authoring = true;
@@ -131,41 +143,41 @@ std::vector<FieldSpec> gameBlockFields()
     const char* save = "ballSave";
     const char* em = "emGame";
     return {
-        on(tilt, references("gameYaml.tilt.switches", K::Switch)),
+        on(tilt, important(references("gameYaml.tilt.switches", K::Switch))),
         on(tilt, references("gameYaml.tilt.slamSwitches", K::Switch)),
         on(tilt, integer("gameYaml.tilt.warnings", 0, 20)),
-        on(tilt, integer("gameYaml.tilt.debounceMs", 0, ms)),
-        on(tilt, integer("gameYaml.tilt.warningBlankingMs", 0, ms)),
+        on(tilt, expert(integer("gameYaml.tilt.debounceMs", 0, ms))),
+        on(tilt, expert(integer("gameYaml.tilt.warningBlankingMs", 0, ms))),
         on(tilt, integer("gameYaml.tilt.warningLamp", 0, 65535)),
-        on(tilt, integer("gameYaml.tilt.warningLampMs", 0, ms)),
+        on(tilt, expert(integer("gameYaml.tilt.warningLampMs", 0, ms))),
 
-        on(save, boolean("gameYaml.ballSave.enabled")),
-        on(save, integer("gameYaml.ballSave.seconds", 0, 600)),
+        on(save, important(boolean("gameYaml.ballSave.enabled"))),
+        on(save, important(integer("gameYaml.ballSave.seconds", 0, 600))),
         on(save, choice("gameYaml.ballSave.startOn",
                         {"shooterLane", "troughExit", "firstPlayfieldSwitch"}, true)),
-        on(save, references("gameYaml.ballSave.drainSwitches", K::Switch)),
+        on(save, important(references("gameYaml.ballSave.drainSwitches", K::Switch))),
         on(save, reference("gameYaml.ballSave.kickCoil", K::Output, true)),
-        on(save, integer("gameYaml.ballSave.kickPulseMs", 0, 1000)),
+        on(save, expert(integer("gameYaml.ballSave.kickPulseMs", 0, 1000))),
         on(save, reference("gameYaml.ballSave.shooterLaneSwitch", K::Switch, true)),
         on(save, references("gameYaml.ballSave.playfieldSwitches", K::Switch)),
         on(save, integer("gameYaml.ballSave.lamp", 0, 65535)),
         on(save, integer("gameYaml.ballSave.maxSavesPerBall", 0, 255)),
         on(save, integers("gameYaml.ballSave.onlyOnBalls")),
 
-        on(em, boolean("gameYaml.emGame.enabled")),
-        on(em, integer("gameYaml.emGame.ballsPerGame", 1, 10)),
+        on(em, important(boolean("gameYaml.emGame.enabled"))),
+        on(em, important(integer("gameYaml.emGame.ballsPerGame", 1, 10))),
         on(em, integer("gameYaml.emGame.ballCount", 1, 10)),
         on(em, integer("gameYaml.emGame.maxPlayers", 1, 8)),
         on(em, integer("gameYaml.emGame.addPlayerThroughBall", 1, 10)),
         on(em, flag("gameYaml.emGame.freePlay")),
         on(em, integer("gameYaml.emGame.creditsPerCoin", 0, 99)),
         on(em, integer("gameYaml.emGame.maxCredits", 0, 99)),
-        on(em, reference("gameYaml.emGame.startSwitch", K::Switch, true)),
+        on(em, important(reference("gameYaml.emGame.startSwitch", K::Switch, true))),
         on(em, references("gameYaml.emGame.coinSwitches", K::Switch)),
         on(em, reference("gameYaml.emGame.serviceCreditSwitch", K::Switch, true)),
         on(em, reference("gameYaml.emGame.gameOnCoil", K::Output, true)),
         on(em, reference("gameYaml.emGame.knockerCoil", K::Output, true)),
-        on(em, integer("gameYaml.emGame.knockerPulseMs", 0, 1000)),
+        on(em, expert(integer("gameYaml.emGame.knockerPulseMs", 0, 1000))),
         on(em, integer("gameYaml.emGame.gameOverLamp", 0, 65535)),
         on(em, integer("gameYaml.emGame.tiltLamp", 0, 65535)),
         on(em, integer("gameYaml.emGame.ballInPlayLamp", 0, 65535)),
@@ -173,20 +185,20 @@ std::vector<FieldSpec> gameBlockFields()
         on(em, integer("gameYaml.emGame.matchLamp", 0, 65535)),
         on(em, integers("gameYaml.emGame.playerUpLamps")),
         on(em, integers("gameYaml.emGame.giStrings")),
-        on(em, integer("gameYaml.emGame.giOnLevel", 0, 8)),
+        on(em, expert(integer("gameYaml.emGame.giOnLevel", 0, 8))),
         on(em, integer("gameYaml.emGame.scoreDigits", 1, 12)),
-        on(em, integer("gameYaml.emGame.bonusTimeoutMs", 0, ms)),
-        on(em, integer("gameYaml.emGame.gameOverHoldMs", 0, ms)),
-        on(em, integer("gameYaml.emGame.attractPageMs", 0, ms)),
-        on(em, references("gameYaml.emGame.trough.switches", K::Switch)),
-        on(em, reference("gameYaml.emGame.trough.kickCoil", K::Output, true)),
-        on(em, integer("gameYaml.emGame.trough.kickPulseMs", 0, 1000)),
-        on(em, integer("gameYaml.emGame.trough.settleMs", 0, ms)),
-        on(em, integer("gameYaml.emGame.trough.kickRetryMs", 0, ms)),
-        on(em, integer("gameYaml.emGame.trough.kickRetries", 0, 255)),
-        on(em, reference("gameYaml.emGame.shooterLane.switch", K::Switch, true)),
-        on(em, integer("gameYaml.emGame.shooterLane.serveSettleMs", 0, ms)),
-        on(em, integer("gameYaml.emGame.shooterLane.launchTimeoutMs", 0, ms)),
+        on(em, expert(integer("gameYaml.emGame.bonusTimeoutMs", 0, ms))),
+        on(em, expert(integer("gameYaml.emGame.gameOverHoldMs", 0, ms))),
+        on(em, expert(integer("gameYaml.emGame.attractPageMs", 0, ms))),
+        on(em, important(references("gameYaml.emGame.trough.switches", K::Switch))),
+        on(em, important(reference("gameYaml.emGame.trough.kickCoil", K::Output, true))),
+        on(em, expert(integer("gameYaml.emGame.trough.kickPulseMs", 0, 1000))),
+        on(em, expert(integer("gameYaml.emGame.trough.settleMs", 0, ms))),
+        on(em, expert(integer("gameYaml.emGame.trough.kickRetryMs", 0, ms))),
+        on(em, expert(integer("gameYaml.emGame.trough.kickRetries", 0, 255))),
+        on(em, important(reference("gameYaml.emGame.shooterLane.switch", K::Switch, true))),
+        on(em, expert(integer("gameYaml.emGame.shooterLane.serveSettleMs", 0, ms))),
+        on(em, expert(integer("gameYaml.emGame.shooterLane.launchTimeoutMs", 0, ms))),
         on(em, reference("gameYaml.emGame.tilt.inhibitSwitch", K::Switch, true)),
         on(em, flag("gameYaml.emGame.tilt.inhibitBetweenBalls")),
         on(em, boolean("gameYaml.emGame.tilt.giOff")),
@@ -194,7 +206,7 @@ std::vector<FieldSpec> gameBlockFields()
         on(em, boolean("gameYaml.emGame.tilt.slamEndsGame")),
         on(em, boolean("gameYaml.emGame.tilt.skipBonus")),
         on(em, boolean("gameYaml.emGame.tilt.extraBallSurvivesTilt")),
-        on(em, integer("gameYaml.emGame.tilt.recoverTimeoutMs", 0, ms)),
+        on(em, expert(integer("gameYaml.emGame.tilt.recoverTimeoutMs", 0, ms))),
         on(em, integers("gameYaml.emGame.replay.thresholds")),
         on(em, boolean("gameYaml.emGame.replay.awardCredit")),
         on(em, boolean("gameYaml.emGame.replay.awardExtraBall")),
@@ -225,8 +237,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Game:
         // The machine: what every variant shares.
         return {
-            text("title"),
-            choice("ioBoards.platform", platforms()),
+            important(text("title")),
+            important(choice("ioBoards.platform", platforms())),
             integer("ioBoards.coinDoorClosedSwitch", 0, number),
             integer("ioBoards.gameOnSolenoid", 0, number),
             flag("ioBoards.boardFlippers"),
@@ -236,10 +248,10 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Variant: {
         // A game the machine runs: its engine, its ROM, game.yaml's blocks on their pages.
         fields = {
-            text("title"),
-            choice("ini.Game.Engine", {"pinmame", "script"}),
-            text("ini.Game.Rom"),
-            text("ini.Game.AltSoundHardware"),
+            important(text("title")),
+            important(choice("ini.Game.Engine", {"pinmame", "script"})),
+            important(text("ini.Game.Rom")),
+            expert(text("ini.Game.AltSoundHardware")),
             flag("gameYaml.kit"),
         };
         std::vector<FieldSpec> blocks = gameBlockFields();
@@ -248,24 +260,24 @@ std::vector<FieldSpec> build(ComponentKind kind)
     }
     case K::Board:
         fields = {
-            text("description"),
-            integer("number", 0, 255),
-            choice("type", {"IO_16_8_1", "IO_16x8_matrix", "Out_8x10", "Opto_16"}, true),
+            important(text("description")),
+            important(integer("number", 0, 255)),
+            important(choice("type", {"IO_16_8_1", "IO_16x8_matrix", "Out_8x10", "Opto_16"}, true)),
             // Derived from the switches on the board when not set (runtime/RuntimePart.h).
-            choice("pollEvents", {"true", "false"}, true),
-            flag("slowSwitches"),
-            flag("firstInChain"),
+            expert(choice("pollEvents", {"true", "false"}, true)),
+            expert(flag("slowSwitches")),
+            expert(flag("firstInChain")),
             flag("virtual"),
         };
         break;
     case K::Switch:
         fields = {
-            text("description"),
-            integer("number", 0, number),
-            reference("board", K::Board),
-            port(DeviceUse::Switch),
-            integer("debounce", 0, byte),
-            choice("debounceMode", {"standard", "fastFlip"}),
+            important(text("description")),
+            important(integer("number", 0, number)),
+            important(reference("board", K::Board)),
+            important(port(DeviceUse::Switch)),
+            expert(integer("debounce", 0, byte)),
+            expert(choice("debounceMode", {"standard", "fastFlip"})),
             flag("button"),
             cables,
             position,
@@ -273,34 +285,35 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::Output:
         fields = {
-            text("description"),
-            choice("type", {"coil", "flasher", "lamp", "motor", "shaker"}),
-            integer("number", 0, number),
-            reference("board", K::Board),
-            port(DeviceUse::Output),
-            level("power"),
+            important(text("description")),
+            important(choice("type", {"coil", "flasher", "lamp", "motor", "shaker"})),
+            important(integer("number", 0, number)),
+            important(reference("board", K::Board)),
+            important(port(DeviceUse::Output)),
+            important(level("power")),
             integer("minPulseTime", 0, number),
-            integer("maxPulseTime", 0, number),
+            important(integer("maxPulseTime", 0, number)),
             level("holdPower"),
             integer("holdPowerActivationTime", 0, number),
             integer("coolDownTime", 0, 65535),
             reference("fastFlipSwitch", K::Switch, true),
             references("stopSwitches", K::Switch),
             flag("ballSearch"),
-            flag("dualWinding"),
-            flag("holdWinding"),
-            flag("ignoreGameOn"),
-            flag("romSpeed"),
+            expert(flag("dualWinding")),
+            expert(flag("holdWinding")),
+            expert(flag("ignoreGameOn")),
+            expert(flag("romSpeed")),
             cables,
             position,
         };
         break;
     case K::PwmEffect:
         fields = {
-            text("description"), text("name"), named(integer("effect", 0, byte), pwmEffectModes()),
+            important(text("description")), text("name"),
+            important(named(integer("effect", 0, byte), pwmEffectModes())),
             integer("duration", 0, number), integer("frequency", 0, number),
             level("minIntensity"), level("maxIntensity"),
-            integer("mode", 0, byte), integer("priority", 0, byte),
+            expert(integer("mode", 0, byte)), expert(integer("priority", 0, byte)),
             integer("repeat", -1, 32767),
             authoring(references("variants", K::Variant)),
         };
@@ -308,43 +321,44 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::LedString:
         fields = {
-            text("description"),
-            reference("board", K::Board),
-            port(DeviceUse::LedString),
-            choice("ledType", ledTypes()),
+            important(text("description")),
+            important(reference("board", K::Board)),
+            important(port(DeviceUse::LedString)),
+            important(choice("ledType", ledTypes())),
             level("brightness"),
-            integer("amount", 0, 1024),
-            integer("lightUp", 0, number),
-            integer("afterGlow", 0, number),
+            important(integer("amount", 0, 1024)),
+            expert(integer("lightUp", 0, number)),
+            expert(integer("afterGlow", 0, number)),
             {"segments", T::RangeList},
         };
         break;
     case K::Led:
         fields = {
-            text("description"),
-            integer("number", 0, number),
-            integer("ledNumber", 0, 1023),
+            important(text("description")),
+            important(integer("number", 0, number)),
+            important(integer("ledNumber", 0, 1023)),
             authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
             {"color", T::Color},
-            authoring(text("ledKind")),
+            expert(authoring(text("ledKind"))),
             position,
         };
         break;
     case K::LedEffect:
         fields = {
-            text("description"), text("name"),
-            named(integer("effect", 0, byte), ledEffectModes()), {"colors", T::ColorList},
+            important(text("description")), text("name"),
+            important(named(integer("effect", 0, byte), ledEffectModes())), {"colors", T::ColorList},
             integer("duration", 0, number), integer("speed", 0, number),
-            integer("segment", 0, 9), integer("reverse", 0, 1), flag("gamma"),
-            optionalInteger("fadeRate", 0, 7), optionalInteger("size", 0, 3),
-            integer("mode", 0, byte), integer("priority", 0, byte), integer("repeat", -1, 32767),
+            integer("segment", 0, 9), integer("reverse", 0, 1), expert(flag("gamma")),
+            expert(optionalInteger("fadeRate", 0, 7)), expert(optionalInteger("size", 0, 3)),
+            expert(integer("mode", 0, byte)), expert(integer("priority", 0, byte)),
+            integer("repeat", -1, 32767),
             authoring(references("variants", K::Variant)),
         };
         triggerFields(fields);
         break;
     case K::SwitchMatrix:
         fields = {
-            text("description"), reference("board", K::Board), boolean("activeLow"),
+            text("description"), reference("board", K::Board), expert(boolean("activeLow")),
             integer("rows", 1, 16),
         };
         break;

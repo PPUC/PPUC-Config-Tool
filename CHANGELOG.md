@@ -43,7 +43,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - `ppuc.ini` in tiers: the page shows what a game needs (in bold) and what changes how it
   plays; `Show all settings` adds the expert ones. Diagnostics (debug output, bench tests,
   `No*`, `SwitchMonitor`) are no longer offered for the project: `For this run only` in the
-  Play dialog passes them to one run, and one a project sets is a warning.
+  Play dialog passes them to one run, and one a project sets is a warning. The forms of the
+  devices, boards, effects and game.yaml's blocks the same way: what a part needs in bold, the
+  expert fields with `Show all settings`.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

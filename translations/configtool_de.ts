@@ -1281,16 +1281,16 @@
         <translation>GI-String</translation>
     </message>
     <message>
+        <source>Also the expert settings: paths the game folder implies, timings, debouncing, firmware updates, rendering details.</source>
+        <translation>Auch die Experteneinstellungen: Pfade, die sich aus dem Spielordner ergeben, Zeiten, Entprellung, Firmware-Updates, Details der Darstellung.</translation>
+    </message>
+    <message>
         <source>The settings ppuc-pinmame reads from the game folder&apos;s ppuc.ini. A setting left empty is not written, and ppuc uses its own default; the grey text is the value ppuc&apos;s reference file gives as an example. Hover over a setting for what it does. The settings in bold are the ones a game needs.</source>
         <translation>Die Einstellungen, die ppuc-pinmame aus der ppuc.ini des Spielordners liest. Eine leere Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen Standardwert; der graue Text ist das Beispiel aus ppucs Referenzdatei. Fahre mit der Maus über eine Einstellung, um zu sehen, was sie bewirkt. Die fett gesetzten Einstellungen braucht ein Spiel.</translation>
     </message>
     <message>
         <source>Show all settings</source>
         <translation>Alle Einstellungen zeigen</translation>
-    </message>
-    <message>
-        <source>Also the expert settings: paths the game folder implies, timings, firmware updates, rendering details.</source>
-        <translation>Auch die Experteneinstellungen: Pfade, die sich aus dem Spielordner ergeben, Zeiten, Firmware-Updates, Details der Darstellung.</translation>
     </message>
     <message>
         <source>On</source>

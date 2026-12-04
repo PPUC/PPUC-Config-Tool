@@ -33,8 +33,9 @@ changed when, and why, is in the git history.
   checklist. Display keys are the real machine's hardware and belong to the machine; the VPX
   variant is to simulate them later. Diagnostics (Debug*, BenchTest, No*, SwitchMonitor) are
   for one run on the real machine, not part of a project. Done: the tiers of `ppuc.ini`
-  (`model/IniTiers.cpp`), `Show all settings`, the diagnostics in the Play dialog. Next: tiers
-  for `game.yaml` and the board and output fields, then the task pages.
+  (`model/IniTiers.cpp`) and of the schema's fields (`FieldSpec::tier`), `Show all settings`,
+  the diagnostics in the Play dialog. Next: the task pages, with the packs' keys derived from
+  what the project holds.
 
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 
