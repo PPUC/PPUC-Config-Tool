@@ -17,6 +17,7 @@
 #include <QCompleter>
 #include <QKeyEvent>
 #include <QCheckBox>
+#include <QGroupBox>
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -1539,6 +1540,40 @@ void testMachineAndVariantPages()
                window.editor()->fieldWidget("ini.Menu.Title") == nullptr,
            "the machine's ppuc.ini has the serial line, not the game's keys");
 
+    // Tiers: an expert setting only with Show all settings; a diagnostic only when one is set,
+    // apart.
+    QSettings().remove(QStringLiteral("editor/allSettings"));
+    window.selectPage("ini");
+    settle();
+    expect(window.editor()->fieldWidget("ini.Runtime.HardReset") == nullptr &&
+               window.editor()->fieldWidget("ini.Runtime.DebugSwitches") == nullptr &&
+               window.editor()->fieldWidget("ini.ZeDMD.Enabled") != nullptr,
+           "the machine's settings without the expert ones and the diagnostics");
+    auto* showAll = window.editor()->findChild<QCheckBox*>(QStringLiteral("allSettings"));
+    expect(showAll && !showAll->isChecked() && showAll->text().contains(QLatin1String("more")),
+           "Show all settings says how many more there are");
+    showAll->setChecked(true);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->fieldWidget("ini.Runtime.HardReset") != nullptr &&
+               window.editor()->fieldWidget("ini.Runtime.DebugSwitches") == nullptr,
+           "all settings: the expert ones too, still no diagnostics");
+    QSettings().remove(QStringLiteral("editor/allSettings"));
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Runtime.DebugSwitches", value::Value::string("true")));
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
+                                    "ini.Runtime.HardReset", value::Value::string("true")));
+    window.selectPage("machine");
+    settle();
+    window.selectPage("ini");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* oneRun = window.editor()->findChild<QGroupBox*>(QStringLiteral("oneRunSettings"));
+    expect(oneRun && oneRun->findChild<QComboBox*>(QStringLiteral("ini.Runtime.DebugSwitches")),
+           "a diagnostic the project sets is shown apart, to be cleared");
+    expect(window.editor()->fieldWidget("ini.Runtime.HardReset") != nullptr,
+           "an expert setting with a value is shown without Show all settings");
+
     window.selectPage("wiring");
     settle();
     auto* wiring = window.editor()->findChild<QTextBrowser*>(QStringLiteral("wiring"));
@@ -1842,6 +1877,9 @@ void testRunHelpers()
                app::ppucArguments("/g", Connection::None, "x") ==
                    QStringList({"--game", "/g", "--no-serial"}),
            "ppuc-pinmame's arguments for the boards, the desk and none");
+    expect(app::ppucArguments("/g", Connection::Boards, "", {"--debug-switches", "--coil-test"}) ==
+               QStringList({"--game", "/g", "--debug-switches", "--coil-test"}),
+           "the diagnostics chosen for one run come last");
     expect(app::vpxArguments("/t/Dirty Harry.vpx") == QStringList({"-Play", "/t/Dirty Harry.vpx"}),
            "VPX plays the table");
     expect(app::vpxArguments("/t/T.vpx", "/p") == QStringList({"-PrefPath", "/p", "-Play", "/t/T.vpx"}),

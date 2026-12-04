@@ -54,9 +54,11 @@ enum class Connection {
     None,
 };
 
-// ppuc-pinmame's arguments for the game folder.
+// ppuc-pinmame's arguments for the game folder; `oneRun` are the diagnostics chosen for this run
+// (--debug-switches, --coil-test, ...), which a project does not keep (model/IniTiers.h).
 [[nodiscard]] QStringList ppucArguments(const QString& gameFolder, Connection connection,
-                                        const QString& serialPort);
+                                        const QString& serialPort,
+                                        const QStringList& oneRun = {});
 // Visual Pinball X's, to play the table, with the settings folder when there is one.
 [[nodiscard]] QStringList vpxArguments(const QString& table, const QString& prefs = {});
 

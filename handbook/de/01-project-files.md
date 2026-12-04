@@ -127,6 +127,12 @@ ein Custom Game) oder ganz ohne Boards. Das Tool exportiert die Variante in eine
 der zwischen den Läufen bleibt, damit ihr `state/` erhalten bleibt, und startet `ppuc-pinmame`.
 Seine Ausgabe erscheint in einem Fenster; `Stopp` oder das Schließen des Fensters beendet es.
 
+`Nur für diesen Lauf` im selben Dialog gibt diesem einen Lauf Diagnosen mit, als Optionen von
+ppuc-pinmame: Schalter, Spulen, Lampen, Effekte, Soundbefehle oder Busfehler protokollieren, den
+Schaltermonitor in der Backbox, kein Ton, oder einen Testmodus (Schalter-, Spulen-, Lampen-, GI-,
+Flasher- oder LED-Strang-Test, mit `Einzeln auswählen` eins nach dem anderen) statt des Spiels.
+Beim Öffnen des Dialogs ist nichts gewählt, und nichts davon kommt ins Projekt.
+
 `Ausführen -> In Visual Pinball X spielen...` spielt ein Custom Game auf einem VPX-Tisch. Der Tisch
 im Tischordner der Variante ist schon gewählt: Das Spiel wird mit seinen Packs dorthin geschrieben,
 und VPX startet mit ihm. Du kannst einen anderen Tisch wählen (das Tool merkt ihn sich für die

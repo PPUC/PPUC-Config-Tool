@@ -16,6 +16,7 @@ add_library(ppuc_config_core STATIC
     model/BoardTypes.cpp
     model/Game.cpp
     model/IniKeys.cpp
+    model/IniTiers.cpp
     model/LuaApi.cpp
     model/Schema.cpp
     project/ProjectFile.cpp

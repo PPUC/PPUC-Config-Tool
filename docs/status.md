@@ -27,6 +27,15 @@ changed when, and why, is in the git history.
   folder per variant, written on every save (`core/project/TableFolder`). ppuc-pinmame runs a
   table folder and its zip since ppuc `a7ce9ff`/`166f2df` (`--game <table folder>`).
 
+- **The user interface is reworked for newcomers** (maintainer, 2026-12-04): fields in tiers
+  (important, optional, expert; derived from the project; for one run), pages by task instead of
+  by file, pages by variant type (ROM conversion or custom Lua game), a start page with a
+  checklist. Display keys are the real machine's hardware and belong to the machine; the VPX
+  variant is to simulate them later. Diagnostics (Debug*, BenchTest, No*, SwitchMonitor) are
+  for one run on the real machine, not part of a project. Done: the tiers of `ppuc.ini`
+  (`model/IniTiers.cpp`), `Show all settings`, the diagnostics in the Play dialog. Next: tiers
+  for `game.yaml` and the board and output fields, then the task pages.
+
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 
 ## What works

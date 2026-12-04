@@ -86,6 +86,18 @@ Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Be
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
 bewirkt.
 
+Die Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten
+Einstellungen braucht ein Spiel (das ROM, die Engine, seine Packs, das DMD). `Alle Einstellungen
+zeigen` nimmt die Experteneinstellungen dazu: Pfade, die sich aus dem Spielordner ergeben, Zeiten,
+Firmware-Updates, Details der Darstellung. Das Kästchen sagt, wie viele ausgeblendet sind, und das
+Tool merkt sich die Wahl. Eine Einstellung mit einem Wert wird immer gezeigt.
+
+Diagnosen gehören nicht zu einem Projekt: die Debug-Ausgaben, die Testmodi, `NoSound`,
+`SwitchMonitor` und Ähnliches wählst du für einen Lauf im Dialog `Mit ppuc-pinmame spielen` (Aus dem
+Tool spielen). Setzt ein Projekt trotzdem eine, etwa ein importiertes Spiel, steht sie unter `Nur
+für einen Lauf`, um sie zu löschen, und die Prüfungen warnen: Gespeichert wirkt sie bei jedem Start
+der Maschine.
+
 Ein aus config-tool importiertes Spiel hat jede Einstellung geschrieben, mit den Standardwerten
 von config-tool, weil config-tool sie alle geschrieben hat. Einstellungen in der Datei, die die
 Referenz von ppuc nicht kennt, stehen am Ende, unter `Nicht in ppucs Referenz`.

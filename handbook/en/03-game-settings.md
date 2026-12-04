@@ -77,6 +77,16 @@ its variant's (the ROM, its packs, AltSound, PUP and colorization, the start men
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
 
+The page shows what a game needs and what changes how it plays; the settings in bold are the ones
+a game needs (the ROM, the engine, its packs, the DMD). `Show all settings` adds the expert ones:
+paths the game folder implies, timings, firmware updates, rendering details. The box says how
+many are hidden, and the tool remembers the choice. A setting with a value is shown either way.
+
+Diagnostics are not part of a project: the debug output, the bench tests, `NoSound`,
+`SwitchMonitor` and the like are chosen for one run in the Play dialog (Playing from the tool).
+One a project sets anyway, an imported game's for example, is listed under `For one run only`
+to be cleared, and the checks warn about it: saved, it applies on every start of the machine.
+
 A game imported from config-tool has every setting written, with config-tool's defaults, because
 config-tool wrote them all. Settings in the file that ppuc's reference does not know are listed at
 the end, under `Not in ppuc's reference`.

@@ -122,6 +122,12 @@ through a USB-RS485 adapter (choose its serial port, `/dev/cu.usbserial-...` on 
 exports the variant into a folder of its own, kept between runs so that its `state/` stays, and
 starts `ppuc-pinmame`. Its output shows in a window; `Stop`, or closing the window, ends it.
 
+`For this run only` in the same dialog passes diagnostics to this one run, as ppuc-pinmame's
+options: logging switches, coils, lamps, effects, sound commands or bus errors, the switch monitor
+on the backbox, no sound, or a test mode (switch, coil, lamp, GI, flasher or LED string test,
+each one chosen in turn with `Choose each one`) instead of the game. Nothing is chosen when the
+dialog opens, and nothing of it goes into the project.
+
 `Run -> Play In Visual Pinball X...` plays a custom game on a VPX table. The table in the
 variant's table folder is chosen for you: the game is written there with its packs, and VPX
 starts with it. Another table can be chosen (the tool remembers it for the variant): the game then

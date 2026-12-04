@@ -40,6 +40,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   (io-boards firmware 0.5.12); refused on a flipper winding. A sling or a jet gets 100 ms proposed
   with its switch and from the wizard; without one, a kick length, a motor's bound or a flasher
   bulb's bound (the board cuts it after 1000 ms, io-boards 0.5.12) is a warning.
+- `ppuc.ini` in tiers: the page shows what a game needs (in bold) and what changes how it
+  plays; `Show all settings` adds the expert ones. Diagnostics (debug output, bench tests,
+  `No*`, `SwitchMonitor`) are no longer offered for the project: `For this run only` in the
+  Play dialog passes them to one run, and one a project sets is a warning.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

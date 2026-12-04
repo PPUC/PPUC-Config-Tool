@@ -1281,6 +1281,18 @@
         <translation>GI-String</translation>
     </message>
     <message>
+        <source>The settings ppuc-pinmame reads from the game folder&apos;s ppuc.ini. A setting left empty is not written, and ppuc uses its own default; the grey text is the value ppuc&apos;s reference file gives as an example. Hover over a setting for what it does. The settings in bold are the ones a game needs.</source>
+        <translation>Die Einstellungen, die ppuc-pinmame aus der ppuc.ini des Spielordners liest. Eine leere Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen Standardwert; der graue Text ist das Beispiel aus ppucs Referenzdatei. Fahre mit der Maus über eine Einstellung, um zu sehen, was sie bewirkt. Die fett gesetzten Einstellungen braucht ein Spiel.</translation>
+    </message>
+    <message>
+        <source>Show all settings</source>
+        <translation>Alle Einstellungen zeigen</translation>
+    </message>
+    <message>
+        <source>Also the expert settings: paths the game folder implies, timings, firmware updates, rendering details.</source>
+        <translation>Auch die Experteneinstellungen: Pfade, die sich aus dem Spielordner ergeben, Zeiten, Firmware-Updates, Details der Darstellung.</translation>
+    </message>
+    <message>
         <source>On</source>
         <translation>An</translation>
     </message>
@@ -1297,10 +1309,6 @@
         <translation>Zuordnung entfernen</translation>
     </message>
     <message>
-        <source>The settings ppuc-pinmame reads from the game folder&apos;s ppuc.ini. A setting left empty is not written, and ppuc uses its own default; the grey text is the value ppuc&apos;s reference file gives as an example. Hover over a setting for what it does.</source>
-        <translation>Die Einstellungen, die ppuc-pinmame aus der ppuc.ini des Spielordners liest. Eine leere Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen Standardwert; der graue Text ist das Beispiel aus ppucs Referenzdatei. Fahre mit der Maus über eine Einstellung, um zu sehen, was sie bewirkt.</translation>
-    </message>
-    <message>
         <source>(not set; example: %1)</source>
         <translation>(nicht gesetzt; Beispiel: %1)</translation>
     </message>
@@ -1315,6 +1323,21 @@
     <message>
         <source>not set</source>
         <translation>nicht gesetzt</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all settings (%n more)</source>
+        <translation>
+            <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
+            <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>For one run only</source>
+        <translation>Nur für einen Lauf</translation>
+    </message>
+    <message>
+        <source>Diagnostics this project sets: they apply on every start of the machine. Clear them here, and choose them in the Play dialog for the run that needs them.</source>
+        <translation>Diagnosen, die dieses Projekt setzt: Sie wirken bei jedem Start der Maschine. Lösche sie hier und wähle sie im Spielen-Dialog für den Lauf, der sie braucht.</translation>
     </message>
     <message>
         <source>Not in ppuc&apos;s reference</source>
@@ -1890,6 +1913,78 @@
     <message>
         <source>No boards at all</source>
         <translation>Gar keine Boards</translation>
+    </message>
+    <message>
+        <source>For this run only</source>
+        <translation>Nur für diesen Lauf</translation>
+    </message>
+    <message>
+        <source>Log switches</source>
+        <translation>Schalter protokollieren</translation>
+    </message>
+    <message>
+        <source>Log coils</source>
+        <translation>Spulen protokollieren</translation>
+    </message>
+    <message>
+        <source>Log lamps</source>
+        <translation>Lampen protokollieren</translation>
+    </message>
+    <message>
+        <source>Log effects</source>
+        <translation>Effekte protokollieren</translation>
+    </message>
+    <message>
+        <source>Log sound commands</source>
+        <translation>Soundbefehle protokollieren</translation>
+    </message>
+    <message>
+        <source>Log bus errors</source>
+        <translation>Busfehler protokollieren</translation>
+    </message>
+    <message>
+        <source>Log everything</source>
+        <translation>Alles protokollieren</translation>
+    </message>
+    <message>
+        <source>Switch monitor on the backbox</source>
+        <translation>Schaltermonitor in der Backbox</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <translation>Kein Ton</translation>
+    </message>
+    <message>
+        <source>No bench test: play the game</source>
+        <translation>Kein Testmodus: das Spiel spielen</translation>
+    </message>
+    <message>
+        <source>Switch test</source>
+        <translation>Schaltertest</translation>
+    </message>
+    <message>
+        <source>Coil test</source>
+        <translation>Spulentest</translation>
+    </message>
+    <message>
+        <source>Lamp test</source>
+        <translation>Lampentest</translation>
+    </message>
+    <message>
+        <source>GI test</source>
+        <translation>GI-Test</translation>
+    </message>
+    <message>
+        <source>Flasher test</source>
+        <translation>Flashertest</translation>
+    </message>
+    <message>
+        <source>LED string test</source>
+        <translation>LED-Strang-Test</translation>
+    </message>
+    <message>
+        <source>Choose each one</source>
+        <translation>Einzeln auswählen</translation>
     </message>
     <message>
         <source>Play</source>
@@ -3481,6 +3576,10 @@
     <message>
         <source>nothing bounds this motor: with no maximum pulse time, a motor left on by a hung game runs until the power goes; set the longest it may run</source>
         <translation>nichts begrenzt diesen Motor: Ohne maximale Pulszeit läuft ein Motor, den ein hängendes Spiel eingeschaltet lässt, bis der Strom weg ist; setze, wie lange er höchstens laufen darf</translation>
+    </message>
+    <message>
+        <source>[%1] %2 is a setting for one run, a diagnostic: saved in the project it applies on every start of the machine; remove it and choose it in the Play dialog when needed</source>
+        <translation>[%1] %2 ist eine Einstellung für einen Lauf, eine Diagnose: Im Projekt gespeichert wirkt sie bei jedem Start der Maschine; entferne sie und wähle sie bei Bedarf im Spielen-Dialog</translation>
     </message>
     <message>
         <source>a hold winding is not stopped by the end-of-stroke switch: it is what keeps the finger up once the switch has closed; set the stop switch on the power winding instead</source>

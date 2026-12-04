@@ -125,7 +125,7 @@ QStringList serialPorts()
 }
 
 QStringList ppucArguments(const QString& gameFolder, Connection connection,
-                          const QString& serialPort)
+                          const QString& serialPort, const QStringList& oneRun)
 {
     QStringList arguments = {QStringLiteral("--game"), gameFolder};
     switch (connection) {
@@ -141,7 +141,7 @@ QStringList ppucArguments(const QString& gameFolder, Connection connection,
         arguments << QStringLiteral("--no-serial");
         break;
     }
-    return arguments;
+    return arguments << oneRun;
 }
 
 QStringList vpxArguments(const QString& table, const QString& prefs)

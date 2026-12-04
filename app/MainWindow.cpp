@@ -4,6 +4,8 @@
 #include <QStandardPaths>
 #include <QHBoxLayout>
 #include <QCheckBox>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QRadioButton>
 #include <functional>
 #include <QMimeData>
@@ -1396,6 +1398,52 @@ void MainWindow::playWithPpuc()
     layout->addWidget(bench);
     layout->addWidget(none);
     connect(boards, &QRadioButton::toggled, port, &QWidget::setEnabled);
+
+    // Diagnostics for this run only: ppuc-pinmame's options, never saved in the project
+    // (model/IniTiers.h). Nothing is chosen when the dialog opens.
+    auto* diagnostics = new QGroupBox(tr("For this run only"), &dialog);
+    diagnostics->setObjectName(QStringLiteral("oneRunOptions"));
+    auto* diagnosticsLayout = new QGridLayout(diagnostics);
+    const std::vector<std::pair<QString, QString>> flags = {
+        {QStringLiteral("--debug-switches"), tr("Log switches")},
+        {QStringLiteral("--debug-coils"), tr("Log coils")},
+        {QStringLiteral("--debug-lamps"), tr("Log lamps")},
+        {QStringLiteral("--debug-effects"), tr("Log effects")},
+        {QStringLiteral("--debug-sound-commands"), tr("Log sound commands")},
+        {QStringLiteral("--debug-errors"), tr("Log bus errors")},
+        {QStringLiteral("--debug"), tr("Log everything")},
+        {QStringLiteral("--switch-monitor"), tr("Switch monitor on the backbox")},
+        {QStringLiteral("--no-sound"), tr("No sound")},
+    };
+    std::vector<QCheckBox*> flagBoxes;
+    for (std::size_t i = 0; i < flags.size(); ++i) {
+        auto* box = new QCheckBox(flags[i].second, diagnostics);
+        box->setObjectName(flags[i].first);
+        box->setToolTip(flags[i].first);
+        diagnosticsLayout->addWidget(box, static_cast<int>(i / 2), static_cast<int>(i % 2));
+        flagBoxes.push_back(box);
+    }
+    auto* benchTest = new QComboBox(diagnostics);
+    benchTest->setObjectName(QStringLiteral("benchTest"));
+    benchTest->addItem(tr("No bench test: play the game"), QString());
+    benchTest->addItem(tr("Switch test"), QStringLiteral("--switch-test"));
+    benchTest->addItem(tr("Coil test"), QStringLiteral("--coil-test"));
+    benchTest->addItem(tr("Lamp test"), QStringLiteral("--lamp-test"));
+    benchTest->addItem(tr("GI test"), QStringLiteral("--gi-test"));
+    benchTest->addItem(tr("Flasher test"), QStringLiteral("--flasher-test"));
+    benchTest->addItem(tr("LED string test"), QStringLiteral("--led-string-test"));
+    auto* interactive = new QCheckBox(tr("Choose each one"), diagnostics);
+    interactive->setToolTip(QStringLiteral("--interactive"));
+    interactive->setEnabled(false);
+    connect(benchTest, &QComboBox::currentIndexChanged, interactive,
+            [benchTest, interactive](int) {
+                interactive->setEnabled(!benchTest->currentData().toString().isEmpty());
+            });
+    const int benchRow = static_cast<int>((flags.size() + 1) / 2);
+    diagnosticsLayout->addWidget(benchTest, benchRow, 0);
+    diagnosticsLayout->addWidget(interactive, benchRow, 1);
+    layout->addWidget(diagnostics);
+
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(tr("Play"));
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -1422,8 +1470,20 @@ void MainWindow::playWithPpuc()
     }
     auto* window = new RunWindow(tr("ppuc-pinmame: %1").arg(variant->currentText()), this);
     window->show();
+    QStringList oneRun;
+    for (const QCheckBox* box : flagBoxes) {
+        if (box->isChecked()) {
+            oneRun << box->objectName();
+        }
+    }
+    if (const QString test = benchTest->currentData().toString(); !test.isEmpty()) {
+        oneRun << test;
+        if (interactive->isChecked()) {
+            oneRun << QStringLiteral("--interactive");
+        }
+    }
     window->start(program, ppucArguments(fromUtf8(io::utf8FromPath(folder)), connection,
-                                         port->currentText().trimmed()));
+                                         port->currentText().trimmed(), oneRun));
 }
 
 void MainWindow::playInVpx()

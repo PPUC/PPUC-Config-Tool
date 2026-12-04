@@ -41,6 +41,7 @@
 #include "lsp/LuaWorkspace.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
+#include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -1767,10 +1768,26 @@ void ComponentEditor::addIniSettings()
     auto* note = new QLabel(tr("The settings ppuc-pinmame reads from the game folder's ppuc.ini. "
                                "A setting left empty is not written, and ppuc uses its own "
                                "default; the grey text is the value ppuc's reference file "
-                               "gives as an example. Hover over a setting for what it does."),
+                               "gives as an example. Hover over a setting for what it does. "
+                               "The settings in bold are the ones a game needs."),
                             m_content);
     note->setWordWrap(true);
     m_layout->addWidget(note);
+
+    // Expert settings (model/IniTiers.h) only when asked for; a setting with a value is always
+    // shown, so that nothing in effect is out of sight.
+    const bool allSettings = QSettings().value(QStringLiteral("editor/allSettings")).toBool();
+    auto* showAll = new QCheckBox(tr("Show all settings"), m_content);
+    showAll->setObjectName(QStringLiteral("allSettings"));
+    showAll->setChecked(allSettings);
+    showAll->setToolTip(tr("Also the expert settings: paths the game folder implies, timings, "
+                           "firmware updates, rendering details."));
+    connect(showAll, &QCheckBox::toggled, this, [this](bool checked) {
+        QSettings().setValue(QStringLiteral("editor/allSettings"), checked);
+        // Not from inside the box's own signal: the rebuild deletes it.
+        QMetaObject::invokeMethod(this, [this] { rebuild(); }, Qt::QueuedConnection);
+    });
+    m_layout->addWidget(showAll);
 
     const std::string id = m_id;
     const Value* stored = model::fieldAt(m_game->find(m_id)->fields, runtime::kGameIni);
@@ -1835,28 +1852,77 @@ void ComponentEditor::addIniSettings()
         if (spec) {
             widget->setToolTip(fromView(spec->description));
         }
-        form->addRow(fromUtf8(key), widget);
+        auto* label = new QLabel(fromUtf8(key), m_content);
+        if (model::iniTier(section, key) == model::IniTier::Important) {
+            QFont bold = label->font();
+            bold.setBold(true);
+            label->setFont(bold);
+        }
+        form->addRow(label, widget);
+    };
+    const auto hasValue = [&](std::string_view section, std::string_view key) {
+        const Value* value = storedValue(section, key);
+        return value && value->isScalar() && !value->text().empty();
     };
 
     // The machine's keys on the game, a game's on its variant (runtime/Variants.h).
     const bool variantKeys = m_game->find(m_id)->kind == ComponentKind::Variant;
     // A variant's start menu card is a page of its own.
     const bool menuOnly = m_page == "menu";
+    int hidden = 0;
+    std::vector<const model::IniKey*> oneRun;
     for (const model::IniSection& section : model::iniSections()) {
         auto* box = new QGroupBox(fromView(section.name), m_content);
         box->setToolTip(fromView(section.description));
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
-            if (key.section == section.name &&
-                runtime::isVariantIniKey(key.section, key.key) == variantKeys &&
-                (!variantKeys || (key.section == "Menu") == menuOnly)) {
-                addKey(form, std::string(key.section), std::string(key.key), &key);
+            if (key.section != section.name ||
+                runtime::isVariantIniKey(key.section, key.key) != variantKeys ||
+                (variantKeys && (key.section == "Menu") != menuOnly)) {
+                continue;
             }
+            const model::IniTier tier = model::iniTier(key.section, key.key);
+            if (tier == model::IniTier::RunTime) {
+                // Not part of a project: shown apart, and only when one is set anyway.
+                if (hasValue(key.section, key.key)) {
+                    oneRun.push_back(&key);
+                }
+                continue;
+            }
+            if (tier == model::IniTier::Expert && !allSettings &&
+                !hasValue(key.section, key.key)) {
+                ++hidden;
+                continue;
+            }
+            addKey(form, std::string(key.section), std::string(key.key), &key);
         }
         if (form->rowCount() == 0) {
             delete box;
             continue;
+        }
+        m_layout->addWidget(box);
+    }
+    if (hidden > 0) {
+        showAll->setText(tr("Show all settings (%n more)", nullptr, hidden));
+    }
+    if (!oneRun.empty()) {
+        auto* box = new QGroupBox(tr("For one run only"), m_content);
+        box->setObjectName(QStringLiteral("oneRunSettings"));
+        auto* form = new QFormLayout(box);
+        form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        auto* why = new QLabel(tr("Diagnostics this project sets: they apply on every start of "
+                                  "the machine. Clear them here, and choose them in the Play "
+                                  "dialog for the run that needs them."),
+                               box);
+        why->setWordWrap(true);
+        form->addRow(why);
+        for (const model::IniKey* key : oneRun) {
+            addKey(form, std::string(key->section), std::string(key->key), key);
+            form->labelForField(form->itemAt(form->rowCount() - 1, QFormLayout::FieldRole)
+                                    ->widget())
+                ->setProperty("text", fromView("[" + std::string(key->section) + "] " +
+                                               std::string(key->key)));
         }
         m_layout->addWidget(box);
     }

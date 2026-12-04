@@ -7,6 +7,7 @@
 
 #include "model/BoardTypes.h"
 #include "model/Coils.h"
+#include "model/IniTiers.h"
 #include "model/LuaApi.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -37,6 +38,7 @@ public:
         checkSwitchNumbers();
         checkCoils();
         checkTimingSafeguards();
+        checkRunTimeSettings();
         checkMatrices();
         checkLeds();
         checkRules();
@@ -240,6 +242,40 @@ private:
                                 "left on by a hung game runs until the power goes; set the "
                                 "longest it may run")));
                 }
+            }
+        }
+    }
+
+    // A diagnostic for one run (Debug*, BenchTest, No*, SwitchMonitor) saved in the project
+    // applies on every start of the machine: a bench test instead of the game, a log full of
+    // debug lines. Kept, but warned about; the Play dialog sets them for one run.
+    void checkRunTimeSettings()
+    {
+        const Value* ini = model::fieldAt(m_game.game().fields, runtime::kGameIni);
+        if (!ini || !ini->isMap()) {
+            return;
+        }
+        for (const Value::Member& section : ini->members()) {
+            if (!section.second.isMap()) {
+                continue;
+            }
+            for (const Value::Member& entry : section.second.members()) {
+                if (model::iniTier(section.first, entry.first) != model::IniTier::RunTime ||
+                    !entry.second.isScalar()) {
+                    continue;
+                }
+                const std::string& text = entry.second.text();
+                if (text.empty() || text == "false" || text == "0") {
+                    continue;
+                }
+                warning(m_game.game(),
+                        std::string(runtime::kGameIni) + "." + section.first + "." + entry.first,
+                        message(QT_TRANSLATE_NOOP(
+                                    "ppucconfig::core",
+                                    "[%1] %2 is a setting for one run, a diagnostic: saved in "
+                                    "the project it applies on every start of the machine; "
+                                    "remove it and choose it in the Play dialog when needed"),
+                                section.first, entry.first));
             }
         }
     }

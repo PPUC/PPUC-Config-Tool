@@ -6,6 +6,8 @@
 #include "edit/Clipboard.h"
 #include "edit/History.h"
 #include "io/Yaml.h"
+#include "model/IniKeys.h"
+#include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
@@ -234,6 +236,39 @@ void testChecks()
 }
 
 // A sling or a jet: the cool-down proposed with its switch, warned about without one.
+// ppuc.ini's keys in tiers (model/IniTiers.h): every key has one, and a diagnostic saved in the
+// project is warned about.
+void testIniTiers()
+{
+    for (const model::IniKey& key : model::iniKeys()) {
+        expect(model::hasIniTier(key.section, key.key),
+               "[" + std::string(key.section) + "] " + std::string(key.key) +
+                   " has no tier in model/IniTiers.cpp");
+    }
+    expect(model::iniTier("Game", "Rom") == model::IniTier::Important &&
+               model::iniTier("Runtime", "DebugSwitches") == model::IniTier::RunTime &&
+               model::iniTier("BenchTest", "CoilTest") == model::IniTier::RunTime &&
+               model::iniTier("Runtime", "HardReset") == model::IniTier::Expert &&
+               model::iniTier("Nowhere", "Unknown") == model::IniTier::Expert,
+           "the tiers of a few keys");
+
+    model::Game game = minimal();
+    edit::History history;
+    const std::string id = game.game().id;
+    history.apply(game, edit::setField(game, id, "ini.Runtime.DebugSwitches",
+                                       Value::string("false")));
+    expect(issuesOf(game, id, "ini.Runtime.DebugSwitches").empty(),
+           "a diagnostic set to false is no issue");
+    history.apply(game, edit::setField(game, id, "ini.Runtime.DebugSwitches",
+                                       Value::string("true")));
+    history.apply(game, edit::setField(game, id, "ini.BenchTest.CoilTest", Value::string("true")));
+    const std::vector<validate::Issue> debug = issuesOf(game, id, "ini.Runtime.DebugSwitches");
+    expect(debug.size() == 1 && debug.front().severity == validate::Severity::Warning,
+           "a diagnostic saved in the project is a warning");
+    expect(issuesOf(game, id, "ini.BenchTest.CoilTest").size() == 1,
+           "so is a bench test, which would run instead of the game");
+}
+
 void testKickSafeguards()
 {
     model::Game game = minimal();
@@ -697,6 +732,7 @@ void runEditTests()
     testRemoveComponent();
     testChecks();
     testKickSafeguards();
+    testIniTiers();
     testMatrixChecks();
     testBulkEdits();
     testAssets();
