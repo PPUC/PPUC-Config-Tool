@@ -2446,7 +2446,7 @@ void ComponentEditor::addIniSettings()
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         for (const model::IniKey& key : model::iniKeys()) {
-            if (key.section != section.name ||
+            if ((raw ? key.section : model::iniGroup(key.section, key.key)) != section.name ||
                 (runtime::isVariantIniKey(key.section, key.key) != variantKeys &&
                  // A machine's key a variant sets anyway (a DMD it does not use): on its raw
                  // page.

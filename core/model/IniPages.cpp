@@ -17,6 +17,14 @@ bool truthy(const Value* value)
 
 } // namespace
 
+std::string_view iniGroup(std::string_view section, std::string_view key)
+{
+    if (section == "Paths" && key == "MusicGapMs") {
+        return "Audio";
+    }
+    return section;
+}
+
 bool isObsoleteIniKey(std::string_view section, std::string_view key)
 {
     if (section == "Paths") {

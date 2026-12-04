@@ -305,6 +305,9 @@ void testIniTiers()
     // Every DMD below Displays, a machine may have several; whether one is active is its
     // Enabled, or ppuc's default.
     // The virtual DMD is not among them: a game's use of the backbox screen.
+    expect(model::iniGroup("Paths", "MusicGapMs") == "Audio" &&
+               model::iniGroup("Audio", "Volume") == "Audio",
+           "the music's gap with the levels, not under Paths");
     expect(model::displayPages().size() == model::dmdSections().size() &&
                model::displayPages().back() == "display:Translite",
            "every DMD and the translite below Displays");

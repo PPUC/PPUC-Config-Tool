@@ -351,6 +351,12 @@ void testSettingsPages()
            "a flag is set");
     window.selectPage("sound");
     settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    // The music's gap under Audio with the levels: no box named after the file's [Paths].
+    auto* gap = window.editor()->fieldWidget("ini.Paths.MusicGapMs");
+    expect(gap && gap->parentWidget() ==
+                      window.editor()->fieldWidget("ini.Audio.Volume")->parentWidget(),
+           "the music's gap is among the audio levels");
     auto* volume = field<QLineEdit>(window, "ini.Audio.Volume");
     expect(volume->text().isEmpty() && volume->placeholderText().contains("100"),
            "a key the file does not set shows the reference's example");

@@ -18,6 +18,11 @@ namespace ppucconfig::model {
 
 inline constexpr std::string_view kRawIniPage = "ini";
 
+// The heading a key is under on a page by task: its section, but where the section is only the
+// file's place for it, the section it belongs with ([Paths] MusicGapMs with [Audio]). The raw page
+// keeps the file's sections.
+[[nodiscard]] std::string_view iniGroup(std::string_view section, std::string_view key);
+
 // A path setting the PPUC package's layout implies (a table folder with the game in
 // ppuc/<game>/: io-boards.yaml, pinmame/, rules/, music/, translite-on.*, pup/): [Paths]
 // ConfigFile, Rom, Serial, PinmamePath, Rules, MusicFiles, Translite, TransliteAttract and
