@@ -109,7 +109,8 @@ target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)
 ppuc_config_enable_warnings(ppuc-config-tool)
 
 # The application icon: in the window (:/icons, main.cpp), in the .exe on Windows, in the bundle
-# on macOS. Made from packaging/icon/configtool-1024.png.
+# on macOS. Made from packaging/icon/configtool-1024.png, the PPUC logo (ppuc-logo.png) as a
+# rounded square.
 qt_add_resources(ppuc-config-tool "app_icons"
     PREFIX "/"
     FILES

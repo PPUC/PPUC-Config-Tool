@@ -173,4 +173,3 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   from ColorizingDMD's but untested; the macOS script was run locally against Homebrew's Qt.
   CI does not run `libppuc-check` or the workspace round trips yet: they need libppuc, ppuc and
   ppuc_games at pinned, pushed commits beside the checkout.
-- The icon is a placeholder.

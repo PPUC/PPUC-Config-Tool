@@ -6,7 +6,7 @@ tagged; the changes since the last tag are listed under *Next version*.
 ## Next version
 
 - Packages for Windows, Linux (AppImage) and macOS, built by CI, with the command line tool in
-  each; an application icon.
+  each; the PPUC logo as the application icon.
 - The project file `.ppuc`: a zip holding the game folder `ppuc-pinmame` runs and, beside it, the
   project (one entry per board, switch, output, LED string and rule, each with an ID for life and
   a revision).

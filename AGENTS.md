@@ -40,8 +40,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
   opens for what is shown. Menu and field names in the German chapters are the German UI's
   (translations/configtool_de.ts).
 - `packaging/`: `package-<macos|linux|windows>.sh`, the bundle and desktop metadata, the icon
-  (`packaging/icon/configtool-1024.png`, a placeholder; `app/icons/`, the `.icns` and `.ico` are
-  made from it). `.github/workflows/config-tool.yml` runs them in CI, after ColorizingDMD's.
+  (`packaging/icon/configtool-1024.png`, the PPUC logo `packaging/icon/ppuc-logo.png` as a
+  rounded square on macOS's grid, 824 px on 1024; `app/icons/`, the `.icns` and `.ico` are made
+  from it with ImageMagick and iconutil). `.github/workflows/config-tool.yml` runs them in CI, after ColorizingDMD's.
 - `THIRD-PARTY-NOTICES.md`: what the packages contain of others. A new dependency in a package
   is added there in the same change.
 - `docs/DESIGN.md`: the design under review. `docs/status.md`: decisions in force, state, gaps.
