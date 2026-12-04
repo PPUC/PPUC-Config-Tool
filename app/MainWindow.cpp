@@ -65,6 +65,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/BoardTypes.h"
+#include "model/IniPages.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
@@ -185,6 +186,11 @@ MainWindow::MainWindow()
             [this](const std::string& id) { selectComponent(id); });
     connect(m_editor, &ComponentEditor::openRequested, this,
             [this](const std::string& id) { selectComponent(id); });
+    // The raw ppuc.ini page comes or goes with Show all settings.
+    connect(m_editor, &ComponentEditor::allSettingsChanged, this, [this] {
+        rebuildTree();
+        refreshEditor();
+    });
     connect(m_tableEditor, &TableEditor::duplicateRequested, this,
             [this](const std::vector<std::string>& ids) { duplicateComponents(ids); });
     connect(m_tableEditor, &TableEditor::copyRequested, this,
@@ -2111,7 +2117,13 @@ void MainWindow::rebuildTree()
     machine->setData(0, kIdRole, fromUtf8(m_game->game().id));
     machine->setData(0, kPageRole, QStringLiteral("machine"));
     pages[m_game->game().id + "/machine"] = machine;
-    for (const std::string_view page : model::gamePages()) {
+    // The raw ppuc.ini, the machine's and each variant's, with Show all settings.
+    const bool rawIni = ComponentEditor::showAllSettings();
+    std::vector<std::string_view> machinePages = model::gamePages();
+    if (rawIni) {
+        machinePages.push_back(model::kRawIniPage);
+    }
+    for (const std::string_view page : machinePages) {
         auto* item = new QTreeWidgetItem(machine, {ComponentEditor::pageTitle(std::string(page))});
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
@@ -2179,8 +2191,12 @@ void MainWindow::rebuildTree()
             items[component->id] = item;
             // A variant's settings, a page each, before its DIP switches: those of its engine.
             if (component->kind == ComponentKind::Variant) {
-                for (const std::string_view page :
-                     model::variantPages(runtime::variantEngine(*component))) {
+                std::vector<std::string_view> variantPages =
+                    model::variantPages(runtime::variantEngine(*component));
+                if (rawIni) {
+                    variantPages.push_back(model::kRawIniPage);
+                }
+                for (const std::string_view page : variantPages) {
                     auto* pageItem = new QTreeWidgetItem(
                         item, {ComponentEditor::pageTitle(std::string(page))});
                     pageItem->setData(0, kIdRole, fromUtf8(component->id));
@@ -2217,7 +2233,9 @@ void MainWindow::rebuildTree()
         if (runtime::variantEngine(*variant) == "script") {
             groups.push_back({runtime::kRuleGame, tr("Game Rules")});
         }
-        int insertAt = static_cast<int>(model::variantPages(runtime::variantEngine(*variant)).size());
+        int insertAt =
+            static_cast<int>(model::variantPages(runtime::variantEngine(*variant)).size()) +
+            (rawIni ? 1 : 0);
         for (const auto& [role, title] : groups) {
             auto* group = new QTreeWidgetItem({title});
             variantItem->insertChild(insertAt++, group);

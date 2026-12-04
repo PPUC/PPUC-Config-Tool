@@ -41,6 +41,7 @@
 #include "lsp/LuaWorkspace.h"
 #include "model/BoardTypes.h"
 #include "model/IniKeys.h"
+#include "model/IniPages.h"
 #include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -726,6 +727,21 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "ini") {
         return tr("ppuc.ini");
     }
+    if (page == "display") {
+        return tr("Displays");
+    }
+    if (page == "sound") {
+        return tr("Sound");
+    }
+    if (page == "attract") {
+        return tr("Attract Mode");
+    }
+    if (page == "operation") {
+        return tr("Operation");
+    }
+    if (page == "packs") {
+        return tr("Packs and Rules");
+    }
     if (page == "media") {
         return tr("Media");
     }
@@ -1081,7 +1097,7 @@ void ComponentEditor::rebuild()
             addSwitchGroups();
         } else if (m_page == "coilGiMappings") {
             addCoilGiMappings();
-        } else if (m_page == "ini" || m_page == "menu") {
+        } else if (isIniPage(m_page)) {
             addIniSettings();
         } else if (m_page == "wiring") {
             addWiring();
@@ -1801,10 +1817,23 @@ QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
                            "debouncing, firmware updates, rendering details."));
     connect(showAll, &QCheckBox::toggled, this, [this](bool checked) {
         QSettings().setValue(QStringLiteral("editor/allSettings"), checked);
-        // Not from inside the box's own signal: the rebuild deletes it.
-        QMetaObject::invokeMethod(this, [this] { rebuild(); }, Qt::QueuedConnection);
+        // Not from inside the box's own signal: the rebuild deletes it. The window adds or
+        // takes away the raw ppuc.ini page.
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                Q_EMIT allSettingsChanged();
+                rebuild();
+            },
+            Qt::QueuedConnection);
     });
     return showAll;
+}
+
+bool ComponentEditor::isIniPage(const std::string& page)
+{
+    return page == model::kRawIniPage || page == "display" || page == "sound" ||
+           page == "attract" || page == "operation" || page == "packs" || page == "menu";
 }
 
 void ComponentEditor::addIniSettings()
@@ -1826,6 +1855,59 @@ void ComponentEditor::addIniSettings()
 
     const std::string id = m_id;
     const Value* stored = model::fieldAt(m_game->find(m_id)->fields, runtime::kGameIni);
+    // The page's keys (model/IniPages.h); the raw page has all of the component's.
+    const bool raw = m_page == model::kRawIniPage;
+
+    // Displays: which DMD the machine has first, then that one's settings only.
+    const std::string dmd = model::chosenDmd(stored);
+    const bool dmdPage = m_page == "display" && !raw;
+    if (dmdPage) {
+        // In a widget of its own: the rebuild deletes the page's widgets, not nested layouts'.
+        auto* rowWidget = new QWidget(m_content);
+        auto* row = new QFormLayout(rowWidget);
+        row->setContentsMargins(0, 0, 0, 0);
+        auto* choice = new QComboBox(rowWidget);
+        choice->setObjectName(QStringLiteral("dmdChoice"));
+        choice->addItem(tr("Not chosen: ppuc's defaults"), QString());
+        const std::vector<std::pair<std::string_view, QString>> names = {
+            {"ZeDMD", tr("ZeDMD on USB")},
+            {"ZeDMD-WiFi", tr("ZeDMD over WiFi")},
+            {"ZeDMD-SPI", tr("ZeDMD on SPI")},
+            {"Pixelcade", tr("Pixelcade")},
+            {"PIN2DMD", tr("PIN2DMD")},
+            {"PinDMD3", tr("PinDMD3")},
+            {"VirtualDMD", tr("A screen (virtual DMD)")},
+        };
+        for (const auto& [section, name] : names) {
+            choice->addItem(name, fromView(section));
+        }
+        if (dmd == "*") {
+            choice->addItem(tr("Several, as the settings below enable them"),
+                            QStringLiteral("*"));
+        }
+        choice->setCurrentIndex(std::max(0, choice->findData(fromUtf8(dmd))));
+        choice->setToolTip(tr("Enables this DMD and disables the others ([...] Enabled). Not "
+                              "chosen, no Enabled is written and ppuc's defaults apply."));
+        connect(choice, &QComboBox::currentIndexChanged, this, [this, id, choice](int) {
+            const QString section = choice->currentData().toString();
+            if (section == QLatin1String("*")) {
+                return;
+            }
+            const Value* current = model::fieldAt(m_game->find(id)->fields, runtime::kGameIni);
+            emitEdit(edit::setField(*m_game, id, runtime::kGameIni,
+                                    model::withDmd(current, toUtf8(section))));
+        });
+        auto* label = new QLabel(tr("Which DMD does the machine have?"), rowWidget);
+        QFont bold = label->font();
+        bold.setBold(true);
+        label->setFont(bold);
+        row->addRow(label, choice);
+        m_layout->addWidget(rowWidget);
+    }
+    const auto& dmds = model::dmdSections();
+    const auto isDmd = [&dmds](std::string_view section) {
+        return std::find(dmds.begin(), dmds.end(), section) != dmds.end();
+    };
     auto storedValue = [stored](std::string_view section, std::string_view key) -> const Value* {
         const Value* entries = stored ? stored->find(section) : nullptr;
         return entries && entries->isMap() ? entries->find(key) : nullptr;
@@ -1903,7 +1985,6 @@ void ComponentEditor::addIniSettings()
     // The machine's keys on the game, a game's on its variant (runtime/Variants.h).
     const bool variantKeys = m_game->find(m_id)->kind == ComponentKind::Variant;
     // A variant's start menu card is a page of its own.
-    const bool menuOnly = m_page == "menu";
     int hidden = 0;
     std::vector<const model::IniKey*> oneRun;
     for (const model::IniSection& section : model::iniSections()) {
@@ -1914,8 +1995,20 @@ void ComponentEditor::addIniSettings()
         for (const model::IniKey& key : model::iniKeys()) {
             if (key.section != section.name ||
                 runtime::isVariantIniKey(key.section, key.key) != variantKeys ||
-                (variantKeys && (key.section == "Menu") != menuOnly)) {
+                (!raw && model::iniPage(key.section, key.key) != m_page)) {
                 continue;
+            }
+            // The DMD choice stands for the Enabled keys, and only the chosen DMD's section is
+            // shown (all of them when several are enabled).
+            if (dmdPage && isDmd(key.section) && !allSettings) {
+                const bool shown = key.key == "Enabled"
+                                       ? dmd == "*"
+                                       : key.section == dmd || dmd == "*" ||
+                                             hasValue(key.section, key.key);
+                if (!shown) {
+                    ++hidden;
+                    continue;
+                }
             }
             const model::IniTier tier = model::iniTier(key.section, key.key);
             if (tier == model::IniTier::RunTime) {
@@ -1963,8 +2056,10 @@ void ComponentEditor::addIniSettings()
         m_layout->addWidget(box);
     }
 
-    // Keys the reference does not have (an older or newer ppuc, a key only libdmdutil reads).
-    if (stored && stored->isMap()) {
+    // Keys the reference does not have (an older or newer ppuc, a key only libdmdutil reads): on
+    // the raw page, and on the machine's operation page or the variant's packs page.
+    if (stored && stored->isMap() &&
+        (raw || m_page == (variantKeys ? "packs" : "operation"))) {
         QGroupBox* others = nullptr;
         QFormLayout* form = nullptr;
         for (const Value::Member& section : stored->members()) {

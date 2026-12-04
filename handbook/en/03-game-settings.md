@@ -13,8 +13,8 @@ boards drive the flippers, and the serial port.
 `Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
 (`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
 loaded; below it are its pages and its DIP switches. An original ROM has tilt, ball save, switch
-groups, coil-GI mappings (which follow the ROM's coil numbers), its part of `ppuc.ini` (the ROM,
-its packs, AltSound, PUP, colorization) and its start menu card; a custom game has the game
+groups, coil-GI mappings (which follow the ROM's coil numbers), `Packs and Rules` (its part of
+`ppuc.ini`: the packs, AltSound, PUP, colorization, the rules) and its start menu card; a custom game has the game
 without a ROM instead of the coil-GI mappings. The **start menu card** is `ppuc.ini`'s `[Menu]`:
 the title, text and pictures `ppuc-menu` shows for the game, and its place among the others.
 
@@ -71,13 +71,24 @@ GI string to the `On` brightness, otherwise to `Off` (0 to 8).
 
 ## ppuc.ini
 
-Every setting ppuc-pinmame reads from the game folder's `ppuc.ini`, by section: the machine's on
-its `ppuc.ini` page (the serial line, the boards' timing, the screens, the volume), a game's on
-its variant's (the ROM, its packs, AltSound, PUP and colorization, the start menu's card). A setting left empty
+The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task. The
+machine's:
+
+- `Displays`: which DMD the machine has, then that one's settings, the translite and the virtual
+  DMD's screen. Choosing a DMD enables it and disables the others (their `Enabled`); `Not
+  chosen` writes no `Enabled` at all, and ppuc's defaults apply.
+- `Sound`: the levels, the music, the speech.
+- `Attract Mode`: the slides on the backbox screen.
+- `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware
+  updates, the service tools.
+
+A game's are on its variant: `Packs and Rules` (the ROM's packs, colorization, the rules, the
+NVRAM) and the `Start Menu Card`. With `Show all settings`, the whole `ppuc.ini` of the machine
+and of each variant is a page of its own too, by section as in the file. A setting left empty
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
 
-The page shows what a game needs and what changes how it plays; the settings in bold are the ones
+A page shows what a game needs and what changes how it plays; the settings in bold are the ones
 a game needs (the ROM, the engine, its packs, the DMD). `Show all settings` adds the expert ones:
 paths the game folder implies, timings, firmware updates, rendering details. The box says how
 many are hidden, and the tool remembers the choice. A setting with a value is shown either way.
@@ -89,4 +100,5 @@ to be cleared, and the checks warn about it: saved, it applies on every start of
 
 A game imported from config-tool has every setting written, with config-tool's defaults, because
 config-tool wrote them all. Settings in the file that ppuc's reference does not know are listed at
-the end, under `Not in ppuc's reference`.
+the end of `Operation` (the machine's) or `Packs and Rules` (a variant's), under `Not in ppuc's
+reference`.

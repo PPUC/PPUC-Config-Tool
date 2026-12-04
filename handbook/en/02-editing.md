@@ -6,8 +6,8 @@ shown: a rule's, a table's, the playfield's. Search it at the top.
 The window shows each open project on the left, in three parts:
 
 - `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
-  door and serial port; below it are its `ppuc.ini`, the playfield, the wiring (`wiring.md`) and
-  the media, then the boards with every switch, output, LED string and matrix on them, the
+  door and serial port; below it are its settings by task (displays, sound, attract mode,
+  operation), the playfield, the wiring (`wiring.md`) and the media, then the boards with every switch, output, LED string and matrix on them, the
   attract slides, and `Summaries`: every part of a kind in one table. LEDs and effects are under their string or output, matrix switches and lamps
   under their matrix.
 - `Variants`: the games the machine runs, the original ROM and custom games, each with its pages,

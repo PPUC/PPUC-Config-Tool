@@ -1137,6 +1137,26 @@
         <translation>Der Name, mit dem Regeln den Effekt auslösen (ppuc.effectTrigger).</translation>
     </message>
     <message>
+        <source>Displays</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <source>Attract Mode</source>
+        <translation>Attract-Modus</translation>
+    </message>
+    <message>
+        <source>Operation</source>
+        <translation>Betrieb</translation>
+    </message>
+    <message>
+        <source>Packs and Rules</source>
+        <translation>Pakete und Regeln</translation>
+    </message>
+    <message>
         <source>Number</source>
         <translation>Nummer</translation>
     </message>
@@ -1309,6 +1329,46 @@
         <translation>Zuordnung entfernen</translation>
     </message>
     <message>
+        <source>Not chosen: ppuc&apos;s defaults</source>
+        <translation>Nicht gewählt: ppucs Standardwerte</translation>
+    </message>
+    <message>
+        <source>ZeDMD on USB</source>
+        <translation>ZeDMD über USB</translation>
+    </message>
+    <message>
+        <source>ZeDMD over WiFi</source>
+        <translation>ZeDMD über WLAN</translation>
+    </message>
+    <message>
+        <source>ZeDMD on SPI</source>
+        <translation>ZeDMD über SPI</translation>
+    </message>
+    <message>
+        <source>Pixelcade</source>
+        <translation>Pixelcade</translation>
+    </message>
+    <message>
+        <source>PIN2DMD</source>
+        <translation>PIN2DMD</translation>
+    </message>
+    <message>
+        <source>PinDMD3</source>
+        <translation>PinDMD3</translation>
+    </message>
+    <message>
+        <source>A screen (virtual DMD)</source>
+        <translation>Ein Bildschirm (virtuelles DMD)</translation>
+    </message>
+    <message>
+        <source>Several, as the settings below enable them</source>
+        <translation>Mehrere, wie die Einstellungen unten sie einschalten</translation>
+    </message>
+    <message>
+        <source>Enables this DMD and disables the others ([...] Enabled). Not chosen, no Enabled is written and ppuc&apos;s defaults apply.</source>
+        <translation>Schaltet dieses DMD ein und die anderen aus ([...] Enabled). Nicht gewählt, wird kein Enabled geschrieben, und ppucs Standardwerte gelten.</translation>
+    </message>
+    <message>
         <source>(not set; example: %1)</source>
         <translation>(nicht gesetzt; Beispiel: %1)</translation>
     </message>
@@ -1330,6 +1390,10 @@
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Which DMD does the machine have?</source>
+        <translation>Welches DMD hat die Maschine?</translation>
     </message>
     <message>
         <source>For one run only</source>

@@ -14,8 +14,8 @@ Boards die Flipper steuern, und den seriellen Port.
 ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
 Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Ein Original-ROM hat
 Tilt, Ball Save, Schaltergruppen, Spule-GI-Zuordnungen (die den Spulennummern des ROMs folgen),
-seinen Teil der `ppuc.ini` (das ROM, seine Packs, AltSound, PUP, Einfärbung) und seine
-Startmenü-Karte; ein Custom Game hat statt der Spule-GI-Zuordnungen das Spiel ohne ROM. Die
+`Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound, PUP, Einfärbung, die Regeln)
+und seine Startmenü-Karte; ein Custom Game hat statt der Spule-GI-Zuordnungen das Spiel ohne ROM. Die
 **Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
 `ppuc-menu` für das Spiel zeigt, und sein Platz unter den anderen.
 
@@ -77,16 +77,26 @@ setzt ppuc den GI-String auf die Helligkeit `An`, sonst auf `Aus` (0 bis 8).
 
 ## ppuc.ini
 
-Jede Einstellung, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, nach Abschnitten: die
-der Maschine auf ihrer Seite `ppuc.ini` (die serielle Leitung, das Timing der Boards, die
-Bildschirme, die Lautstärke), die eines Spiels auf der Seite seiner Variante (das ROM, seine
-Packs, AltSound, PUP und Einfärbung, die Karte im Startmenü).
-Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
+Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
+nach Aufgaben. Die der Maschine:
+
+- `Anzeigen`: welches DMD die Maschine hat, dann dessen Einstellungen, das Translite und der
+  Bildschirm des virtuellen DMDs. Ein DMD zu wählen schaltet es ein und die anderen aus (ihr
+  `Enabled`); `Nicht gewählt` schreibt gar kein `Enabled`, und ppucs Standardwerte gelten.
+- `Ton`: die Lautstärken, die Musik, die Sprachausgabe.
+- `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
+- `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,
+  Firmware-Updates, die Service-Werkzeuge.
+
+Die eines Spiels stehen bei seiner Variante: `Pakete und Regeln` (die Packs des ROMs, die
+Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Mit `Alle Einstellungen zeigen` ist
+die ganze `ppuc.ini` der Maschine und jeder Variante auch eine eigene Seite, nach Abschnitten wie
+in der Datei. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
 Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
 bewirkt.
 
-Die Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten
+Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten
 Einstellungen braucht ein Spiel (das ROM, die Engine, seine Packs, das DMD). `Alle Einstellungen
 zeigen` nimmt die Experteneinstellungen dazu: Pfade, die sich aus dem Spielordner ergeben, Zeiten,
 Firmware-Updates, Details der Darstellung. Das Kästchen sagt, wie viele ausgeblendet sind, und das
@@ -100,4 +110,5 @@ der Maschine.
 
 Ein aus config-tool importiertes Spiel hat jede Einstellung geschrieben, mit den Standardwerten
 von config-tool, weil config-tool sie alle geschrieben hat. Einstellungen in der Datei, die die
-Referenz von ppuc nicht kennt, stehen am Ende, unter `Nicht in ppucs Referenz`.
+Referenz von ppuc nicht kennt, stehen am Ende von `Betrieb` (die der Maschine) oder `Pakete und
+Regeln` (die einer Variante), unter `Nicht in ppucs Referenz`.

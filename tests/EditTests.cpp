@@ -7,10 +7,12 @@
 #include "edit/History.h"
 #include "io/Yaml.h"
 #include "model/IniKeys.h"
+#include "model/IniPages.h"
 #include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
 #include "validate/Validation.h"
 
 using namespace ppucconfig;
@@ -262,6 +264,34 @@ void testIniTiers()
                model::fieldSpec(ComponentKind::Variant, "gameYaml.tilt.debounceMs")->tier ==
                    Tier::Expert,
            "the tiers of a few fields");
+
+    // Every key on a page by task: a machine's on one of the machine's, a variant's on one of
+    // the variant's ([Game] on its main page).
+    const auto& machinePages = model::gamePages();
+    const auto& variantPages = model::variantPages();
+    for (const model::IniKey& key : model::iniKeys()) {
+        const std::string_view page = model::iniPage(key.section, key.key);
+        const auto& pages = runtime::isVariantIniKey(key.section, key.key) ? variantPages
+                                                                            : machinePages;
+        expect((key.section == "Game" && page.empty()) ||
+                   std::find(pages.begin(), pages.end(), page) != pages.end(),
+               "[" + std::string(key.section) + "] " + std::string(key.key) +
+                   " is on no page of its level");
+    }
+    expect(model::chosenDmd(nullptr).empty(), "no ini: no DMD chosen");
+    const Value zedmd = model::withDmd(nullptr, "ZeDMD");
+    expect(model::chosenDmd(&zedmd) == "ZeDMD" &&
+               zedmd.find("VirtualDMD")->find("Enabled")->text() == "false" &&
+               zedmd.find("PinDMD3")->find("Enabled")->text() == "0",
+           "a DMD chosen, the others disabled");
+    Value several = zedmd;
+    several.find("Pixelcade")->set("Enabled", Value::string("1"));
+    expect(model::chosenDmd(&several) == "*", "several enabled");
+    several.find("Pixelcade")->set("Device", Value::string("/dev/ttyACM0"));
+    const Value none = model::withDmd(&several, "");
+    expect(model::chosenDmd(&none).empty() && !none.find("ZeDMD") &&
+               none.find("Pixelcade")->find("Device"),
+           "none chosen: no Enabled left, the other settings kept");
 
     model::Game game = minimal();
     edit::History history;

@@ -45,6 +45,11 @@ public:
 
     [[nodiscard]] const std::string& shownId() const { return m_id; }
     [[nodiscard]] const std::string& shownPage() const { return m_page; }
+    // `Show all settings`: whether expert settings and the raw ppuc.ini page are shown
+    // (model/Tier.h).
+    [[nodiscard]] static bool showAllSettings();
+    // Whether the page edits ppuc.ini: by task (model/IniPages.h), or the raw page.
+    [[nodiscard]] static bool isIniPage(const std::string& page);
     // The title of a page of the game's settings, translated.
     [[nodiscard]] static QString pageTitle(const std::string& page);
     // The widget editing a field, for the widget tests; its object name is the field's key.
@@ -63,6 +68,8 @@ public:
 Q_SIGNALS:
     // A page asks for a component to be shown in its form.
     void openRequested(const std::string& id);
+    // `Show all settings` was switched: the raw ppuc.ini page comes or goes.
+    void allSettingsChanged();
 
 private:
     void rebuild();
@@ -77,9 +84,7 @@ private:
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
-    // `Show all settings`: whether expert settings are shown (model/Tier.h), and the box that
-    // switches it, naming how many it hides.
-    [[nodiscard]] static bool showAllSettings();
+    // The box that switches `Show all settings`, naming how many settings it hides.
     QCheckBox* makeShowAllToggle(int hidden);
     void addWiring();
     void addCableColors(const model::Component& component, const value::Value* value);

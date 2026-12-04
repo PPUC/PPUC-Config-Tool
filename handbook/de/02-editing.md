@@ -6,8 +6,8 @@ gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es 
 Das Fenster zeigt links jedes offene Projekt, in drei Teilen:
 
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
-  Plattform, Münztür und seriellen Port; darunter stehen ihre `ppuc.ini`, das Spielfeld, die
-  Verkabelung (`wiring.md`) und die Medien, dann die Boards mit jedem Schalter, Ausgang, LED-String
+  Plattform, Münztür und seriellen Port; darunter stehen ihre Einstellungen nach Aufgaben
+  (Anzeigen, Ton, Attract-Modus, Betrieb), das Spielfeld, die Verkabelung (`wiring.md`) und die Medien, dann die Boards mit jedem Schalter, Ausgang, LED-String
   und jeder Matrix darauf, die Attract-Folien und `Übersichten`: alle Teile einer Art in einer
   Tabelle. LEDs und Effekte stehen unter ihrem String oder
   Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.

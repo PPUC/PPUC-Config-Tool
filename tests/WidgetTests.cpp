@@ -323,8 +323,8 @@ void testSettingsPages()
     expect(test::settingAt(*window.game(), "gameYaml.tilt.warnings")->text() == "3",
            "a game.yaml value is set");
 
-    // ppuc.ini: a flag from the file, and a value set and cleared again.
-    window.selectPage("ini");
+    // ppuc.ini, on its pages by task: a flag from the file, and a value set and cleared again.
+    window.selectPage("operation");
     settle();
     window.grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-ini.png").string()));
@@ -334,6 +334,8 @@ void testSettingsPages()
     expect(test::settingAt(*window.game(), "ini.Runtime.BallSearch")->text() ==
                "true",
            "a flag is set");
+    window.selectPage("sound");
+    settle();
     auto* volume = field<QLineEdit>(window, "ini.Audio.Volume");
     expect(volume->text().isEmpty() && volume->placeholderText().contains("100"),
            "a key the file does not set shows the reference's example");
@@ -1532,23 +1534,58 @@ void testMachineAndVariantPages()
                window.editor()->fieldWidget("ini.Game.Rom") == nullptr,
            "the machine's page has the platform, not the ROM");
 
-    window.selectPage("ini");
+    window.selectPage("operation");
     settle();
     expect(window.editor()->shownId() == window.game()->game().id &&
                window.editor()->fieldWidget("ini.Paths.Serial") != nullptr &&
                window.editor()->fieldWidget("ini.Game.Rom") == nullptr &&
-               window.editor()->fieldWidget("ini.Menu.Title") == nullptr,
-           "the machine's ppuc.ini has the serial line, not the game's keys");
+               window.editor()->fieldWidget("ini.Menu.Title") == nullptr &&
+               window.editor()->fieldWidget("ini.Audio.Volume") == nullptr,
+           "the machine's operation page has the serial line, not the game's keys or the sound");
 
     // Tiers: an expert setting only with Show all settings; a diagnostic only when one is set,
     // apart.
     QSettings().remove(QStringLiteral("editor/allSettings"));
-    window.selectPage("ini");
+    window.selectPage("operation");
     settle();
     expect(window.editor()->fieldWidget("ini.Runtime.HardReset") == nullptr &&
                window.editor()->fieldWidget("ini.Runtime.DebugSwitches") == nullptr &&
-               window.editor()->fieldWidget("ini.ZeDMD.Enabled") != nullptr,
+               window.editor()->fieldWidget("ini.Runtime.BallSearch") != nullptr,
            "the machine's settings without the expert ones and the diagnostics");
+    window.selectPage("ini");
+    settle();
+    expect(window.editor()->shownPage() == "operation",
+           "no raw ppuc.ini page without Show all settings");
+
+    // Displays: which DMD first, then only its settings.
+    window.selectPage("display");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* dmd = window.editor()->findChild<QComboBox*>(QStringLiteral("dmdChoice"));
+    expect(dmd && dmd->currentData().toString().isEmpty() &&
+               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr &&
+               window.editor()->fieldWidget("ini.ZeDMD.Brightness") == nullptr,
+           "no DMD chosen: no device's settings");
+    dmd->setCurrentIndex(dmd->findData(QStringLiteral("ZeDMD")));
+    expect(test::settingAt(*window.game(), "ini.ZeDMD.Enabled")->text() == "1" &&
+               test::settingAt(*window.game(), "ini.Pixelcade.Enabled")->text() == "0" &&
+               test::settingAt(*window.game(), "ini.VirtualDMD.Enabled")->text() == "false",
+           "choosing a DMD enables it and disables the others");
+    window.selectPage("machine");
+    settle();
+    window.selectPage("display");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->fieldWidget("ini.ZeDMD.Brightness") != nullptr &&
+               window.editor()->fieldWidget("ini.ZeDMD.Enabled") == nullptr &&
+               window.editor()->fieldWidget("ini.Pixelcade.Device") == nullptr,
+           "the chosen DMD's settings, not the others'");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-display.png").string()));
+
+    window.selectPage("operation");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     auto* showAll = window.editor()->findChild<QCheckBox*>(QStringLiteral("allSettings"));
     expect(showAll && !showAll->isChecked() && showAll->text().contains(QLatin1String("more")),
            "Show all settings says how many more there are");
@@ -1558,6 +1595,13 @@ void testMachineAndVariantPages()
     expect(window.editor()->fieldWidget("ini.Runtime.HardReset") != nullptr &&
                window.editor()->fieldWidget("ini.Runtime.DebugSwitches") == nullptr,
            "all settings: the expert ones too, still no diagnostics");
+    window.selectPage("ini");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownPage() == "ini" &&
+               window.editor()->fieldWidget("ini.ZeDMD.Enabled") != nullptr &&
+               window.editor()->fieldWidget("ini.Audio.Volume") != nullptr,
+           "with Show all settings, the raw ppuc.ini page has every key of the machine");
     QSettings().remove(QStringLiteral("editor/allSettings"));
     window.applyEdit(edit::setField(*window.game(), window.game()->game().id,
                                     "ini.Runtime.DebugSwitches", value::Value::string("true")));
@@ -1565,7 +1609,7 @@ void testMachineAndVariantPages()
                                     "ini.Runtime.HardReset", value::Value::string("true")));
     window.selectPage("machine");
     settle();
-    window.selectPage("ini");
+    window.selectPage("operation");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     auto* oneRun = window.editor()->findChild<QGroupBox*>(QStringLiteral("oneRunSettings"));
@@ -2034,6 +2078,7 @@ int main(int argc, char** argv)
     QApplication::setOrganizationName(QStringLiteral("PPUC Config Tool Tests"));
     QApplication::setOrganizationDomain(QStringLiteral("tests.ppuc.org"));
     QApplication::setApplicationName(QStringLiteral("PPUC Config Tool Tests"));
+    QSettings().remove(QStringLiteral("editor/allSettings"));
     testEditThroughTheForm();
     testAddMoveDelete();
     testSaveAndReopen();
