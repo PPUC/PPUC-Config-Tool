@@ -112,6 +112,19 @@ public:
     // The settings (Settings...): the theme at once, the language from the next start.
     void editSettings();
 
+    // The ways File -> New Project offers.
+    enum class NewPath {
+        // A machine converted with its original ROM: a PinMAME variant.
+        OriginalRom,
+        // A game of its own in Lua: a custom game's variant, its game flow on.
+        CustomGame,
+        // The new game wizard, from the machine's manual.
+        FromManual,
+        // An existing game: a project, a game folder's zip or a config-tool download.
+        Open,
+    };
+    void newProjectOf(NewPath path);
+
     // For the widget tests.
     [[nodiscard]] QTreeWidget* tree() const { return m_tree; }
     [[nodiscard]] ComponentEditor* editor() const { return m_editor; }

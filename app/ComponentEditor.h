@@ -70,6 +70,10 @@ Q_SIGNALS:
     void openRequested(const std::string& id);
     // `Show all settings` was switched: the raw ppuc.ini page comes or goes.
     void allSettingsChanged();
+    // The overview asks for a page of a component (the machine's "machine", ...).
+    void openPageRequested(const std::string& id, const std::string& page);
+    // The overview's test run: ppuc-pinmame, or Visual Pinball X.
+    void playRequested(bool vpx);
 
 private:
     void rebuild();
@@ -84,6 +88,9 @@ private:
     void addEmNames();
     void addCoilGiMappings();
     void addIniSettings();
+    // The project's start page: its checklist (validate/Checklist.h), filled by setIssues.
+    void addOverview();
+    void fillOverview(const std::vector<validate::Issue>& issues);
     // The box that switches `Show all settings`, naming how many settings it hides.
     QCheckBox* makeShowAllToggle(int hidden);
     void addWiring();
@@ -113,6 +120,8 @@ private:
     int m_line = 0;
     QWidget* m_content = nullptr;
     QLabel* m_issues = nullptr;
+    // The overview's steps, refilled with the issues.
+    QWidget* m_overview = nullptr;
     QFormLayout* m_form = nullptr;
     QTableWidget* m_others = nullptr;
     LuaEditor* m_lua = nullptr;

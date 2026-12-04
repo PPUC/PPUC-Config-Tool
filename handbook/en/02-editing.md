@@ -3,7 +3,13 @@
 `Help -> Handbook` (F1) opens this handbook beside the window, at the chapter about what is
 shown: a rule's, a table's, the playfield's. Search it at the top.
 
-The window shows each open project on the left, in three parts:
+The window shows each open project on the left. Its own entry, the project's name at the top, is
+its **overview**, shown when it opens: the way to a game that runs in four steps (the machine,
+the wiring, the games, a test run). Each step says what it still lacks (no boards yet, an
+original ROM without its ROM) and how many errors and warnings the checks found there; `Open`
+goes to the first of them, or to the step's place. The test run plays the game from there.
+
+Below it, a project has three parts:
 
 - `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
   door and serial port; below it are its settings by task (displays, sound, attract mode,

@@ -29,6 +29,7 @@ add_library(ppuc_config_core STATIC
     runtime/Variants.cpp
     runtime/Wiring.cpp
     text/Message.cpp
+    validate/Checklist.cpp
     validate/LuaCheck.cpp
     validate/Validation.cpp
     value/Value.cpp

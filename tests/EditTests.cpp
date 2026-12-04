@@ -13,6 +13,7 @@
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "validate/Checklist.h"
 #include "validate/Validation.h"
 
 using namespace ppucconfig;
@@ -324,6 +325,48 @@ void testIniTiers()
            "a diagnostic saved in the project is a warning");
     expect(issuesOf(game, id, "ini.BenchTest.CoilTest").size() == 1,
            "so is a bench test, which would run instead of the game");
+}
+
+// The start page's checklist (validate/Checklist.h): what each step lacks, the issues by step.
+void testChecklist()
+{
+    using validate::Missing;
+    using validate::Step;
+    model::Game empty = runtime::newGame("Empty");
+    runtime::ensureVariant(empty);
+    const std::vector<validate::ChecklistStep> start = validate::checklist(empty, {});
+    expect(start.size() == 4 && start[0].step == Step::Machine && !start[0].done() &&
+               std::find(start[0].missing.begin(), start[0].missing.end(), Missing::Boards) !=
+                   start[0].missing.end(),
+           "a new project lacks its boards");
+    expect(std::find(start[1].missing.begin(), start[1].missing.end(), Missing::Switches) !=
+                   start[1].missing.end() &&
+               std::find(start[2].missing.begin(), start[2].missing.end(), Missing::Rom) !=
+                   start[2].missing.end(),
+           "its switches, and its original ROM's ROM");
+
+    model::Game game = minimal();
+    const std::vector<validate::Issue> issues = validate::validate(game);
+    const std::vector<validate::ChecklistStep> steps = validate::checklist(game, issues);
+    expect(steps[0].count == static_cast<int>(game.ofKind(ComponentKind::Board).size()) &&
+               steps[0].missing.empty(),
+           "the minimal game has its platform and boards");
+    int counted = 0;
+    for (const validate::ChecklistStep& step : steps) {
+        counted += step.errors + step.warnings;
+    }
+    expect(counted == static_cast<int>(issues.size()), "every issue counts in one step");
+
+    // An error on a switch is the wiring's, and leads there.
+    edit::History history;
+    const std::string sw = numbered(game, ComponentKind::Switch, 13).id;
+    const std::string other = numbered(game, ComponentKind::Switch, 22).id;
+    history.apply(game, edit::setField(game, other, "number", Value::integer(13)));
+    const std::vector<validate::ChecklistStep> clash =
+        validate::checklist(game, validate::validate(game));
+    expect(clash[1].errors > 0 && !clash[1].done() &&
+               (clash[1].target == sw || clash[1].target == other),
+           "a switch's error is the wiring step's, and Open goes to it");
 }
 
 void testKickSafeguards()
@@ -790,6 +833,7 @@ void runEditTests()
     testChecks();
     testKickSafeguards();
     testIniTiers();
+    testChecklist();
     testMatrixChecks();
     testBulkEdits();
     testAssets();

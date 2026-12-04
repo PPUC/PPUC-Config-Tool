@@ -3,7 +3,14 @@
 `Hilfe -> Handbuch` (F1) öffnet dieses Handbuch neben dem Fenster, bei dem Kapitel zu dem, was
 gerade angezeigt wird: einer Regel, einer Tabelle, dem Spielfeld. Durchsuche es oben.
 
-Das Fenster zeigt links jedes offene Projekt, in drei Teilen:
+Das Fenster zeigt links jedes offene Projekt. Sein eigener Eintrag, der Name des Projekts ganz
+oben, ist seine **Übersicht**, die beim Öffnen erscheint: der Weg zu einem lauffähigen Spiel in
+vier Schritten (die Maschine, die Verkabelung, die Spiele, ein Testlauf). Jeder Schritt sagt, was
+ihm noch fehlt (noch keine Boards, ein Original-ROM ohne sein ROM) und wie viele Fehler und
+Warnungen die Prüfungen dort gefunden haben; `Öffnen` führt zum ersten davon oder zum Ort des
+Schritts. Der Testlauf startet das Spiel von dort.
+
+Darunter hat ein Projekt drei Teile:
 
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
   Plattform, Münztür und seriellen Port; darunter stehen ihre Einstellungen nach Aufgaben

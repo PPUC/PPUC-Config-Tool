@@ -1465,9 +1465,9 @@ void testNavigationAndSettings()
     expect(window.editor()->shownPage() == "tilt", "back to the tilt page");
     window.goBack();
     settle();
-    expect(window.editor()->shownId() == gameId && window.editor()->shownPage().empty() &&
+    expect(window.editor()->shownId() == gameId && window.editor()->shownPage() == "overview" &&
                !window.navigation().canGoBack(),
-           "back to the game");
+           "back to the project's overview");
     window.goForward();
     settle();
     expect(window.editor()->shownPage() == "tilt" && window.navigation().canGoForward(),
@@ -1959,6 +1959,52 @@ void testHelpAndWires()
            "the ground wire stays the second when the first has no color");
 }
 
+// The project's start page: its checklist, step by step; New Project by the way chosen.
+void testOverviewAndNewProject()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownId() == window.game()->game().id &&
+               window.editor()->shownPage() == "overview",
+           "an opened project shows its overview");
+    auto* overview = window.editor()->findChild<QWidget*>(QStringLiteral("overview"));
+    expect(overview && overview->findChildren<QGroupBox*>().size() == 4,
+           "the overview has four steps");
+    auto* machineStep = overview->findChild<QGroupBox*>(QStringLiteral("step1"));
+    auto* machineStatus = machineStep->findChild<QLabel*>(QStringLiteral("status"));
+    expect(machineStatus && machineStatus->text().contains(QLatin1String("3 board")),
+           "the machine step counts the boards");
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-overview.png").string()));
+    machineStep->findChild<QPushButton*>(QStringLiteral("open"))->click();
+    settle();
+    expect(window.editor()->shownPage() == "machine" ||
+               window.editor()->shownId() != window.game()->game().id,
+           "Open goes to the step's place");
+
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const model::Component* variant = runtime::variants(*window.game()).front();
+    expect(runtime::variantEngine(*variant) == "script" &&
+               model::fieldAt(variant->fields, "gameYaml.emGame.enabled") &&
+               model::fieldAt(variant->fields, "gameYaml.emGame.enabled")->toBool().value_or(false),
+           "a new custom game: a script variant with its game flow on");
+    window.newProjectOf(app::MainWindow::NewPath::OriginalRom);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(runtime::variantEngine(*runtime::variants(*window.game()).front()) == "pinmame",
+           "a new machine with its original ROM: a PinMAME variant");
+    auto* fresh = window.editor()->findChild<QWidget*>(QStringLiteral("overview"));
+    auto* games = fresh ? fresh->findChild<QGroupBox*>(QStringLiteral("step3")) : nullptr;
+    expect(games && games->findChild<QLabel*>(QStringLiteral("status"))
+                        ->text()
+                        .contains(QLatin1String("without its ROM")),
+           "its overview says the ROM is missing");
+}
+
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
 void testRunHelpers()
 {
@@ -2125,6 +2171,7 @@ int main(int argc, char** argv)
     testAddVariantFrom();
     testHelpAndWires();
     testRunHelpers();
+    testOverviewAndNewProject();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

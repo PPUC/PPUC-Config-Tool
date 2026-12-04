@@ -1157,6 +1157,10 @@
         <translation>Pakete und Regeln</translation>
     </message>
     <message>
+        <source>Overview</source>
+        <translation>Übersicht</translation>
+    </message>
+    <message>
         <source>Number</source>
         <translation>Nummer</translation>
     </message>
@@ -1303,6 +1307,111 @@
     <message>
         <source>Also the expert settings: paths the game folder implies, timings, debouncing, firmware updates, rendering details.</source>
         <translation>Auch die Experteneinstellungen: Pfade, die sich aus dem Spielordner ergeben, Zeiten, Entprellung, Firmware-Updates, Details der Darstellung.</translation>
+    </message>
+    <message>
+        <source>The way to a game that runs, step by step. Each step says what it still lacks and what the checks found; Open goes there.</source>
+        <translation>Der Weg zu einem lauffähigen Spiel, Schritt für Schritt. Jeder Schritt sagt, was ihm noch fehlt und was die Prüfungen gefunden haben; Öffnen führt dorthin.</translation>
+    </message>
+    <message>
+        <source>The platform and the boards.</source>
+        <translation>Die Plattform und die Boards.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n board(s)</source>
+        <translation>
+            <numerusform>%n Board</numerusform>
+            <numerusform>%n Boards</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The switches, coils, flashers and LEDs on the boards.</source>
+        <translation>Die Schalter, Spulen, Flasher und LEDs auf den Boards.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n device(s)</source>
+        <translation>
+            <numerusform>%n Gerät</numerusform>
+            <numerusform>%n Geräte</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>The games the machine runs: its original ROM, custom games in Lua.</source>
+        <translation>Die Spiele, die die Maschine spielt: ihr Original-ROM, Custom Games in Lua.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variant(s)</source>
+        <translation>
+            <numerusform>%n Variante</numerusform>
+            <numerusform>%n Varianten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Test run</source>
+        <translation>Testlauf</translation>
+    </message>
+    <message>
+        <source>Play it on the desk without boards, on the boards through a USB-RS485 adapter, or a custom game in Visual Pinball X.</source>
+        <translation>Spiele es am Schreibtisch ohne Boards, auf den Boards über einen USB-RS485-Adapter oder ein Custom Game in Visual Pinball X.</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>No platform yet: choose it on the machine&apos;s page.</source>
+        <translation>Noch keine Plattform: wähle sie auf der Seite der Maschine.</translation>
+    </message>
+    <message>
+        <source>No boards yet: add them from the machine&apos;s menu, or let New Game From the Manual make them.</source>
+        <translation>Noch keine Boards: füge sie über das Menü der Maschine hinzu oder lass sie von „Neues Spiel aus der Anleitung“ anlegen.</translation>
+    </message>
+    <message>
+        <source>No switches yet.</source>
+        <translation>Noch keine Schalter.</translation>
+    </message>
+    <message>
+        <source>No outputs yet.</source>
+        <translation>Noch keine Ausgänge.</translation>
+    </message>
+    <message>
+        <source>No game yet: add a variant.</source>
+        <translation>Noch kein Spiel: füge eine Variante hinzu.</translation>
+    </message>
+    <message>
+        <source>An original ROM without its ROM: set it on the variant&apos;s page, and add the file on its Media page.</source>
+        <translation>Ein Original-ROM ohne sein ROM: trage es auf der Seite der Variante ein und füge die Datei auf ihrer Seite Medien hinzu.</translation>
+    </message>
+    <message>
+        <source>A custom game whose game flow is off: Game Without ROM.</source>
+        <translation>Ein Custom Game, dessen Spielablauf aus ist: Spiel ohne ROM.</translation>
+    </message>
+    <message>
+        <source>%1 error(s), %2 warning(s).</source>
+        <translation>%1 Fehler, %2 Warnung(en).</translation>
+    </message>
+    <message>
+        <source>When the steps above are done.</source>
+        <translation>Wenn die Schritte oben erledigt sind.</translation>
+    </message>
+    <message>
+        <source>Done.</source>
+        <translation>Erledigt.</translation>
+    </message>
+    <message>
+        <source>Play With ppuc-pinmame...</source>
+        <translation>Mit ppuc-pinmame spielen...</translation>
+    </message>
+    <message>
+        <source>Play In Visual Pinball X...</source>
+        <translation>In Visual Pinball X spielen...</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
     </message>
     <message>
         <source>The settings ppuc-pinmame reads from the game folder&apos;s ppuc.ini. A setting left empty is not written, and ppuc uses its own default; the grey text is the value ppuc&apos;s reference file gives as an example. Hover over a setting for what it does. The settings in bold are the ones a game needs.</source>
@@ -1828,8 +1937,52 @@
         <translation>Das Spiel wurde aus den Gerätedaten erzeugt. Prüfe es und speichere es dann.</translation>
     </message>
     <message>
+        <source>New Project</source>
+        <translation>Neues Projekt</translation>
+    </message>
+    <message>
+        <source>What do you want to make?</source>
+        <translation>Was möchtest du anlegen?</translation>
+    </message>
+    <message>
+        <source>A machine with its original ROM</source>
+        <translation>Eine Maschine mit ihrem Original-ROM</translation>
+    </message>
+    <message>
+        <source>Convert a machine to PPUC; PinMAME runs its ROM.</source>
+        <translation>Eine Maschine auf PPUC umrüsten; PinMAME spielt ihr ROM.</translation>
+    </message>
+    <message>
+        <source>A game of my own in Lua</source>
+        <translation>Ein eigenes Spiel in Lua</translation>
+    </message>
+    <message>
+        <source>A custom game: its game flow, rules and media, no ROM.</source>
+        <translation>Ein Custom Game: sein Spielablauf, seine Regeln und Medien, kein ROM.</translation>
+    </message>
+    <message>
+        <source>From the machine&apos;s manual</source>
+        <translation>Aus der Anleitung der Maschine</translation>
+    </message>
+    <message>
+        <source>The wizard makes the boards, switches and coils from the manual&apos;s tables.</source>
+        <translation>Der Assistent legt Boards, Schalter und Spulen aus den Tabellen der Anleitung an.</translation>
+    </message>
+    <message>
+        <source>Open or import an existing game</source>
+        <translation>Ein vorhandenes Spiel öffnen oder importieren</translation>
+    </message>
+    <message>
+        <source>A project, a zipped game folder or a config-tool download.</source>
+        <translation>Ein Projekt, einen gezippten Spielordner oder einen config-tool-Download.</translation>
+    </message>
+    <message>
         <source>New Game</source>
         <translation>Neues Spiel</translation>
+    </message>
+    <message>
+        <source>New Custom Game</source>
+        <translation>Neues Custom Game</translation>
     </message>
     <message>
         <source>Open Project</source>

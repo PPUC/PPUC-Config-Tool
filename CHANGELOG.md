@@ -52,6 +52,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - A variant's pages by its type, what it needs first: an original ROM's tilt, ball save, switch
   groups and coil-GI mappings (the ROM runs them itself) only with `Show all settings` or when
   something is set on them; a custom game starts with its game flow.
+- A project's own entry is its overview, shown when it opens: four steps (machine, wiring,
+  games, test run), each with what it lacks and the errors and warnings found there, and a
+  button to go there or to play. `File -> New Project` asks what to make: a machine with its
+  original ROM, a custom game in Lua, a game from the manual, or an existing game to open.
 - `Settings -> Run -> VPX settings folder`: Visual Pinball X starts with `-PrefPath` on it, a
   settings folder with the PPUC plugin of its own.
 - lua-language-server in the rules editor, when it is installed: its warnings marked beside the

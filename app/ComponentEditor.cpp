@@ -47,6 +47,7 @@
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
+#include "validate/Checklist.h"
 
 namespace ppucconfig::app {
 
@@ -757,6 +758,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "machine") {
         return tr("Machine");
     }
+    if (page == "overview") {
+        return tr("Overview");
+    }
     return tr("Game");
 }
 
@@ -977,7 +981,11 @@ void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
         }
     }
     m_issues->setText(lines.join(QLatin1Char('\n')));
-    m_issues->setVisible(!lines.isEmpty());
+    // The overview counts them by step instead.
+    m_issues->setVisible(!lines.isEmpty() && !m_overview);
+    if (m_overview) {
+        fillOverview(issues);
+    }
     if (m_lua) {
         std::vector<validate::Issue> own;
         for (const validate::Issue& issue : issues) {
@@ -1017,6 +1025,7 @@ void ComponentEditor::rebuild()
         delete item;
     }
     m_issues = nullptr;
+    m_overview = nullptr;
     m_form = nullptr;
     m_others = nullptr;
     m_lua = nullptr;
@@ -1097,6 +1106,8 @@ void ComponentEditor::rebuild()
             addSwitchGroups();
         } else if (m_page == "coilGiMappings") {
             addCoilGiMappings();
+        } else if (m_page == "overview") {
+            addOverview();
         } else if (isIniPage(m_page)) {
             addIniSettings();
         } else if (m_page == "wiring") {
@@ -1828,6 +1839,148 @@ QCheckBox* ComponentEditor::makeShowAllToggle(int hidden)
             Qt::QueuedConnection);
     });
     return showAll;
+}
+
+void ComponentEditor::addOverview()
+{
+    auto* intro = new QLabel(tr("The way to a game that runs, step by step. Each step says what "
+                                "it still lacks and what the checks found; Open goes there."),
+                             m_content);
+    intro->setWordWrap(true);
+    m_layout->addWidget(intro);
+    m_overview = new QWidget(m_content);
+    m_overview->setObjectName(QStringLiteral("overview"));
+    new QVBoxLayout(m_overview);
+    m_overview->layout()->setContentsMargins(0, 0, 0, 0);
+    m_layout->addWidget(m_overview);
+    fillOverview({});
+}
+
+void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
+{
+    if (!m_overview || !m_game) {
+        return;
+    }
+    auto* layout = qobject_cast<QVBoxLayout*>(m_overview->layout());
+    QLayoutItem* item = nullptr;
+    while ((item = layout->takeAt(0)) != nullptr) {
+        if (QWidget* widget = item->widget()) {
+            widget->hide();
+            widget->deleteLater();
+        }
+        delete item;
+    }
+    using validate::Missing;
+    using validate::Step;
+    const std::string gameId = m_game->game().id;
+    int number = 0;
+    for (const validate::ChecklistStep& step : validate::checklist(*m_game, issues)) {
+        ++number;
+        QString title;
+        QString what;
+        QString count;
+        switch (step.step) {
+        case Step::Machine:
+            title = tr("Machine");
+            what = tr("The platform and the boards.");
+            count = tr("%n board(s)", nullptr, step.count);
+            break;
+        case Step::Wiring:
+            title = tr("Wiring");
+            what = tr("The switches, coils, flashers and LEDs on the boards.");
+            count = tr("%n device(s)", nullptr, step.count);
+            break;
+        case Step::Games:
+            title = tr("Games");
+            what = tr("The games the machine runs: its original ROM, custom games in Lua.");
+            count = tr("%n variant(s)", nullptr, step.count);
+            break;
+        case Step::TestRun:
+            title = tr("Test run");
+            what = tr("Play it on the desk without boards, on the boards through a USB-RS485 "
+                      "adapter, or a custom game in Visual Pinball X.");
+            break;
+        }
+        auto* box = new QGroupBox(tr("%1. %2").arg(number).arg(title), m_overview);
+        box->setObjectName(QStringLiteral("step%1").arg(number));
+        auto* boxLayout = new QVBoxLayout(box);
+        auto* description = new QLabel(what, box);
+        description->setWordWrap(true);
+        boxLayout->addWidget(description);
+
+        QStringList state;
+        for (const Missing missing : step.missing) {
+            switch (missing) {
+            case Missing::Platform:
+                state << tr("No platform yet: choose it on the machine's page.");
+                break;
+            case Missing::Boards:
+                state << tr("No boards yet: add them from the machine's menu, or let New Game "
+                            "From the Manual make them.");
+                break;
+            case Missing::Switches:
+                state << tr("No switches yet.");
+                break;
+            case Missing::Outputs:
+                state << tr("No outputs yet.");
+                break;
+            case Missing::Variants:
+                state << tr("No game yet: add a variant.");
+                break;
+            case Missing::Rom:
+                state << tr("An original ROM without its ROM: set it on the variant's page, and "
+                            "add the file on its Media page.");
+                break;
+            case Missing::GameFlow:
+                state << tr("A custom game whose game flow is off: Game Without ROM.");
+                break;
+            }
+        }
+        if (step.errors > 0 || step.warnings > 0) {
+            state << tr("%1 error(s), %2 warning(s).").arg(step.errors).arg(step.warnings);
+        }
+        auto* status = new QLabel(box);
+        status->setObjectName(QStringLiteral("status"));
+        status->setWordWrap(true);
+        if (step.step == Step::TestRun) {
+            status->setText(tr("When the steps above are done."));
+        } else if (step.done()) {
+            status->setText(QStringLiteral("<b>%1</b> %2")
+                                .arg(tr("Done."), (count + QStringLiteral(". ") +
+                                                   state.join(QLatin1Char(' ')))
+                                                      .toHtmlEscaped()));
+        } else {
+            status->setText(QStringLiteral("<span style=\"color:#b02020\">%1</span>")
+                                .arg((count + QStringLiteral(". ") + state.join(QLatin1Char(' ')))
+                                         .toHtmlEscaped()));
+        }
+        boxLayout->addWidget(status);
+
+        auto* buttons = new QHBoxLayout;
+        if (step.step == Step::TestRun) {
+            auto* ppuc = new QPushButton(tr("Play With ppuc-pinmame..."), box);
+            auto* vpx = new QPushButton(tr("Play In Visual Pinball X..."), box);
+            connect(ppuc, &QPushButton::clicked, this, [this] { Q_EMIT playRequested(false); });
+            connect(vpx, &QPushButton::clicked, this, [this] { Q_EMIT playRequested(true); });
+            buttons->addWidget(ppuc);
+            buttons->addWidget(vpx);
+        } else {
+            auto* open = new QPushButton(tr("Open"), box);
+            open->setObjectName(QStringLiteral("open"));
+            const std::string target = step.target;
+            connect(open, &QPushButton::clicked, this, [this, target, gameId] {
+                if (target.empty() || target == gameId) {
+                    Q_EMIT openPageRequested(gameId, "machine");
+                } else {
+                    Q_EMIT openRequested(target);
+                }
+            });
+            buttons->addWidget(open);
+        }
+        buttons->addStretch(1);
+        boxLayout->addLayout(buttons);
+        layout->addWidget(box);
+    }
 }
 
 bool ComponentEditor::isIniPage(const std::string& page)

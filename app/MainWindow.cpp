@@ -4,6 +4,7 @@
 #include <QStandardPaths>
 #include <QHBoxLayout>
 #include <QCheckBox>
+#include <QCommandLinkButton>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QRadioButton>
@@ -186,6 +187,21 @@ MainWindow::MainWindow()
             [this](const std::string& id) { selectComponent(id); });
     connect(m_editor, &ComponentEditor::openRequested, this,
             [this](const std::string& id) { selectComponent(id); });
+    connect(m_editor, &ComponentEditor::openPageRequested, this,
+            [this](const std::string& id, const std::string& page) {
+                if (m_game && id == m_game->game().id) {
+                    selectPage(page);
+                } else {
+                    selectComponent(id);
+                }
+            });
+    connect(m_editor, &ComponentEditor::playRequested, this, [this](bool vpx) {
+        if (vpx) {
+            playInVpx();
+        } else {
+            playWithPpuc();
+        }
+    });
     // The raw ppuc.ini page comes or goes with Show all settings.
     connect(m_editor, &ComponentEditor::allSettingsChanged, this, [this] {
         rebuildTree();
@@ -1037,8 +1053,66 @@ void MainWindow::newGameFromManual()
 
 void MainWindow::newProject()
 {
-    model::Game game = runtime::newGame(toUtf8(tr("New Game")));
-    runtime::ensureVariant(game);
+    // Which way first: what the project starts as decides its first pages.
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("New Project"));
+    dialog.setObjectName(QStringLiteral("newProjectDialog"));
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(tr("What do you want to make?"), &dialog));
+    std::optional<NewPath> chosen;
+    const std::vector<std::tuple<NewPath, QString, QString>> paths = {
+        {NewPath::OriginalRom, tr("A machine with its original ROM"),
+         tr("Convert a machine to PPUC; PinMAME runs its ROM.")},
+        {NewPath::CustomGame, tr("A game of my own in Lua"),
+         tr("A custom game: its game flow, rules and media, no ROM.")},
+        {NewPath::FromManual, tr("From the machine's manual"),
+         tr("The wizard makes the boards, switches and coils from the manual's tables.")},
+        {NewPath::Open, tr("Open or import an existing game"),
+         tr("A project, a zipped game folder or a config-tool download.")},
+    };
+    for (const auto& [path, title, description] : paths) {
+        auto* button = new QCommandLinkButton(title, description, &dialog);
+        connect(button, &QCommandLinkButton::clicked, &dialog, [&dialog, &chosen, path = path] {
+            chosen = path;
+            dialog.accept();
+        });
+        layout->addWidget(button);
+    }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() == QDialog::Accepted && chosen) {
+        newProjectOf(*chosen);
+    }
+}
+
+void MainWindow::newProjectOf(NewPath path)
+{
+    switch (path) {
+    case NewPath::FromManual:
+        newGameFromManual();
+        return;
+    case NewPath::Open:
+        openProjectFile();
+        return;
+    case NewPath::OriginalRom:
+    case NewPath::CustomGame:
+        break;
+    }
+    const bool custom = path == NewPath::CustomGame;
+    model::Game game = runtime::newGame(toUtf8(custom ? tr("New Custom Game") : tr("New Game")));
+    if (custom) {
+        // ensureVariant makes a custom game's variant of a game whose engine is script.
+        model::setFieldAt(game.game().fields, "ini.Game.Engine",
+                          value::Value::string("script"));
+    }
+    const std::string variant = runtime::ensureVariant(game);
+    if (custom) {
+        if (model::Component* component = game.find(variant)) {
+            model::setFieldAt(component->fields, "gameYaml.emGame.enabled",
+                              value::Value::boolean(true));
+        }
+    }
     setGame(std::move(game), std::nullopt, true);
 }
 
@@ -1803,6 +1877,9 @@ QString MainWindow::contextChapter() const
         return QStringLiteral("05-tables.md");
     }
     const std::string page = currentPage();
+    if (page == "overview") {
+        return QStringLiteral("02-editing.md");
+    }
     if (page == "media") {
         return QStringLiteral("06-media.md");
     }
@@ -2102,6 +2179,8 @@ void MainWindow::rebuildTree()
     auto* root = new QTreeWidgetItem(QStringList{fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
     root->setData(0, kProjectRole, m_projects[static_cast<std::size_t>(m_active)].serial);
+    // The project's own entry is its start page, the checklist.
+    root->setData(0, kPageRole, QStringLiteral("overview"));
     if (m_path) {
         root->setToolTip(0, fromUtf8(io::utf8FromPath(*m_path)));
     }
@@ -2117,6 +2196,7 @@ void MainWindow::rebuildTree()
     machine->setData(0, kIdRole, fromUtf8(m_game->game().id));
     machine->setData(0, kPageRole, QStringLiteral("machine"));
     pages[m_game->game().id + "/machine"] = machine;
+    pages[m_game->game().id + "/overview"] = root;
     // The raw ppuc.ini, the machine's and each variant's, with Show all settings.
     const bool rawIni = ComponentEditor::showAllSettings();
     std::vector<std::string_view> machinePages = model::gamePages();
