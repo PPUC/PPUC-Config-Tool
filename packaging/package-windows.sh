@@ -7,7 +7,8 @@
 # Usage, in an MSYS2 UCRT64 shell: package-windows.sh <build dir> <output .zip>
 #
 # The build must be configured with -DPPUC_CONFIG_PACKAGE=ON. Needs the MSYS2 packages qt6-base
-# (windeployqt6), binutils (objdump, which comes with gcc) and zip of the UCRT64 environment.
+# (windeployqt6), qt6-multimedia (its FFmpeg plugin and FFmpeg's DLLs are picked up below),
+# qt6-pdf, binutils (objdump, which comes with gcc) and zip of the UCRT64 environment.
 
 set -euo pipefail
 

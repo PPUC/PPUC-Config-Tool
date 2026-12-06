@@ -55,6 +55,12 @@ if(PPUC_CONFIG_BUILD_APP)
             endforeach()
         endforeach()
     endif()
+    # CI builds the packages with it: there a missing Qt PDF is an error, not a smaller app.
+    option(PPUC_CONFIG_REQUIRE_PDF "Fail when Qt PDF is not found" OFF)
+    if(PPUC_CONFIG_REQUIRE_PDF AND (NOT TARGET Qt6::PdfWidgets OR PPUC_CONFIG_PDF_BROKEN))
+        message(FATAL_ERROR "Qt PDF (PdfWidgets) is required (PPUC_CONFIG_REQUIRE_PDF) but "
+                            "not usable: ${PPUC_CONFIG_PDF_BROKEN}")
+    endif()
     if(TARGET Qt6::PdfWidgets AND NOT PPUC_CONFIG_PDF_BROKEN)
         set(PPUC_CONFIG_WITH_PDF ON)
         message(STATUS "Qt PDF: PDFs are previewed in place")

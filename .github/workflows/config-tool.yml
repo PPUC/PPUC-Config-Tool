@@ -112,6 +112,8 @@ jobs:
             mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-multimedia
+            mingw-w64-ucrt-x86_64-qt6-pdf
             git
             zip
 
@@ -119,8 +121,11 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
+          # Qt Multimedia plays the library's videos and sounds (GStreamer on Ubuntu's Qt);
+          # Qt PDF shows a PDF in the library.
           sudo apt-get install -y --no-install-recommends \
             qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n \
+            qt6-multimedia-dev qt6-pdf-dev \
             libgl-dev ninja-build ccache
 
       - name: Install Qt (macOS)
@@ -132,8 +137,11 @@ jobs:
           target: desktop
           arch: clang_64
           # Qt Base (QtWidgets and macdeployqt), Qt Linguist's lupdate/lrelease for the
-          # translations, and Qt's own translations: the tool uses nothing else.
+          # translations, and Qt's own translations; the add-on modules Qt Multimedia (the
+          # library's videos and sounds, with its FFmpeg plugin) and Qt PDF (a PDF in the
+          # library).
           archives: qtbase qttools qttranslations
+          modules: qtmultimedia qtpdf
           cache: true
 
       - name: Install tools (macOS)
@@ -163,7 +171,8 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DPPUC_CONFIG_BUILD_TESTS=ON \
-            -DPPUC_CONFIG_PACKAGE=ON
+            -DPPUC_CONFIG_PACKAGE=ON \
+            -DPPUC_CONFIG_REQUIRE_PDF=ON
 
       - name: Configure (Linux)
         if: matrix.platform == 'linux'
@@ -174,7 +183,8 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DPPUC_CONFIG_BUILD_TESTS=ON \
-            -DPPUC_CONFIG_PACKAGE=ON
+            -DPPUC_CONFIG_PACKAGE=ON \
+            -DPPUC_CONFIG_REQUIRE_PDF=ON
 
       - name: Configure (macOS)
         if: matrix.platform == 'macos'
@@ -188,7 +198,8 @@ jobs:
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ env.MACOS_DEPLOYMENT_TARGET }} \
             -DPPUC_CONFIG_BUILD_TESTS=ON \
-            -DPPUC_CONFIG_PACKAGE=ON
+            -DPPUC_CONFIG_PACKAGE=ON \
+            -DPPUC_CONFIG_REQUIRE_PDF=ON
 
       - name: Build (Windows)
         if: matrix.platform == 'windows'
