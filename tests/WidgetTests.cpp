@@ -2220,6 +2220,49 @@ void testOverviewAndNewProject()
                window.editor()->shownId() != window.game()->game().id,
            "Open goes to the step's place");
 
+    // A step's count of errors or warnings is a link: the Issues list shows just those, and the
+    // first of them opens.
+    const std::string flipper = idOf(*window.game(), ComponentKind::Output, 45);
+    window.selectComponent(flipper);
+    settle();
+    field<QSpinBox>(window, "maxPulseTime")->setValue(0);
+    settle();
+    const std::vector<validate::Issue> issues = validate::validate(*window.game());
+    const auto wiringIssue = std::find_if(issues.begin(), issues.end(), [&](const auto& issue) {
+        return validate::stepOf(*window.game(), issue) == validate::Step::Wiring;
+    });
+    expect(wiringIssue != issues.end(), "a wiring issue");
+    const bool isError = wiringIssue->severity == validate::Severity::Error;
+    window.selectComponent(window.game()->game().id);
+    window.selectPage("overview");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* wiringStatus = window.editor()
+                             ->findChild<QGroupBox*>(QStringLiteral("step2"))
+                             ->findChild<QLabel*>(QStringLiteral("status"));
+    const QString href = isError ? QStringLiteral("errors") : QStringLiteral("warnings");
+    expect(wiringStatus->text().contains(QStringLiteral("<a href=\"%1\">").arg(href)),
+           "the wiring step's count is a link");
+    Q_EMIT wiringStatus->linkActivated(href);
+    settle();
+    int listed = 0;
+    for (int row = 0; row < window.issueList()->count(); ++row) {
+        listed += window.issueList()->item(row)->isHidden() ? 0 : 1;
+    }
+    auto* filterBar = window.findChild<QWidget*>(QStringLiteral("issueFilter"));
+    expect(listed >= 1 && listed < window.issueList()->count() + 1 && filterBar &&
+               filterBar->isVisibleTo(&window) && window.editor()->shownId() == wiringIssue->componentId,
+           "the Issues list shows the step's issues only, and the first opens");
+    window.findChild<QPushButton*>(QStringLiteral("showAllIssues"))->click();
+    settle();
+    bool allShown = !filterBar->isVisibleTo(&window);
+    for (int row = 0; row < window.issueList()->count(); ++row) {
+        allShown = allShown && !window.issueList()->item(row)->isHidden();
+    }
+    expect(allShown, "Show All Issues lists them all again");
+    window.undo();
+    settle();
+
     // Packs and Rules says what the generator writes for the switches the project leaves unset.
     window.selectComponent(runtime::variants(*window.game()).front()->id);
     settle();

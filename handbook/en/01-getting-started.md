@@ -28,7 +28,9 @@ the way to a game that runs, in four steps.
 
 Each step says what it still lacks (no boards yet, an original ROM without its ROM) and how many
 errors and warnings the checks found there; `Open` goes to the first of them, or to the step's
-place. A step with nothing missing and no errors says `Done`.
+place. The counts are links: a click on `1 error(s)` or `6 warning(s)` lists just those in the
+`Issues` panel and goes to the first; `Show All Issues` above the list lists them all again. A step
+with nothing missing and no errors says `Done`.
 
 ## The tree
 

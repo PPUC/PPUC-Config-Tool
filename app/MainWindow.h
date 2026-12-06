@@ -15,10 +15,13 @@
 #include "edit/History.h"
 #include "model/Game.h"
 #include "project/ProjectFile.h"
+#include "validate/Checklist.h"
 #include "validate/Validation.h"
 
 class QAction;
 class QCloseEvent;
+class QDockWidget;
+class QLabel;
 class QListWidget;
 class QStackedWidget;
 class QTreeWidget;
@@ -134,6 +137,9 @@ public:
     [[nodiscard]] ComponentEditor* editor() const { return m_editor; }
     [[nodiscard]] TableEditor* tableEditor() const { return m_tableEditor; }
     [[nodiscard]] QListWidget* issueList() const { return m_issueList; }
+    // The overview's count of a step's errors (or warnings), clicked: the Issues list shows just
+    // those, and the first of them is opened.
+    void showStepIssues(validate::Step step, bool errors);
     [[nodiscard]] const model::Game* game() const { return m_game ? &*m_game : nullptr; }
 
 protected:
@@ -193,6 +199,7 @@ private:
     void rebuildTree();
     // The issues of the active game; the tree is rebuilt for their marks unless told not to.
     void refreshIssues(bool rebuild = true);
+    void applyIssueFilter();
     void refreshEditor();
     void updateActions();
     void updateTitle();
@@ -252,6 +259,11 @@ private:
     TableEditor* m_tableEditor = nullptr;
     QPointer<HandbookWindow> m_handbook;
     QListWidget* m_issueList = nullptr;
+    QDockWidget* m_issuesDock = nullptr;
+    QWidget* m_issueFilterBar = nullptr;
+    QLabel* m_issueFilterLabel = nullptr;
+    // The Issues list shows one step's errors (true) or warnings only.
+    std::optional<std::pair<validate::Step, bool>> m_issueFilter;
     QAction* m_undo = nullptr;
     QAction* m_redo = nullptr;
     QAction* m_delete = nullptr;

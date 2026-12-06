@@ -1611,10 +1611,6 @@
         <translation>Ein Custom Game, dessen Spielablauf aus ist: Spiel ohne ROM.</translation>
     </message>
     <message>
-        <source>%1 error(s), %2 warning(s).</source>
-        <translation>%1 Fehler, %2 Warnung(en).</translation>
-    </message>
-    <message>
         <source>When the steps above are done.</source>
         <translation>Wenn die Schritte oben erledigt sind.</translation>
     </message>
@@ -1717,6 +1713,24 @@
     <message>
         <source>PinDMD3</source>
         <translation>PinDMD3</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n error(s)</source>
+        <translation>
+            <numerusform>%n Fehler</numerusform>
+            <numerusform>%n Fehler</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n warning(s)</source>
+        <translation>
+            <numerusform>%n Warnung</numerusform>
+            <numerusform>%n Warnungen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Click a count to list just those issues.</source>
+        <translation>Auf eine Zahl klicken, um nur diese Meldungen zu sehen.</translation>
     </message>
     <message>
         <source>Attached: the machine has this display</source>
@@ -2159,6 +2173,10 @@
     <message>
         <source>Paste</source>
         <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Show All Issues</source>
+        <translation>Alle Meldungen zeigen</translation>
     </message>
     <message>
         <source>Open Project &amp;Folder...</source>
@@ -2721,6 +2739,36 @@
     <message>
         <source>Summaries</source>
         <translation>Übersichten</translation>
+    </message>
+    <message>
+        <source>Machine</source>
+        <translation>Maschine</translation>
+    </message>
+    <message>
+        <source>Wiring</source>
+        <translation>Verkabelung</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Spiele</translation>
+    </message>
+    <message>
+        <source>Test run</source>
+        <translation>Testlauf</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n error(s) only.</source>
+        <translation>
+            <numerusform>%1: nur %n Fehler.</numerusform>
+            <numerusform>%1: nur %n Fehler.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n warning(s) only.</source>
+        <translation>
+            <numerusform>%1: nur %n Warnung.</numerusform>
+            <numerusform>%1: nur %n Warnungen.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Click to go where it is fixed.</source>

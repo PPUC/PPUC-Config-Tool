@@ -49,6 +49,9 @@ struct ChecklistStep {
     [[nodiscard]] bool done() const { return missing.empty() && errors == 0; }
 };
 
+// The step an issue counts in: the step of its component.
+[[nodiscard]] Step stepOf(const model::Game& game, const Issue& issue);
+
 [[nodiscard]] std::vector<ChecklistStep> checklist(const model::Game& game,
                                                    const std::vector<Issue>& issues);
 

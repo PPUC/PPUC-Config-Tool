@@ -89,6 +89,9 @@ constexpr int kIdRole = Qt::UserRole;
 constexpr int kLineRole = Qt::UserRole + 3;
 // An issue's field.
 constexpr int kFieldRole = Qt::UserRole + 9;
+// An issue's step of the overview (validate::Step), and whether it is an error.
+constexpr int kStepRole = Qt::UserRole + 10;
+constexpr int kErrorRole = Qt::UserRole + 11;
 // On a heading ("Rules"): the kind it lists, for its menu.
 constexpr int kHeadingRole = Qt::UserRole + 1;
 // On a page of the game's settings ("Tilt"): the page.
@@ -180,8 +183,30 @@ MainWindow::MainWindow()
 
     auto* issuesDock = new QDockWidget(tr("Issues"), this);
     issuesDock->setObjectName(QStringLiteral("issues"));
-    m_issueList = new QListWidget(issuesDock);
-    issuesDock->setWidget(m_issueList);
+    // Above the list while it shows one step's errors or warnings only: which, and the way back.
+    auto* issuesPanel = new QWidget(issuesDock);
+    auto* issuesLayout = new QVBoxLayout(issuesPanel);
+    issuesLayout->setContentsMargins(0, 0, 0, 0);
+    issuesLayout->setSpacing(2);
+    m_issueFilterBar = new QWidget(issuesPanel);
+    m_issueFilterBar->setObjectName(QStringLiteral("issueFilter"));
+    auto* filterLayout = new QHBoxLayout(m_issueFilterBar);
+    filterLayout->setContentsMargins(4, 2, 4, 0);
+    m_issueFilterLabel = new QLabel(m_issueFilterBar);
+    auto* showAllIssues = new QPushButton(tr("Show All Issues"), m_issueFilterBar);
+    showAllIssues->setObjectName(QStringLiteral("showAllIssues"));
+    connect(showAllIssues, &QPushButton::clicked, this, [this] {
+        m_issueFilter.reset();
+        applyIssueFilter();
+    });
+    filterLayout->addWidget(m_issueFilterLabel, 1);
+    filterLayout->addWidget(showAllIssues);
+    m_issueFilterBar->hide();
+    m_issueList = new QListWidget(issuesPanel);
+    issuesLayout->addWidget(m_issueFilterBar);
+    issuesLayout->addWidget(m_issueList, 1);
+    issuesDock->setWidget(issuesPanel);
+    m_issuesDock = issuesDock;
     addDockWidget(Qt::BottomDockWidgetArea, issuesDock);
     resizeDocks({issuesDock}, {140}, Qt::Vertical);
 
@@ -208,6 +233,9 @@ MainWindow::MainWindow()
                 }
                 selectComponent(id);
             });
+    connect(m_editor, &ComponentEditor::stepIssuesRequested, this, [this](int step, bool errors) {
+        showStepIssues(static_cast<validate::Step>(step), errors);
+    });
     connect(m_editor, &ComponentEditor::playRequested, this, [this](bool vpx) {
         if (vpx) {
             playInVpx();
@@ -2559,6 +2587,68 @@ void MainWindow::rebuildTree()
     }
 }
 
+void MainWindow::showStepIssues(validate::Step step, bool errors)
+{
+    m_issueFilter = std::make_pair(step, errors);
+    applyIssueFilter();
+    m_issuesDock->show();
+    m_issuesDock->raise();
+    // And to the first of them, as a click on it in the list goes.
+    for (int row = 0; row < m_issueList->count(); ++row) {
+        QListWidgetItem* item = m_issueList->item(row);
+        if (!item->isHidden()) {
+            m_issueList->setCurrentItem(item);
+            m_issueList->scrollToItem(item);
+            showIssue(toUtf8(item->data(kIdRole).toString()),
+                      toUtf8(item->data(kFieldRole).toString()), item->data(kLineRole).toInt());
+            return;
+        }
+    }
+}
+
+void MainWindow::applyIssueFilter()
+{
+    int shown = 0;
+    for (int row = 0; row < m_issueList->count(); ++row) {
+        QListWidgetItem* item = m_issueList->item(row);
+        const bool hide =
+            m_issueFilter &&
+            (item->data(kStepRole).toInt() != static_cast<int>(m_issueFilter->first) ||
+             item->data(kErrorRole).toBool() != m_issueFilter->second);
+        item->setHidden(hide);
+        shown += hide ? 0 : 1;
+    }
+    // Fixed all: the whole list again.
+    if (m_issueFilter && shown == 0) {
+        m_issueFilter.reset();
+        applyIssueFilter();
+        return;
+    }
+    if (!m_issueFilter) {
+        m_issueFilterBar->hide();
+        return;
+    }
+    QString step;
+    switch (m_issueFilter->first) {
+    case validate::Step::Machine:
+        step = tr("Machine");
+        break;
+    case validate::Step::Wiring:
+        step = tr("Wiring");
+        break;
+    case validate::Step::Games:
+        step = tr("Games");
+        break;
+    case validate::Step::TestRun:
+        step = tr("Test run");
+        break;
+    }
+    m_issueFilterLabel->setText(m_issueFilter->second
+                                    ? tr("%1: %n error(s) only.", nullptr, shown).arg(step)
+                                    : tr("%1: %n warning(s) only.", nullptr, shown).arg(step));
+    m_issueFilterBar->show();
+}
+
 void MainWindow::refreshIssues(bool rebuild)
 {
     m_issues = m_game ? validate::validate(*m_game) : std::vector<validate::Issue>();
@@ -2578,8 +2668,11 @@ void MainWindow::refreshIssues(bool rebuild)
         item->setData(kIdRole, fromUtf8(issue.componentId));
         item->setData(kLineRole, issue.line);
         item->setData(kFieldRole, fromUtf8(issue.field));
+        item->setData(kStepRole, static_cast<int>(validate::stepOf(*m_game, issue)));
+        item->setData(kErrorRole, error);
         item->setToolTip(tr("Click to go where it is fixed."));
     }
+    applyIssueFilter();
     // Rebuilt for the marks of components with errors.
     if (rebuild) {
         rebuildTree();

@@ -30,7 +30,9 @@ Der eigene Eintrag eines Projekts im Baum, sein Name ganz oben, ist seine **Übe
 
 Jeder Schritt sagt, was ihm noch fehlt (noch keine Boards, ein Original-ROM ohne sein ROM) und wie
 viele Fehler und Warnungen die Prüfungen dort gefunden haben; `Öffnen` führt zum ersten davon oder
-zum Ort des Schritts. Ein Schritt, dem nichts fehlt und der keine Fehler hat, sagt `Erledigt`.
+zum Ort des Schritts. Die Zahlen sind Links: Ein Klick auf `1 Fehler` oder `6 Warnungen` zeigt
+im Bereich `Meldungen` nur diese und führt zum ersten; `Alle Meldungen zeigen` über der Liste zeigt
+wieder alle. Ein Schritt, dem nichts fehlt und der keine Fehler hat, sagt `Erledigt`.
 
 ## Der Baum
 

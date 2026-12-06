@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The overview's count of a step's errors or warnings is a link: the Issues panel lists just
+  those and the first opens; `Show All Issues` lists them all again.
 - Packages for Windows, Linux (AppImage) and macOS, built by CI, with the command line tool in
   each; the PPUC logo as the application icon.
 - The project file `.ppuc`: a zip holding the game folder `ppuc-pinmame` runs and, beside it, the

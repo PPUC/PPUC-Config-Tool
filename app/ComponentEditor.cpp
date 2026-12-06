@@ -2305,23 +2305,46 @@ void ComponentEditor::fillOverview(const std::vector<validate::Issue>& issues)
                 break;
             }
         }
-        if (step.errors > 0 || step.warnings > 0) {
-            state << tr("%1 error(s), %2 warning(s).").arg(step.errors).arg(step.warnings);
+        // The counts are links: the Issues list shows the step's errors, or its warnings.
+        QStringList counts;
+        const auto countLink = [](const QString& href, const QString& text) {
+            return QStringLiteral("<a href=\"%1\">%2</a>").arg(href, text.toHtmlEscaped());
+        };
+        if (step.errors > 0) {
+            counts << countLink(QStringLiteral("errors"), tr("%n error(s)", nullptr, step.errors));
         }
+        if (step.warnings > 0) {
+            counts << countLink(QStringLiteral("warnings"),
+                                tr("%n warning(s)", nullptr, step.warnings));
+        }
+        const QString issues =
+            counts.isEmpty() ? QString() : QStringLiteral(" ") + counts.join(QStringLiteral(", ")) +
+                                               QStringLiteral(".");
         auto* status = new QLabel(box);
         status->setObjectName(QStringLiteral("status"));
         status->setWordWrap(true);
         if (step.step == Step::TestRun) {
             status->setText(tr("When the steps above are done."));
         } else if (step.done()) {
-            status->setText(QStringLiteral("<b>%1</b> %2")
-                                .arg(tr("Done."), (count + QStringLiteral(". ") +
-                                                   state.join(QLatin1Char(' ')))
-                                                      .toHtmlEscaped()));
+            status->setText(QStringLiteral("<b>%1</b> %2%3")
+                                .arg(tr("Done."),
+                                     (count + QStringLiteral(". ") + state.join(QLatin1Char(' ')))
+                                         .trimmed()
+                                         .toHtmlEscaped(),
+                                     issues));
         } else {
-            status->setText(QStringLiteral("<span style=\"color:#b02020\">%1</span>")
+            status->setText(QStringLiteral("<span style=\"color:#b02020\">%1%2</span>")
                                 .arg((count + QStringLiteral(". ") + state.join(QLatin1Char(' ')))
-                                         .toHtmlEscaped()));
+                                         .trimmed()
+                                         .toHtmlEscaped(),
+                                     issues));
+        }
+        if (!counts.isEmpty()) {
+            status->setToolTip(tr("Click a count to list just those issues."));
+            const int stepNumber = static_cast<int>(step.step);
+            connect(status, &QLabel::linkActivated, this, [this, stepNumber](const QString& link) {
+                Q_EMIT stepIssuesRequested(stepNumber, link == QLatin1String("errors"));
+            });
         }
         boxLayout->addWidget(status);
         // Not needed to run, but where the wiring and the rules start.

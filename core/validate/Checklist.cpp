@@ -11,7 +11,7 @@ using model::Game;
 
 namespace {
 
-Step stepOf(const Component* component)
+Step stepOfComponent(const Component* component)
 {
     if (!component) {
         return Step::Machine;
@@ -37,6 +37,11 @@ bool enabled(const Component& component, std::string_view path)
 }
 
 } // namespace
+
+Step stepOf(const Game& game, const Issue& issue)
+{
+    return stepOfComponent(issue.componentId.empty() ? nullptr : game.find(issue.componentId));
+}
 
 std::vector<ChecklistStep> checklist(const Game& game, const std::vector<Issue>& issues)
 {
@@ -104,7 +109,7 @@ std::vector<ChecklistStep> checklist(const Game& game, const std::vector<Issue>&
     for (const Issue& issue : issues) {
         const Component* component =
             issue.componentId.empty() ? nullptr : game.find(issue.componentId);
-        const auto index = static_cast<std::size_t>(stepOf(component));
+        const auto index = static_cast<std::size_t>(stepOfComponent(component));
         ChecklistStep& step = steps[index];
         const std::string where = component ? component->id : game.game().id;
         if (issue.severity == Severity::Error) {

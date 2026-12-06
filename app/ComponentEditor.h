@@ -100,6 +100,8 @@ Q_SIGNALS:
     void openPageRequested(const std::string& id, const std::string& page);
     // The overview's test run: ppuc-pinmame, or Visual Pinball X.
     void playRequested(bool vpx);
+    // The overview's count of a step's errors, or warnings: the Issues list shows just those.
+    void stepIssuesRequested(int step, bool errors);
 
 private:
     void rebuild();
