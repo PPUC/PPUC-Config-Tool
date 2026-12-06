@@ -148,6 +148,19 @@ QWidget* SourcesPage::createManuals()
             addSourceFile(SourceKind::Manual, io::pathFromUtf8(toUtf8(file)));
         }
     });
+    auto* linkFile = new QPushButton(tr("Link Local File..."), box);
+    linkFile->setObjectName(QStringLiteral("linkManualFile"));
+    linkFile->setToolTip(tr("Link a file on this computer, such as a scan too big or not free "
+                            "to share: it stays where it is and is not copied into the "
+                            "project."));
+    connect(linkFile, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(
+            this, tr("Link Original Manual"), QString(),
+            tr("Manuals (*.pdf *.png *.jpg *.jpeg *.tif *.tiff);;All files (*)"));
+        if (!file.isEmpty()) {
+            linkLocalFile(SourceKind::Manual, file);
+        }
+    });
     auto* addLink = new QPushButton(tr("Add Link"), box);
     connect(addLink, &QPushButton::clicked, this,
             [this] { addSourceLink(SourceKind::Manual, tr("Operations manual"), QString()); });
@@ -156,7 +169,7 @@ QWidget* SourcesPage::createManuals()
     auto* remove = new QPushButton(tr("Remove"), box);
     connect(remove, &QPushButton::clicked, this,
             [this] { removeSource(currentIndex(m_manuals)); });
-    for (QPushButton* button : {addFile, addLink, open, remove}) {
+    for (QPushButton* button : {addFile, linkFile, addLink, open, remove}) {
         buttons->addWidget(button);
     }
     buttons->addStretch(1);
@@ -197,12 +210,23 @@ QWidget* SourcesPage::createSources()
             addSourceFile(SourceKind::RuleSheet, io::pathFromUtf8(toUtf8(file)));
         }
     });
+    auto* linkFile = new QPushButton(tr("Link Local File..."), box);
+    linkFile->setToolTip(tr("Link a file on this computer: it stays where it is and is not "
+                            "copied into the project."));
+    connect(linkFile, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(
+            this, tr("Link Source"), QString(),
+            tr("Documents (*.pdf *.txt *.md *.html *.htm *.png *.jpg);;All files (*)"));
+        if (!file.isEmpty()) {
+            linkLocalFile(SourceKind::RuleSheet, file);
+        }
+    });
     auto* open = new QPushButton(tr("Open"), box);
     connect(open, &QPushButton::clicked, this, [this] { openSource(currentIndex(m_sources)); });
     auto* remove = new QPushButton(tr("Remove"), box);
     connect(remove, &QPushButton::clicked, this,
             [this] { removeSource(currentIndex(m_sources)); });
-    for (QPushButton* button : {addLink, addFile, open, remove}) {
+    for (QPushButton* button : {addLink, addFile, linkFile, open, remove}) {
         buttons->addWidget(button);
     }
     buttons->addStretch(1);
@@ -233,7 +257,10 @@ void SourcesPage::fillTable(QTableWidget* table, bool manuals)
         };
         put(Tag, source.tag);
         put(Title, source.title);
-        put(Link, source.url)->setToolTip(fromUtf8(source.url));
+        const QString local = localPath(source.url);
+        put(Link, source.url)
+            ->setToolTip(local.isEmpty() ? fromUtf8(source.url)
+                                         : tr("%1, on this computer only").arg(local));
         QTableWidgetItem* file = put(
             File, source.file.empty() ? std::string()
                                       : io::utf8FromPath(io::pathFromUtf8(source.file).filename()));
@@ -257,9 +284,12 @@ void SourcesPage::fillTable(QTableWidget* table, bool manuals)
     connect(table, &QTableWidget::cellChanged, this,
             [this, table](int row, int column) { cellChanged(table, row, column); });
     connect(table, &QTableWidget::cellDoubleClicked, this, [this, table, manuals](int row, int column) {
-        // The file is opened, not edited.
-        if (column == columnOf(manuals, File)) {
-            openSource(indexOf(table, row));
+        // The file is opened, not edited; so is a linked file of this computer.
+        const int index = indexOf(table, row);
+        if (column == columnOf(manuals, File) ||
+            (column == columnOf(manuals, Link) && index >= 0 &&
+             !localPath(m_list[static_cast<std::size_t>(index)].url).isEmpty())) {
+            openSource(index);
         }
     });
     m_filling = false;
@@ -415,12 +445,50 @@ void SourcesPage::openSource(int index)
         openDocument(source.file);
         return;
     }
-    // A web page only: the link is the project's, typed or imported.
+    // A file of this computer, linked and not copied: it may not be there on another one.
+    const QString local = localPath(source.url);
+    if (!local.isEmpty()) {
+        if (!QFileInfo(local).isFile()) {
+            warn(this, tr("Cannot Open"),
+                 tr("%1 is not on this computer. A linked file stays where it was linked; "
+                    "link it again, or add it to the project.")
+                     .arg(local));
+            return;
+        }
+        QDesktopServices::openUrl(QUrl::fromLocalFile(local));
+        return;
+    }
+    // Otherwise a web page only: the link is the project's, typed or imported.
     const QUrl url = QUrl::fromUserInput(fromUtf8(source.url));
     if (url.isValid() && (url.scheme() == QLatin1String("https") ||
                           url.scheme() == QLatin1String("http"))) {
         QDesktopServices::openUrl(url);
     }
+}
+
+QString SourcesPage::localPath(const std::string& link)
+{
+    const QString text = fromUtf8(link).trimmed();
+    if (text.isEmpty()) {
+        return {};
+    }
+    if (text.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)) {
+        const QUrl url(text);
+        return url.isLocalFile() ? QDir::cleanPath(url.toLocalFile()) : QString();
+    }
+    // A path typed or pasted as it is: absolute, or from the home folder.
+    if (text.startsWith(QLatin1String("~/"))) {
+        return QDir::cleanPath(QDir::home().filePath(text.mid(2)));
+    }
+    return QDir::isAbsolutePath(text) && !text.contains(QLatin1String("://"))
+               ? QDir::cleanPath(text)
+               : QString();
+}
+
+void SourcesPage::linkLocalFile(SourceKind kind, const QString& file)
+{
+    addSourceLink(kind, QFileInfo(file).completeBaseName(),
+                  QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()).toString());
 }
 
 QWidget* SourcesPage::createDocuments()

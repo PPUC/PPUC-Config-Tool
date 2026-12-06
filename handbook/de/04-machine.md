@@ -55,7 +55,10 @@ Werten, die das Handbuch auslässt. Nichts von der Seite kommt in den Spielordne
 - `Originalhandbuch`: das Handbuch der Originalmaschine, das Betriebs-, Service- oder
   Ersatzteilhandbuch oder die Schaltpläne. `Handbuch-Datei hinzufügen …` nimmt einen Scan (PDF
   oder Bilder) ins Projekt, `Link hinzufügen` legt eine Zeile für seinen Ort im Web an; eine Zeile
-  kann beides haben. Solange keins da ist, fragt der erste Schritt der Übersicht danach.
+  kann beides haben. `Lokale Datei verknüpfen …` verknüpft stattdessen einen Scan auf diesem
+  Computer, der zu groß ist oder nicht weitergegeben werden darf: Er bleibt, wo er ist, kommt
+  nicht ins Projekt und öffnet sich nur auf einem Computer, der ihn dort hat. Solange keins da
+  ist, fragt der erste Schritt der Übersicht danach.
 - `Regelblätter, Tipps und Spieltaktiken`: was das Spiel tut und wie man es spielt: Regelblätter,
   Strategieführer, Tipps von Spielern, Cheat Sheets, Easter Eggs. Jede Quelle ist ein Link, ein
   Dokument des Projekts oder beides, von der Art `Regelblatt`, `Tipps und Taktik` oder `Anderes`.
@@ -68,7 +71,8 @@ Autorenhandbuch sagen können, woher ein Wert stammt („R2: 10M am rechten Orbi
 `Notiz`, wie weit man ihr trauen kann und auf welchem Stand sie ist: Ein Regelblatt, das älter als
 das ROM ist, beschreibt vielleicht Werte, die das ROM geändert hat, und Quellen widersprechen sich.
 Ein Doppelklick auf die Datei einer Zeile oder `Öffnen` zeigt sie; ein Link öffnet sich im
-Browser. `Entfernen` nimmt eine Zeile heraus, und ihre Datei mit, außer eine andere Zeile nennt
+Browser, ein Link auf eine Datei dieses Computers (`file:` oder ein als Link eingetippter Pfad wie
+`/…` oder `~/…`) im Betrachter des Systems. `Entfernen` nimmt eine Zeile heraus, und ihre Datei mit, außer eine andere Zeile nennt
 sie. Die Bibliothek zeigt die Dateien als das Originalhandbuch oder die Quelle, die sie sind.
 
 ## Einstellungen in Stufen

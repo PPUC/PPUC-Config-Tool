@@ -50,8 +50,10 @@ often with values the manual leaves out. Nothing on the page goes into the game 
 
 - `Original Manual`: the manual of the original machine, the operations, service or parts manual
   or the schematics. `Add Manual File...` takes a scan (PDF or pictures) into the project,
-  `Add Link` adds a row for where it is on the web; a row may have both. Until there is one, the
-  overview's first step asks for it.
+  `Add Link` adds a row for where it is on the web; a row may have both. `Link Local File...`
+  links a scan on this computer instead, one too big or not free to share: it stays where it is,
+  is not copied into the project and opens only on a computer that has it there. Until there is
+  one, the overview's first step asks for it.
 - `Rule Sheets, Tips and Strategies`: what the game does and how to play it: rule sheets,
   strategy guides, players' tips, cheat sheets, easter eggs. Each is a link, a document of the
   project, or both, of the kind `Rule sheet`, `Tips and strategy` or `Other`.
@@ -61,7 +63,8 @@ Every manual and source has a `Tag` to cite it by, `M1` for a manual and `R1` fo
 they are added, so that a rule's notes or the author's handbook can say where a value comes from
 ("R2: 10M at the right orbit"). Write in `Note` how far to trust it and as of when: a rule sheet
 older than the ROM may describe values the ROM changed, and sources disagree. Double-click a row's
-file, or `Open`, to see it; a link opens in the browser. `Remove` takes a row out, and its file
+file, or `Open`, to see it; a link opens in the browser, a link to a file of this computer
+(`file:`, or a path such as `/...` or `~/...` typed as the link) in the system's viewer. `Remove` takes a row out, and its file
 with it unless another row names it. The library shows the files as the original manual or the
 source they are.
 

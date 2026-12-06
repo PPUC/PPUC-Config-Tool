@@ -30,6 +30,11 @@ public:
     // What the buttons do, for the tests too. A file becomes a document of the project.
     bool addSourceFile(model::SourceKind kind, const std::filesystem::path& file);
     void addSourceLink(model::SourceKind kind, const QString& title, const QString& url);
+    // A file of this computer as the source's link (a file: URL), not copied into the project:
+    // a scan too big or not free to share. Opened where it is.
+    void linkLocalFile(model::SourceKind kind, const QString& file);
+    // The local file a link names (file: URL, absolute path or ~/path), else empty.
+    [[nodiscard]] static QString localPath(const std::string& link);
     // `index` into model::sources(); its document goes too unless another source names it.
     void removeSource(int index);
     void openSource(int index);

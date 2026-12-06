@@ -84,6 +84,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   sheets, tips and strategy guides found for the game, each with a tag to cite it by and a note on
   how far to trust it, and the project's other documents, moved there from the Media page. The
   overview asks for the original manual until there is one; nothing of it is exported.
+  `Link Local File...` links a file of this computer, such as a scan too big or not free to
+  share, without copying it into the project; a link typed as a path (`/...`, `~/...`, `C:/...`)
+  opens the local file too, and a file no longer there says so.
 - An LED effect plays in a preview, on its page and below the LED effects' table: a line of
   LEDs across the window, as many as its segment or string has, run by WS2812FX at io-boards'
   version (`libs/WS2812FX`) with the effect's settings as libppuc sends them.

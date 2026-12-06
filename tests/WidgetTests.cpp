@@ -9,6 +9,7 @@
 #include <QTextBrowser>
 #include <QAction>
 #include <QPainter>
+#include <QFileInfo>
 #include <QPdfWriter>
 #include <QImage>
 #include <QTimer>
@@ -65,6 +66,7 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/ProjectFile.h"
@@ -1190,6 +1192,26 @@ void testSources()
     expect(list[1].note == "Values for nearly everything" &&
                list[1].kind == model::SourceKind::RuleSheet,
            "the note and the kind are kept");
+
+    // A file of this computer is linked, not copied: a scan too big or not free to share.
+    const std::size_t assetsBefore = window.game()->assets().size();
+    shown()->linkLocalFile(model::SourceKind::Manual,
+                           QString::fromStdString(io::utf8FromPath(scan)));
+    settle();
+    list = model::sources(*window.game());
+    expect(list.size() == 3 && list[2].tag == "M2" && list[2].file.empty() &&
+               list[2].url.rfind("file:", 0) == 0 &&
+               QFileInfo(app::SourcesPage::localPath(list[2].url)) == QFileInfo(
+                   QString::fromStdString(io::utf8FromPath(scan))) &&
+               window.game()->assets().size() == assetsBefore,
+           "a linked manual M2: a file: link, nothing copied into the project");
+    expect(app::SourcesPage::localPath("https://example.org/manual.pdf").isEmpty() &&
+               !app::SourcesPage::localPath("/Users/me/Manual.pdf").isEmpty() &&
+               !app::SourcesPage::localPath("~/Manual.pdf").isEmpty() &&
+               app::SourcesPage::localPath("manual.pdf").isEmpty(),
+           "a path typed as the link opens as a local file too, a web link does not");
+    shown()->removeSource(2);
+    settle();
 
     // The library says what a document is.
     bool manualInLibrary = false;

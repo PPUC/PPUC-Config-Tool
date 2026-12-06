@@ -3367,6 +3367,18 @@
         <translation>Handbücher (*.pdf *.png *.jpg *.jpeg *.tif *.tiff);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>Link Local File...</source>
+        <translation>Lokale Datei verknüpfen …</translation>
+    </message>
+    <message>
+        <source>Link a file on this computer, such as a scan too big or not free to share: it stays where it is and is not copied into the project.</source>
+        <translation>Eine Datei auf diesem Computer verknüpfen, etwa einen Scan, der zu groß ist oder nicht weitergegeben werden darf: Sie bleibt, wo sie ist, und wird nicht ins Projekt kopiert.</translation>
+    </message>
+    <message>
+        <source>Link Original Manual</source>
+        <translation>Originalhandbuch verknüpfen</translation>
+    </message>
+    <message>
         <source>Add Link</source>
         <translation>Link hinzufügen</translation>
     </message>
@@ -3407,12 +3419,32 @@
         <translation>Dokumente (*.pdf *.txt *.md *.html *.htm *.png *.jpg);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>Link a file on this computer: it stays where it is and is not copied into the project.</source>
+        <translation>Eine Datei auf diesem Computer verknüpfen: Sie bleibt, wo sie ist, und wird nicht ins Projekt kopiert.</translation>
+    </message>
+    <message>
+        <source>Link Source</source>
+        <translation>Quelle verknüpfen</translation>
+    </message>
+    <message>
+        <source>%1, on this computer only</source>
+        <translation>%1, nur auf diesem Computer</translation>
+    </message>
+    <message>
         <source>Cannot Add</source>
         <translation>Kann nicht hinzufügen</translation>
     </message>
     <message>
         <source>%1 cannot be read.</source>
         <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Cannot Open</source>
+        <translation>Öffnen nicht möglich</translation>
+    </message>
+    <message>
+        <source>%1 is not on this computer. A linked file stays where it was linked; link it again, or add it to the project.</source>
+        <translation>%1 ist nicht auf diesem Computer. Eine verknüpfte Datei bleibt, wo sie verknüpft wurde; verknüpf sie neu oder füg sie dem Projekt hinzu.</translation>
     </message>
     <message>
         <source>Other Documents</source>
