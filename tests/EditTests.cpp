@@ -730,14 +730,15 @@ void testLedHelpers()
     const std::string string = game.ofKind(ComponentKind::LedString).front()->id;
     const int64_t amount = model::intField(game.find(string)->fields, "amount");
 
-    // A GI run: positions 1 to 30, the string grows; position 0 is taken, so 0-2 is refused.
+    // A GI run: positions 1 to 30 (from 0, as io-boards.yaml has them; the tool says 2 to 31),
+    // the string grows; position 0 is taken, so 0-2 is refused.
     edit::LedRun run;
     run.first = 0;
     run.last = 2;
     run.number = 4;
     std::string error;
     expect(edit::addLedRun(game, string, run, &error).isEmpty() &&
-               error.find("0 (Shoot Again)") != std::string::npos,
+               error.find("1 (Shoot Again)") != std::string::npos,
            "a run over a taken position is refused: " + error);
     run.first = 1;
     run.last = 30;
@@ -745,11 +746,11 @@ void testLedHelpers()
     history.apply(game, edit::addLedRun(game, string, run, &error));
     expect(game.childrenOf(string, ComponentKind::Led).size() == 31, "thirty GI LEDs and the lamp");
     const Component* gi = ledsAt(game, string, 12).front();
-    expect(model::textField(gi->fields, "description") == "GI 12" &&
+    expect(model::textField(gi->fields, "description") == "GI 13" &&
                model::intField(gi->fields, "number") == 4 &&
                model::textField(gi->fields, "ledRole") == "gi" &&
                model::textField(gi->fields, "color") == "80FFFFFF",
-           "each named after its position, with the string's number, role and color");
+           "each named after its position counted from 1, with the string's number, role and color");
     expect(model::intField(game.find(string)->fields, "amount") == std::max<int64_t>(amount, 31),
            "the string grows to the run");
     expect(history.undoLabel() == "Add 30 LEDs", "one step");
@@ -766,8 +767,8 @@ void testLedHelpers()
     expect(ledsAt(game, string, 33).size() == 1 &&
                model::textField(ledsAt(game, string, 33).front()->fields, "ledRole") == "segment" &&
                model::textField(ledsAt(game, string, 33).front()->fields, "description") ==
-                   "Playfield lamps segment 1 LED 33",
-           "a segment LED at 33");
+                   "Playfield lamps segment 1 LED 34",
+           "a segment LED at 33, named after position 34 counted from 1");
     expect(ledsAt(game, string, 29).size() == 1 &&
                model::textField(ledsAt(game, string, 29).front()->fields, "ledRole") == "gi",
            "none under the GI LED at 29");

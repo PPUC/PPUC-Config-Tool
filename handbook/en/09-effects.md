@@ -29,7 +29,7 @@ by right-clicking an output or an LED string in the tree; `Summaries -> Output E
 ## Segments of an LED string
 
 On an LED string, `Segments` divides it into parts an effect runs on alone, each with a number
-and its first and last LED position: `1: 0-9, 2: 10-19`. A segment beyond the string's LEDs,
+and its first and last LED position, counted from 1: `1: 1-10, 2: 11-20`. A segment beyond the string's LEDs,
 or a number used twice, is an error; an effect naming a segment the string does not have is a
 warning.
 

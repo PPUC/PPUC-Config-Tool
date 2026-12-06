@@ -31,7 +31,7 @@ listen alle auf.
 ## Segmente eines LED-Strings
 
 Bei einem LED-String teilt `Segmente` ihn in Teile, auf denen ein Effekt allein läuft, jedes mit
-einer Nummer und seiner ersten und letzten LED-Position: `1: 0-9, 2: 10-19`. Ein Segment
+einer Nummer und seiner ersten und letzten LED-Position, gezählt ab 1: `1: 1-10, 2: 11-20`. Ein Segment
 jenseits der LEDs des Strings oder eine doppelt verwendete Nummer ist ein Fehler; ein Effekt, der
 ein Segment nennt, das der String nicht hat, ist eine Warnung.
 

@@ -557,7 +557,7 @@ Command addLedRun(const Game& game, const std::string& stringId, const LedRun& r
         if (isSegmentLed(*led)) {
             segmentLeds.push_back(led->id);
         } else {
-            clashes.push_back(std::to_string(position) + " (" +
+            clashes.push_back(std::to_string(position + 1) + " (" +
                               model::textField(led->fields, "description") + ")");
         }
     }
@@ -576,7 +576,8 @@ Command addLedRun(const Game& game, const std::string& stringId, const LedRun& r
     }
     for (int64_t position = run.first; position <= run.last; ++position) {
         Value fields = Value::map();
-        fields.set("description", Value::string(run.name + " " + std::to_string(position)));
+        // Named by the position counted from 1, as the tool shows it.
+        fields.set("description", Value::string(run.name + " " + std::to_string(position + 1)));
         fields.set("number", Value::integer(run.number));
         fields.set("ledNumber", Value::integer(position));
         fields.set("ledRole", Value::string(run.role));
@@ -636,7 +637,7 @@ Command syncSegmentLeds(const Game& game, const std::string& stringId)
         }
         Value fields = Value::map();
         fields.set("description", Value::string(name + " segment " + std::to_string(segment) +
-                                                " LED " + std::to_string(position)));
+                                                " LED " + std::to_string(position + 1)));
         fields.set("number", Value::integer(0));
         fields.set("ledNumber", Value::integer(position));
         fields.set("ledRole", Value::string("segment"));
@@ -708,7 +709,7 @@ Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids,
         if (position < 0) {
             text::Message message =
                 text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 would be at %2"),
-                              model::textField(led->fields, "description"), position);
+                              model::textField(led->fields, "description"), position + 1);
             if (error) {
                 *error = text::render(message);
             }

@@ -102,10 +102,18 @@ window:
 `Edit -> Duplicate` (Ctrl/Cmd+D) is copy and paste in one, where the original is. Each is one
 step for `Edit -> Undo`. In a text field, the keys copy and paste text as usual.
 
+## LED positions count from 1
+
+An LED's place on its string is counted from 1 everywhere in the tool: the form's `Position in
+the string`, the LED table, `Segments`, `Add GI Run...`, the messages and `wiring.md`. The first
+LED after the board is 1. io-boards.yaml counts from 0, as the board does: the tool writes the
+position one lower, as it writes a port's GPIO for the connector label it shows, and reads it
+back one higher.
+
 ## Runs of LEDs and the order of rules and slides
 
 Right-click an LED string for `Add GI Run...`: a run of LEDs in one go, every position from the
-first to the last, each named after its position ("GI 12"), with one GI string number, color and
+first to the last, each named after its position ("GI 12", counted from 1), with one GI string number, color and
 role. A run over a position another LED already has is refused; the string grows when the run
 goes beyond its end.
 

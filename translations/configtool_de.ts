@@ -830,10 +830,6 @@
         <translation>Wie lange eine LED zum Erlöschen braucht, in ms, damit sie wie eine Glühbirne wirkt.</translation>
     </message>
     <message>
-        <source>The LED&apos;s position in its string, counting from 0.</source>
-        <translation>Die Position der LED in ihrem String, ab 0 gezählt.</translation>
-    </message>
-    <message>
         <source>The LED&apos;s color when the game turns it on and no effect runs.</source>
         <translation>Die Farbe der LED, wenn das Spiel sie einschaltet und kein Effekt läuft.</translation>
     </message>
@@ -1687,6 +1683,10 @@
         <translation>ZeDMD über USB</translation>
     </message>
     <message>
+        <source>The LED&apos;s position in its string, counting from 1 (io-boards.yaml counts from 0).</source>
+        <translation>Die Position des LEDs in seiner Kette, gezählt ab 1 (io-boards.yaml zählt ab 0).</translation>
+    </message>
+    <message>
         <source>ZeDMD over WiFi</source>
         <translation>ZeDMD über WLAN</translation>
     </message>
@@ -1830,8 +1830,12 @@
         <translation>0 bis 100 %, geschrieben als 0 bis 255</translation>
     </message>
     <message>
-        <source>number: first-last LED, as 1: 0-9, 2: 10-19</source>
-        <translation>Nummer: erste-letzte LED, etwa 1: 0-9, 2: 10-19</translation>
+        <source>Counted from 1; io-boards.yaml counts from 0</source>
+        <translation>Gezählt ab 1; io-boards.yaml zählt ab 0</translation>
+    </message>
+    <message>
+        <source>number: first-last LED, counted from 1, as 1: 1-10, 2: 11-20</source>
+        <translation>Nummer: erstes-letztes LED, gezählt ab 1, etwa 1: 1-10, 2: 11-20</translation>
     </message>
     <message>
         <source>Separated by commas</source>

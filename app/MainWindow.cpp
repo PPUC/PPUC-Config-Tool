@@ -1032,12 +1032,13 @@ void MainWindow::showLedRunDialog(const std::string& stringId)
         &dialog);
     note->setWordWrap(true);
     form->addRow(note);
+    // Positions counted from 1, as everywhere in the tool; edit::LedRun's from 0.
     auto* first = new QSpinBox(&dialog);
-    first->setRange(0, 1023);
-    first->setValue(static_cast<int>(firstFree));
+    first->setRange(1, 1024);
+    first->setValue(static_cast<int>(firstFree) + 1);
     auto* last = new QSpinBox(&dialog);
-    last->setRange(0, 1023);
-    last->setValue(static_cast<int>(firstFree + 9));
+    last->setRange(1, 1024);
+    last->setValue(static_cast<int>(firstFree) + 10);
     auto* number = new QSpinBox(&dialog);
     number->setRange(0, 65535);
     number->setValue(1);
@@ -1062,8 +1063,8 @@ void MainWindow::showLedRunDialog(const std::string& stringId)
         return;
     }
     edit::LedRun run;
-    run.first = first->value();
-    run.last = last->value();
+    run.first = first->value() - 1;
+    run.last = last->value() - 1;
     run.number = number->value();
     run.color = toUtf8(ColorEdit::toColor(color->color()).isValid() ? color->color()
                                                                      : QStringLiteral("FFFFFF"));

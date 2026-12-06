@@ -75,6 +75,9 @@ struct FieldSpec {
     // An 8-bit level (an output's power, an effect's intensity, a string's brightness): shown
     // and entered as 0 to 100 %, written as 0 to 255.
     bool percent = false;
+    // A position counted from 1 for people (an LED's place on its string), kept and written to
+    // io-boards.yaml from 0, as a port is shown by its label and written as its GPIO.
+    bool oneBased = false;
     // Shown without `Show all settings` unless Expert (model/Tier.h).
     Tier tier = Tier::Optional;
 };

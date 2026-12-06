@@ -129,7 +129,7 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 [[nodiscard]] Command setAsset(const model::Game& game, const std::string& path,
                                std::optional<model::Asset> asset);
 // A run of LEDs on a string in one go, as config-tool's GiStringForm: positions first to last
-// (inclusive), each named "<name> <position>", with the lamp number (the GI string's number),
+// (inclusive, from 0 as io-boards.yaml has them), each named "<name> <position counted from 1>", with the lamp number (the GI string's number),
 // color and role. Nothing when a position is taken by an LED that is not a segment LED (`error`
 // says which); the string grows when the run goes beyond it.
 struct LedRun {

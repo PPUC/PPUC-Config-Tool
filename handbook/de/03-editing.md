@@ -112,10 +112,19 @@ das in einem zweiten Fenster offen ist:
 ist. Jedes davon ist ein Schritt für `Bearbeiten -> Rückgängig`. In einem Textfeld kopieren und
 fügen die Tasten wie gewohnt Text ein.
 
+
+## LED-Positionen zählen ab 1
+
+Der Platz einer LED auf ihrem String wird im Tool überall ab 1 gezählt: im Formular unter
+`Position im String`, in der LED-Tabelle, bei `Segmente`, `GI-Reihe hinzufügen...`, in den
+Meldungen und in `wiring.md`. Die erste LED nach dem Board ist 1. io-boards.yaml zählt ab 0, wie
+das Board: Das Tool schreibt die Position um eins kleiner, so wie es für die angezeigte
+Anschlussbezeichnung eines Ports den GPIO schreibt, und liest sie um eins größer zurück.
+
 ## Reihen von LEDs und die Reihenfolge von Regeln und Folien
 
 Rechtsklick auf einen LED-String für `GI-Reihe hinzufügen...`: eine Reihe von LEDs in einem
-Schritt, jede Position von der ersten bis zur letzten, jede nach ihrer Position benannt ("GI 12"),
+Schritt, jede Position von der ersten bis zur letzten, jede nach ihrer Position benannt ("GI 12", gezählt ab 1),
 mit einer GI-String-Nummer, Farbe und Rolle. Eine Reihe über eine Position, die schon eine andere
 LED hat, wird abgelehnt; der String wächst, wenn die Reihe über sein Ende hinausgeht.
 

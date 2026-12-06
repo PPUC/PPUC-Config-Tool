@@ -584,17 +584,44 @@ private:
                                 text(led, "description")});
             }
         }
+        // Every position the string has, the free ones too, so that the table is the string as
+        // it is wired: a free one is in a segment (driven by segment effects) or unused.
+        std::map<int64_t, int64_t> segmentOf;
+        for (const Value& segment : listOf(string, "segments")) {
+            const int64_t from = std::max<int64_t>(number(segment, "from"), 0);
+            const int64_t to = std::min<int64_t>(number(segment, "to"), from + 2047);
+            for (int64_t position = from; position <= to; ++position) {
+                segmentOf.emplace(position, number(segment, "number"));
+            }
+        }
+        const int64_t amount = std::max<int64_t>(number(string, "amount"), 0);
+        std::set<int64_t> used;
+        for (const Led& led : leds) {
+            used.insert(led.position);
+        }
+        for (int64_t position = 0; position < amount; ++position) {
+            if (!used.count(position)) {
+                const auto segment = segmentOf.find(position);
+                leds.push_back({position, -1,
+                                segment == segmentOf.end()
+                                    ? std::string("not used")
+                                    : "segment " + std::to_string(segment->second),
+                                ""});
+            }
+        }
         if (leds.empty()) {
             return;
         }
         std::stable_sort(leds.begin(), leds.end(), [](const Led& a, const Led& b) {
             return a.position != b.position ? a.position < b.position : a.number < b.number;
         });
-        line("| Position on string | Number | Role | Description |");
+        // Counted from 1, as the tool shows it; io-boards.yaml counts from 0.
+        line("| Position on string (from 1) | Number | Role | Description |");
         line("|---|---|---|---|");
         for (const Led& led : leds) {
-            line("| " + std::to_string(led.position) + " | " + std::to_string(led.number) + " | " +
-                 led.role + " | " + cell(led.description) + " |");
+            line("| " + std::to_string(led.position + 1) + " | " +
+                 (led.number < 0 ? std::string() : std::to_string(led.number)) + " | " + led.role +
+                 " | " + cell(led.description) + " |");
         }
         line();
     }

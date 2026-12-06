@@ -1028,12 +1028,13 @@ void testEffectForm()
     window.selectComponent(string);
     settle();
     auto* segments = field<QLineEdit>(window, "segments");
-    segments->setText(QStringLiteral("1: 0-0, 2: 0-0"));
+    segments->setText(QStringLiteral("1: 1-1, 2: 1-1"));
     Q_EMIT segments->textEdited(segments->text());
     settle();
     const Value* ranges = window.game()->find(string)->fields.find("segments");
-    expect(ranges && ranges->items().size() == 2 && model::intField(ranges->items()[1], "number") == 2,
-           "two numbered segments");
+    expect(ranges && ranges->items().size() == 2 && model::intField(ranges->items()[1], "number") == 2 &&
+               model::intField(ranges->items()[1], "from") == 0,
+           "two numbered segments, typed from 1 and kept from 0");
     window.selectComponent(effect);
     settle();
     window.grab().save(QString::fromStdString(
@@ -1340,7 +1341,8 @@ void testOldFeatures()
     window.selectComponent(string);
     settle();
     auto* segments = field<QLineEdit>(window, "segments");
-    segments->setText(QStringLiteral("1: 9-12"));
+    // Typed from 1: positions 9 to 12 as io-boards.yaml counts them.
+    segments->setText(QStringLiteral("1: 10-13"));
     Q_EMIT segments->textEdited(segments->text());
     settle();
     expect(window.game()->childrenOf(string, ComponentKind::Led).size() == 13,
@@ -1360,6 +1362,20 @@ void testOldFeatures()
     settle();
     expect(model::intField(window.game()->find(gis.front())->fields, "ledNumber") == 11,
            "from 1 to 11");
+    // The form counts from 1; the project and io-boards.yaml from 0.
+    window.selectComponent(gis.front());
+    settle();
+    auto* position = field<QSpinBox>(window, "ledNumber");
+    expect(position->value() == 12 && position->minimum() <= 1,
+           "position 11 of io-boards.yaml is shown as 12");
+    position->setValue(15);
+    settle();
+    expect(model::intField(window.game()->find(gis.front())->fields, "ledNumber") == 14,
+           "15 in the form is 14 in the project");
+    window.undo();
+    settle();
+    window.selectTable(ComponentKind::Led);
+    settle();
     const auto kinds = table.ledKinds();
     expect(!kinds.empty() && kinds.back().second == 8, "eight LEDs of no kind among the selected");
 

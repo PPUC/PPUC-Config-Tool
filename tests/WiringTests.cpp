@@ -54,6 +54,12 @@ void boardsAndDevices()
     // Switch 22 is on GPIO 3, connector 1 of the board.
     contains(document, "| 1 | 22 | Coin Door Closed |  |");
     contains(document, "| 1 | 112 | Lower Right Flipper Button | cabinet button |");
+    // The LED string counted from 1, each of its 3 positions, the free ones too.
+    contains(document, "| Position on string (from 1) | Number | Role | Description |");
+    contains(document, "| 1 | 11 | lamp | Shoot Again |");
+    contains(document, "| 2 |  | not used |  |");
+    contains(document, "| 3 |  | not used |  |");
+    lacks(document, "| 4 |  | not used |");
     lacks(document, "Wire (input)");
     lacks(document, "not on a port");
     // Board 1 has switches on connectors 1 and 2 only.

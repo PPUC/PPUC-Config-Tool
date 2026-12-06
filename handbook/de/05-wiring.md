@@ -19,7 +19,9 @@ stehen nicht darin.
   für den das Board keinen Anschluss hat, wird als **not on a port of this board** markiert.
 - **Matrizen:** welche Anschlüsse die Spalten und Zeilen führen, und für jeden Schalter und jede
   Lampe Spalte, Zeile und Position. Eine Position jenseits der Leitungen des Boards wird markiert.
-- **LED-Strings:** die Position jeder LED auf dem String, ihre Nummer und ihre Rolle.
+- **LED-Strings:** jede Position des Strings, gezählt ab 1, so viele wie seine `Anzahl LEDs`: die LED
+  dort mit Nummer und Rolle, `segment <n>`, wo nur ein Segment sie abdeckt, oder `not used`. Auch
+  freie Positionen stehen darin, so ist die Tabelle der String, wie er verkabelt ist.
 - **Kabelfarben:** Trage sie bei einem Schalter, einem Ausgang oder einem Matrix-Schalter ein,
   jedes Kabel in einem eigenen Feld: bei einem Schalter `Kabel zum Eingang` und `Kabel zur
   Masse`, bei einem Ausgang `Kabel zur Versorgung (+)` (die Versorgungsseite, wo die Diode einer

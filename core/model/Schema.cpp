@@ -102,6 +102,12 @@ FieldSpec level(std::string_view key)
     return spec;
 }
 
+FieldSpec fromOne(FieldSpec spec)
+{
+    spec.oneBased = true;
+    return spec;
+}
+
 FieldSpec important(FieldSpec spec)
 {
     spec.tier = Tier::Important;
@@ -342,7 +348,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
         fields = {
             important(text("description")),
             important(integer("number", 0, number)),
-            important(integer("ledNumber", 0, 1023)),
+            important(fromOne(integer("ledNumber", 0, 1023))),
             authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
             {"color", T::Color},
             expert(authoring(text("ledKind"))),

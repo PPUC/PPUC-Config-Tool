@@ -84,6 +84,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   sheets, tips and strategy guides found for the game, each with a tag to cite it by and a note on
   how far to trust it, and the project's other documents, moved there from the Media page. The
   overview asks for the original manual until there is one; nothing of it is exported.
+- LED positions count from 1 everywhere in the tool (the LED's form and table, segments, GI runs,
+  messages, `wiring.md`); io-boards.yaml keeps counting from 0, as the board does, and the tool
+  maps between the two as it maps a port's label to its GPIO. `wiring.md` lists every position of
+  a string up to its amount, the free ones as `not used` or the segment covering them.
 - The playfield picture zooms (Cmd/Ctrl and the wheel, a pinch, `+`, `−`, `Fit`) up to 800 %, for
   reading a scanned location page and placing devices precisely.
 - The library's preview zooms a picture the same way, and shows a PDF (a scanned manual) in place,

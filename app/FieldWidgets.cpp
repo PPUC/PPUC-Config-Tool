@@ -160,16 +160,20 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     case FieldType::RangeList: {
         QStringList ranges;
         for (const Value& range : value->isList() ? value->items() : std::vector<Value>()) {
+            // LED positions, counted from 1 for people (FieldSpec::oneBased).
             ranges << QStringLiteral("%1: %2-%3")
                           .arg(model::intField(range, "number"))
-                          .arg(model::intField(range, "from"))
-                          .arg(model::intField(range, "to"));
+                          .arg(model::intField(range, "from") + 1)
+                          .arg(model::intField(range, "to") + 1);
         }
         return ranges.join(QStringLiteral(", "));
     }
     case FieldType::Integer:
         if (spec.percent && value->toInteger()) {
             return QStringLiteral("%1 %").arg(model::byteToPercent(*value->toInteger()));
+        }
+        if (spec.oneBased && value->toInteger()) {
+            return QString::number(*value->toInteger() + 1);
         }
         for (const auto& [number, name] : spec.named) {
             if (value->toInteger() == number) {
@@ -262,19 +266,24 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             widget = box;
             break;
         }
+        // A position counted from 1 is shown one higher and kept as it is written (from 0).
+        const int shift = spec.oneBased ? 1 : 0;
         auto* box = new QSpinBox(parent);
-        box->setRange(static_cast<int>(spec.min), static_cast<int>(spec.max));
-        box->setValue(value ? static_cast<int>(value->toInteger().value_or(0)) : 0);
+        box->setRange(static_cast<int>(spec.min) + shift, static_cast<int>(spec.max) + shift);
+        box->setValue(value ? static_cast<int>(value->toInteger().value_or(0)) + shift : shift);
         if (!value) {
             box->setSpecialValueText(ComponentEditor::tr("(not set)"));
-            box->setMinimum(static_cast<int>(spec.min) - 1);
+            box->setMinimum(static_cast<int>(spec.min) + shift - 1);
             box->setValue(box->minimum());
         }
-        QObject::connect(box, &QSpinBox::valueChanged, box, [set, spec](int number) {
-            if (number < spec.min) {
+        if (spec.oneBased) {
+            box->setToolTip(ComponentEditor::tr("Counted from 1; io-boards.yaml counts from 0"));
+        }
+        QObject::connect(box, &QSpinBox::valueChanged, box, [set, spec, shift](int number) {
+            if (number - shift < spec.min) {
                 set(std::nullopt);
             } else {
-                set(Value::integer(number));
+                set(Value::integer(number - shift));
             }
         });
         widget = box;
@@ -325,12 +334,14 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
             for (const Value& range : value->items()) {
                 ranges << QStringLiteral("%1: %2-%3")
                               .arg(model::intField(range, "number"))
-                              .arg(model::intField(range, "from"))
-                              .arg(model::intField(range, "to"));
+                              .arg(model::intField(range, "from") + 1)
+                              .arg(model::intField(range, "to") + 1);
             }
         }
         line->setText(ranges.join(QStringLiteral(", ")));
-        line->setPlaceholderText(ComponentEditor::tr("number: first-last LED, as 1: 0-9, 2: 10-19"));
+        // The LEDs counted from 1, written to io-boards.yaml from 0.
+        line->setPlaceholderText(
+            ComponentEditor::tr("number: first-last LED, counted from 1, as 1: 1-10, 2: 11-20"));
         QObject::connect(line, &QLineEdit::textEdited, line, [set](const QString& text) {
             Value list = Value::list();
             int64_t number = 1;
@@ -350,13 +361,13 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
                 bool toOk = false;
                 const qlonglong from = ends.value(0).trimmed().toLongLong(&fromOk);
                 const qlonglong to = ends.value(1).trimmed().toLongLong(&toOk);
-                if (ends.size() != 2 || !fromOk || !toOk) {
+                if (ends.size() != 2 || !fromOk || !toOk || from < 1 || to < from) {
                     return; // Not done typing.
                 }
                 Value range = Value::map();
                 range.set("number", Value::integer(number++));
-                range.set("from", Value::integer(from));
-                range.set("to", Value::integer(to));
+                range.set("from", Value::integer(from - 1));
+                range.set("to", Value::integer(to - 1));
                 list.push(std::move(range));
             }
             set(std::move(list));

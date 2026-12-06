@@ -460,7 +460,7 @@ private:
                     warning(*led, "ledNumber",
                             message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                                       "position %1 is beyond the %2 LEDs of %3"),
-                                    position, amount,
+                                    position + 1, amount,
                                     model::textField(string->fields, "description")));
                 }
                 const auto [it, inserted] = positions.emplace(position, led);
@@ -469,7 +469,7 @@ private:
                     error(*led, "ledNumber",
                           message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                                     "position %1 of the string is taken by %2"),
-                                  position, model::textField(it->second->fields, "description")));
+                                  position + 1, model::textField(it->second->fields, "description")));
                 }
             }
         }
@@ -513,7 +513,7 @@ private:
                                       "ppucconfig::core",
                                       "segment %1 (%2-%3) is not within the %4 LEDs of the "
                                       "string"),
-                                  segmentNumber, from, to, amount));
+                                  segmentNumber, from + 1, to + 1, amount));
                 }
                 if (!numbers.insert(segmentNumber).second) {
                     error(*string, "segments",

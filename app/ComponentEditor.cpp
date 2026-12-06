@@ -272,7 +272,8 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "How long an LED takes to go dark, in ms, to look like a bulb.")},
         {"ledNumber",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The LED's position in its string, counting from 0.")},
+                           "The LED's position in its string, counting from 1 (io-boards.yaml counts from "
+                           "0).")},
         {"color",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The LED's color when the game turns it on and no effect runs.")},

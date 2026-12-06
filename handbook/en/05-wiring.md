@@ -16,7 +16,9 @@ the boards are configured for, no more and no fewer. Disabled devices are not in
   connector for is marked **not on a port of this board**.
 - **Matrices:** which connectors carry the columns and rows, and for each switch or lamp its
   column, row and position. A position beyond the board's lines is marked.
-- **LED strings:** each LED's position on the string, its number and role.
+- **LED strings:** every position of the string, counted from 1, as many as its `Number of LEDs`: the
+  LED there with its number and role, or `segment <n>` where only a segment covers it, or
+  `not used`. A free position is listed too, so the table is the string as it is wired.
 - **Cable colors:** enter them on a switch, an output or a matrix switch, each wire in a field of
   its own: a switch's `Wire to the input` and `Wire to ground`, an output's `Wire to power (+)`
   (the supply side, where a coil's diode has its band) and `Wire to ground (driver)` (a WPC
