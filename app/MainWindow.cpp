@@ -743,7 +743,10 @@ std::string MainWindow::itemKey(const QTreeWidgetItem* item) const
             return "h:" + std::to_string(heading.toInt()) + "/" +
                    toUtf8(item->data(0, kIdRole).toString()) + "/" + toUtf8(role.toString());
         }
-        return "h:" + std::to_string(heading.toInt());
+        // A string's effects: the string too.
+        const QString owner = item->data(0, kIdRole).toString();
+        return "h:" + std::to_string(heading.toInt()) +
+               (owner.isEmpty() ? std::string() : "/" + toUtf8(owner));
     }
     const std::string id = toUtf8(item->data(0, kIdRole).toString());
     return id.empty() ? std::string() : "c:" + id;
@@ -939,9 +942,9 @@ void MainWindow::showTreeMenu(const QPoint& position)
     } else if (component) {
         kinds = childKinds(component->kind);
     } else if (item->data(0, kHeadingRole).isValid()) {
-        // A heading ("Rules") adds what it lists, to the game.
+        // A heading ("Rules") adds what it lists, to the game; a string's "Effects" to the string.
         kinds = {static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt())};
-        parent = m_game->game().id;
+        parent = id.empty() ? m_game->game().id : id;
     }
     QMenu menu(this);
     const QVariant ruleRole = item->data(0, kRuleRoleRole);
@@ -2352,6 +2355,7 @@ void MainWindow::rebuildTree()
     // The games of the machine are there even when there is none, to add to.
     heading(ComponentKind::Variant, tr("Variants"), root);
     QTreeWidgetItem* orphans = nullptr;
+    std::map<std::string, QTreeWidgetItem*> ledEffectGroups;
     std::vector<const Component*> pending;
     for (const Component& component : m_game->components()) {
         pending.push_back(&component);
@@ -2382,6 +2386,18 @@ void MainWindow::rebuildTree()
                 const auto found = reference ? items.find(reference->text()) : items.end();
                 if (found != items.end()) {
                     parent = found->second;
+                    // A string's effects under a heading of their own, before its LEDs.
+                    if (component->kind == ComponentKind::LedEffect) {
+                        QTreeWidgetItem*& group = ledEffectGroups[reference->text()];
+                        if (!group) {
+                            group = new QTreeWidgetItem({tr("Effects")});
+                            parent->insertChild(0, group);
+                            group->setData(0, kHeadingRole,
+                                           static_cast<int>(ComponentKind::LedEffect));
+                            group->setData(0, kIdRole, fromUtf8(reference->text()));
+                        }
+                        parent = group;
+                    }
                 } else if (reference && reference->isString() &&
                            m_game->find(reference->text()) && pass < 3) {
                     later.push_back(component);
@@ -2420,6 +2436,32 @@ void MainWindow::rebuildTree()
             }
         }
         pending = std::move(later);
+    }
+    // A string's LEDs by their position on it, as they are wired; the project's order where two
+    // share one (a segment LED under a lamp).
+    for (const Component* string : m_game->ofKind(ComponentKind::LedString)) {
+        const auto found = items.find(string->id);
+        if (found == items.end()) {
+            continue;
+        }
+        QTreeWidgetItem* stringItem = found->second;
+        std::vector<std::pair<int64_t, QTreeWidgetItem*>> leds;
+        for (int i = 0; i < stringItem->childCount(); ++i) {
+            QTreeWidgetItem* child = stringItem->child(i);
+            const Component* led = m_game->find(toUtf8(child->data(0, kIdRole).toString()));
+            if (led && led->kind == ComponentKind::Led &&
+                !child->data(0, kHeadingRole).isValid()) {
+                leds.emplace_back(model::intField(led->fields, "ledNumber", -1), child);
+            }
+        }
+        std::stable_sort(leds.begin(), leds.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (const auto& [position, child] : leds) {
+            stringItem->removeChild(child);
+        }
+        for (const auto& [position, child] : leds) {
+            stringItem->addChild(child);
+        }
     }
 
     // The rules, under every variant they run in: its effects, and a custom game's own rules.

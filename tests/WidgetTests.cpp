@@ -2416,6 +2416,55 @@ void testLibrary()
 }
 
 // The machine's monitors, the screens chosen from them by name; a machine's issue on its page.
+// A string's LEDs in the tree by their position; its effects under "Effects", first.
+void testLedTreeOrder()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    edit::LedRun run;
+    run.first = 1;
+    run.last = 3;
+    run.number = 2;
+    expect(window.addLedRun(string, run), "LEDs at 1 to 3");
+    settle();
+    // The project's order no longer the string's: the LED at 1 moves to 9.
+    std::string moved;
+    for (const Component* led : window.game()->childrenOf(string, ComponentKind::Led)) {
+        if (model::intField(led->fields, "ledNumber") == 1) {
+            moved = led->id;
+        }
+    }
+    window.applyEdit(edit::setField(*window.game(), moved, "ledNumber", Value::integer(9)));
+    std::string effect;
+    window.applyEdit(
+        edit::addComponent(*window.game(), ComponentKind::LedEffect, string, &effect));
+    settle();
+    QTreeWidgetItem* stringItem = nullptr;
+    QTreeWidgetItemIterator items(window.tree());
+    while (*items) {
+        if ((*items)->data(0, Qt::UserRole).toString().toStdString() == string &&
+            !(*items)->data(0, Qt::UserRole + 1).isValid()) {
+            stringItem = *items;
+        }
+        ++items;
+    }
+    expect(stringItem != nullptr, "the string in the tree");
+    QTreeWidgetItem* effects = stringItem->child(0);
+    expect(effects->text(0) == QLatin1String("Effects") && effects->childCount() == 1,
+           "its effects under Effects, first");
+    std::vector<int64_t> positions;
+    for (int i = 1; i < stringItem->childCount(); ++i) {
+        const std::string id = stringItem->child(i)->data(0, Qt::UserRole).toString().toStdString();
+        if (const Component* led = window.game()->find(id)) {
+            positions.push_back(model::intField(led->fields, "ledNumber"));
+        }
+    }
+    expect(positions == std::vector<int64_t>{0, 2, 3, 9}, "its LEDs by position");
+}
+
 void testMonitors()
 {
     // The display page's sections for people, both expert settings.
@@ -2644,6 +2693,7 @@ int main(int argc, char** argv)
     testIssueLinks();
     testLibrary();
     testMonitors();
+    testLedTreeOrder();
     testSources();
     testProjectFolderInTheWindow();
     testRuleSidebar();
