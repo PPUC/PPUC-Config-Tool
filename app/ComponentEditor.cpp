@@ -742,6 +742,9 @@ QString ComponentEditor::iniSectionTitle(std::string_view section)
     if (section == "OutputFilters") {
         return tr("Rounded DMD corners");
     }
+    if (section == "Attract") {
+        return tr("Attract Mode Slideshow");
+    }
     return fromView(section);
 }
 

@@ -1298,6 +1298,10 @@
         <translation>Abgerundete DMD-Ecken</translation>
     </message>
     <message>
+        <source>Attract Mode Slideshow</source>
+        <translation>Diashow im Attract-Modus</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Anzeigen</translation>
     </message>

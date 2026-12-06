@@ -2423,6 +2423,8 @@ void testMonitors()
                    QLatin1String("Stream the display (Remote Backbox)") &&
                app::ComponentEditor::iniSectionTitle("OutputFilters") ==
                    QLatin1String("Rounded DMD corners") &&
+               app::ComponentEditor::iniSectionTitle("Attract") ==
+                   QLatin1String("Attract Mode Slideshow") &&
                model::iniTier("Backbox", "Port") == model::IniTier::Expert &&
                model::iniTier("OutputFilters", "RoundedCorners") == model::IniTier::Expert,
            "Remote Backbox and Rounded DMD corners, expert settings");
