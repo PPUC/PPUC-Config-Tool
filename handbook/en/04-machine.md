@@ -15,8 +15,9 @@ Below it are its pages, the boards with everything on them ([Wiring](05-wiring.m
 The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task, not in
 one form by file. The machine's:
 
-- `Displays`: what is attached to the machine. The rounded corners and the backbox's address;
-  below it in the tree every display, a page of its own: each DMD (ZeDMD on USB, over WiFi or on
+- `Displays`: what is attached to the machine. With `Show all settings`, `Rounded DMD corners`
+  and `Stream the display (Remote Backbox)`, the address a remote backbox receives the display
+  at; below it in the tree every display, a page of its own: each DMD (ZeDMD on USB, over WiFi or on
   SPI, Pixelcade, PIN2DMD, PinDMD3) and the `Backbox Screen`, the LCD in the backbox (which
   screen, its size). A machine may have several DMDs, of different makers. `Attached` at the top
   of a DMD's page says whether the machine has it (its `Enabled`); one that is not is grey in the

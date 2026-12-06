@@ -15,8 +15,9 @@ Darunter stehen ihre Seiten, die Boards mit allem darauf ([Verkabelung](05-wirin
 Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
 nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
 
-- `Anzeigen`: was an der Maschine angeschlossen ist. Die abgerundeten Ecken und die Adresse der
-  Backbox; darunter im Baum jedes Display als eigene Seite: jedes DMD (ZeDMD über USB, WLAN oder
+- `Anzeigen`: was an der Maschine angeschlossen ist. Mit `Alle Einstellungen zeigen`
+  `Abgerundete DMD-Ecken` und `Anzeige streamen (Remote Backbox)`, die Adresse, an der eine
+  entfernte Backbox die Anzeige empfängt; darunter im Baum jedes Display als eigene Seite: jedes DMD (ZeDMD über USB, WLAN oder
   SPI, Pixelcade, PIN2DMD, PinDMD3) und der `Backbox-Bildschirm`, das LCD in der Backbox (welcher
   Bildschirm, seine Größe). Eine Maschine kann mehrere DMDs haben, von verschiedenen Herstellern.
   `Angeschlossen` oben auf der Seite eines DMDs sagt, ob die Maschine es hat (sein `Enabled`); ein

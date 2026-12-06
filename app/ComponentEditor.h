@@ -67,6 +67,9 @@ public:
     [[nodiscard]] static bool isIniPage(const std::string& page);
     // The title of a page of the game's settings, translated.
     [[nodiscard]] static QString pageTitle(const std::string& page);
+    // A ppuc.ini section's heading on its page: Backbox is "Stream the display (Remote
+    // Backbox)", OutputFilters "Rounded DMD corners"; others by their name.
+    [[nodiscard]] static QString iniSectionTitle(std::string_view section);
     // The widget editing a field, for the widget tests; its object name is the field's key.
     [[nodiscard]] QWidget* fieldWidget(const QString& key) const;
     // The rules editor of a shown rule, or nullptr.

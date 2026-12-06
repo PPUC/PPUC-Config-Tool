@@ -106,7 +106,7 @@ const std::vector<TierEntry>& tiers()
         {"Runtime", "NvramSave", O},
         {"Runtime", "HealthSnapshots", E},
         {"Runtime", "HealthErrorsPerMinute", E},
-        {"OutputFilters", "RoundedCorners", O},
+        {"OutputFilters", "RoundedCorners", E},
         // The displays: the hardware of the machine. Which one is there matters; how it is
         // reached is detected unless set.
         {"ZeDMD", "Enabled", I},

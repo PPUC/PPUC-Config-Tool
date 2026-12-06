@@ -733,6 +733,18 @@ void ComponentEditor::show(const model::Game* game, const std::string& id,
     rebuild();
 }
 
+QString ComponentEditor::iniSectionTitle(std::string_view section)
+{
+    // ppuc.ini's section names where they say little to people; the others as they are.
+    if (section == "Backbox") {
+        return tr("Stream the display (Remote Backbox)");
+    }
+    if (section == "OutputFilters") {
+        return tr("Rounded DMD corners");
+    }
+    return fromView(section);
+}
+
 QString ComponentEditor::pageTitle(const std::string& page)
 {
     if (page == "tilt") {
@@ -2653,7 +2665,7 @@ void ComponentEditor::addIniSettings()
     int hidden = 0;
     std::vector<const model::IniKey*> oneRun;
     for (const model::IniSection& section : model::iniSections()) {
-        auto* box = new QGroupBox(fromView(section.name), m_content);
+        auto* box = new QGroupBox(iniSectionTitle(section.name), m_content);
         box->setToolTip(fromView(section.description));
         auto* form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);

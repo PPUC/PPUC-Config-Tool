@@ -46,6 +46,7 @@
 #include "HandbookWindow.h"
 #include "AssetBrowser.h"
 #include "SourcesPage.h"
+#include "model/IniTiers.h"
 #include "ZoomPicture.h"
 #include "model/Sources.h"
 #include "runtime/Library.h"
@@ -2417,6 +2418,14 @@ void testLibrary()
 // The machine's monitors, the screens chosen from them by name; a machine's issue on its page.
 void testMonitors()
 {
+    // The display page's sections for people, both expert settings.
+    expect(app::ComponentEditor::iniSectionTitle("Backbox") ==
+                   QLatin1String("Stream the display (Remote Backbox)") &&
+               app::ComponentEditor::iniSectionTitle("OutputFilters") ==
+                   QLatin1String("Rounded DMD corners") &&
+               model::iniTier("Backbox", "Port") == model::IniTier::Expert &&
+               model::iniTier("OutputFilters", "RoundedCorners") == model::IniTier::Expert,
+           "Remote Backbox and Rounded DMD corners, expert settings");
     QSettings().remove(QStringLiteral("editor/allSettings"));
     app::MainWindow window;
     expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),

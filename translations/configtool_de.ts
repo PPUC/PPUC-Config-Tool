@@ -1290,6 +1290,14 @@
         <translation>Der Name, mit dem Regeln den Effekt auslösen (ppuc.effectTrigger).</translation>
     </message>
     <message>
+        <source>Stream the display (Remote Backbox)</source>
+        <translation>Anzeige streamen (Remote Backbox)</translation>
+    </message>
+    <message>
+        <source>Rounded DMD corners</source>
+        <translation>Abgerundete DMD-Ecken</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Anzeigen</translation>
     </message>
