@@ -39,6 +39,30 @@ add_subdirectory(tools/libppuc-check)
 if(PPUC_CONFIG_BUILD_APP)
     # Multimedia: the library's preview plays videos and sounds in place.
     find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets)
+    # Qt PDF, where it is installed: the library's preview shows a PDF (a scanned manual)
+    # zoomable in place. Without it, a PDF is opened in the system's viewer.
+    # Homebrew's qt formula links the frameworks but not their include folders: point
+    # Qt6PdfWidgets_DIR at qtwebengine's (lib/cmake/Qt6PdfWidgets) there. A package whose
+    # include folders are missing is left out rather than failing the build.
+    find_package(Qt6 6.4 QUIET COMPONENTS PdfWidgets)
+    if(TARGET Qt6::PdfWidgets)
+        foreach(pdfTarget Qt6::Pdf Qt6::PdfWidgets)
+            get_target_property(pdfIncludes ${pdfTarget} INTERFACE_INCLUDE_DIRECTORIES)
+            foreach(pdfInclude IN LISTS pdfIncludes)
+                if(NOT pdfInclude MATCHES "\\$<" AND NOT EXISTS "${pdfInclude}")
+                    set(PPUC_CONFIG_PDF_BROKEN "${pdfInclude}")
+                endif()
+            endforeach()
+        endforeach()
+    endif()
+    if(TARGET Qt6::PdfWidgets AND NOT PPUC_CONFIG_PDF_BROKEN)
+        set(PPUC_CONFIG_WITH_PDF ON)
+        message(STATUS "Qt PDF: PDFs are previewed in place")
+    elseif(PPUC_CONFIG_PDF_BROKEN)
+        message(STATUS "Qt PDF left out: ${PPUC_CONFIG_PDF_BROKEN} is missing")
+    else()
+        message(STATUS "Qt PDF not found: PDFs are opened in the system's viewer")
+    endif()
     add_subdirectory(app)
 endif()
 

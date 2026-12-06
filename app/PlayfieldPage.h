@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "ZoomPicture.h"
 #include "edit/History.h"
 #include "model/Game.h"
 #include "runtime/Library.h"
@@ -22,8 +23,9 @@ class QListWidget;
 namespace ppucconfig::app {
 
 // A picture with dots on it, a dot per switch, lamp or coil, at fractions of the picture from its
-// top left; the page maps the devices' playfield positions there.
-class PlayfieldCanvas : public QWidget {
+// top left; the page maps the devices' playfield positions there. It zooms (ZoomPicture), and
+// the dots keep their size.
+class PlayfieldCanvas : public ZoomPicture {
     Q_OBJECT
 
 public:
@@ -36,31 +38,16 @@ public:
 
     explicit PlayfieldCanvas(QWidget* parent = nullptr);
 
-    void setPicture(const QPixmap& picture);
     void setDots(std::vector<Dot> dots);
     void setSelected(const std::string& id);
     [[nodiscard]] const std::vector<Dot>& dots() const { return m_dots; }
 
-    [[nodiscard]] QPointF toWidget(double x, double y) const;
-    [[nodiscard]] QPointF toPicture(const QPointF& point) const;
     // The dot at a point of the widget, or -1.
     [[nodiscard]] int dotAt(const QPointF& point) const;
 
     [[nodiscard]] QSize sizeHint() const override { return {420, 640}; }
 
-    // Zoomed in for reading a scanned page: 1 is the picture fitted to the widget, up to 8.
-    // Cmd/Ctrl with the wheel, or a pinch, zooms where the pointer is; the wheel or a drag with
-    // the middle button moves the picture while it is zoomed.
-    [[nodiscard]] double zoom() const { return m_zoom; }
-    // Around the widget's centre.
-    void setZoom(double zoom);
-    void zoomAt(double factor, const QPointF& at);
-    // Moves the picture by a distance of the widget.
-    void pan(const QPointF& by);
-    static constexpr double kMaxZoom = 8.0;
-
 Q_SIGNALS:
-    void zoomChanged(double zoom);
     // A dot was clicked.
     void dotSelected(const std::string& id);
     // A dot was dragged to a position.
@@ -77,26 +64,12 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
-    void wheelEvent(QWheelEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
-    bool event(QEvent* event) override;
 
 private:
-    // The picture fitted to the widget, and as it is drawn, zoomed and moved.
-    [[nodiscard]] QRectF fittedRect() const;
-    [[nodiscard]] QRectF pictureRect() const;
-    // Keeps a zoomed picture covering the widget, and a fitted one centred.
-    void clampOffset();
-
-    QPixmap m_picture;
     std::vector<Dot> m_dots;
     std::string m_selected;
     int m_dragging = -1;
     bool m_moved = false;
-    double m_zoom = 1.0;
-    QPointF m_offset;
-    // A drag with the middle button: where it was last.
-    std::optional<QPointF> m_panFrom;
 };
 
 // Settings -> Playfield: the location pictures of the project (project/media/locations/) with the

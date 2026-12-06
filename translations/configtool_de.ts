@@ -3029,22 +3029,6 @@
         <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf dem Scan einer Seite der Anleitung an der richtigen Stelle erscheinen.</translation>
     </message>
     <message>
-        <source>Zoom out (Cmd/Ctrl and the mouse wheel, or a pinch)</source>
-        <translation>Verkleinern (Cmd/Strg und Mausrad, oder mit zwei Fingern zusammenziehen)</translation>
-    </message>
-    <message>
-        <source>Zoom in (Cmd/Ctrl and the mouse wheel, or a pinch); move the picture with the wheel or the middle mouse button</source>
-        <translation>Vergrößern (Cmd/Strg und Mausrad, oder mit zwei Fingern aufziehen); das Bild verschieben mit dem Mausrad oder der mittleren Maustaste</translation>
-    </message>
-    <message>
-        <source>Fit</source>
-        <translation>Einpassen</translation>
-    </message>
-    <message>
-        <source>The whole picture</source>
-        <translation>Das ganze Bild</translation>
-    </message>
-    <message>
         <source>Not placed yet</source>
         <translation>Noch nicht platziert</translation>
     </message>
@@ -3698,6 +3682,25 @@
     <message>
         <source>Worth knowing</source>
         <translation>Gut zu wissen</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::ZoomBar</name>
+    <message>
+        <source>Zoom out (Cmd/Ctrl and the mouse wheel, or a pinch)</source>
+        <translation>Verkleinern (Cmd/Strg und Mausrad, oder mit zwei Fingern zusammenziehen)</translation>
+    </message>
+    <message>
+        <source>Zoom in (Cmd/Ctrl and the mouse wheel, or a pinch); move the picture with the wheel or the middle mouse button</source>
+        <translation>Vergrößern (Cmd/Strg und Mausrad, oder mit zwei Fingern aufziehen); das Bild verschieben mit dem Mausrad oder der mittleren Maustaste</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Einpassen</translation>
+    </message>
+    <message>
+        <source>The whole picture</source>
+        <translation>Das ganze Bild</translation>
     </message>
 </context>
 <context>

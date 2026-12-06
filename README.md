@@ -14,7 +14,8 @@ yet is in `docs/status.md`.
 
 ## Building
 
-CMake 3.20, a C++20 compiler and Qt 6.4 or later (Qt Base):
+CMake 3.20, a C++20 compiler and Qt 6.4 or later (Qt Base, Qt Multimedia; Qt PDF where present,
+for showing a PDF in the library):
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

@@ -8,6 +8,8 @@
 #include <QTranslator>
 #include <QTextBrowser>
 #include <QAction>
+#include <QPainter>
+#include <QPdfWriter>
 #include <QImage>
 #include <QTimer>
 #include <QToolTip>
@@ -44,6 +46,7 @@
 #include "HandbookWindow.h"
 #include "AssetBrowser.h"
 #include "SourcesPage.h"
+#include "ZoomPicture.h"
 #include "model/Sources.h"
 #include "runtime/Library.h"
 #include "MediaPage.h"
@@ -2257,6 +2260,46 @@ void testLibrary()
     browser->grid()->setCurrentItem(translite);
     expect(browser->details()->text().contains(QLatin1String("Translite of")),
            "it says who uses it");
+    // A picture is shown zoomable, for reading a scanned page; a PDF, a scanned manual, in
+    // place where Qt PDF is built in.
+    {
+        test::TemporaryFolder pdfFolder;
+        const std::filesystem::path pngFile = pdfFolder.path() / "Locations.png";
+        QImage scan(200, 300, QImage::Format_RGB32);
+        scan.fill(Qt::white);
+        expect(scan.save(QString::fromStdString(pngFile.string())), "a scanned page");
+        const std::filesystem::path pdfFile = pdfFolder.path() / "Manual.pdf";
+        {
+            QPdfWriter writer(QString::fromStdString(pdfFile.string()));
+            QPainter painter(&writer);
+            painter.drawText(100, 100, QStringLiteral("Solenoid Locations"));
+        }
+        window.selectPage("sources");
+        settle();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        expect(window.editor()->findChild<app::SourcesPage*>()->addDocument(pdfFile), "a PDF");
+        settle();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        expect(window.editor()->findChild<app::SourcesPage*>()->addDocument(pngFile), "a picture");
+        settle();
+        window.selectPage("library");
+        settle();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        browser = window.editor()->findChild<app::AssetBrowser*>();
+        browser->selectEntry("|project/media/manuals/Locations.png");
+        app::ZoomPicture* picture = browser->picturePreview();
+        expect(picture && !picture->picture().isNull() && picture->zoom() == 1.0,
+               "the picture is previewed, fitted");
+        picture->resize(300, 300);
+        picture->zoomAt(2.0, QPointF(150, 150));
+        expect(picture->zoom() == 2.0, "and zooms");
+        browser->selectEntry("|project/media/manuals/Manual.pdf");
+#ifdef PPUC_CONFIG_PDF
+        expect(browser->showsPdf(), "the PDF is shown in place");
+#else
+        expect(!browser->showsPdf(), "no PDF in place without Qt PDF");
+#endif
+    }
     window.grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-library.png").string()));
 

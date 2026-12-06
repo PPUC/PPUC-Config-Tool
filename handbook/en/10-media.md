@@ -8,10 +8,14 @@ change here is one step for `Edit -> Undo` and goes into the project file when i
 `Library`, last in the tree, lists every file of the project once: ROMs, AltSound and PUP packs,
 colorizations, scoreboards, backglasses, tables, pictures, videos, sounds, music and documents.
 A pack or a scoreboard is one entry for its folder. Choose a type or search by name; the grid
-shows pictures as thumbnails. The side shows the chosen one: a picture large, a video or a sound
-played in place (`Play`, `Stop`), a pack's files, each of them to preview, and who uses it
+shows pictures as thumbnails. The side shows the chosen one: a picture large, a PDF (a scanned
+manual) page by page, a video or a sound played in place (`Play`, `Stop`), a pack's files, each of them to preview, and who uses it
 ("Translite of Trinity", "Picture of the slides How to play"). `Go There`, or a double-click,
 opens the page where it is used.
+
+A picture or a PDF zooms, for reading a scanned page: Cmd/Ctrl with the mouse wheel, or a pinch,
+and `+`, `−` and `Fit` below the preview. A zoomed picture moves with the wheel or a drag; a PDF
+scrolls. A build without Qt PDF opens a PDF in the system's viewer instead.
 
 The forms choose from the library: a translite's `Choose...`, a slide's and the playfield's
 `Add Picture...`, `Choose...` beside a start menu card's `Image` and `SelectedImage`, `From the

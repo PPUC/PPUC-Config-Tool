@@ -86,6 +86,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   overview asks for the original manual until there is one; nothing of it is exported.
 - The playfield picture zooms (Cmd/Ctrl and the wheel, a pinch, `+`, `−`, `Fit`) up to 800 %, for
   reading a scanned location page and placing devices precisely.
+- The library's preview zooms a picture the same way, and shows a PDF (a scanned manual) in place,
+  page by page and zoomable, where Qt PDF is built in (an optional component; with Homebrew, point
+  `Qt6PdfWidgets_DIR` and `Qt6Pdf_DIR` at qtwebengine's `lib/cmake`).
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

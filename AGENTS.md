@@ -56,7 +56,11 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-- C++20, CMake 3.20, Qt 6.4 or later with Qt Base only (Widgets). The core does not use Qt.
+- C++20, CMake 3.20, Qt 6.4 or later: Qt Base (Widgets) and Qt Multimedia; Qt PDF (PdfWidgets)
+  is optional and only previews PDFs. Homebrew's `qt` lacks Qt PDF's include folders: add
+  `-DQt6PdfWidgets_DIR=$(brew --prefix qtwebengine)/lib/cmake/Qt6PdfWidgets
+  -DQt6Pdf_DIR=$(brew --prefix qtwebengine)/lib/cmake/Qt6Pdf`, else the build leaves it out.
+  The core does not use Qt.
 - yaml-cpp is fetched at the commit libppuc pins, miniz at a release, Lua at ppuc's
   `LUA_VERSION` (`cmake/`); set `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` /
   `PPUC_CONFIG_LUA_DIR` to build offline.

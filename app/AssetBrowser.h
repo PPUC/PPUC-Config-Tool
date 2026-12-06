@@ -21,8 +21,14 @@ class QMediaPlayer;
 class QPushButton;
 class QStackedWidget;
 class QVideoWidget;
+class QBuffer;
+class QPdfDocument;
+class QPdfView;
 
 namespace ppucconfig::app {
+
+class ZoomBar;
+class ZoomPicture;
 
 // The project's library (runtime/Library.h) as a grid of thumbnails, filtered by type and name,
 // with a preview of what is chosen: a picture, a video or a sound played in place (Qt
@@ -39,6 +45,10 @@ public:
     [[nodiscard]] std::optional<runtime::LibraryEntry> current() const;
     [[nodiscard]] QListWidget* grid() const { return m_grid; }
     [[nodiscard]] QLabel* details() const { return m_details; }
+    // The preview of a picture, zoomable.
+    [[nodiscard]] ZoomPicture* picturePreview() const { return m_zoomPicture; }
+    // Whether a PDF is shown in place (Qt PDF is built in).
+    [[nodiscard]] bool showsPdf() const;
     void selectEntry(const std::string& id);
 
     [[nodiscard]] static QString typeName(runtime::AssetType type);
@@ -49,11 +59,16 @@ Q_SIGNALS:
     void activated(const runtime::LibraryEntry& entry);
     void currentChanged();
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     void fill();
     void preview();
     void previewFile(const std::string& path);
     void stop();
+    // Zooms the picture or the PDF shown: by a factor, 0 for the whole of it.
+    void zoomBy(double factor);
     [[nodiscard]] QIcon iconOf(const runtime::LibraryEntry& entry);
 
     const model::Game* m_game;
@@ -65,6 +80,11 @@ private:
     QListWidget* m_grid = nullptr;
     QStackedWidget* m_preview = nullptr;
     QLabel* m_picture = nullptr;
+    ZoomPicture* m_zoomPicture = nullptr;
+    ZoomBar* m_zoomBar = nullptr;
+    QPdfView* m_pdfView = nullptr;
+    QPdfDocument* m_pdf = nullptr;
+    QBuffer* m_pdfBuffer = nullptr;
     QVideoWidget* m_video = nullptr;
     QListWidget* m_packFiles = nullptr;
     QWidget* m_controls = nullptr;

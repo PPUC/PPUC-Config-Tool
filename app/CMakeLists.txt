@@ -39,11 +39,17 @@ add_library(ppuc_config_widgets STATIC
     Translations.h
     WizardDialog.cpp
     WizardDialog.h
+    ZoomPicture.cpp
+    ZoomPicture.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets Qt6::Multimedia
                                                   Qt6::MultimediaWidgets)
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
+if(PPUC_CONFIG_WITH_PDF)
+    target_link_libraries(ppuc_config_widgets PUBLIC Qt6::PdfWidgets)
+    target_compile_definitions(ppuc_config_widgets PUBLIC PPUC_CONFIG_PDF)
+endif()
 ppuc_config_enable_warnings(ppuc_config_widgets)
 
 # The translations of the user interface (Translations.h), built in under :/i18n. Qt Linguist

@@ -1,6 +1,9 @@
 #include "AssetBrowser.h"
 
 #include <QAudioOutput>
+#include <QBuffer>
+#include <QNativeGestureEvent>
+#include <QWheelEvent>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -20,9 +23,16 @@
 #include <QVBoxLayout>
 #include <QVideoWidget>
 
+#ifdef PPUC_CONFIG_PDF
+#include <QPdfDocument>
+#include <QPdfView>
+#endif
+
 #include <algorithm>
+#include <cmath>
 
 #include "ComponentEditor.h"
+#include "ZoomPicture.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "project/ProjectFile.h"
@@ -195,7 +205,36 @@ AssetBrowser::AssetBrowser(const model::Game* game, std::vector<AssetType> types
     m_preview->addWidget(m_picture);
     m_preview->addWidget(m_video);
     m_preview->addWidget(m_packFiles);
+    // A picture zooms, for reading a scanned page; so does a PDF where Qt PDF is built in.
+    m_zoomPicture = new ZoomPicture(m_preview);
+    m_zoomPicture->setObjectName(QStringLiteral("picturePreview"));
+    m_zoomPicture->setLeftButtonPans(true);
+    m_preview->addWidget(m_zoomPicture);
+#ifdef PPUC_CONFIG_PDF
+    m_pdf = new QPdfDocument(this);
+    m_pdfBuffer = new QBuffer(this);
+    m_pdfView = new QPdfView(m_preview);
+    m_pdfView->setObjectName(QStringLiteral("pdfPreview"));
+    m_pdfView->setDocument(m_pdf);
+    m_pdfView->setPageMode(QPdfView::PageMode::MultiPage);
+    m_pdfView->setZoomMode(QPdfView::ZoomMode::FitToWidth);
+    m_pdfView->viewport()->installEventFilter(this);
+    m_preview->addWidget(m_pdfView);
+#endif
     sideLayout->addWidget(m_preview, 1);
+    m_zoomBar = new ZoomBar(side);
+    m_zoomBar->setObjectName(QStringLiteral("previewZoom"));
+    m_zoomBar->hide();
+    connect(m_zoomBar, &ZoomBar::zoomRequested, this, &AssetBrowser::zoomBy);
+    connect(m_zoomPicture, &ZoomPicture::zoomChanged, m_zoomBar, &ZoomBar::setZoom);
+#ifdef PPUC_CONFIG_PDF
+    connect(m_pdfView, &QPdfView::zoomFactorChanged, m_zoomBar, &ZoomBar::setZoom);
+#endif
+    connect(m_preview, &QStackedWidget::currentChanged, this, [this] {
+        m_zoomBar->setVisible(m_preview->currentWidget() == m_zoomPicture ||
+                              (m_pdfView && m_preview->currentWidget() == m_pdfView));
+    });
+    sideLayout->addWidget(m_zoomBar);
     m_controls = new QWidget(side);
     auto* controls = new QHBoxLayout(m_controls);
     controls->setContentsMargins(0, 0, 0, 0);
@@ -388,17 +427,34 @@ void AssetBrowser::previewFile(const std::string& path)
             pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
                                 static_cast<uint>(bytes->size()));
         }
+        if (m_preview->currentWidget() == m_packFiles) {
+            return;
+        }
         if (!pixmap.isNull()) {
-            m_picture->setPixmap(pixmap.scaled(m_preview->size(), Qt::KeepAspectRatio,
-                                               Qt::SmoothTransformation));
+            m_zoomPicture->setPicture(pixmap);
+            m_preview->setCurrentWidget(m_zoomPicture);
         } else {
             m_picture->setText(tr("No preview"));
-        }
-        if (m_preview->currentWidget() != m_packFiles) {
             m_preview->setCurrentWidget(m_picture);
         }
         return;
     }
+#ifdef PPUC_CONFIG_PDF
+    const bool pdf = path.size() > 4 && (path.compare(path.size() - 4, 4, ".pdf") == 0 ||
+                                         path.compare(path.size() - 4, 4, ".PDF") == 0);
+    if (pdf && bytes && m_preview->currentWidget() != m_packFiles) {
+        m_pdf->close();
+        m_pdfBuffer->close();
+        m_pdfBuffer->setData(QByteArray(bytes->data(), static_cast<qsizetype>(bytes->size())));
+        m_pdfBuffer->open(QIODevice::ReadOnly);
+        m_pdf->load(m_pdfBuffer);
+        if (m_pdf->status() == QPdfDocument::Status::Ready) {
+            m_pdfView->setZoomMode(QPdfView::ZoomMode::FitToWidth);
+            m_preview->setCurrentWidget(m_pdfView);
+            return;
+        }
+    }
+#endif
     if ((type == AssetType::Video || type == AssetType::Audio) && bytes) {
         // A copy the player can open: the file may be inside a zip.
         const QString folder =
@@ -431,6 +487,52 @@ void AssetBrowser::previewFile(const std::string& path)
         m_picture->setText(tr("No preview"));
         m_preview->setCurrentWidget(m_picture);
     }
+}
+
+bool AssetBrowser::showsPdf() const
+{
+    return m_pdfView && m_preview->currentWidget() == m_pdfView;
+}
+
+void AssetBrowser::zoomBy(double factor)
+{
+    if (m_preview->currentWidget() == m_zoomPicture) {
+        m_zoomPicture->setZoom(factor > 0 ? m_zoomPicture->zoom() * factor : 1.0);
+        return;
+    }
+#ifdef PPUC_CONFIG_PDF
+    if (showsPdf()) {
+        if (factor <= 0) {
+            m_pdfView->setZoomMode(QPdfView::ZoomMode::FitToWidth);
+        } else {
+            const double zoom =
+                std::clamp(m_pdfView->zoomFactor() * factor, 0.25, ZoomPicture::kMaxZoom);
+            m_pdfView->setZoomMode(QPdfView::ZoomMode::Custom);
+            m_pdfView->setZoomFactor(zoom);
+        }
+    }
+#endif
+}
+
+bool AssetBrowser::eventFilter(QObject* watched, QEvent* event)
+{
+    // A PDF zooms as a picture does: Cmd/Ctrl with the wheel, or a pinch.
+    if (m_pdfView && watched == m_pdfView->viewport()) {
+        if (event->type() == QEvent::Wheel) {
+            const auto* wheel = static_cast<QWheelEvent*>(event);
+            if (wheel->modifiers() & Qt::ControlModifier) {
+                zoomBy(std::pow(1.0015, wheel->angleDelta().y()));
+                return true;
+            }
+        } else if (event->type() == QEvent::NativeGesture) {
+            const auto* gesture = static_cast<QNativeGestureEvent*>(event);
+            if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+                zoomBy(1.0 + gesture->value());
+                return true;
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void AssetBrowser::stop()

@@ -10,10 +10,15 @@ Speichern in die Projektdatei.
 PUP-Packs, Einfärbungen, Scoreboards, Backglasses, Tische, Bilder, Videos, Sounds, Musik und
 Dokumente. Ein Pack oder ein Scoreboard ist ein Eintrag für seinen Ordner. Wähle einen Typ oder
 suche nach dem Namen; das Raster zeigt Bilder als Vorschaubilder. Daneben steht der gewählte
-Eintrag: ein Bild groß, ein Video oder ein Sound zum Abspielen an Ort und Stelle (`Abspielen`,
+Eintrag: ein Bild groß, ein PDF (ein gescanntes Handbuch) Seite für Seite, ein Video oder ein Sound zum Abspielen an Ort und Stelle (`Abspielen`,
 `Stopp`), die Dateien eines Packs, jede davon mit Vorschau, und wer ihn nutzt („Translite von
 Trinity“, „Bild der Folien So wird gespielt“). `Dorthin gehen` oder ein Doppelklick öffnet die
 Seite, auf der er genutzt wird.
+
+Ein Bild oder ein PDF lässt sich vergrößern, um eine gescannte Seite zu lesen: Cmd/Strg mit dem
+Mausrad oder zwei Finger auf dem Trackpad, und `+`, `−` und `Einpassen` unter der Vorschau. Ein
+vergrößertes Bild verschiebt sich mit dem Mausrad oder durch Ziehen; ein PDF scrollt. Ein Build
+ohne Qt PDF öffnet ein PDF stattdessen im Viewer des Systems.
 
 Die Formulare wählen aus der Bibliothek: `Auswählen...` beim Translite, `Bild hinzufügen...` bei einer
 Folie und beim Spielfeld, `Auswählen...` neben `Image` und `SelectedImage` der Startmenü-Karte, `Aus
