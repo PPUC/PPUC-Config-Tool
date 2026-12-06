@@ -2706,6 +2706,15 @@ void testRunHelpers()
     app::RunSettings settings;
     settings.vpx = QString::fromStdString((folder.path() / "VPinballX_GL.app").string());
     expect(app::findVpx(settings) == QString::fromStdString(binary.string()), "the set one wins");
+    expect(app::isRunnable(settings.vpx) &&
+               app::isRunnable(QString::fromStdString(binary.string())) &&
+               !app::isRunnable(QString::fromStdString((folder.path() / "missing").string())) &&
+               !app::isRunnable(QString()),
+           "a program runs when it is an executable or an .app with one");
+    settings.ppucPinmame = QString::fromStdString((folder.path() / "missing").string());
+    expect(app::findPpucPinmame(settings) == settings.ppucPinmame &&
+               !app::isRunnable(app::findPpucPinmame(settings)),
+           "a set ppuc-pinmame that is gone is shown as set, and Play waits for another");
 
     auto* window = new app::RunWindow(QStringLiteral("echo"));
     window->start(QStringLiteral("/bin/echo"), {QStringLiteral("hello from ppuc")});

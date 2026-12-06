@@ -1538,20 +1538,32 @@ void MainWindow::playWithPpuc()
     if (!m_game) {
         return;
     }
-    const RunSettings settings = loadRunSettings();
-    const QString program = findPpucPinmame(settings);
-    if (program.isEmpty()) {
-        QMessageBox::warning(this, tr("Play With ppuc-pinmame"),
-                             tr("ppuc-pinmame was not found. Set where it is in Settings, under "
-                                "Run."));
-        return;
-    }
+    RunSettings settings = loadRunSettings();
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Play With ppuc-pinmame"));
     dialog.setObjectName(QStringLiteral("playPpucDialog"));
     auto* layout = new QVBoxLayout(&dialog);
     auto* form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    // ppuc-pinmame is not part of the tool: the one built or installed, where it is. Chosen here
+    // it is kept, as in Settings under Run.
+    auto* program = new QLineEdit(findPpucPinmame(settings), &dialog);
+    program->setObjectName(QStringLiteral("ppucPinmame"));
+    program->setPlaceholderText(tr("Not found: choose ppuc-pinmame"));
+    program->setToolTip(tr("ppuc-pinmame's executable, built or installed: kept for the next "
+                           "run, as in Settings under Run."));
+    auto* chooseProgram = new QPushButton(tr("Choose..."), &dialog);
+    connect(chooseProgram, &QPushButton::clicked, &dialog, [&dialog, program] {
+        const QString path = QFileDialog::getOpenFileName(&dialog, tr("Choose ppuc-pinmame"),
+                                                          QFileInfo(program->text()).path());
+        if (!path.isEmpty()) {
+            program->setText(path);
+        }
+    });
+    auto* programRow = new QHBoxLayout;
+    programRow->addWidget(program, 1);
+    programRow->addWidget(chooseProgram);
+    form->addRow(tr("ppuc-pinmame"), programRow);
     auto* variant = new QComboBox(&dialog);
     for (const Component* candidate : runtime::variants(*m_game)) {
         variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
@@ -1638,8 +1650,23 @@ void MainWindow::playWithPpuc()
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+    // Play only with a program that runs.
+    const auto checkProgram = [program, buttons] {
+        const bool runs = isRunnable(program->text().trimmed());
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(runs);
+        program->setStyleSheet(runs || program->text().trimmed().isEmpty()
+                                   ? QString()
+                                   : QStringLiteral("color: #b02020"));
+    };
+    connect(program, &QLineEdit::textChanged, &dialog, checkProgram);
+    checkProgram();
     if (variant->count() == 0 || dialog.exec() != QDialog::Accepted) {
         return;
+    }
+    const QString chosen = program->text().trimmed();
+    if (chosen != findPpucPinmame(settings)) {
+        settings.ppucPinmame = chosen;
+        saveRunSettings(settings);
     }
 
     const std::string id = toUtf8(variant->currentData().toString());
@@ -1671,7 +1698,7 @@ void MainWindow::playWithPpuc()
             oneRun << QStringLiteral("--interactive");
         }
     }
-    window->start(program, ppucArguments(fromUtf8(io::utf8FromPath(folder)), connection,
+    window->start(appExecutable(chosen), ppucArguments(fromUtf8(io::utf8FromPath(folder)), connection,
                                          port->currentText().trimmed(), oneRun));
 }
 

@@ -37,6 +37,8 @@ void saveRunSettings(const RunSettings& settings);
 
 // The program to start: the setting, else one found on the PATH or where it is usually
 // installed; empty when there is none. A macOS .app is its executable inside.
+// A program that can be started: an executable file, or a macOS .app with one.
+[[nodiscard]] bool isRunnable(const QString& path);
 [[nodiscard]] QString findPpucPinmame(const RunSettings& settings);
 [[nodiscard]] QString findVpx(const RunSettings& settings);
 [[nodiscard]] QString appExecutable(const QString& path);

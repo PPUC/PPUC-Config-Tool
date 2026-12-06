@@ -75,6 +75,15 @@ QString appExecutable(const QString& path)
     return path;
 }
 
+bool isRunnable(const QString& path)
+{
+    if (path.isEmpty()) {
+        return false;
+    }
+    const QFileInfo program(appExecutable(path));
+    return program.isFile() && program.isExecutable();
+}
+
 QString findPpucPinmame(const RunSettings& settings)
 {
     if (!settings.ppucPinmame.isEmpty()) {

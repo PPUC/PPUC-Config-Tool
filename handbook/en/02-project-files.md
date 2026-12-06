@@ -135,7 +135,10 @@ goes into `ppuc/` beside it with `<table>.ppuc.yaml` (see Exporting). VPX's PPUC
 enabled there.
 
 Where `ppuc-pinmame` and Visual Pinball X are is set in `Settings -> Run`; left empty, the tool
-takes the ones on the PATH, and Visual Pinball X from Applications on macOS. A *VPX settings
+takes the ones on the PATH, and Visual Pinball X from Applications on macOS. ppuc-pinmame is not
+part of the tool: the one you built or installed is used. The play dialog shows which and has
+`Choose...` beside it; a program chosen there is kept, as if set in Settings, and `Play` waits
+until it is one that runs. A *VPX settings
 folder* there starts VPX with `-PrefPath` on it: a VPinballX.ini of its own with the PPUC, PUP
 and AltSound plugins enabled, and the PPUC plugin in its `plugins/ppuc`, so VPX's usual settings
 stay as they are.

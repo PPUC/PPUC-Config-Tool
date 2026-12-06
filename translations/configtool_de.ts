@@ -2463,7 +2463,7 @@
     </message>
     <message>
         <source>ppuc-pinmame was not found. Set where it is in Settings, under Run.</source>
-        <translation>ppuc-pinmame wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
+        <translation type="vanished">ppuc-pinmame wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
     </message>
     <message>
         <source>Variant</source>
@@ -2703,6 +2703,22 @@
     <message>
         <source>Choose the Visual Pinball X Table</source>
         <translation>Tisch für Visual Pinball X wählen</translation>
+    </message>
+    <message>
+        <source>Not found: choose ppuc-pinmame</source>
+        <translation>Nicht gefunden: ppuc-pinmame auswählen</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame&apos;s executable, built or installed: kept for the next run, as in Settings under Run.</source>
+        <translation>Das Programm ppuc-pinmame, gebaut oder installiert: Es wird für den nächsten Lauf behalten, wie in den Einstellungen unter Ausführen.</translation>
+    </message>
+    <message>
+        <source>Choose ppuc-pinmame</source>
+        <translation>ppuc-pinmame auswählen</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame</source>
+        <translation>ppuc-pinmame</translation>
     </message>
     <message>
         <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
