@@ -767,6 +767,10 @@ void MainWindow::changeEvent(QEvent* event)
     if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange ||
         event->type() == QEvent::ThemeChange) {
         updateArrowIcons();
+        // The tree's greyed items take their colour from the palette when they are made.
+        if (event->type() != QEvent::StyleChange) {
+            rebuildTree();
+        }
     }
 }
 
@@ -2311,7 +2315,15 @@ void MainWindow::rebuildTree()
                 const auto& dmds = model::dmdSections();
                 if (std::find(dmds.begin(), dmds.end(), section) != dmds.end() &&
                     !model::dmdActive(ini, section)) {
-                    child->setForeground(0, palette().color(QPalette::Disabled, QPalette::Text));
+                    // Half way from the text to the background, opaque: the palette's own
+                    // disabled text may be translucent or meant for another background (macOS's
+                    // light mode), and vanish on the tree.
+                    const QPalette colors = m_tree->palette();
+                    const QColor text = colors.color(QPalette::Active, QPalette::Text);
+                    const QColor base = colors.color(QPalette::Active, QPalette::Base);
+                    child->setForeground(0, QColor((text.red() + base.red()) / 2,
+                                                   (text.green() + base.green()) / 2,
+                                                   (text.blue() + base.blue()) / 2));
                     child->setToolTip(0, tr("Not active"));
                 }
                 child->setData(0, kIdRole, fromUtf8(m_game->game().id));

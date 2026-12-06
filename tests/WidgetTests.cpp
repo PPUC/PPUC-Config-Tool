@@ -1762,6 +1762,34 @@ void testMachineAndVariantPages()
     }
     expect(zedmd && pixelcade && zedmd->foreground(0) != pixelcade->foreground(0),
            "an inactive display is grey in the tree");
+    // Readable on light and dark trees alike: opaque, and between the text and the background.
+    QPalette light;
+    light.setColor(QPalette::Text, Qt::black);
+    light.setColor(QPalette::Base, Qt::white);
+    QPalette dark;
+    dark.setColor(QPalette::Text, QColor(225, 225, 225));
+    dark.setColor(QPalette::Base, QColor(30, 30, 32));
+    for (const QPalette& colors : {light, dark}) {
+        window.tree()->setPalette(colors);
+        QEvent change(QEvent::PaletteChange);
+        QCoreApplication::sendEvent(&window, &change);
+        settle();
+        QTreeWidgetItemIterator again(window.tree());
+        QColor grey;
+        while (*again) {
+            if ((*again)->data(0, Qt::UserRole + 2).toString() == QLatin1String("display:ZeDMD-WiFi")) {
+                grey = (*again)->foreground(0).color();
+            }
+            ++again;
+        }
+        const QColor text = colors.color(QPalette::Text);
+        const QColor base = colors.color(QPalette::Base);
+        expect(grey.isValid() && grey.alpha() == 255 &&
+                   std::abs(grey.lightness() - text.lightness()) > 40 &&
+                   std::abs(grey.lightness() - base.lightness()) > 40,
+               "the grey stands apart from the text and from the background");
+    }
+    window.tree()->setPalette(QPalette());
     window.selectPage("display:Translite");
     settle();
     expect(window.editor()->shownPage() == "display:Translite", "the translite's screen is there");
