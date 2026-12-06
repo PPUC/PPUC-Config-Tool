@@ -37,6 +37,11 @@ Bildern mit.
 - Klicke einen Punkt an, um sein Gerät in der Liste auszuwählen; doppelklicke ihn, um das
   Formular des Geräts zu öffnen.
 - Rechtsklicke einen Punkt, um das Gerät vom Spielfeld zu nehmen.
+- Vergrößere das Bild, um eine gescannte Seite zu lesen: Cmd/Strg mit dem Mausrad oder zwei
+  Finger auf dem Trackpad vergrößern dort, wo der Zeiger ist, bis 800 %; `+` und `−` neben dem
+  Bild vergrößern um seine Mitte, `Einpassen` zeigt es wieder ganz. Vergrößert verschiebt das
+  Mausrad oder ein Ziehen mit der mittleren Maustaste das Bild. Die Punkte behalten ihre Größe, so
+  wird ein Gerät so genau platziert, wie der Scan es zulässt.
 
 Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersichten` zeigt die Spalte
 `Spielfeld` die Position eines Geräts.

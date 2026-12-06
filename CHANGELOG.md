@@ -84,6 +84,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   sheets, tips and strategy guides found for the game, each with a tag to cite it by and a note on
   how far to trust it, and the project's other documents, moved there from the Media page. The
   overview asks for the original manual until there is one; nothing of it is exported.
+- The playfield picture zooms (Cmd/Ctrl and the wheel, a pinch, `+`, `−`, `Fit`) up to 800 %, for
+  reading a scanned location page and placing devices precisely.
 - An issue is a link: one click goes to the part or page with its field, the field focused,
   Show all settings switched on when the field is an expert's.
 - The handbook along the window's structure: Getting Started (new project, overview, first

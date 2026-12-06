@@ -9,6 +9,8 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
+#include <QWheelEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QSplitter>
@@ -108,6 +110,9 @@ PlayfieldCanvas::PlayfieldCanvas(QWidget* parent)
 void PlayfieldCanvas::setPicture(const QPixmap& picture)
 {
     m_picture = picture;
+    m_zoom = 1.0;
+    m_offset = QPointF();
+    Q_EMIT zoomChanged(m_zoom);
     update();
 }
 
@@ -123,7 +128,7 @@ void PlayfieldCanvas::setSelected(const std::string& id)
     update();
 }
 
-QRectF PlayfieldCanvas::pictureRect() const
+QRectF PlayfieldCanvas::fittedRect() const
 {
     const QRectF area = QRectF(rect()).adjusted(4, 4, -4, -4);
     // Without a picture, a playfield's shape.
@@ -131,6 +136,91 @@ QRectF PlayfieldCanvas::pictureRect() const
     const QSizeF fitted = size.scaled(area.size(), Qt::KeepAspectRatio);
     return {area.center().x() - fitted.width() / 2, area.center().y() - fitted.height() / 2,
             fitted.width(), fitted.height()};
+}
+
+QRectF PlayfieldCanvas::pictureRect() const
+{
+    const QRectF fitted = fittedRect();
+    const QSizeF size = fitted.size() * m_zoom;
+    return {fitted.center().x() - size.width() / 2 + m_offset.x(),
+            fitted.center().y() - size.height() / 2 + m_offset.y(), size.width(), size.height()};
+}
+
+void PlayfieldCanvas::clampOffset()
+{
+    const QRectF area = QRectF(rect()).adjusted(4, 4, -4, -4);
+    const QSizeF size = fittedRect().size() * m_zoom;
+    // How far the picture may move from the centre on each axis: as far as it is larger.
+    const double x = std::max(0.0, (size.width() - area.width()) / 2);
+    const double y = std::max(0.0, (size.height() - area.height()) / 2);
+    m_offset = QPointF(std::clamp(m_offset.x(), -x, x), std::clamp(m_offset.y(), -y, y));
+}
+
+void PlayfieldCanvas::setZoom(double zoom)
+{
+    zoomAt(zoom / m_zoom, QRectF(rect()).center());
+}
+
+void PlayfieldCanvas::zoomAt(double factor, const QPointF& at)
+{
+    const double zoom = std::clamp(m_zoom * factor, 1.0, kMaxZoom);
+    if (zoom == m_zoom) {
+        return;
+    }
+    // The point of the picture under `at` stays there.
+    const QRectF before = pictureRect();
+    const QPointF fraction((at.x() - before.left()) / before.width(),
+                           (at.y() - before.top()) / before.height());
+    m_zoom = zoom;
+    m_offset = QPointF();
+    const QRectF centred = pictureRect();
+    m_offset = at - QPointF(centred.left() + fraction.x() * centred.width(),
+                            centred.top() + fraction.y() * centred.height());
+    clampOffset();
+    update();
+    Q_EMIT zoomChanged(m_zoom);
+}
+
+void PlayfieldCanvas::pan(const QPointF& by)
+{
+    m_offset += by;
+    clampOffset();
+    update();
+}
+
+void PlayfieldCanvas::wheelEvent(QWheelEvent* event)
+{
+    // Cmd on macOS is Qt's Control.
+    if (event->modifiers() & Qt::ControlModifier) {
+        zoomAt(std::pow(1.0015, event->angleDelta().y()), event->position());
+        event->accept();
+    } else if (m_zoom > 1.0) {
+        const QPointF by = !event->pixelDelta().isNull() ? QPointF(event->pixelDelta())
+                                                         : QPointF(event->angleDelta()) / 2.0;
+        pan(by);
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+bool PlayfieldCanvas::event(QEvent* event)
+{
+    // A pinch on a trackpad.
+    if (event->type() == QEvent::NativeGesture) {
+        const auto* gesture = static_cast<QNativeGestureEvent*>(event);
+        if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+            zoomAt(1.0 + gesture->value(), gesture->position());
+            return true;
+        }
+    }
+    return QWidget::event(event);
+}
+
+void PlayfieldCanvas::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    clampOffset();
 }
 
 QPointF PlayfieldCanvas::toWidget(double x, double y) const
@@ -171,6 +261,7 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
                          tr("No picture of the playfield yet: add one (a location page of the "
                             "manual, a photograph). Positions are kept without one."));
     } else {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
         painter.drawPixmap(picture, m_picture, QRectF(m_picture.rect()));
     }
     QFont font = painter.font();
@@ -193,6 +284,11 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
 
 void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
 {
+    if (event->button() == Qt::MiddleButton) {
+        m_panFrom = event->position();
+        setCursor(Qt::ClosedHandCursor);
+        return;
+    }
     if (event->button() != Qt::LeftButton) {
         return;
     }
@@ -208,6 +304,11 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
 
 void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
 {
+    if (m_panFrom) {
+        pan(event->position() - *m_panFrom);
+        m_panFrom = event->position();
+        return;
+    }
     if (m_dragging < 0 || m_dragging >= static_cast<int>(m_dots.size())) {
         return;
     }
@@ -220,6 +321,11 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
 
 void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent*)
 {
+    if (m_panFrom) {
+        m_panFrom.reset();
+        unsetCursor();
+        return;
+    }
     if (m_dragging >= 0 && m_moved) {
         const Dot& dot = m_dots[static_cast<std::size_t>(m_dragging)];
         Q_EMIT dotMoved(dot.id, dot.x, dot.y);
@@ -307,6 +413,37 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                            "positions are drawn where they are on a scan of a manual page."));
     connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
     row->addWidget(corners);
+    row->addSpacing(12);
+    // Zoom, for reading a scanned page.
+    auto* zoomOut = new QPushButton(QStringLiteral("\u2212"), this);
+    zoomOut->setObjectName(QStringLiteral("playfieldZoomOut"));
+    zoomOut->setToolTip(tr("Zoom out (Cmd/Ctrl and the mouse wheel, or a pinch)"));
+    auto* zoomLevel = new QLabel(QStringLiteral("100 %"), this);
+    zoomLevel->setObjectName(QStringLiteral("playfieldZoom"));
+    zoomLevel->setMinimumWidth(48);
+    zoomLevel->setAlignment(Qt::AlignCenter);
+    auto* zoomIn = new QPushButton(QStringLiteral("+"), this);
+    zoomIn->setObjectName(QStringLiteral("playfieldZoomIn"));
+    zoomIn->setToolTip(tr("Zoom in (Cmd/Ctrl and the mouse wheel, or a pinch); move the picture "
+                          "with the wheel or the middle mouse button"));
+    auto* fit = new QPushButton(tr("Fit"), this);
+    fit->setObjectName(QStringLiteral("playfieldFit"));
+    fit->setToolTip(tr("The whole picture"));
+    for (QPushButton* button : {zoomOut, zoomIn}) {
+        button->setFixedWidth(button->sizeHint().height() + 8);
+    }
+    connect(zoomOut, &QPushButton::clicked, this,
+            [this] { m_canvas->setZoom(m_canvas->zoom() / 1.5); });
+    connect(zoomIn, &QPushButton::clicked, this,
+            [this] { m_canvas->setZoom(m_canvas->zoom() * 1.5); });
+    connect(fit, &QPushButton::clicked, this, [this] { m_canvas->setZoom(1.0); });
+    connect(m_canvas, &PlayfieldCanvas::zoomChanged, zoomLevel, [zoomLevel](double zoom) {
+        zoomLevel->setText(QStringLiteral("%1 %").arg(std::lround(zoom * 100)));
+    });
+    row->addWidget(zoomOut);
+    row->addWidget(zoomLevel);
+    row->addWidget(zoomIn);
+    row->addWidget(fit);
     layout->addLayout(row);
     m_cornerNote = new QLabel(this);
     m_cornerNote->setObjectName(QStringLiteral("playfieldCornerNote"));

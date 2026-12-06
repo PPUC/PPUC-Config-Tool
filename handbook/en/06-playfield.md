@@ -34,6 +34,10 @@ pictures.
 - Drag a dot to move it.
 - Click a dot to choose its device in the list; double-click it to open the device's form.
 - Right-click a dot to take the device off the playfield.
+- Zoom in to read a scanned page: Cmd/Ctrl with the mouse wheel, or a pinch on the trackpad,
+  zooms where the pointer is, up to 800 %; `+` and `−` beside the picture zoom around its centre,
+  `Fit` shows all of it again. While zoomed, the wheel or a drag with the middle mouse button moves
+  the picture. The dots keep their size, so a device is placed as precisely as the scan allows.
 
 Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a
 device's position.

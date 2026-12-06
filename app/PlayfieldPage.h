@@ -48,7 +48,19 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override { return {420, 640}; }
 
+    // Zoomed in for reading a scanned page: 1 is the picture fitted to the widget, up to 8.
+    // Cmd/Ctrl with the wheel, or a pinch, zooms where the pointer is; the wheel or a drag with
+    // the middle button moves the picture while it is zoomed.
+    [[nodiscard]] double zoom() const { return m_zoom; }
+    // Around the widget's centre.
+    void setZoom(double zoom);
+    void zoomAt(double factor, const QPointF& at);
+    // Moves the picture by a distance of the widget.
+    void pan(const QPointF& by);
+    static constexpr double kMaxZoom = 8.0;
+
 Q_SIGNALS:
+    void zoomChanged(double zoom);
     // A dot was clicked.
     void dotSelected(const std::string& id);
     // A dot was dragged to a position.
@@ -65,15 +77,26 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    bool event(QEvent* event) override;
 
 private:
+    // The picture fitted to the widget, and as it is drawn, zoomed and moved.
+    [[nodiscard]] QRectF fittedRect() const;
     [[nodiscard]] QRectF pictureRect() const;
+    // Keeps a zoomed picture covering the widget, and a fitted one centred.
+    void clampOffset();
 
     QPixmap m_picture;
     std::vector<Dot> m_dots;
     std::string m_selected;
     int m_dragging = -1;
     bool m_moved = false;
+    double m_zoom = 1.0;
+    QPointF m_offset;
+    // A drag with the middle button: where it was last.
+    std::optional<QPointF> m_panFrom;
 };
 
 // Settings -> Playfield: the location pictures of the project (project/media/locations/) with the

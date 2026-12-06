@@ -1096,6 +1096,26 @@ void testPlayfield()
     expect(window.game()->find(coin)->fields.find("playfield") != nullptr, "and back with undo");
     expect(page()->canvas()->dots().size() == 1, "the page shows it again");
 
+    // Zoomed in, for reading a scanned page: the point under the pointer stays, a dot keeps its
+    // place on the picture, and Fit shows all of it again.
+    app::PlayfieldCanvas* canvas = page()->canvas();
+    canvas->resize(400, 600);
+    const QPointF pointer(150, 250);
+    const QPointF under = canvas->toPicture(pointer);
+    canvas->zoomAt(3.0, pointer);
+    const QPointF after = canvas->toPicture(pointer);
+    expect(std::abs(canvas->zoom() - 3.0) < 1e-9 && std::abs(after.x() - under.x()) < 1e-6 &&
+               std::abs(after.y() - under.y()) < 1e-6,
+           "zoomed in where the pointer is");
+    const QPointF dot = canvas->toWidget(canvas->dots()[0].x, canvas->dots()[0].y);
+    const QPointF back = canvas->toPicture(dot);
+    expect(std::abs(back.x() - canvas->dots()[0].x) < 1e-6, "a dot maps both ways when zoomed");
+    canvas->zoomAt(100.0, pointer);
+    expect(canvas->zoom() == app::PlayfieldCanvas::kMaxZoom, "no further than the most");
+    canvas->setZoom(1.0);
+    expect(canvas->zoom() == 1.0 && canvas->toPicture(QPointF(0, 0)) == QPointF(0, 0),
+           "Fit shows the whole picture");
+
     // A document of the project, on Manual and Sources.
     window.selectPage("sources");
     settle();
