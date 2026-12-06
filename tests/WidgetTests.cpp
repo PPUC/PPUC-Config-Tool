@@ -2525,6 +2525,17 @@ void testLedEffectPreview()
     expect(run && run->ledCount == 5 && run->segment == 2 && run->first == 3,
            "segment 2: LEDs 4 to 8, five of them");
 
+    // The effect names are WS2812FX's own modes at io-boards' version.
+    for (const auto& [number, name] : model::ledEffectModes()) {
+        std::string expected(name);
+        std::transform(expected.begin(), expected.end(), expected.begin(), [](unsigned char c) {
+            return c == '_' ? ' ' : static_cast<char>(std::tolower(c));
+        });
+        std::string actual = app::ledEffectModeName(static_cast<uint8_t>(number)).toLower().toStdString();
+        expect(actual == expected, "effect " + std::to_string(number) + " is " + std::string(name) +
+                                       ", WS2812FX says " + actual);
+    }
+
     // The options as libppuc builds them.
     Value fields = Value::map();
     fields.set("reverse", Value::integer(1));

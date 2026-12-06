@@ -87,6 +87,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - An LED effect plays in a preview, on its page and below the LED effects' table: a line of
   LEDs across the window, as many as its segment or string has, run by WS2812FX at io-boards'
   version (`libs/WS2812FX`) with the effect's settings as libppuc sends them.
+- LED effect names follow WS2812FX's modes at io-boards' version: 64 is trifade, 66 heartbeat,
+  68 multi_comet, 69 flipbook, 70 popcorn, 71 oscillator (they were offered one or two numbers
+  off, as libppuc's name table has them).
 - The tree lists a string's LEDs by their position on it, and its LED effects under `Effects`,
   first.
 - LED positions count from 1 everywhere in the tool (the LED's form and table, segments, GI runs,

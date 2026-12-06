@@ -40,6 +40,8 @@ struct LedEffectRun {
 // The run of an LED effect component; nothing for another component.
 [[nodiscard]] std::optional<LedEffectRun> ledEffectRun(const model::Game& game,
                                                        const std::string& effectId);
+// WS2812FX's name of a mode ("Rainbow Cycle").
+[[nodiscard]] QString ledEffectModeName(uint8_t mode);
 // As libppuc's BuildWs2812FxOptions().
 [[nodiscard]] uint8_t ledEffectOptions(const value::Value& fields);
 

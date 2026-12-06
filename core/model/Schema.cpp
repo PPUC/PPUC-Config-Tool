@@ -472,6 +472,10 @@ std::optional<int64_t> freePort(const Game& game, const std::string& boardId, De
 
 const std::vector<std::pair<int64_t, std::string_view>>& ledEffectModes()
 {
+    // WS2812FX's FX_MODE_* at the commit io-boards pins (libs/WS2812FX/src/modes_esp.h).
+    // libppuc's name table has heartbeat at 64, multi_comet at 66, popcorn at 68 and oscillator
+    // at 69, which are trifade, heartbeat, multi_comet and flipbook there: the numbers here are
+    // the library's, and what the boards run.
     static const std::vector<std::pair<int64_t, std::string_view>> modes = {
         {0, "static"},          {1, "blink"},         {2, "breath"},
         {3, "color_wipe"},      {13, "scan"},         {18, "running_lights"},
@@ -479,8 +483,9 @@ const std::vector<std::pair<int64_t, std::string_view>>& ledEffectModes()
         {26, "strobe"},         {33, "chase_rainbow"}, {40, "running_color"},
         {42, "running_random"}, {43, "larson_scanner"}, {44, "comet"},
         {45, "fireworks"},      {48, "fire_flicker"}, {54, "tricolor_chase"},
-        {55, "twinklefox"},     {56, "rain"},         {64, "heartbeat"},
-        {66, "multi_comet"},    {68, "popcorn"},      {69, "oscillator"},
+        {55, "twinklefox"},     {56, "rain"},         {64, "trifade"},
+        {66, "heartbeat"},      {68, "multi_comet"},  {69, "flipbook"},
+        {70, "popcorn"},        {71, "oscillator"},
     };
     return modes;
 }

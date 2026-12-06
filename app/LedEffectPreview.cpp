@@ -48,6 +48,14 @@ bool operator==(const LedEffectRun& a, const LedEffectRun& b)
 
 } // namespace
 
+QString ledEffectModeName(uint8_t mode)
+{
+    if (mode >= names().getModeCount()) {
+        return {};
+    }
+    return QString::fromLatin1(reinterpret_cast<const char*>(names().getModeName(mode)));
+}
+
 uint8_t ledEffectOptions(const Value& fields)
 {
     // libppuc's BuildWs2812FxOptions(): reverse, gamma, fade rate, size.
@@ -266,8 +274,7 @@ void LedEffectPreview::paintEvent(QPaintEvent*)
         return;
     }
     // Positions counted from 1, as the tool shows them.
-    const QString mode =
-        QString::fromLatin1(reinterpret_cast<const char*>(names().getModeName(m_run->mode)));
+    const QString mode = ledEffectModeName(m_run->mode);
     const QString string = QString::fromStdString(m_run->stringName);
     painter.drawText(caption, Qt::AlignLeft | Qt::AlignVCenter,
                      m_run->segment > 0
