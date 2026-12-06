@@ -26,6 +26,17 @@ by right-clicking an output or an LED string in the tree; `Summaries -> Output E
 - **Gamma correction**, **Fade rate** (0-7) and **Size** (0-3) refine some patterns; not set,
   the pattern's own.
 
+## The preview
+
+An LED effect's page plays it above its fields, and `Summaries -> LED Effects` plays the
+current row's below the table: a line of LEDs across the window, as many as the effect's segment
+has, or the whole string's number of LEDs without a segment. It runs WS2812FX, the library
+io-boards runs, at the version io-boards is built with, with the effect's pattern, colors, speed,
+reverse, gamma, fade rate and size as libppuc sends them, so what you see is what the string
+will do. It follows every change at once. An effect with a duration plays that long, stays dark
+a moment and starts again. The brightness of the string is left out: the preview is at full
+brightness.
+
 ## Segments of an LED string
 
 On an LED string, `Segments` divides it into parts an effect runs on alone, each with a number

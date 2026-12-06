@@ -37,6 +37,8 @@ add_subdirectory(cli)
 add_subdirectory(tools/libppuc-check)
 
 if(PPUC_CONFIG_BUILD_APP)
+    # WS2812FX, the LED effects io-boards runs, for the LED effect preview (libs/WS2812FX).
+    add_subdirectory(libs/WS2812FX)
     # Multimedia: the library's preview plays videos and sounds in place.
     find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets)
     # Qt PDF, where it is installed: the library's preview shows a PDF (a scanned manual)

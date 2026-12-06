@@ -38,6 +38,7 @@
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
+#include "LedEffectPreview.h"
 #include "SourcesPage.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
@@ -1173,6 +1174,15 @@ void ComponentEditor::rebuild()
     m_issues->setStyleSheet(QStringLiteral("color: #b02020;"));
     m_issues->hide();
     m_layout->addWidget(m_issues);
+    // An LED effect plays above its fields, as io-boards will play it, and follows each edit.
+    if (component->kind == ComponentKind::LedEffect) {
+        auto* preview = new LedEffectPreview(m_content);
+        const std::string id = m_id;
+        preview->setSource([this, id] {
+            return m_game ? ledEffectRun(*m_game, id) : std::optional<LedEffectRun>();
+        });
+        m_layout->addWidget(preview);
+    }
 
     if (component->kind == ComponentKind::Rule) {
         m_fields = addRuleSidebar(*component);

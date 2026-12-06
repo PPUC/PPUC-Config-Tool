@@ -28,6 +28,17 @@ listen alle auf.
 - **Gamma-Korrektur**, **Ausblendrate** (0-7) und **Größe** (0-3) verfeinern manche Muster;
   nicht gesetzt, gilt der eigene Wert des Musters.
 
+## Die Vorschau
+
+Die Seite eines LED-Effekts spielt ihn über seinen Feldern ab, und `Übersichten -> LED-Effekte`
+spielt den der aktuellen Zeile unter der Tabelle: eine Reihe LEDs über das ganze Fenster, so
+viele, wie das Segment des Effekts hat, ohne Segment die Anzahl LEDs des ganzen Strings. Sie
+läuft mit WS2812FX, der Bibliothek, die io-boards ausführt, in der Version, mit der io-boards
+gebaut wird, mit Muster, Farben, Geschwindigkeit, Reverse, Gamma, Fade-Rate und Größe des
+Effekts, so wie libppuc sie sendet: Was du siehst, tut der String. Sie folgt jeder Änderung
+sofort. Ein Effekt mit Dauer läuft so lange, bleibt einen Moment dunkel und beginnt von vorn. Die
+Helligkeit des Strings bleibt außen vor: Die Vorschau zeigt volle Helligkeit.
+
 ## Segmente eines LED-Strings
 
 Bei einem LED-String teilt `Segmente` ihn in Teile, auf denen ein Effekt allein läuft, jedes mit

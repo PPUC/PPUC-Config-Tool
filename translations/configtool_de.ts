@@ -1894,6 +1894,21 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::LedEffectPreview</name>
+    <message>
+        <source>No LEDs: give the string its number of LEDs to see the effect.</source>
+        <translation>Keine LEDs: Gib dem String seine Anzahl LEDs, um den Effekt zu sehen.</translation>
+    </message>
+    <message>
+        <source>%1 on segment %2 of %3, LEDs %4 to %5, as io-boards plays it</source>
+        <translation>%1 auf Segment %2 von %3, LEDs %4 bis %5, wie io-boards es spielt</translation>
+    </message>
+    <message>
+        <source>%1 on all %2 LEDs of %3, as io-boards plays it</source>
+        <translation>%1 auf allen %2 LEDs von %3, wie io-boards es spielt</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::LuaEditor</name>
     <message>
         <source>Add Handler</source>

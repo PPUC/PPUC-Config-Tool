@@ -84,6 +84,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   sheets, tips and strategy guides found for the game, each with a tag to cite it by and a note on
   how far to trust it, and the project's other documents, moved there from the Media page. The
   overview asks for the original manual until there is one; nothing of it is exported.
+- An LED effect plays in a preview, on its page and below the LED effects' table: a line of
+  LEDs across the window, as many as its segment or string has, run by WS2812FX at io-boards'
+  version (`libs/WS2812FX`) with the effect's settings as libppuc sends them.
 - The tree lists a string's LEDs by their position on it, and its LED effects under `Effects`,
   first.
 - LED positions count from 1 everywhere in the tool (the LED's form and table, segments, GI runs,

@@ -36,6 +36,8 @@ public:
     void setIssues(const std::vector<validate::Issue>& issues);
 
     [[nodiscard]] model::ComponentKind kind() const { return m_kind; }
+    // The LED effects' table plays the current row's effect.
+    [[nodiscard]] class LedEffectPreview* preview() const { return m_preview; }
     [[nodiscard]] QTableWidget* table() const { return m_table; }
     [[nodiscard]] std::vector<std::string> selectedIds() const;
     void selectIds(const std::vector<std::string>& ids);
@@ -89,6 +91,7 @@ private:
 
     QLabel* m_title = nullptr;
     QTableWidget* m_table = nullptr;
+    class LedEffectPreview* m_preview = nullptr;
 };
 
 } // namespace ppucconfig::app

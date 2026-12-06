@@ -64,6 +64,9 @@ ctest --test-dir build --output-on-failure
 - yaml-cpp is fetched at the commit libppuc pins, miniz at a release, Lua at ppuc's
   `LUA_VERSION` (`cmake/`); set `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` /
   `PPUC_CONFIG_LUA_DIR` to build offline.
+- `libs/WS2812FX/` vendors WS2812FX at the commit io-boards' `platformio.ini` pins (for the LED
+  effect preview), with desktop stand-ins for Arduino and Adafruit_NeoPixel. When io-boards moves
+  its pin, copy the five `src/` files of that commit there (README.md says which).
 - `libppuc-check` and its tests are built when `../libppuc` (or `PPUC_CONFIG_LIBPPUC_DIR`) has its
   dependencies staged. The workspace games (`../ppuc_games`, `../trinity`) are tested when they
   are checked out beside this repository, and skipped otherwise.

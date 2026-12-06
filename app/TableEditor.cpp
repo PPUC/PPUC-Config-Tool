@@ -25,6 +25,7 @@
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "FieldWidgets.h"
+#include "LedEffectPreview.h"
 #include "Translations.h"
 
 namespace ppucconfig::app {
@@ -179,6 +180,10 @@ TableEditor::TableEditor(QWidget* parent)
     help->setEnabled(false);
     layout->addWidget(help);
     layout->addWidget(m_table, 1);
+    // The LED effects' table plays the current row's effect below it.
+    m_preview = new LedEffectPreview(this);
+    m_preview->hide();
+    layout->addWidget(m_preview);
 
     m_table->setObjectName(QStringLiteral("componentTable"));
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -302,6 +307,15 @@ void TableEditor::show(const model::Game* game, ComponentKind kind)
     m_game = game;
     m_kind = kind;
     rebuild();
+    // The preview follows the current row, whichever it is when it asks.
+    m_preview->setVisible(kind == ComponentKind::LedEffect);
+    m_preview->setSource(kind == ComponentKind::LedEffect
+                             ? std::function<std::optional<LedEffectRun>()>([this] {
+                                   const std::string id = idOfRow(m_table->currentRow());
+                                   return m_game && !id.empty() ? ledEffectRun(*m_game, id)
+                                                                : std::optional<LedEffectRun>();
+                               })
+                             : std::function<std::optional<LedEffectRun>()>());
 
     if (sameKind) {
         if (sortColumn >= 0 && sortColumn < m_table->columnCount()) {

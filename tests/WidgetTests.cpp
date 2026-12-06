@@ -46,6 +46,8 @@
 #include "HandbookWindow.h"
 #include "AssetBrowser.h"
 #include "SourcesPage.h"
+#include "LedEffectPreview.h"
+#include "TableEditor.h"
 #include "model/IniTiers.h"
 #include "ZoomPicture.h"
 #include "model/Sources.h"
@@ -2465,6 +2467,79 @@ void testLedTreeOrder()
     expect(positions == std::vector<int64_t>{0, 2, 3, 9}, "its LEDs by position");
 }
 
+// An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.
+void testLedEffectPreview()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    window.applyEdit(edit::setField(*window.game(), string, "amount", Value::integer(12)));
+    std::string effect;
+    window.applyEdit(edit::addComponent(*window.game(), ComponentKind::LedEffect, string, &effect));
+    Value red = Value::list();
+    red.push(Value::string("FF0000"));
+    window.applyEdit(edit::setField(*window.game(), effect, "colors", red));
+    window.applyEdit(edit::setField(*window.game(), effect, "effect", Value::integer(0)));
+    window.selectComponent(effect);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* preview = window.editor()->findChild<app::LedEffectPreview*>();
+    expect(preview != nullptr, "the effect's page plays it");
+    preview->advance(100);
+    std::vector<uint32_t> leds = preview->colors();
+    expect(preview->ledCount() == 12 && leds.size() == 12 &&
+               std::all_of(leds.begin(), leds.end(),
+                           [](uint32_t c) { return (c >> 16) >= 0xF0 && (c & 0xFFFF) == 0; }),
+           "static red on all 12 LEDs of the string: " + std::to_string(preview->ledCount()) + " " +
+               (leds.empty() ? std::string("none") : std::to_string(leds.front())));
+
+    // Blink: on and off in turn, as the edit says, without leaving the page.
+    window.applyEdit(edit::setField(*window.game(), effect, "effect", Value::integer(1)));
+    window.applyEdit(edit::setField(*window.game(), effect, "speed", Value::integer(1000)));
+    preview->play(*app::ledEffectRun(*window.game(), effect));
+    std::set<uint32_t> seen;
+    for (int step = 0; step < 30; ++step) {
+        preview->advance(100);
+        seen.insert(preview->colors().front() >> 16 >= 0xF0 ? 1u : preview->colors().front());
+    }
+    expect(seen.count(1u) && seen.count(0), "blink turns the LEDs on and off");
+    window.applyEdit(edit::setField(*window.game(), effect, "effect", Value::integer(12)));
+    preview->play(*app::ledEffectRun(*window.game(), effect));
+    preview->advance(700);
+    preview->update();
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-led-effect.png").string()));
+
+    // On a segment: its LEDs only.
+    Value segments = Value::list();
+    Value range = Value::map();
+    range.set("number", Value::integer(2));
+    range.set("from", Value::integer(3));
+    range.set("to", Value::integer(7));
+    segments.push(range);
+    window.applyEdit(edit::setField(*window.game(), string, "segments", segments));
+    window.applyEdit(edit::setField(*window.game(), effect, "segment", Value::integer(2)));
+    const std::optional<app::LedEffectRun> run = app::ledEffectRun(*window.game(), effect);
+    expect(run && run->ledCount == 5 && run->segment == 2 && run->first == 3,
+           "segment 2: LEDs 4 to 8, five of them");
+
+    // The options as libppuc builds them.
+    Value fields = Value::map();
+    fields.set("reverse", Value::integer(1));
+    fields.set("fadeRate", Value::integer(3));
+    fields.set("size", Value::integer(2));
+    expect(app::ledEffectOptions(fields) == (0x80 | (3 << 4) | (2 << 1)),
+           "reverse, fade rate and size as options");
+
+    // The LED effects' table plays its current row.
+    window.selectTable(ComponentKind::LedEffect);
+    settle();
+    expect(window.tableEditor()->preview() && !window.tableEditor()->preview()->isHidden(),
+           "the effects' table has the preview");
+}
+
 void testMonitors()
 {
     // The display page's sections for people, both expert settings.
@@ -2693,6 +2768,7 @@ int main(int argc, char** argv)
     testIssueLinks();
     testLibrary();
     testMonitors();
+    testLedEffectPreview();
     testLedTreeOrder();
     testSources();
     testProjectFolderInTheWindow();
