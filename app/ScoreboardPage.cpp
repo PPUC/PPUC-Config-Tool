@@ -2,6 +2,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -195,6 +196,24 @@ ScoreboardPage::~ScoreboardPage()
         m_process->disconnect(this);
         m_process->kill();
         m_process->waitForFinished(1000);
+    }
+    // The page is built again whenever the project is (a save, another
+    // program writing it): the video modes' window stays open. Its process
+    // and its game folder go to the application until it closes.
+    if (m_player) {
+        m_player->disconnect(this);
+        if (m_player->state() == QProcess::NotRunning) {
+            delete m_player;
+        } else {
+            m_player->setParent(QCoreApplication::instance());
+            QTemporaryDir* folder = m_playFolder.release();
+            QProcess* player = m_player;
+            connect(player, &QProcess::finished, player, [player, folder] {
+                delete folder;
+                player->deleteLater();
+            });
+        }
+        m_player = nullptr;
     }
 }
 
@@ -552,6 +571,7 @@ void ScoreboardPage::playVideoModes()
     }
     if (!m_player) {
         m_player = new QProcess(this);
+        m_player->setObjectName(QStringLiteral("videoPlay"));
         m_player->setProcessChannelMode(QProcess::MergedChannels);
         connect(m_player, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
             const QStringList lines = QString::fromUtf8(m_player->readAll()).trimmed().split(QLatin1Char('\n'));

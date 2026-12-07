@@ -18,7 +18,11 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QPointer>
+#include <QTemporaryDir>
 #include <QPdfWriter>
 #include <QImage>
 #include <QTimer>
@@ -3022,6 +3026,43 @@ void testScoreboardPage()
     window.undo();
     settle();
     expect(runtime::scoreboardFacts(*window.game(), variant).fields == 3, "and back with undo");
+
+    // The video modes' window outlives the page: the project written again
+    // builds the page again while ppuc-video-play (here a stand-in that
+    // waits) still runs; it must not be killed, nor report to the old page.
+#ifndef Q_OS_WIN
+    {
+        QTemporaryDir fake;
+        const QString pinmame = QDir(fake.path()).filePath(QStringLiteral("ppuc-pinmame"));
+        const QString play = QDir(fake.path()).filePath(QStringLiteral("ppuc-video-play"));
+        for (const QString& path : {pinmame, play}) {
+            QFile script(path);
+            expect(script.open(QIODevice::WriteOnly), "the stand-in is written");
+            script.write(path == play ? "#!/bin/sh\nsleep 2\necho closed\n" : "#!/bin/sh\n");
+            script.close();
+            script.setPermissions(script.permissions() | QFileDevice::ExeOwner);
+        }
+        app::RunSettings settings = app::loadRunSettings();
+        const app::RunSettings before = settings;
+        settings.ppucPinmame = pinmame;
+        app::saveRunSettings(settings);
+        page = window.editor()->findChild<app::ScoreboardPage*>();
+        page->findChild<QToolButton*>(QStringLiteral("playVideoModes"))->click();
+        QPointer<QProcess> player = page->findChild<QProcess*>(QStringLiteral("videoPlay"));
+        expect(player && player->program() == play && player->waitForStarted(2000),
+               "the stand-in plays the video modes");
+        QPointer<app::ScoreboardPage> oldPage = page;
+        window.selectComponent(runtime::variants(*window.game()).front()->id);
+        window.selectPage("overview");
+        settle();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        expect(oldPage.isNull(), "the page is gone");
+        expect(player && player->state() != QProcess::NotRunning, "the video modes still play");
+        expect(waitFor([&] { QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); return player.isNull(); }),
+               "and close by themselves, the old page untouched");
+        app::saveRunSettings(before);
+    }
+#endif
 }
 
 // Another program changes the open project folder (Claude Code, git, ppuc-config): the window
