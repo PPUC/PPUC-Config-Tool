@@ -161,7 +161,9 @@ std::vector<ComponentKind> childKinds(ComponentKind kind)
 bool changesStructure(const std::string& key)
 {
     return key == "board" || key == "type" || key == "ledRole" || key == "string" ||
-           key == "output" || key == "matrix" || key == "image";
+           key == "output" || key == "matrix" || key == "image" ||
+           // A rule's Lua or Blockly: the page shows what goes with it.
+           key == "editorMode";
 }
 
 } // namespace

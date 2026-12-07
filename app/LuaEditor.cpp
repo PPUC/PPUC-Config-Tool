@@ -597,6 +597,9 @@ LuaEditor::LuaEditor(QWidget* parent)
                                "game's switches, coils and lamps by name."),
                             this);
     help->setEnabled(false);
+    // Wrapped: a narrow editor beside the rule's details must not be widened by it.
+    help->setWordWrap(true);
+    help->setMinimumWidth(0);
     bar->addWidget(help, 1);
     layout->addLayout(bar);
     layout->addWidget(m_text, 1);

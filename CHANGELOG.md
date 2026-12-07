@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A rule's page: its details beside the Lua fit their width (narrower Lua, no part of them cut
+  off), and a rebuilt page no longer leaves its old Details button behind.
 - Rules made with config-tool's Blockly: their Lua is made from their blocks with Blockly's own
   Lua generator and config-tool's blocks, run in Qt's JavaScript engine (no browser). A Lua that
   differs from its blocks is a warning; the rule's page makes it from the blocks again or makes

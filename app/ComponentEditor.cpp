@@ -1133,19 +1133,32 @@ void ComponentEditor::setIssues(const std::vector<validate::Issue>& issues)
     }
 }
 
-void ComponentEditor::rebuild()
+namespace {
+
+// Empties a layout, the widgets of its nested layouts too (a row of buttons): left behind, they
+// would stay on the page where they were, over the next one.
+void clearLayout(QLayout* layout)
 {
-    m_filling = true;
-    // The old form goes as a whole: its widgets hold lambdas over the component they showed.
     QLayoutItem* item = nullptr;
-    while ((item = m_layout->takeAt(0)) != nullptr) {
+    while ((item = layout->takeAt(0)) != nullptr) {
         if (QWidget* widget = item->widget()) {
             // Hidden now, deleted later: it may be the widget whose signal led here.
             widget->hide();
             widget->deleteLater();
+        } else if (QLayout* nested = item->layout()) {
+            clearLayout(nested);
         }
         delete item;
     }
+}
+
+} // namespace
+
+void ComponentEditor::rebuild()
+{
+    m_filling = true;
+    // The old form goes as a whole: its widgets hold lambdas over the component they showed.
+    clearLayout(m_layout);
     m_issues = nullptr;
     m_overview = nullptr;
     m_form = nullptr;
@@ -1502,7 +1515,8 @@ QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
     toggle->setText(tr("Details"));
     toggle->setToolTip(tr("Shows or hides the rule's title, order, kind, variants and "
                           "description beside the Lua"));
-    bar->addWidget(toggle);
+    // At the right edge, above the details it shows, also while the summary is hidden.
+    bar->addWidget(toggle, 0, Qt::AlignRight);
     m_layout->addLayout(bar);
 
     auto* splitter = new QSplitter(Qt::Horizontal, m_content);
@@ -1516,7 +1530,10 @@ QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
     sidebar->setObjectName(QStringLiteral("ruleDetailsBox"));
     sidebar->setWidgetResizable(true);
     sidebar->setFrameShape(QFrame::NoFrame);
-    sidebar->setMinimumWidth(220);
+    sidebar->setMinimumWidth(240);
+    // The fields fit the sidebar's width, however narrow: never a part out of sight.
+    sidebar->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    code->setMinimumWidth(320);
     auto* fields = new QWidget(sidebar);
     auto* layout = new QVBoxLayout(fields);
     layout->setContentsMargins(6, 0, 0, 0);
@@ -1524,7 +1541,7 @@ QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
     splitter->addWidget(code);
     splitter->addWidget(sidebar);
     splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 1);
+    splitter->setStretchFactor(1, 2);
     m_layout->addWidget(splitter, 1);
 
     QSettings settings;
@@ -1533,7 +1550,7 @@ QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
     if (!sizes.isEmpty()) {
         splitter->restoreState(sizes);
     } else {
-        splitter->setSizes({600, 300});
+        splitter->setSizes({560, 380});
     }
     sidebar->setVisible(open);
     summaryLabel->setVisible(!open);

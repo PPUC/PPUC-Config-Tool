@@ -2723,6 +2723,10 @@ void testBlocklyRules()
     expect(model::textField(window.game()->find(rule)->fields, "editorMode") == "lua" &&
                !blockly::isBlocklyRule(*window.game()->find(rule)),
            "a Lua rule from now on");
+    // The page was rebuilt each time: its row of buttons with it, not left behind on it.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->findChildren<QToolButton*>(QStringLiteral("ruleDetails")).size() == 1,
+           "one Details button after the page was rebuilt");
 }
 
 // A custom game's Scoreboard page: the values and where they are set, the preview's arguments,
