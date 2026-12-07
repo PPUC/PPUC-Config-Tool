@@ -2462,10 +2462,6 @@
         <translation>Mit ppuc-pinmame spielen</translation>
     </message>
     <message>
-        <source>ppuc-pinmame was not found. Set where it is in Settings, under Run.</source>
-        <translation type="vanished">ppuc-pinmame wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
-    </message>
-    <message>
         <source>Variant</source>
         <translation>Variante</translation>
     </message>
@@ -2572,10 +2568,6 @@
     <message>
         <source>Play In Visual Pinball X</source>
         <translation>In Visual Pinball X spielen</translation>
-    </message>
-    <message>
-        <source>Visual Pinball X was not found. Set where it is in Settings, under Run.</source>
-        <translation>Visual Pinball X wurde nicht gefunden. Gib in den Einstellungen unter Ausführen an, wo es liegt.</translation>
     </message>
     <message>
         <source>Only a custom game (a variant with the engine script) plays in Visual Pinball X; the project has none.</source>
@@ -2719,6 +2711,22 @@
     <message>
         <source>ppuc-pinmame</source>
         <translation>ppuc-pinmame</translation>
+    </message>
+    <message>
+        <source>Not found: choose Visual Pinball X</source>
+        <translation>Nicht gefunden: Visual Pinball X auswählen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X (on macOS its .app), installed or built: kept for the next run, as in Settings under Run. Its PPUC plugin must be enabled.</source>
+        <translation>Visual Pinball X (unter macOS seine .app), installiert oder gebaut: Es wird für den nächsten Lauf behalten, wie in den Einstellungen unter Ausführen. Sein PPUC-Plugin muss aktiviert sein.</translation>
+    </message>
+    <message>
+        <source>Choose Visual Pinball X</source>
+        <translation>Visual Pinball X auswählen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X</source>
+        <translation>Visual Pinball X</translation>
     </message>
     <message>
         <source>Visual Pinball X tables (*.vpx);;All files (*)</source>

@@ -1707,14 +1707,7 @@ void MainWindow::playInVpx()
     if (!m_game) {
         return;
     }
-    const RunSettings settings = loadRunSettings();
-    const QString program = findVpx(settings);
-    if (program.isEmpty()) {
-        QMessageBox::warning(this, tr("Play In Visual Pinball X"),
-                             tr("Visual Pinball X was not found. Set where it is in Settings, "
-                                "under Run."));
-        return;
-    }
+    RunSettings settings = loadRunSettings();
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Play In Visual Pinball X"));
     dialog.setObjectName(QStringLiteral("playVpxDialog"));
@@ -1737,6 +1730,29 @@ void MainWindow::playInVpx()
         current && current->kind == ComponentKind::Variant) {
         variant->setCurrentIndex(std::max(0, variant->findData(fromUtf8(current->id))));
     }
+    // Visual Pinball X is not part of the tool: the one installed or built, where it is. Chosen
+    // here it is kept, as in Settings under Run.
+    auto* program = new QLineEdit(findVpx(settings), &dialog);
+    program->setObjectName(QStringLiteral("vpx"));
+    program->setPlaceholderText(tr("Not found: choose Visual Pinball X"));
+    program->setToolTip(tr("Visual Pinball X (on macOS its .app), installed or built: kept for "
+                           "the next run, as in Settings under Run. Its PPUC plugin must be "
+                           "enabled."));
+    auto* chooseProgram = new QPushButton(tr("Choose..."), &dialog);
+    connect(chooseProgram, &QPushButton::clicked, &dialog, [&dialog, program] {
+        const QString start = program->text().isEmpty()
+                                  ? QStringLiteral("/Applications")
+                                  : QFileInfo(program->text()).path();
+        const QString path =
+            QFileDialog::getOpenFileName(&dialog, tr("Choose Visual Pinball X"), start);
+        if (!path.isEmpty()) {
+            program->setText(path);
+        }
+    });
+    auto* programRow = new QHBoxLayout;
+    programRow->addWidget(program, 1);
+    programRow->addWidget(chooseProgram);
+    form->addRow(tr("Visual Pinball X"), programRow);
     form->addRow(tr("Custom game"), variant);
     // The table: the one in the variant's table folder, else the one remembered for it.
     auto tableKey = [](const QString& id) { return QStringLiteral("run/vpxTable/") + id; };
@@ -1781,9 +1797,26 @@ void MainWindow::playInVpx()
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+    // Play only with a program that runs and a table.
+    const auto checkReady = [program, table, buttons] {
+        const bool runs = isRunnable(program->text().trimmed());
+        buttons->button(QDialogButtonBox::Ok)
+            ->setEnabled(runs && !table->text().trimmed().isEmpty());
+        program->setStyleSheet(runs || program->text().trimmed().isEmpty()
+                                   ? QString()
+                                   : QStringLiteral("color: #b02020"));
+    };
+    connect(program, &QLineEdit::textChanged, &dialog, checkReady);
+    connect(table, &QLineEdit::textChanged, &dialog, checkReady);
+    checkReady();
     dialog.resize(560, dialog.sizeHint().height());
     if (dialog.exec() != QDialog::Accepted || table->text().trimmed().isEmpty()) {
         return;
+    }
+    const QString chosen = program->text().trimmed();
+    if (chosen != findVpx(settings)) {
+        settings.vpx = chosen;
+        saveRunSettings(settings);
     }
     const QString tablePath = table->text().trimmed();
     const QString id = variant->currentData().toString();
@@ -1805,7 +1838,7 @@ void MainWindow::playInVpx()
     }
     auto* window = new RunWindow(tr("Visual Pinball X: %1").arg(variant->currentText()), this);
     window->show();
-    window->start(program, vpxArguments(tablePath, settings.vpxPrefs));
+    window->start(appExecutable(chosen), vpxArguments(tablePath, settings.vpxPrefs));
 }
 
 void MainWindow::exportToStick()

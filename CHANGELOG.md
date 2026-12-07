@@ -5,8 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
-- Play With ppuc-pinmame shows which ppuc-pinmame it runs, with `Choose...`: one chosen there is
-  kept as in Settings -> Run. Without one found, the dialog opens anyway and asks for it instead of
+- Play With ppuc-pinmame and Play In Visual Pinball X show which program they run, with
+  `Choose...`: one chosen there is kept as in Settings -> Run. Without one found, the dialog opens anyway and asks for it instead of
   only warning.
 - The overview's count of a step's errors or warnings is a link: the Issues panel lists just
   those and the first opens; `Show All Issues` lists them all again.

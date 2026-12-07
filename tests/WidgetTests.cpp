@@ -2715,6 +2715,9 @@ void testRunHelpers()
     expect(app::findPpucPinmame(settings) == settings.ppucPinmame &&
                !app::isRunnable(app::findPpucPinmame(settings)),
            "a set ppuc-pinmame that is gone is shown as set, and Play waits for another");
+    settings.vpx = QString::fromStdString((folder.path() / "Gone.app").string());
+    expect(!app::isRunnable(app::findVpx(settings)),
+           "so does a set Visual Pinball X that is gone");
 
     auto* window = new app::RunWindow(QStringLiteral("echo"));
     window->start(QStringLiteral("/bin/echo"), {QStringLiteral("hello from ppuc")});
