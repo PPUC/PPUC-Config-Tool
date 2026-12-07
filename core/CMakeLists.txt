@@ -29,6 +29,7 @@ add_library(ppuc_config_core STATIC
     runtime/Library.cpp
     runtime/Packs.cpp
     runtime/RuntimePart.cpp
+    runtime/Scoreboard.cpp
     runtime/Variants.cpp
     runtime/Wiring.cpp
     text/Message.cpp

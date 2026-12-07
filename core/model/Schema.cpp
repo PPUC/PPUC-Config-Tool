@@ -520,7 +520,8 @@ std::vector<std::string_view> variantPages(std::string_view engine)
     // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
     // follow its coil numbers. What the game needs first, the experts' last.
     if (engine == "script") {
-        return {"emGame", "packs", "display", "media", "menu", "tilt", "ballSave", "switchGroups"};
+        return {"emGame", "packs",    "display", "scoreboard", "media",
+                "menu",   "tilt",     "ballSave", "switchGroups"};
     }
     return {"packs",           "display", "media", "menu", "tilt", "ballSave", "switchGroups",
             "coilGiMappings"};

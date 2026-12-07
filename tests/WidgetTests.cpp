@@ -9,6 +9,8 @@
 #include <QTextBrowser>
 #include <QAction>
 #include <QPainter>
+#include <QBuffer>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QPdfWriter>
 #include <QImage>
@@ -66,6 +68,8 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "ScoreboardPage.h"
+#include "runtime/Scoreboard.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
@@ -2674,6 +2678,113 @@ void testMonitors()
            "on Operation, where it is cleared");
 }
 
+// A custom game's Scoreboard page: the values and where they are set, the preview's arguments,
+// ppuc's preview when it is there, and scoreboard.yaml edited as one undo step.
+void testScoreboardPage()
+{
+    app::MainWindow window;
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    const std::string prefix = runtime::variantFilesPrefix(variant) + "scoreboard/";
+    const auto file = [&](const std::string& name, const std::string& bytes) {
+        model::Asset asset;
+        asset.bytes = std::make_shared<const std::string>(bytes);
+        window.applyEdit(edit::setAsset(*window.game(), prefix + name, std::move(asset)));
+    };
+    window.selectComponent(variant);
+    window.selectPage("scoreboard");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.editor()->shownPage() == "scoreboard" &&
+               window.editor()->findChild<QLabel*>(QStringLiteral("noScoreboard")),
+           "a custom game has the page, which says how to add a scoreboard");
+
+    // A small layout ppuc can draw: a frame and the scores, a value of a rule, a variable.
+    QImage frame(320, 180, QImage::Format_ARGB32);
+    frame.fill(QColor(0x60, 0x40, 0x20));
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    frame.save(&buffer, "PNG");
+    file("frame.png", std::string(png.constData(), static_cast<std::size_t>(png.size())));
+    // ppuc draws only with a font: one of the system's, where there is one.
+    std::string fontLine;
+    for (const char* candidate : {"/System/Library/Fonts/Supplemental/Arial.ttf",
+                                  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                                  "C:/Windows/Fonts/arial.ttf"}) {
+        if (const std::optional<std::string> font = io::readTextFile(candidate)) {
+            file("Font.ttf", *font);
+            fontLine = "  font: Font.ttf\n";
+            break;
+        }
+    }
+    file("scoreboard.yaml", R"(scoreboard:
+  size: [320, 180]
+  frame: frame.png
+)" + fontLine + R"(  window: [40, 20, 240, 120]
+  fields:
+    - {type: current_score, x: 160, y: 160, size: 24, width: 200}
+    - {type: text, text: "{value.charge}", x: 160, y: 10, size: 12}
+    - {type: text, text: "Rank {player.rank}", x: 10, y: 10, size: 12, align: left}
+)");
+    const std::string rule = window.addRule(variant, runtime::kRuleGame);
+    window.applyEdit(edit::setAttachment(*window.game(), rule, "lua",
+                                         "kit.scoreboard.set(\"charge\", \"Full\")\n"));
+    window.selectComponent(variant);
+    window.selectPage("scoreboard");
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* page = window.editor()->findChild<app::ScoreboardPage*>();
+    expect(page && page->facts().present && page->facts().missing.empty(),
+           "the page shows the scoreboard");
+    QTableWidget* values = page->valueTable();
+    expect(values->rowCount() == 1 && values->item(0, 0)->text() == QLatin1String("charge") &&
+               values->item(0, 1)->text() == QLatin1String("New Rule"),
+           "the value and the rule that sets it");
+    values->item(0, 2)->setText(QStringLiteral("Half"));
+    const QStringList arguments = page->previewArguments();
+    expect(arguments.join(QLatin1Char(' ')).contains(QLatin1String("--set charge=Half")) &&
+               arguments.join(QLatin1Char(' ')).contains(QLatin1String("--var rank=1")) &&
+               arguments.contains(QLatin1String("--free-play")),
+           "the preview gets the made-up values");
+
+    // ppuc's own preview, when it is built beside this repository (ppuc/ppuc/).
+    const QString built = QString::fromStdString(
+        (std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / ".." / ".." / ".." / "ppuc" / "ppuc" /
+         "ppuc-scoreboard-preview")
+            .lexically_normal()
+            .string());
+    if (QFileInfo(built).isExecutable()) {
+        QSettings().setValue(QString::fromLatin1(app::kScoreboardPreviewKey), built);
+    }
+    const QString program = app::findScoreboardPreview(app::RunSettings{});
+    if (!fontLine.empty() && !program.isEmpty() && QFileInfo(program).isExecutable()) {
+        expect(page->renderPreview(), "the preview starts");
+        for (int i = 0; i < 400 && page->isRendering(); ++i) {
+            QEventLoop wait;
+            QTimer::singleShot(25, &wait, &QEventLoop::quit);
+            wait.exec();
+        }
+        settle();
+        expect(!page->picture()->picture().isNull() &&
+                   page->picture()->picture().width() == 320,
+               "ppuc drew the scoreboard");
+        std::printf("scoreboard preview drawn by %s\n", program.toUtf8().constData());
+    }
+    QSettings().remove(QString::fromLatin1(app::kScoreboardPreviewKey));
+
+    // scoreboard.yaml edited here: one step, undone as one.
+    expect(!page->applyLayout(QStringLiteral("scoreboard: [unclosed")), "no YAML, no change");
+    expect(page->applyLayout(QStringLiteral("scoreboard:\n  size: [320, 180]\n  fields: []\n")),
+           "applied");
+    settle();
+    expect(runtime::scoreboardFacts(*window.game(), variant).fields == 0, "the layout changed");
+    window.undo();
+    settle();
+    expect(runtime::scoreboardFacts(*window.game(), variant).fields == 3, "and back with undo");
+}
+
 // Another program changes the open project folder (Claude Code, git, ppuc-config): the window
 // notices it, reloads when told to, and Save asks before it writes over the change.
 void testChangedOnDisk()
@@ -2915,6 +3026,7 @@ int main(int argc, char** argv)
     testHelpAndWires();
     testRunHelpers();
     testChangedOnDisk();
+    testScoreboardPage();
     testOverviewAndNewProject();
     testIssueLinks();
     testLibrary();

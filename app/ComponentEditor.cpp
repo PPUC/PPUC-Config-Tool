@@ -39,6 +39,7 @@
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "LedEffectPreview.h"
+#include "ScoreboardPage.h"
 #include "SourcesPage.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
@@ -812,6 +813,9 @@ QString ComponentEditor::pageTitle(const std::string& page)
     if (page == "media") {
         return tr("Media");
     }
+    if (page == "scoreboard") {
+        return tr("Scoreboard");
+    }
     if (page == "playfield") {
         return tr("Playfield");
     }
@@ -1050,6 +1054,8 @@ std::string ComponentEditor::pageOfField(const Component& component, const std::
         if (component.kind == ComponentKind::Variant && page.rfind("display:", 0) == 0) {
             page = "display";
         }
+    } else if (field == "scoreboard") {
+        page = "scoreboard";
     } else if (field.rfind("ioBoards.switchGroups", 0) == 0) {
         page = "switchGroups";
     } else if (field.rfind("ioBoards.coilGiMappings", 0) == 0) {
@@ -1237,6 +1243,14 @@ void ComponentEditor::rebuild()
             addLibrary();
         } else if (m_page == "monitors") {
             addMonitors();
+        } else if (m_page == "scoreboard") {
+            auto* scoreboard = new ScoreboardPage(
+                m_game, m_id, [this](edit::Command command) { emitEdit(std::move(command)); },
+                m_content);
+            const std::string id = m_id;
+            connect(scoreboard, &ScoreboardPage::mediaRequested, this,
+                    [this, id] { Q_EMIT openPageRequested(id, "media"); });
+            m_layout->addWidget(scoreboard, 1);
         } else if (m_page == "sources") {
             m_layout->addWidget(
                 new SourcesPage(
@@ -1273,7 +1287,7 @@ void ComponentEditor::rebuild()
                                 m_content),
                             1);
     } else if (m_page != "wiring" && m_page != "playfield" && m_page != "media" &&
-               m_page != "library" && m_page != "sources") {
+               m_page != "library" && m_page != "sources" && m_page != "scoreboard") {
         // A page of fields keeps them at the top; a page that is one view (the wiring, the
         // playfield, the media, the library, the sources) gives it the whole height.
         m_layout->addStretch(1);

@@ -98,6 +98,28 @@ QString findPpucPinmame(const RunSettings& settings)
                           QStringLiteral("/opt/ppuc/ppuc-pinmame")});
 }
 
+QString findScoreboardPreview(const RunSettings& settings)
+{
+    const QString chosen = QSettings().value(QString::fromLatin1(kScoreboardPreviewKey)).toString();
+    if (!chosen.isEmpty()) {
+        return chosen;
+    }
+    const QString name = QStringLiteral("ppuc-scoreboard-preview");
+    if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
+        const QString beside = QFileInfo(ppuc).dir().filePath(name);
+        if (QFileInfo(beside).isExecutable()) {
+            return beside;
+        }
+    }
+    const QString onPath = QStandardPaths::findExecutable(name);
+    if (!onPath.isEmpty()) {
+        return onPath;
+    }
+    return firstExisting({QStringLiteral("/usr/local/bin/ppuc-scoreboard-preview"),
+                          QStringLiteral("/usr/bin/ppuc-scoreboard-preview"),
+                          QStringLiteral("/opt/ppuc/ppuc-scoreboard-preview")});
+}
+
 QString findVpx(const RunSettings& settings)
 {
     if (!settings.vpx.isEmpty()) {

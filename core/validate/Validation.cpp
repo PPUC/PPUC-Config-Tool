@@ -11,6 +11,7 @@
 #include "model/LuaApi.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Scoreboard.h"
 #include "runtime/Variants.h"
 #include "validate/LuaCheck.h"
 
@@ -760,6 +761,27 @@ std::vector<Issue> validate(const Game& game)
             }
             if (!known(issue)) {
                 issues.push_back(std::move(issue));
+            }
+        }
+        // A custom game's scoreboard: its layout read, and every file it names there.
+        if (runtime::variantEngine(*variant) == "script") {
+            const runtime::ScoreboardFacts scoreboard =
+                runtime::scoreboardFacts(game, variant->id);
+            const auto add = [&](text::Message text) {
+                issues.push_back({Severity::Error, variant->id, "scoreboard", text::render(text),
+                                  0, std::move(text)});
+            };
+            if (!scoreboard.error.empty()) {
+                add(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "The scoreboard cannot be read: %1"),
+                                  scoreboard.error));
+            }
+            for (const std::string& file : scoreboard.missing) {
+                add(text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "The scoreboard names %1, which is not among the game's "
+                                      "files (scoreboard/)"),
+                    file));
             }
         }
     }

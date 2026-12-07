@@ -1330,6 +1330,10 @@
         <translation>Pakete und Regeln</translation>
     </message>
     <message>
+        <source>Scoreboard</source>
+        <translation>Scoreboard</translation>
+    </message>
+    <message>
         <source>Overview</source>
         <translation>Übersicht</translation>
     </message>
@@ -3240,6 +3244,192 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::ScoreboardPage</name>
+    <message>
+        <source>The game has no scoreboard yet. A scoreboard is a folder scoreboard/ among the game&apos;s files: scoreboard.yaml says what goes where, beside it the frame, the pictures and the font (ppuc&apos;s HANDBOOK, &quot;The scoreboard&quot;). Add them on the game&apos;s Media page, as files of the folder scoreboard/.</source>
+        <translation>Das Spiel hat noch kein Scoreboard. Ein Scoreboard ist ein Ordner scoreboard/ unter den Dateien des Spiels: scoreboard.yaml sagt, was wohin kommt, daneben liegen der Rahmen, die Bilder und die Schrift (ppucs HANDBOOK, „The scoreboard“). Füge sie auf der Medien-Seite des Spiels als Dateien des Ordners scoreboard/ hinzu.</translation>
+    </message>
+    <message>
+        <source>Open the Media Page</source>
+        <translation>Medien-Seite öffnen</translation>
+    </message>
+    <message>
+        <source>scoreboard.yaml cannot be read: %1</source>
+        <translation>scoreboard.yaml lässt sich nicht lesen: %1</translation>
+    </message>
+    <message>
+        <source>As ppuc Draws It</source>
+        <translation>So zeichnet ppuc es</translation>
+    </message>
+    <message>
+        <source>Drawing the scoreboard...</source>
+        <translation>Das Scoreboard wird gezeichnet …</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Spieler</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Am Zug</translation>
+    </message>
+    <message>
+        <source>Ball</source>
+        <translation>Ball</translation>
+    </message>
+    <message>
+        <source>Game over</source>
+        <translation>Spiel vorbei</translation>
+    </message>
+    <message>
+        <source>As after a game: attract mode, no game running.</source>
+        <translation>Wie nach einem Spiel: Attract-Modus, kein Spiel läuft.</translation>
+    </message>
+    <message>
+        <source>Free play</source>
+        <translation>Freispiel</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>As written</source>
+        <translation>Wie geschrieben</translation>
+    </message>
+    <message>
+        <source>Callout</source>
+        <translation>Callout</translation>
+    </message>
+    <message>
+        <source>A callout over the scene, as the rules put one there</source>
+        <translation>Ein Callout über der Szene, wie die Regeln ihn dorthin setzen</translation>
+    </message>
+    <message>
+        <source>Values the Rules Set</source>
+        <translation>Werte, die die Regeln setzen</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>Set by</source>
+        <translation>Gesetzt von</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message numerus="yes">
+        <source>Shown in %n field(s); hides %1 while it is not empty.</source>
+        <translation>
+            <numerusform>In %n Feld gezeigt; blendet %1 aus, solange er nicht leer ist.</numerusform>
+            <numerusform>In %n Feldern gezeigt; blendet %1 aus, solange er nicht leer ist.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n field(s)</source>
+        <translation>
+            <numerusform>%n Feld</numerusform>
+            <numerusform>%n Felder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Shown in %n field(s).</source>
+        <translation>
+            <numerusform>In %n Feld gezeigt.</numerusform>
+            <numerusform>In %n Feldern gezeigt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>the game kit</source>
+        <translation>das Spiel-Kit</translation>
+    </message>
+    <message>
+        <source>not found in the rules</source>
+        <translation>in den Regeln nicht gefunden</translation>
+    </message>
+    <message>
+        <source>No rule of the game names it in kit.scoreboard.set(&quot;%1&quot;, ...) or ppuc.scoreboardSet. A rule may still set it under a name it puts together; otherwise the field stays empty.</source>
+        <translation>Keine Regel des Spiels nennt ihn in kit.scoreboard.set("%1", …) oder ppuc.scoreboardSet. Eine Regel kann ihn trotzdem unter einem zusammengesetzten Namen setzen; sonst bleibt das Feld leer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n value(s) not found in the rules: set under a name put together at run time, or not at all.</source>
+        <translation>
+            <numerusform>%n Wert in den Regeln nicht gefunden: zur Laufzeit unter einem zusammengesetzten Namen gesetzt oder gar nicht.</numerusform>
+            <numerusform>%n Werte in den Regeln nicht gefunden: zur Laufzeit unter einem zusammengesetzten Namen gesetzt oder gar nicht.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Player and Ball Variables</source>
+        <translation>Spieler- und Ballvariablen</translation>
+    </message>
+    <message>
+        <source>Variable</source>
+        <translation>Variable</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 × %2, %n field(s).</source>
+        <translation>
+            <numerusform>%1 × %2, %n Feld.</numerusform>
+            <numerusform>%1 × %2, %n Felder.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Edit scoreboard.yaml...</source>
+        <translation>scoreboard.yaml bearbeiten …</translation>
+    </message>
+    <message>
+        <source>Files...</source>
+        <translation>Dateien …</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files on its Media page: the frame, the pictures, the font.</source>
+        <translation>Die Dateien des Spiels auf seiner Medien-Seite: der Rahmen, die Bilder, die Schrift.</translation>
+    </message>
+    <message>
+        <source>No preview: the layout cannot be read.</source>
+        <translation>Keine Vorschau: Das Layout lässt sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>No preview: ppuc-scoreboard-preview, a program of ppuc, was not found beside ppuc-pinmame (Settings, Run) or on the PATH.</source>
+        <translation>Keine Vorschau: ppuc-scoreboard-preview, ein Programm von ppuc, wurde weder neben ppuc-pinmame (Einstellungen, Ausführen) noch im PATH gefunden.</translation>
+    </message>
+    <message>
+        <source>The scoreboard&apos;s files cannot be written for the preview.</source>
+        <translation>Die Dateien des Scoreboards lassen sich für die Vorschau nicht schreiben.</translation>
+    </message>
+    <message>
+        <source>ppuc-scoreboard-preview failed.</source>
+        <translation>ppuc-scoreboard-preview ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <source>scoreboard.yaml</source>
+        <translation>scoreboard.yaml</translation>
+    </message>
+    <message>
+        <source>What goes where on the scoreboard: ppuc&apos;s HANDBOOK, &quot;The scoreboard&quot;. Apply changes the project (undo takes it back) and draws it again.</source>
+        <translation>Was wohin aufs Scoreboard kommt: ppucs HANDBOOK, „The scoreboard“. Übernehmen ändert das Projekt (Rückgängig nimmt es zurück) und zeichnet es neu.</translation>
+    </message>
+    <message>
+        <source>Not Applied</source>
+        <translation>Nicht übernommen</translation>
+    </message>
+    <message>
+        <source>This is no YAML: %1</source>
+        <translation>Das ist kein YAML: %1</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::SettingsDialog</name>
     <message>
         <source>Settings</source>
@@ -4535,6 +4725,14 @@
     <message>
         <source>%1(%2): the game has no lamp %2</source>
         <translation>%1(%2): Das Spiel hat keine Lampe %2</translation>
+    </message>
+    <message>
+        <source>The scoreboard cannot be read: %1</source>
+        <translation>Das Scoreboard lässt sich nicht lesen: %1</translation>
+    </message>
+    <message>
+        <source>The scoreboard names %1, which is not among the game&apos;s files (scoreboard/)</source>
+        <translation>Das Scoreboard nennt %1, das nicht unter den Dateien des Spiels liegt (scoreboard/)</translation>
     </message>
     <message>
         <source>The input is not valid JSON: it is not an object.</source>

@@ -100,4 +100,25 @@ Dirty Harry on a machine with an LCD, for example: the original ROM shows a virt
 screen, with its Serum colorization as a pack ([Media](10-media.md)); Trinity, the custom game,
 shows no virtual DMD but its scoreboard.
 
+## Scoreboard
+
+A custom game's own full screen on the backbox (ppuc's HANDBOOK, "The scoreboard"): a frame, the
+scores, the game's signs and the scene videos in a window. Its page shows it as ppuc draws it,
+with ppuc's own `ppuc-scoreboard-preview` (found beside ppuc-pinmame, Settings -> Run, or on the
+PATH), so what you see is what the backbox shows:
+
+- `As ppuc Draws It`: the preview, to zoom and pan as a picture. Made up here, never saved:
+  the players and whose turn it is, the ball, `Game over` (attract), `Free play`, a language of
+  the layout's translations, and a callout at one of its spots.
+- `Values the Rules Set`: each `{value.NAME}` the layout shows (and each `unless:` that hides a
+  field), the rules that set it (`kit.scoreboard.set("NAME", ...)`, `ppuc.scoreboardSet`) or the
+  game kit, and a text for the preview. A value no rule names as written is marked: a rule may
+  put its name together at run time, or nothing sets it and the field stays empty.
+- `Player and Ball Variables`: `{player.NAME}`, `{ball.NAME}` and the icons' sources, with numbers
+  for the preview.
+- `Files`: the size, the fields, and the files the layout names (frame, idle picture, font, the
+  icons' pictures); a missing one is an error in Issues. `Edit scoreboard.yaml...` edits the
+  layout in the tool: `Apply` is one undo step and draws it again. `Files...` goes to the game's
+  Media page for the pictures and the font.
+
 The machine's settings, the sound among them, are in [Machine](04-machine.md).

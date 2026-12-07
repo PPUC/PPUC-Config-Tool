@@ -12,6 +12,7 @@
 #include "runtime/Packs.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Scoreboard.h"
 #include "runtime/Variants.h"
 #include "validate/Validation.h"
 
@@ -542,8 +543,80 @@ void testObsoletePathSettings()
     expect(runtime::dropObsoleteIniKeys(game, &again).empty() && !again, "once is enough");
 }
 
+// A custom game's scoreboard: what its layout shows, where the rules set it, the files it names;
+// a file it names that the game does not have is an error.
+void testScoreboardFacts()
+{
+    model::Game game = runtime::newGame("Custom");
+    model::setFieldAt(game.game().fields, "ini.Game.Engine", Value::string("script"));
+    const std::string variant = runtime::ensureVariant(game);
+    expect(runtime::scoreboardFacts(game, variant).present == false, "no scoreboard yet");
+    const std::string prefix = runtime::variantFilesPrefix(variant) + "scoreboard/";
+    const auto file = [&](const std::string& name, const std::string& bytes) {
+        model::Asset asset;
+        asset.bytes = std::make_shared<const std::string>(bytes);
+        apply(game, edit::setAsset(game, prefix + name, std::move(asset)));
+    };
+    file("scoreboard.yaml", R"(scoreboard:
+  size: [1920, 1080]
+  frame: frame.png
+  idle: idle.png
+  font: Font.ttf
+  callouts:
+    spots:
+      center: {x: 960, y: 470, size: 150}
+  translations:
+    de:
+      texts: {"Player {player}": "Spieler {player}"}
+  fields:
+    - {type: text, text: "{value.mode}", x: 960, y: 40, size: 40}
+    - {type: text, text: "Charge {value.charge}", x: 100, y: 40, size: 40, unless: tip}
+    - {type: text, text: "{player.rank:ranks} {ball.bonus_x}X", x: 100, y: 90, size: 40}
+    - {type: icons, source: player.bullets, count: 8, on: on.png, off: off.png, x: 1, y: 1}
+)");
+    file("frame.png", "png");
+    file("Font.ttf", "ttf");
+    file("on.png", "png");
+    std::string rule;
+    apply(game, edit::addComponent(game, ComponentKind::Rule, game.game().id, &rule));
+    apply(game, edit::setField(game, rule, "title", Value::string("charge")));
+    apply(game, edit::setAttachment(game, rule, "lua",
+                                    "kit.scoreboard.set( \"charge\", tostring(n))\n"));
+
+    const runtime::ScoreboardFacts facts = runtime::scoreboardFacts(game, variant);
+    expect(facts.present && facts.error.empty() && facts.width == 1920 && facts.height == 1080 &&
+               facts.fields == 4,
+           "the layout is read");
+    expect(facts.values.size() == 3 && facts.values[0].name == "mode" && facts.values[0].byKit &&
+               facts.values[1].name == "charge" && facts.values[1].shown == 1 &&
+               facts.values[1].setBy == std::vector<std::string>{"charge"} &&
+               facts.values[2].name == "tip" && facts.values[2].hides == 1 &&
+               facts.values[2].byKit,
+           "each value with where it is set: a rule, or the kit");
+    expect(facts.playerVariables == std::vector<std::string>{"rank", "bullets"} &&
+               facts.ballVariables == std::vector<std::string>{"bonus_x"},
+           "the player's and the ball's variables");
+    expect(facts.languages == std::vector<std::string>{"de"} &&
+               facts.spots == std::vector<std::string>{"center"},
+           "its languages and callout spots");
+    expect(facts.missing == std::vector<std::string>{"idle.png", "off.png"},
+           "the files it names that the game does not have");
+    int scoreboardErrors = 0;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        scoreboardErrors += issue.field == "scoreboard" && issue.componentId == variant &&
+                                    issue.severity == validate::Severity::Error
+                                ? 1
+                                : 0;
+    }
+    expect(scoreboardErrors == 2, "a missing file is an error of the variant's scoreboard");
+
+    file("scoreboard.yaml", "scoreboard: [unclosed\n");
+    expect(!runtime::scoreboardFacts(game, variant).error.empty(), "a broken layout says why");
+}
+
 void runVariantTests()
 {
+    testScoreboardFacts();
     testImportIsOneVariant();
     testTwoVariants();
     testRuleRoles();

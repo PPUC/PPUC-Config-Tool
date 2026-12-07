@@ -2239,6 +2239,9 @@ QString MainWindow::contextChapter() const
     if (page == "sources") {
         return QStringLiteral("04-machine.md");
     }
+    if (page == "scoreboard") {
+        return QStringLiteral("07-games.md");
+    }
     if (page == "media" || page == "library") {
         return QStringLiteral("10-media.md");
     }

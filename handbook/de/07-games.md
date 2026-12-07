@@ -109,4 +109,29 @@ Dirty Harry an einer Maschine mit LCD zum Beispiel: Das Original-ROM zeigt ein v
 dem Bildschirm, mit seiner Serum-Einfärbung als Pack ([Medien](10-media.md)); Trinity, das Custom
 Game, zeigt kein virtuelles DMD, sondern sein Scoreboard.
 
+## Scoreboard
+
+Der eigene Vollbildschirm eines Custom Games in der Backbox (ppucs HANDBOOK, „The scoreboard“):
+ein Rahmen, die Punkte, die Schilder des Spiels und die Szenenvideos in einem Fenster. Seine Seite
+zeigt es so, wie ppuc es zeichnet, mit ppucs eigenem `ppuc-scoreboard-preview` (neben
+ppuc-pinmame, Einstellungen -> Ausführen, oder im PATH gefunden), sodass du siehst, was die Backbox
+zeigt:
+
+- `So zeichnet ppuc es`: die Vorschau, wie ein Bild zu zoomen und zu verschieben. Hier
+  ausgedacht, nie gespeichert: die Spieler und wer am Zug ist, der Ball, `Spiel vorbei` (Attract),
+  `Freispiel`, eine Sprache aus den Übersetzungen des Layouts und ein Callout an einer seiner
+  Stellen.
+- `Werte, die die Regeln setzen`: jedes `{value.NAME}`, das das Layout zeigt (und jedes `unless:`,
+  das ein Feld ausblendet), die Regeln, die es setzen (`kit.scoreboard.set("NAME", …)`,
+  `ppuc.scoreboardSet`), oder das Spiel-Kit, und ein Text für die Vorschau. Ein Wert, den keine
+  Regel wörtlich nennt, ist markiert: Eine Regel setzt seinen Namen vielleicht erst zur Laufzeit
+  zusammen, oder nichts setzt ihn, und das Feld bleibt leer.
+- `Spieler- und Ballvariablen`: `{player.NAME}`, `{ball.NAME}` und die Quellen der Icons, mit
+  Zahlen für die Vorschau.
+- `Dateien`: die Größe, die Felder und die Dateien, die das Layout nennt (Rahmen, Leerlaufbild,
+  Schrift, die Bilder der Icons); eine fehlende ist ein Fehler unter Meldungen. `scoreboard.yaml
+  bearbeiten …` bearbeitet das Layout im Tool: `Übernehmen` ist ein Schritt zum Rückgängigmachen
+  und zeichnet es neu. `Dateien …` führt zur Medien-Seite des Spiels, für die Bilder und die
+  Schrift.
+
 Die Einstellungen der Maschine, darunter der Ton, stehen in [Maschine](04-machine.md).
