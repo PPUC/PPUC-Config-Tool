@@ -15,6 +15,11 @@
 //                           [--author NAME]
 //   ppuc-config wizard <devices.json> <new.ppuc | project folder> [--title TITLE]
 //                      [--author NAME]
+//   ppuc-config new-variant <project file | project folder> --title TITLE [--rom NAME]
+//                           [--author NAME]
+//   ppuc-config add-rule <project file | project folder> --title TITLE [--variant TITLE|ID]
+//                        [--role game|effect] [--weight N] [--author NAME]
+//   ppuc-config agents <project folder> [<repository>] [--update]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -36,6 +41,8 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/Game.h"
+#include "model/Schema.h"
+#include "project/AgentFiles.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
@@ -71,6 +78,13 @@ int usage()
                  "  ppuc-config wizard <devices.json> <new.ppuc | project folder> "
                  "[--title TITLE]\n"
                  "                     [--author NAME]\n"
+                 "  ppuc-config new-variant <project file | project folder> --title TITLE "
+                 "[--rom NAME]\n"
+                 "                          [--author NAME]\n"
+                 "  ppuc-config add-rule <project file | project folder> --title TITLE\n"
+                 "                       [--variant TITLE|ID] [--role game|effect] [--weight N]\n"
+                 "                       [--author NAME]\n"
+                 "  ppuc-config agents <project folder> [<repository>] [--update]\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
@@ -348,6 +362,143 @@ std::string variantNamed(const model::Game& game, const std::string& name)
     return {};
 }
 
+// A variants' heading's Add in the window: a ROM-less game on the kit, its game flow on. `rom` is
+// the ROM name a VPX table asks for, so the Lua game plays on the original's tables.
+int newVariant(const std::filesystem::path& source, const std::string& title,
+               const std::string& rom, const std::string& author)
+{
+    if (!isProject(source)) {
+        std::cerr << "error: " << io::utf8FromPath(source)
+                  << " is no project file or project folder\n";
+        return 1;
+    }
+    std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    std::string id;
+    edit::History history;
+    history.apply(*game, edit::addComponent(*game, model::ComponentKind::Variant,
+                                            game->game().id, &id));
+    model::Component* variant = game->find(id);
+    if (!variant) {
+        std::cerr << "error: the variant cannot be added\n";
+        return 1;
+    }
+    variant->fields.set("title", value::Value::string(title));
+    model::setFieldAt(variant->fields, "gameYaml.kit", value::Value::boolean(true));
+    model::setFieldAt(variant->fields, "gameYaml.emGame.enabled", value::Value::boolean(true));
+    if (!rom.empty()) {
+        model::setFieldAt(variant->fields, "ini.Game.Rom", value::Value::string(rom));
+    }
+    runtime::ensureRuleRoles(*game);
+    const int result = saveTo(*game, source, author);
+    if (result == 0) {
+        std::cout << "variant " << id << ": " << title << '\n';
+    }
+    return result;
+}
+
+// A rules' heading's Add in the window: a Lua rule of a variant (or of every variant without
+// one), its file to write the Lua into printed. A game rule runs in a ROM-less game, an effect
+// rule beside a ROM; a script variant's rule is a game rule unless said otherwise.
+int addRule(const std::filesystem::path& source, const std::string& title,
+            const std::string& variantName, const std::string& role, int64_t weight,
+            const std::string& author)
+{
+    if (!isProject(source)) {
+        std::cerr << "error: " << io::utf8FromPath(source)
+                  << " is no project file or project folder\n";
+        return 1;
+    }
+    if (!role.empty() && role != "game" && role != "effect") {
+        std::cerr << "error: --role is game or effect\n";
+        return 1;
+    }
+    std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    std::string variantId;
+    if (!variantName.empty()) {
+        variantId = variantNamed(*game, variantName);
+        if (variantId.empty()) {
+            return 1;
+        }
+    }
+    std::string id;
+    edit::History history;
+    history.apply(*game, edit::addComponent(*game, model::ComponentKind::Rule, game->game().id,
+                                            &id));
+    model::Component* rule = game->find(id);
+    if (!rule) {
+        std::cerr << "error: the rule cannot be added\n";
+        return 1;
+    }
+    const model::Component* variant = variantId.empty() ? nullptr : game->find(variantId);
+    const std::string theRole =
+        !role.empty() ? role
+                      : (variant && runtime::variantEngine(*variant) == "script" ? "game" : "effect");
+    rule->fields.set("title", value::Value::string(title));
+    rule->fields.set("role", value::Value::string(theRole));
+    if (weight >= 0) {
+        rule->fields.set("weight", value::Value::integer(weight));
+    }
+    if (!variantId.empty()) {
+        value::Value variants = value::Value::list();
+        variants.push(value::Value::string(variantId));
+        rule->fields.set("variants", std::move(variants));
+    }
+    rule->attachments["lua"] = "-- " + title + "\n";
+    const int result = saveTo(*game, source, author);
+    if (result == 0) {
+        std::cout << "rule " << id << ": "
+                  << io::utf8FromPath(source / "project" / "rules" / (id + ".lua")) << " ("
+                  << runtime::ruleFileName(*game->find(id)) << " in the game folder)\n";
+    }
+    return result;
+}
+
+// AGENTS.md and the skills (project/AgentFiles.h) into the project's repository.
+int writeAgents(const std::filesystem::path& source, const std::filesystem::path& repository,
+                bool update)
+{
+    std::error_code code;
+    if (!std::filesystem::exists(source / "project" / "manifest.json", code)) {
+        std::cerr << "error: " << io::utf8FromPath(source) << " is no project folder\n";
+        return 1;
+    }
+    const std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    const std::filesystem::path root =
+        repository.empty() ? project::repositoryOf(source)
+                           : std::filesystem::absolute(repository, code);
+    const std::filesystem::path relative =
+        std::filesystem::absolute(source, code).lexically_normal().lexically_relative(
+            root.lexically_normal());
+    std::string projectPath = io::utf8FromPath(relative);
+    while (!projectPath.empty() && projectPath.back() == '/') {
+        projectPath.pop_back();
+    }
+    const project::AgentWrite written =
+        project::writeAgentFiles(root, game->title(), projectPath, update);
+    for (const std::string& path : written.written) {
+        std::cout << "wrote " << path << '\n';
+    }
+    for (const std::string& path : written.kept) {
+        std::cout << "kept " << path << (update ? "" : " (there already; --update rewrites the skills)")
+                  << '\n';
+    }
+    if (!written.ok()) {
+        std::cerr << "error: " << written.error << '\n';
+        return 1;
+    }
+    std::cout << "in " << io::utf8FromPath(root) << '\n';
+    return 0;
+}
+
 int finished(const project::ExportResult& exported, const std::filesystem::path& target)
 {
     printAll("issue: ", exported.issues);
@@ -481,6 +632,10 @@ int main(int argc, char** argv)
     std::string contentGame;
     std::string variant;
     std::string title;
+    std::string rom;
+    std::string role;
+    int64_t weight = -1;
+    bool update = false;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -490,6 +645,18 @@ int main(int argc, char** argv)
             contentGame = args[++i];
         } else if (args[i] == "--title" && i + 1 < args.size()) {
             title = args[++i];
+        } else if (args[i] == "--rom" && i + 1 < args.size()) {
+            rom = args[++i];
+        } else if (args[i] == "--role" && i + 1 < args.size()) {
+            role = args[++i];
+        } else if (args[i] == "--weight" && i + 1 < args.size()) {
+            try {
+                weight = std::stoll(args[++i]);
+            } catch (...) {
+                return usage();
+            }
+        } else if (args[i] == "--update") {
+            update = true;
         } else if (args[i] == "--variant" && i + 1 < args.size()) {
             variant = args[++i];
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
@@ -558,6 +725,16 @@ int main(int argc, char** argv)
     }
     if (command == "add-variant" && positional.size() == 3) {
         return addVariant(path(1), path(2), title, author);
+    }
+    if (command == "new-variant" && positional.size() == 2 && !title.empty()) {
+        return newVariant(path(1), title, rom, author);
+    }
+    if (command == "add-rule" && positional.size() == 2 && !title.empty()) {
+        return addRule(path(1), title, variant, role, weight, author);
+    }
+    if (command == "agents" && (positional.size() == 2 || positional.size() == 3)) {
+        return writeAgents(path(1),
+                           positional.size() == 3 ? path(2) : std::filesystem::path(), update);
     }
     if (command == "wizard" && positional.size() == 3) {
         return wizardGame(path(1), path(2), title, author);

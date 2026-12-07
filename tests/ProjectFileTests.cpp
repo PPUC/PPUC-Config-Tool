@@ -3,6 +3,7 @@
 #include "runtime/GameFolderImport.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
+#include "project/AgentFiles.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 
@@ -324,8 +325,55 @@ void testProjectFolder()
            "an occupied folder that is no project is refused");
 }
 
+// AGENTS.md and the skills for a game's repository: built in, filled in, AGENTS.md never
+// overwritten, the skills again on --update.
+void testAgentFiles()
+{
+    const std::vector<project::AgentFile> files = project::agentFiles("Dirty Harry", "Dirty_Harry");
+    expect(files.size() == 4 && files[0].path == "AGENTS.md" && !files[0].skill,
+           "AGENTS.md and three skills");
+    expect(files[0].text.find("PPUC Game: Dirty Harry") != std::string::npos &&
+               files[0].text.find("ppuc-config check Dirty_Harry") != std::string::npos &&
+               files[0].text.find("{{") == std::string::npos,
+           "the title and the project folder filled in");
+    for (const project::AgentFile& file : files) {
+        if (!file.skill) {
+            continue;
+        }
+        // .claude/skills/<name>/SKILL.md starts with its name in the front matter.
+        const std::string name = file.path.substr(15, file.path.size() - 15 - 9);
+        expect(file.path.rfind(".claude/skills/", 0) == 0 &&
+                   file.text.rfind("---\nname: " + name + "\ndescription: ", 0) == 0,
+               "a skill names itself: " + name);
+    }
+    expect(project::agentFiles("T", "")[0].text.find("ppuc-config check .") != std::string::npos,
+           "a project folder that is the repository is \".\"");
+
+    test::TemporaryFolder folder;
+    std::filesystem::create_directories(folder.path() / ".git");
+    std::filesystem::create_directories(folder.path() / "Game");
+    expect(project::repositoryOf(folder.path() / "Game") ==
+               std::filesystem::absolute(folder.path()),
+           "the repository is the folder with .git");
+    expect(io::writeTextFile(folder.path() / "AGENTS.md", "mine"), "an AGENTS.md of the author");
+    project::AgentWrite first = project::writeAgentFiles(folder.path(), "T", "Game", false);
+    expect(first.ok() && first.written.size() == 3 && first.kept.size() == 1 &&
+               io::readTextFile(folder.path() / "AGENTS.md") == std::optional<std::string>("mine"),
+           "the skills written, the author's AGENTS.md kept");
+    expect(io::writeTextFile(folder.path() / ".claude/skills/add-mode/SKILL.md", "old"), "edited");
+    project::AgentWrite again = project::writeAgentFiles(folder.path(), "T", "Game", false);
+    expect(again.written.empty() && again.kept.size() == 4, "nothing again without --update");
+    project::AgentWrite update = project::writeAgentFiles(folder.path(), "T", "Game", true);
+    expect(update.written.size() == 3 &&
+               io::readTextFile(folder.path() / ".claude/skills/add-mode/SKILL.md") !=
+                   std::optional<std::string>("old") &&
+               io::readTextFile(folder.path() / "AGENTS.md") == std::optional<std::string>("mine"),
+           "--update writes the skills again, never AGENTS.md");
+}
+
 void runProjectFileTests()
 {
+    testAgentFiles();
     testSaveAndOpen();
     testRuntimePartIsAGameFolder();
     testEditsOutsideTheToolAreNoticed();

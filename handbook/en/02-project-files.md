@@ -91,8 +91,31 @@ Visual Pinball X table, and `ppuc-config table <project> [<package.zip>] --varia
 variant's table folder, or with a `.zip` its table package. `ppuc-config save <project>` opens
 and saves a project file or folder as `File -> Save` does, so that files put into a table folder
 by hand become the project's; `ppuc-config add-variant <project> <game> [--title <title>]` adds
-another game of the machine as a variant, as `File -> Add Variant From...` does. A component a
-command changes is stamped with `--author <name>`, or with the login name without it.
+another game of the machine as a variant, as `File -> Add Variant From...` does.
+`ppuc-config new-variant <project> --title <title> [--rom <name>]` adds a ROM-less game on the
+kit, its game flow on (`--rom`: the ROM name a VPX table asks for), and `ppuc-config add-rule
+<project> --title <title> [--variant <title>] [--role game|effect] [--weight <n>]` a Lua rule,
+printing the file to write its Lua into. A component a command changes is stamped with
+`--author <name>`, or with the login name without it.
+
+### With Claude Code
+
+A project folder in a git repository can be worked on with Claude Code or another coding agent.
+`ppuc-config agents <project folder> [<repository>]` writes into the repository (the folder with
+`.git` above the project folder, or the one named) an `AGENTS.md` with the project's working rules
+– the project is the truth, new parts through `ppuc-config`, sources cited by their tag, the
+handbooks kept with the rules – and three skills under `.claude/skills/`, the steps PPUC games are
+made by:
+
+- `reverse-engineer-rom`: from a ROM and its manual to a machine and a Lua game in the project,
+  with wpc-re;
+- `fill-gaps-from-sources`: what the rule sheets and tips on `Manual and Sources` describe that the
+  Lua game does not do yet;
+- `add-mode`: a new mode from what the author asks for, the player's handbook first, then the Lua
+  rule, a test and `ppuc-config check`.
+
+`AGENTS.md` is yours once written and never overwritten; `--update` writes the skills again as the
+tool has them now.
 
 ## Running it
 

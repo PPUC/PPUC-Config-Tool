@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `ppuc-config agents <project folder>` writes an `AGENTS.md` and three Claude Code skills
+  (`reverse-engineer-rom`, `fill-gaps-from-sources`, `add-mode`) into the project's repository;
+  `ppuc-config new-variant` adds a ROM-less Lua game and `ppuc-config add-rule` a rule, so an agent
+  never writes a component's file by hand.
 - Play With ppuc-pinmame and Play In Visual Pinball X show which program they run, with
   `Choose...`: one chosen there is kept as in Settings -> Run. Without one found, the dialog opens anyway and asks for it instead of
   only warning.

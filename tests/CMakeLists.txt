@@ -98,6 +98,13 @@ if(TARGET libppuc-check)
     endforeach()
 endif()
 
+# ppuc-config's commands that change a project.
+add_test(NAME ppuc_config_cli
+    COMMAND ${CMAKE_COMMAND} -DPPUC_CONFIG=$<TARGET_FILE:ppuc-config>
+        "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/minimal-game"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli-work"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/CliTests.cmake")
+
 # A test that waits for something (a dialog nobody closes) fails instead of hanging.
 get_property(ppuc_config_tests_all DIRECTORY PROPERTY TESTS)
 set_tests_properties(${ppuc_config_tests_all} PROPERTIES TIMEOUT 120)

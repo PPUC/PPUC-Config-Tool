@@ -93,8 +93,32 @@ Game neben einen Tisch von Visual Pinball X, und `ppuc-config table <Projekt> [<
 `ppuc-config save <Projekt>` öffnet und speichert eine Projektdatei oder einen Projektordner wie
 `Datei -> Speichern`, damit von Hand in einen Tischordner gelegte Dateien zum Projekt gehören;
 `ppuc-config add-variant <Projekt> <Spiel> [--title <Titel>]` fügt ein weiteres Spiel der
-Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`. Ein Bestandteil, den ein
-Befehl ändert, bekommt als Autor `--author <Name>`, ohne die Option den Anmeldenamen.
+Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`. `ppuc-config new-variant
+<Projekt> --title <Titel> [--rom <Name>]` fügt ein Spiel ohne ROM auf dem Kit hinzu, mit
+eingeschaltetem Spielablauf (`--rom`: der ROM-Name, nach dem ein VPX-Tisch fragt), und
+`ppuc-config add-rule <Projekt> --title <Titel> [--variant <Titel>] [--role game|effect]
+[--weight <n>]` eine Lua-Regel; der Befehl nennt die Datei, in die ihr Lua kommt. Ein
+Bestandteil, den ein Befehl ändert, bekommt als Autor `--author <Name>`, ohne die Option den
+Anmeldenamen.
+
+### Mit Claude Code
+
+An einem Projektordner in einem git-Repository kann Claude Code oder ein anderer Coding-Agent
+arbeiten. `ppuc-config agents <Projektordner> [<Repository>]` schreibt in das Repository (den
+Ordner mit `.git` über dem Projektordner, oder den genannten) eine `AGENTS.md` mit den
+Arbeitsregeln des Projekts – das Projekt ist die Wahrheit, neue Teile über `ppuc-config`, Quellen
+mit ihrem Kürzel zitiert, die Handbücher mit den Regeln gepflegt – und drei Skills unter
+`.claude/skills/`, die Schritte, mit denen PPUC-Spiele entstehen:
+
+- `reverse-engineer-rom`: von einem ROM und seinem Handbuch zu einer Maschine und einem Lua-Spiel
+  im Projekt, mit wpc-re;
+- `fill-gaps-from-sources`: was die Regelblätter und Tipps unter `Handbuch und Quellen`
+  beschreiben, das Lua-Spiel aber noch nicht tut;
+- `add-mode`: ein neuer Mode nach den Wünschen des Autors, zuerst im Spielerhandbuch, dann die
+  Lua-Regel, ein Test und `ppuc-config check`.
+
+Die `AGENTS.md` gehört dir, sobald sie geschrieben ist, und wird nie überschrieben; `--update`
+schreibt die Skills neu, so wie das Tool sie jetzt hat.
 
 ## Ausführen
 
