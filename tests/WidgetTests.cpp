@@ -2774,6 +2774,18 @@ void testScoreboardPage()
     }
     QSettings().remove(QString::fromLatin1(app::kScoreboardPreviewKey));
 
+    // Full screen: drawn at the screen's size while it is open.
+    page->showFullScreen(nullptr);
+    settle();
+    expect(page->fullScreenWindow() &&
+               page->previewArguments().contains(QLatin1String("--size")),
+           "the full-screen preview is drawn at the screen's size");
+    page->fullScreenWindow()->close();
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(!page->fullScreenWindow() && !page->previewArguments().contains(QLatin1String("--size")),
+           "and closed again");
+
     // scoreboard.yaml edited here: one step, undone as one.
     expect(!page->applyLayout(QStringLiteral("scoreboard: [unclosed")), "no YAML, no change");
     expect(page->applyLayout(QStringLiteral("scoreboard:\n  size: [320, 180]\n  fields: []\n")),

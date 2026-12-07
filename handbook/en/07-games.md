@@ -109,7 +109,9 @@ PATH), so what you see is what the backbox shows:
 
 - `As ppuc Draws It`: the preview, to zoom and pan as a picture. Made up here, never saved:
   the players and whose turn it is, the ball, `Game over` (attract), `Free play`, a language of
-  the layout's translations, and a callout at one of its spots.
+  the layout's translations, and a callout at one of its spots. `Full Screen` shows it over a
+  whole screen, drawn at that screen's size; with several screens its menu chooses one (the
+  backbox's). Escape or a click closes it.
 - `Values the Rules Set`: each `{value.NAME}` the layout shows (and each `unless:` that hides a
   field), the rules that set it (`kit.scoreboard.set("NAME", ...)`, `ppuc.scoreboardSet`) or the
   game kit, and a text for the preview. A value no rule names as written is marked: a rule may

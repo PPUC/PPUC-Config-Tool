@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QPointer>
+#include <QSize>
 #include <QStringList>
 #include <QWidget>
 
@@ -18,6 +20,7 @@ class QLineEdit;
 class QProcess;
 class QSpinBox;
 class QTableWidget;
+class QScreen;
 class QTemporaryDir;
 class QTimer;
 class QVBoxLayout;
@@ -47,6 +50,10 @@ public:
     bool renderPreview();
     [[nodiscard]] bool isRendering() const;
     [[nodiscard]] ZoomPicture* picture() const { return m_picture; }
+    // The preview over the whole of a screen (the backbox's, where there are several), drawn
+    // at that screen's size; Escape or a click closes it.
+    void showFullScreen(QScreen* screen);
+    [[nodiscard]] QWidget* fullScreenWindow() const { return m_fullScreen; }
     [[nodiscard]] QTableWidget* valueTable() const { return m_values; }
     // scoreboard.yaml replaced with the text, as the editor's Apply does; false (and nothing
     // changed, the parser's `error`) when it is no YAML.
@@ -82,6 +89,9 @@ private:
     QTableWidget* m_values = nullptr;
     QTableWidget* m_variables = nullptr;
     QTimer* m_timer = nullptr;
+    QPointer<QWidget> m_fullScreen;
+    // While it is open: the size the preview is drawn at, the full screen's.
+    QSize m_drawSize;
     QProcess* m_process = nullptr;
     std::unique_ptr<QTemporaryDir> m_folder;
     bool m_folderWritten = false;

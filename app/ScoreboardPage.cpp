@@ -8,6 +8,12 @@
 #include <QFileDialog>
 #include <QFontDatabase>
 #include <QGridLayout>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QPainter>
+#include <QScreen>
+#include <QToolButton>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -58,7 +64,81 @@ QString sampleFor(const std::string& name)
     return {};
 }
 
+// The preview on a whole screen: the picture as large as it fits, black around it.
+class FullScreenPreview : public QWidget {
+public:
+    explicit FullScreenPreview(QWidget* parent)
+        : QWidget(parent, Qt::Window | Qt::FramelessWindowHint)
+    {
+        setAttribute(Qt::WA_DeleteOnClose);
+        setObjectName(QStringLiteral("scoreboardFullScreen"));
+        setWindowTitle(ScoreboardPage::tr("Scoreboard"));
+        setCursor(Qt::BlankCursor);
+        setToolTip(ScoreboardPage::tr("Escape or a click closes it."));
+    }
+    void setPicture(const QPixmap& picture)
+    {
+        m_picture = picture;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), Qt::black);
+        if (m_picture.isNull()) {
+            return;
+        }
+        const QSize size = m_picture.size().scaled(this->size(), Qt::KeepAspectRatio);
+        const QRect target(QPoint((width() - size.width()) / 2, (height() - size.height()) / 2),
+                           size);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawPixmap(target, m_picture);
+    }
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        if (event->key() == Qt::Key_Escape || event->key() == Qt::Key_Space ||
+            event->key() == Qt::Key_Return) {
+            close();
+            return;
+        }
+        QWidget::keyPressEvent(event);
+    }
+    void mousePressEvent(QMouseEvent*) override { close(); }
+
+private:
+    QPixmap m_picture;
+};
+
 } // namespace
+
+void ScoreboardPage::showFullScreen(QScreen* screen)
+{
+    if (!screen) {
+        screen = this->screen();
+    }
+    if (m_fullScreen) {
+        m_fullScreen->close();
+    }
+    auto* window = new FullScreenPreview(this);
+    m_fullScreen = window;
+    window->setPicture(m_picture->picture());
+    // Drawn at the screen's own pixels, as ppuc draws it there.
+    m_drawSize = screen->geometry().size() * screen->devicePixelRatio();
+    connect(window, &QObject::destroyed, this, [this] {
+        m_drawSize = QSize();
+        if (m_timer) {
+            m_timer->start();
+        }
+    });
+    window->setGeometry(screen->geometry());
+    window->showFullScreen();
+    window->activateWindow();
+    if (m_timer) {
+        m_timer->start();
+    }
+}
 
 ScoreboardPage::ScoreboardPage(const model::Game* game, std::string variantId,
                                std::function<void(edit::Command)> handler, QWidget* parent)
@@ -169,6 +249,28 @@ void ScoreboardPage::createPreview(QWidget* parent, QVBoxLayout* layout)
     });
     connect(m_picture, &ZoomPicture::zoomChanged, zoom, &ZoomBar::setZoom);
     controls->addWidget(zoom);
+    // Full screen, on the screen the window is on; with several, on the one chosen (the
+    // backbox's).
+    auto* fullScreen = new QToolButton(box);
+    fullScreen->setObjectName(QStringLiteral("scoreboardFullScreenButton"));
+    fullScreen->setText(tr("Full Screen"));
+    fullScreen->setToolTip(tr("The preview over a whole screen, at its size. Escape or a click "
+                              "closes it."));
+    connect(fullScreen, &QToolButton::clicked, this, [this] { showFullScreen(screen()); });
+    if (QGuiApplication::screens().size() > 1) {
+        auto* menu = new QMenu(fullScreen);
+        for (QScreen* each : QGuiApplication::screens()) {
+            const QSize pixels = each->geometry().size() * each->devicePixelRatio();
+            menu->addAction(tr("%1 (%2 × %3)")
+                                .arg(each->name())
+                                .arg(pixels.width())
+                                .arg(pixels.height()),
+                            this, [this, each] { showFullScreen(each); });
+        }
+        fullScreen->setMenu(menu);
+        fullScreen->setPopupMode(QToolButton::MenuButtonPopup);
+    }
+    controls->addWidget(fullScreen);
     boxLayout->addLayout(controls);
 
     auto* calloutRow = new QHBoxLayout;
@@ -329,6 +431,10 @@ void ScoreboardPage::createFacts(QVBoxLayout* layout)
 QStringList ScoreboardPage::previewArguments() const
 {
     QStringList arguments;
+    if (m_drawSize.isValid()) {
+        arguments << QStringLiteral("--size")
+                  << QStringLiteral("%1x%2").arg(m_drawSize.width()).arg(m_drawSize.height());
+    }
     arguments << QStringLiteral("--players") << QString::number(m_players->value());
     arguments << QStringLiteral("--current")
               << QString::number(std::min(m_current->value(), m_players->value()));
@@ -443,6 +549,10 @@ bool ScoreboardPage::renderPreview()
             const QString output = QString::fromUtf8(m_process->readAll()).trimmed();
             if (code == 0) {
                 m_picture->setPicture(QPixmap(png));
+                if (m_fullScreen) {
+                    static_cast<FullScreenPreview*>(m_fullScreen.data())
+                        ->setPicture(m_picture->picture());
+                }
                 // Its first line says how long it took ("wrote <png> (1920x1080), 1531 glyphs
                 // prepared in ..."), without the file's place; the rest is for a PUP pack.
                 QString first = output.section(QLatin1Char('\n'), 0, 0);

@@ -8,7 +8,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - A custom game's `Scoreboard` page: the scoreboard as ppuc draws it (ppuc's
   `ppuc-scoreboard-preview`), with players, ball, language, values and a callout made up for the
   preview; each value the layout shows and the rules (or the kit) that set it; the player and
-  ball variables; the files it names, a missing one an error; `scoreboard.yaml` edited in the tool.
+  ball variables; the files it names, a missing one an error; `scoreboard.yaml` edited in the tool;
+  the preview at full screen, on the screen chosen, at its size.
 - A project changed by another program while it is open (Claude Code, git, `ppuc-config`, an
   editor) is noticed when the window comes to the front or the folder changes: `Reload` or `Keep
   This Version`; `Save` asks before it writes over such a change.

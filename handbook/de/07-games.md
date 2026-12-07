@@ -120,7 +120,9 @@ zeigt:
 - `So zeichnet ppuc es`: die Vorschau, wie ein Bild zu zoomen und zu verschieben. Hier
   ausgedacht, nie gespeichert: die Spieler und wer am Zug ist, der Ball, `Spiel vorbei` (Attract),
   `Freispiel`, eine Sprache aus den Übersetzungen des Layouts und ein Callout an einer seiner
-  Stellen.
+  Stellen. `Vollbild` zeigt sie über einen ganzen Bildschirm, in dessen Größe gezeichnet; bei
+  mehreren Bildschirmen wählt sein Menü einen (den der Backbox). Escape oder ein Klick schließt
+  sie.
 - `Werte, die die Regeln setzen`: jedes `{value.NAME}`, das das Layout zeigt (und jedes `unless:`,
   das ein Feld ausblendet), die Regeln, die es setzen (`kit.scoreboard.set("NAME", …)`,
   `ppuc.scoreboardSet`), oder das Spiel-Kit, und ein Text für die Vorschau. Ein Wert, den keine

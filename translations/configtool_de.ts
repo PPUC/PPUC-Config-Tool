@@ -3246,6 +3246,14 @@
 <context>
     <name>ppucconfig::app::ScoreboardPage</name>
     <message>
+        <source>Scoreboard</source>
+        <translation>Scoreboard</translation>
+    </message>
+    <message>
+        <source>Escape or a click closes it.</source>
+        <translation>Escape oder ein Klick schließt sie.</translation>
+    </message>
+    <message>
         <source>The game has no scoreboard yet. A scoreboard is a folder scoreboard/ among the game&apos;s files: scoreboard.yaml says what goes where, beside it the frame, the pictures and the font (ppuc&apos;s HANDBOOK, &quot;The scoreboard&quot;). Add them on the game&apos;s Media page, as files of the folder scoreboard/.</source>
         <translation>Das Spiel hat noch kein Scoreboard. Ein Scoreboard ist ein Ordner scoreboard/ unter den Dateien des Spiels: scoreboard.yaml sagt, was wohin kommt, daneben liegen der Rahmen, die Bilder und die Schrift (ppucs HANDBOOK, „The scoreboard“). Füge sie auf der Medien-Seite des Spiels als Dateien des Ordners scoreboard/ hinzu.</translation>
     </message>
@@ -3296,6 +3304,18 @@
     <message>
         <source>As written</source>
         <translation>Wie geschrieben</translation>
+    </message>
+    <message>
+        <source>Full Screen</source>
+        <translation>Vollbild</translation>
+    </message>
+    <message>
+        <source>The preview over a whole screen, at its size. Escape or a click closes it.</source>
+        <translation>Die Vorschau über einen ganzen Bildschirm, in dessen Größe. Escape oder ein Klick schließt sie.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 × %3)</source>
+        <translation>%1 (%2 × %3)</translation>
     </message>
     <message>
         <source>Callout</source>
@@ -3352,7 +3372,7 @@
     </message>
     <message>
         <source>No rule of the game names it in kit.scoreboard.set(&quot;%1&quot;, ...) or ppuc.scoreboardSet. A rule may still set it under a name it puts together; otherwise the field stays empty.</source>
-        <translation>Keine Regel des Spiels nennt ihn in kit.scoreboard.set("%1", …) oder ppuc.scoreboardSet. Eine Regel kann ihn trotzdem unter einem zusammengesetzten Namen setzen; sonst bleibt das Feld leer.</translation>
+        <translation>Keine Regel des Spiels nennt ihn in kit.scoreboard.set(&quot;%1&quot;, …) oder ppuc.scoreboardSet. Eine Regel kann ihn trotzdem unter einem zusammengesetzten Namen setzen; sonst bleibt das Feld leer.</translation>
     </message>
     <message numerus="yes">
         <source>%n value(s) not found in the rules: set under a name put together at run time, or not at all.</source>
