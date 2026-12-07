@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "model/Game.h"
@@ -102,6 +103,11 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 // An attachment of a component (a rule's Lua).
 [[nodiscard]] Command setAttachment(const model::Game& game, const std::string& id,
                                     const std::string& name, const std::string& text);
+// Attachments of a component in one step (a rule's blocks and the Lua made from them); steps
+// with the same merge key that follow each other are one.
+[[nodiscard]] Command setAttachments(const model::Game& game, const std::string& id,
+                                     const std::vector<std::pair<std::string, std::string>>& texts,
+                                     text::Message label, std::string mergeKey = {});
 // A new component of the kind with the fields model::newFields() gives it, after the last of its
 // kind. `newId` receives its ID.
 [[nodiscard]] Command addComponent(const model::Game& game, model::ComponentKind kind,

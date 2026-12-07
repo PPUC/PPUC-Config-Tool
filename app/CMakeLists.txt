@@ -7,6 +7,8 @@ add_library(ppuc_config_widgets STATIC
     Appearance.h
     AssetBrowser.cpp
     AssetBrowser.h
+    BlocklyEditor.cpp
+    BlocklyEditor.h
     ColorEdit.cpp
     ColorEdit.h
     ComponentEditor.cpp
@@ -48,10 +50,14 @@ add_library(ppuc_config_widgets STATIC
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core ppuc_config_blockly Qt6::Widgets Qt6::Multimedia
-                                                  Qt6::MultimediaWidgets)
+                                                  Qt6::MultimediaWidgets Qt6::Network)
 # The LED effect preview runs io-boards' WS2812FX (libs/WS2812FX).
 target_link_libraries(ppuc_config_widgets PRIVATE ws2812fx_desktop)
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
+if(PPUC_CONFIG_WITH_WEBVIEW)
+    target_link_libraries(ppuc_config_widgets PUBLIC Qt6::WebView)
+    target_compile_definitions(ppuc_config_widgets PUBLIC PPUC_CONFIG_WEBVIEW)
+endif()
 if(PPUC_CONFIG_WITH_PDF)
     target_link_libraries(ppuc_config_widgets PUBLIC Qt6::PdfWidgets)
     target_compile_definitions(ppuc_config_widgets PUBLIC PPUC_CONFIG_PDF)

@@ -87,14 +87,25 @@ still tried at the machine, or with `ppuc-pinmame --bench-play`.
 
 `ppuc-config info <game>` prints the same checks.
 
-## Rules from config-tool's Blockly
+## Rules built with blocks (Blockly)
 
-A rule built with Blockly in config-tool keeps its blocks in the project, and its Lua is what the
-blocks make. The tool makes that Lua itself, with config-tool's blocks and Blockly's own Lua
-generator, and checks it: a Lua changed since (by hand, by a script) is a warning in Issues, and
-the rule's page offers `Lua From the Blocks` (the change goes) or `Make It a Lua Rule` (the
-blocks stay in the project but make nothing). The blocks themselves are not edited here yet; a
-change of the Lua does not reach them.
+A rule built with Blockly in config-tool keeps its blocks in the project, and its Lua
+is what the blocks make. Its page has two tabs: `Blocks`, the blocks editor with config-tool's
+blocks and toolbox, and `Lua`, the Lua they make, only to read. Every change of the blocks makes
+the Lua again and is one step to undo; blocks changed one after the other within a second and a
+half are one step.
+
+On macOS the blocks editor is in the window (Qt WebView, on the system's WebKit). On Windows and
+Linux, `Edit the Blocks in the Browser` opens it in your web browser: the tool serves the page
+on your computer only (127.0.0.1, under a key of its own) and takes every change at once, and an
+undo in the tool reaches the page. Keep the tool open while you edit; when it shows another rule,
+or the rule is no longer built with blocks, the page says so and its changes are not kept. The
+environment variable `PPUC_CONFIG_BLOCKS_IN_BROWSER=1` uses the browser on macOS too.
+
+The tool also checks the Lua: a Lua changed since (by hand, by a script) is a warning in Issues,
+and the rule's page offers `Lua From the Blocks` (the change goes, as it does at the next change
+of the blocks) or `Make It a Lua Rule` (the blocks stay in the project but make nothing). A Lua
+rule whose blocks are kept offers `Back to the Blocks`.
 
 `ppuc-config blockly <project>` lists the Blockly rules and whether their Lua is their blocks';
 with `--write` it makes the Lua of those that differ from their blocks again and saves.

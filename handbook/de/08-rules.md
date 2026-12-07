@@ -95,15 +95,28 @@ der Maschine tut, probierst du weiterhin an der Maschine aus, oder mit `ppuc-pin
 
 `ppuc-config info <game>` gibt dieselben Prüfungen aus.
 
-## Regeln aus dem Blockly von config-tool
+## Regeln aus Blöcken (Blockly)
 
-Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im Projekt, und ihr
-Lua ist das, was die Blöcke ergeben. Das Tool erzeugt dieses Lua selbst, mit den Blöcken von
-config-tool und Blocklys eigenem Lua-Generator, und prüft es: Ein seitdem geändertes Lua (von
-Hand, per Skript) ist eine Warnung unter Meldungen, und die Seite der Regel bietet `Lua aus den
-Blöcken` (die Änderung geht verloren) oder `Zur Lua-Regel machen` (die Blöcke bleiben im Projekt,
-ergeben aber nichts mehr). Die Blöcke selbst lassen sich hier noch nicht bearbeiten; eine
-Änderung am Lua erreicht sie nicht.
+Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im
+Projekt, und ihr Lua ist das, was die Blöcke ergeben. Ihre Seite hat zwei Reiter: `Blöcke`, den
+Blockeditor mit den Blöcken und der Werkzeugleiste von config-tool, und `Lua`, das Lua, das sie
+ergeben, nur zum Lesen. Jede Änderung der Blöcke erzeugt das Lua neu und ist ein Schritt zum
+Rückgängigmachen; Änderungen, die innerhalb von anderthalb Sekunden aufeinander folgen, sind ein
+Schritt.
+
+Auf macOS ist der Blockeditor im Fenster (Qt WebView, mit dem WebKit des Systems). Auf Windows und
+Linux öffnet `Blöcke im Browser bearbeiten` ihn in deinem Webbrowser: Das Tool stellt die Seite
+nur auf deinem Rechner bereit (127.0.0.1, unter einem eigenen Schlüssel) und übernimmt jede
+Änderung sofort, und ein Rückgängig im Tool erreicht die Seite. Lass das Tool offen, während du
+bearbeitest; zeigt es eine andere Regel oder ist die Regel nicht mehr aus Blöcken gebaut, sagt die
+Seite das, und ihre Änderungen werden nicht übernommen. Die Umgebungsvariable
+`PPUC_CONFIG_BLOCKS_IN_BROWSER=1` nimmt auch auf macOS den Browser.
+
+Das Tool prüft auch das Lua: Ein seitdem geändertes Lua (von Hand, per Skript) ist eine Warnung
+unter Meldungen, und die Seite der Regel bietet `Lua aus den Blöcken` (die Änderung geht
+verloren, ebenso bei der nächsten Änderung der Blöcke) oder `Zur Lua-Regel machen` (die Blöcke
+bleiben im Projekt, ergeben aber nichts mehr). Eine Lua-Regel, deren Blöcke noch da sind, bietet
+`Zurück zu den Blöcken`.
 
 `ppuc-config blockly <Projekt>` listet die Blockly-Regeln und ob ihr Lua das ihrer Blöcke ist; mit
 `--write` erzeugt es das Lua der abweichenden neu aus ihren Blöcken und speichert.

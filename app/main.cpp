@@ -4,12 +4,20 @@
 
 #include <cstdio>
 
+#ifdef PPUC_CONFIG_WEBVIEW
+#include <QtWebView/QtWebView>
+#endif
+
 #include "Appearance.h"
 #include "MainWindow.h"
 #include "Translations.h"
 
 int main(int argc, char** argv)
 {
+#ifdef PPUC_CONFIG_WEBVIEW
+    // The blocks editor (BlocklyEditor.h): Qt WebView is set up before the application.
+    QtWebView::initialize();
+#endif
     QApplication application(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("PPUC"));
     QApplication::setOrganizationDomain(QStringLiteral("ppuc.org"));

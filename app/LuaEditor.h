@@ -89,6 +89,8 @@ public:
     // Replaces the text without emitting textEdited.
     void setText(const QString& text);
     [[nodiscard]] QString text() const;
+    // Only to read: the Lua made from a rule's blocks.
+    void setReadOnly(bool readOnly);
     // The checks' issues of this rule (field "lua"), marked at their lines.
     void setIssues(const std::vector<validate::Issue>& issues);
     // Puts the cursor at the start of the line and shows it.

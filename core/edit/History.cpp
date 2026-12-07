@@ -237,6 +237,17 @@ Command setAttachment(const Game& game, const std::string& id, const std::string
         id + "/" + name, [&](Component& component) { component.attachments[name] = text; });
 }
 
+Command setAttachments(const Game& game, const std::string& id,
+                       const std::vector<std::pair<std::string, std::string>>& texts,
+                       text::Message label, std::string mergeKey)
+{
+    return replaceWith(game, id, std::move(label), std::move(mergeKey), [&](Component& component) {
+        for (const auto& [name, text] : texts) {
+            component.attachments[name] = text;
+        }
+    });
+}
+
 Command addComponent(const Game& game, ComponentKind kind, const std::string& parentId,
                      std::string* newId)
 {

@@ -44,7 +44,17 @@ cp "${here}/../THIRD-PARTY-NOTICES.md" "${bundle}/Contents/Resources/THIRD-PARTY
 # it at the bundle's frameworks too.
 cp "${cli}" "${bundle}/Contents/MacOS/ppuc-config"
 
-"${macdeployqt}" "${bundle}" -verbose=1 -executable="${bundle}/Contents/MacOS/ppuc-config"
+# -appstore-compliant leaves out the plugins that use Qt WebEngine: Qt WebView's WebEngine backend
+# would bring Chromium; the package has its macOS one (WebKit).
+"${macdeployqt}" "${bundle}" -verbose=1 -appstore-compliant \
+    -executable="${bundle}/Contents/MacOS/ppuc-config"
+# The blocks editor's web view (Qt WebView, on macOS's WebKit) needs its plugin.
+if otool -L "${bundle}/Contents/MacOS/${name}" | grep -q QtWebView; then
+    if ! ls "${bundle}/Contents/PlugIns/webview/"libqtwebview_darwin*.dylib >/dev/null 2>&1; then
+        echo "The bundle links Qt WebView but has not its plugin (PlugIns/webview)." >&2
+        exit 1
+    fi
+fi
 # Without a signature an arm64 binary does not start at all; ad-hoc is enough for that.
 codesign --force --deep --sign - "${bundle}"
 codesign --verify --deep --strict "${bundle}"

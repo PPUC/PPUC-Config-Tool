@@ -40,7 +40,7 @@ if(PPUC_CONFIG_BUILD_APP)
     # WS2812FX, the LED effects io-boards runs, for the LED effect preview (libs/WS2812FX).
     add_subdirectory(libs/WS2812FX)
     # Multimedia: the library's preview plays videos and sounds in place.
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets Qml)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets Qml Network)
     # Blockly's Lua generator in Qt's JavaScript engine (blockly/), for the window and
     # ppuc-config: a rule made with config-tool's Blockly gets its Lua from its blocks.
     add_subdirectory(blockly)
@@ -75,6 +75,30 @@ if(PPUC_CONFIG_BUILD_APP)
         message(STATUS "Qt PDF left out: ${PPUC_CONFIG_PDF_BROKEN} is missing")
     else()
         message(STATUS "Qt PDF not found: PDFs are opened in the system's viewer")
+    endif()
+    # Qt WebView, for editing a Blockly rule's blocks in the window (app/BlocklyEditor.h). Only
+    # where its backend is the system's own web view (macOS: WebKit); elsewhere it would bring
+    # Qt WebEngine (Chromium), so there the blocks are edited in the system's web browser.
+    if(APPLE)
+        set(PPUC_CONFIG_WEBVIEW_DEFAULT ON)
+    else()
+        set(PPUC_CONFIG_WEBVIEW_DEFAULT OFF)
+    endif()
+    option(PPUC_CONFIG_WEBVIEW "Edit Blockly rules in the window with Qt WebView"
+           ${PPUC_CONFIG_WEBVIEW_DEFAULT})
+    if(PPUC_CONFIG_WEBVIEW)
+        find_package(Qt6 6.4 QUIET COMPONENTS WebView)
+        if(TARGET Qt6::WebView)
+            set(PPUC_CONFIG_WITH_WEBVIEW ON)
+            message(STATUS "Qt WebView: Blockly rules are edited in the window")
+        else()
+            message(STATUS "Qt WebView not found: Blockly rules are edited in a web browser")
+        endif()
+    endif()
+    # The macOS package is built with it (.github/workflows/config-tool.yml).
+    option(PPUC_CONFIG_REQUIRE_WEBVIEW "Fail when Qt WebView is not found" OFF)
+    if(PPUC_CONFIG_REQUIRE_WEBVIEW AND NOT PPUC_CONFIG_WITH_WEBVIEW)
+        message(FATAL_ERROR "Qt WebView is required (PPUC_CONFIG_REQUIRE_WEBVIEW) but not found")
     endif()
     add_subdirectory(app)
 endif()

@@ -140,9 +140,10 @@ jobs:
           # Qt Base (QtWidgets and macdeployqt), Qt Linguist's lupdate/lrelease for the
           # translations, and Qt's own translations; the add-on modules Qt Multimedia (the
           # library's videos and sounds, with its FFmpeg plugin) and Qt PDF (a PDF in the
-          # library); Qt Declarative's Qt Qml runs Blockly's Lua generator.
+          # library); Qt Declarative's Qt Qml runs Blockly's Lua generator; Qt WebView shows
+          # the blocks editor in the window (macOS's WebKit; elsewhere it opens in a browser).
           archives: qtbase qttools qttranslations qtdeclarative
-          modules: qtmultimedia qtpdf
+          modules: qtmultimedia qtpdf qtwebview
           cache: true
 
       - name: Install tools (macOS)
@@ -200,7 +201,8 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ env.MACOS_DEPLOYMENT_TARGET }} \
             -DPPUC_CONFIG_BUILD_TESTS=ON \
             -DPPUC_CONFIG_PACKAGE=ON \
-            -DPPUC_CONFIG_REQUIRE_PDF=ON
+            -DPPUC_CONFIG_REQUIRE_PDF=ON \
+            -DPPUC_CONFIG_REQUIRE_WEBVIEW=ON
 
       - name: Build (Windows)
         if: matrix.platform == 'windows'

@@ -722,6 +722,12 @@ void LuaEditor::setText(const QString& text)
     m_setting = false;
 }
 
+void LuaEditor::setReadOnly(bool readOnly)
+{
+    m_text->setReadOnly(readOnly);
+    m_handlers->setVisible(!readOnly);
+}
+
 QString LuaEditor::text() const
 {
     return m_text->toPlainText();

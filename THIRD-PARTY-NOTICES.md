@@ -5,8 +5,9 @@ packages contain the following software of others, under their licenses.
 
 ## Qt
 
-The Qt framework (Qt Core, Qt Gui, Qt Widgets, Qt Multimedia, Qt Multimedia Widgets, Qt PDF and
-Qt PDF Widgets where built in, and their platform and media plugins), by The Qt Company and
+The Qt framework (Qt Core, Qt Gui, Qt Widgets, Qt Network, Qt Qml, Qt Multimedia, Qt Multimedia
+Widgets, Qt PDF and Qt PDF Widgets where built in, Qt WebView on macOS, and their platform, media
+and web view plugins), by The Qt Company and
 contributors, under the GNU Lesser General Public License, version 3. Source: https://www.qt.io/.
 Qt Multimedia's media plugin may bring FFmpeg's libraries (LGPL 2.1 or later,
 https://ffmpeg.org/) as Qt builds them. Qt PDF contains PDFium (BSD 3-Clause and Apache 2.0,
@@ -90,12 +91,13 @@ SOFTWARE.
 ## Blockly
 
 Google's Blockly 12.5.1 and its Lua generator, built into the app and ppuc-config to turn a
-rule's blocks (made in config-tool) into its Lua (`libs/blockly`):
+rule's blocks into its Lua, and into the app's blocks editor (`libs/blockly`):
 https://github.com/RaspberryPiFoundation/blockly. Copyright Google LLC and the Raspberry Pi
 Foundation. Licensed under the Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0); the software is distributed on an "AS IS"
-basis, without warranties or conditions of any kind. The PPUC blocks beside it
-(`libs/blockly/ppuc-blocks.js`) are config-tool's, under this project's GPL-3.0.
+basis, without warranties or conditions of any kind. The PPUC blocks and toolbox beside it
+(`libs/blockly/ppuc-blocks.js`, `ppuc-toolbox.js`) are config-tool's, under this project's
+GPL-3.0.
 
 ## The GCC runtime (Windows packages)
 

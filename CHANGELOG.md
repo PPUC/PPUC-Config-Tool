@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Blockly rules are edited with blocks: the rule's page has the blocks editor (config-tool's
+  blocks and toolbox) and the Lua they make, only to read. Every change makes the Lua again and
+  is one step to undo. On macOS the editor is in the window (Qt WebView on WebKit; the package
+  has its plugin, not Qt WebEngine's); on Windows and Linux it opens in the web browser, which
+  the tool serves on 127.0.0.1 and takes the changes from. A Lua rule with kept blocks goes
+  `Back to the Blocks`.
 - A rule's page: its details beside the Lua fit their width (narrower Lua, no part of them cut
   off), and a rebuilt page no longer leaves its old Details button behind.
 - Rules made with config-tool's Blockly: their Lua is made from their blocks with Blockly's own

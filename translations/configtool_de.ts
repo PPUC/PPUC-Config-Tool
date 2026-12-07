@@ -159,6 +159,21 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::BlocklyEditor</name>
+    <message>
+        <source>The blocks are edited in your web browser: the tool shows them there and keeps every change at once, with undo here. Keep the tool open while you edit.</source>
+        <translation>Die Blöcke werden in deinem Webbrowser bearbeitet: Das Tool zeigt sie dort und übernimmt jede Änderung sofort, mit Rückgängig hier. Lass das Tool offen, während du bearbeitest.</translation>
+    </message>
+    <message>
+        <source>Edit the Blocks in the Browser</source>
+        <translation>Blöcke im Browser bearbeiten</translation>
+    </message>
+    <message>
+        <source>The tool shows no Blockly rule now.</source>
+        <translation>Das Tool zeigt gerade keine Blockly-Regel.</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::ColorEdit</name>
     <message>
         <source>Pick a color</source>
@@ -652,6 +667,38 @@
     <message>
         <source>Shows or hides the rule&apos;s title, order, kind, variants and description beside the Lua</source>
         <translation>Zeigt oder verbirgt Titel, Reihenfolge, Art, Varianten und Beschreibung der Regel neben dem Lua</translation>
+    </message>
+    <message>
+        <source>This rule is built with blocks, but they make no Lua: %1</source>
+        <translation>Diese Regel ist aus Blöcken gebaut, aber sie ergeben kein Lua: %1</translation>
+    </message>
+    <message>
+        <source>This rule is built with blocks: its Lua is made from them at every change. To write the Lua by hand, make it a Lua rule.</source>
+        <translation>Diese Regel ist aus Blöcken gebaut: Ihr Lua wird bei jeder Änderung aus ihnen erzeugt. Um das Lua von Hand zu schreiben, mach sie zu einer Lua-Regel.</translation>
+    </message>
+    <message>
+        <source>This rule is built with blocks, but its Lua is not what they make: it was changed by hand or by a script. Make the Lua from the blocks again (the changes go; so they do at the next change of the blocks), or make it a Lua rule (the blocks are no longer used).</source>
+        <translation>Diese Regel ist aus Blöcken gebaut, aber ihr Lua ist nicht das, was sie ergeben: Es wurde von Hand oder von einem Skript geändert. Erzeuge das Lua wieder aus den Blöcken (die Änderungen gehen verloren, ebenso bei der nächsten Änderung der Blöcke), oder mach sie zu einer Lua-Regel (die Blöcke werden nicht mehr verwendet).</translation>
+    </message>
+    <message>
+        <source>This rule was built with blocks; its Lua is written by hand now.</source>
+        <translation>Diese Regel wurde aus Blöcken gebaut; ihr Lua wird jetzt von Hand geschrieben.</translation>
+    </message>
+    <message>
+        <source>Back to the Blocks</source>
+        <translation>Zurück zu den Blöcken</translation>
+    </message>
+    <message>
+        <source>The blocks are edited again, and the Lua is made from them at their next change: what was written by hand then goes.</source>
+        <translation>Die Blöcke werden wieder bearbeitet, und das Lua wird bei ihrer nächsten Änderung aus ihnen erzeugt: Was von Hand geschrieben wurde, geht dann verloren.</translation>
+    </message>
+    <message>
+        <source>Blocks</source>
+        <translation>Blöcke</translation>
+    </message>
+    <message>
+        <source>Lua</source>
+        <translation>Lua</translation>
     </message>
     <message>
         <source>&lt;b&gt;Names&lt;/b&gt;</source>
@@ -1420,18 +1467,6 @@
     <message>
         <source>disabled</source>
         <translation>deaktiviert</translation>
-    </message>
-    <message>
-        <source>This rule was built with Blockly in config-tool, but its blocks make no Lua: %1</source>
-        <translation>Diese Regel wurde in config-tool mit Blockly gebaut, aber ihre Blöcke ergeben kein Lua: %1</translation>
-    </message>
-    <message>
-        <source>This rule was built with Blockly in config-tool: its Lua is what its blocks make. A change of the Lua here does not reach the blocks; make it a Lua rule first.</source>
-        <translation>Diese Regel wurde in config-tool mit Blockly gebaut: Ihr Lua ist das, was ihre Blöcke ergeben. Eine Änderung am Lua hier erreicht die Blöcke nicht; mach sie zuerst zur Lua-Regel.</translation>
-    </message>
-    <message>
-        <source>This rule was built with Blockly in config-tool, but its Lua is not what its blocks make: it was changed by hand or by a script. Make the Lua from the blocks again (the changes go), or make it a Lua rule (the blocks are no longer used).</source>
-        <translation>Diese Regel wurde in config-tool mit Blockly gebaut, aber ihr Lua ist nicht das, was ihre Blöcke ergeben: Es wurde von Hand oder per Skript geändert. Erzeuge das Lua neu aus den Blöcken (die Änderungen gehen verloren) oder mach sie zur Lua-Regel (die Blöcke werden nicht mehr benutzt).</translation>
     </message>
     <message>
         <source>Lua From the Blocks</source>
@@ -5213,6 +5248,10 @@
     <message>
         <source>the import&apos;s machine differs from the project&apos;s; the project&apos;s stays as it is:</source>
         <translation>die Maschine des Imports unterscheidet sich von der des Projekts; die des Projekts bleibt, wie sie ist:</translation>
+    </message>
+    <message>
+        <source>Edit the blocks</source>
+        <translation>Blöcke bearbeiten</translation>
     </message>
     <message>
         <source>Choose start menu picture</source>

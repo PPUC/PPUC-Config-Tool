@@ -15,6 +15,7 @@
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QSettings>
+#include <QTabWidget>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QDir>
@@ -39,6 +40,8 @@
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "LedEffectPreview.h"
+#include "BlocklyEditor.h"
+#include "BlocklyLua.h"
 #include "BlocklyRules.h"
 #include "ScoreboardPage.h"
 #include "SourcesPage.h"
@@ -1157,6 +1160,11 @@ void clearLayout(QLayout* layout)
 void ComponentEditor::rebuild()
 {
     m_filling = true;
+    // The blocks editor stays: its page is made once, and a web browser's stays connected.
+    if (m_blocks) {
+        m_blocks->hide();
+        m_blocks->setParent(this);
+    }
     // The old form goes as a whole: its widgets hold lambdas over the component they showed.
     clearLayout(m_layout);
     m_issues = nullptr;
@@ -1168,6 +1176,9 @@ void ComponentEditor::rebuild()
     m_code = m_layout;
 
     const Component* component = m_game ? m_game->find(m_id) : nullptr;
+    if (m_blocks && !(component && blockly::isBlocklyRule(*component))) {
+        m_blocks->clearRule();
+    }
     if (!component) {
         auto* empty = new QLabel(tr("Choose a board, a device or a rule on the left."), m_content);
         empty->setAlignment(Qt::AlignCenter);
@@ -1572,10 +1583,11 @@ QVBoxLayout* ComponentEditor::addRuleSidebar(const Component& rule)
 void ComponentEditor::addRuleEditor()
 {
     const Component* rule = m_game->find(m_id);
-    if (blockly::isBlocklyRule(*rule)) {
-        // Made with config-tool's Blockly: its Lua is what the blocks make, unless it was changed
-        // since; then it is made again from the blocks, or the rule becomes a Lua rule.
-        const std::string id = m_id;
+    const std::string id = m_id;
+    const bool built = blockly::isBlocklyRule(*rule);
+    if (built) {
+        // Built with blocks: its Lua is what the blocks make, unless it was changed since; then
+        // it is made again from the blocks, or the rule becomes a Lua rule.
         blockly::RuleBlocks state;
         for (blockly::RuleBlocks& each : blockly::checkRules(*m_game)) {
             if (each.ruleId == id) {
@@ -1590,18 +1602,16 @@ void ComponentEditor::addRuleEditor()
         note->setObjectName(QStringLiteral("blocklyNote"));
         note->setWordWrap(true);
         if (!state.error.empty()) {
-            note->setText(tr("This rule was built with Blockly in config-tool, but its blocks "
-                             "make no Lua: %1")
+            note->setText(tr("This rule is built with blocks, but they make no Lua: %1")
                               .arg(fromUtf8(state.error)));
         } else if (state.same) {
-            note->setText(tr("This rule was built with Blockly in config-tool: its Lua is what "
-                             "its blocks make. A change of the Lua here does not reach the "
-                             "blocks; make it a Lua rule first."));
+            note->setText(tr("This rule is built with blocks: its Lua is made from them at every "
+                             "change. To write the Lua by hand, make it a Lua rule."));
         } else {
-            note->setText(tr("This rule was built with Blockly in config-tool, but its Lua is "
-                             "not what its blocks make: it was changed by hand or by a script. "
-                             "Make the Lua from the blocks again (the changes go), or make it a "
-                             "Lua rule (the blocks are no longer used)."));
+            note->setText(tr("This rule is built with blocks, but its Lua is not what they make: "
+                             "it was changed by hand or by a script. Make the Lua from the blocks "
+                             "again (the changes go; so they do at the next change of the "
+                             "blocks), or make it a Lua rule (the blocks are no longer used)."));
             note->setStyleSheet(QStringLiteral("color: #b06000"));
         }
         row->addWidget(note, 1);
@@ -1623,24 +1633,110 @@ void ComponentEditor::addRuleEditor()
         });
         row->addWidget(toLua);
         m_code->addWidget(box);
+    } else if (rule->attachments.count("blockly.json") > 0) {
+        // A Lua rule that was built with blocks, which stay in the project: back to them.
+        auto* box = new QWidget(m_content);
+        box->setObjectName(QStringLiteral("blocklyState"));
+        auto* row = new QHBoxLayout(box);
+        row->setContentsMargins(0, 0, 0, 0);
+        auto* note = new QLabel(tr("This rule was built with blocks; its Lua is written by hand "
+                                   "now."),
+                                box);
+        note->setObjectName(QStringLiteral("blocklyNote"));
+        note->setWordWrap(true);
+        row->addWidget(note, 1);
+        auto* toBlocks = new QPushButton(tr("Back to the Blocks"), box);
+        toBlocks->setObjectName(QStringLiteral("useBlocks"));
+        toBlocks->setToolTip(tr("The blocks are edited again, and the Lua is made from them at "
+                                "their next change: what was written by hand then goes."));
+        connect(toBlocks, &QPushButton::clicked, this, [this, id] {
+            emitEdit(edit::setField(*m_game, id, "editorMode", Value::string("blockly")));
+        });
+        row->addWidget(toBlocks);
+        m_code->addWidget(box);
     }
     m_lua = new LuaEditor(m_content);
     m_lua->setGame(*m_game);
     const auto lua = rule->attachments.find("lua");
     m_lua->setText(lua == rule->attachments.end() ? QString() : fromUtf8(lua->second));
-    const std::string id = m_id;
     connect(m_lua, &LuaEditor::textEdited, this, [this, id](const QString& text) {
         if (!m_filling) {
             emitEdit(edit::setAttachment(*m_game, id, "lua", toUtf8(text)));
         }
     });
-    m_code->addWidget(m_lua, 1);
+    if (built) {
+        // The blocks, and the Lua they make to read beside them.
+        m_lua->setReadOnly(true);
+        if (!m_blocks) {
+            m_blocks = new BlocklyEditor(this);
+            connect(m_blocks, &BlocklyEditor::blocksEdited, this, &ComponentEditor::blocksEdited);
+        }
+        m_blocks->setRule(fromUtf8(id), fromUtf8(model::textField(rule->fields, "title")),
+                          fromUtf8(rule->attachments.at("blockly.json")));
+        auto* tabs = new QTabWidget(m_content);
+        tabs->setObjectName(QStringLiteral("ruleTabs"));
+        tabs->setDocumentMode(true);
+        tabs->addTab(m_blocks, tr("Blocks"));
+        tabs->addTab(m_lua, tr("Lua"));
+        m_blocks->show();
+        tabs->setCurrentIndex(QSettings().value(QStringLiteral("editor/blocklyTab"), 0).toInt());
+        connect(tabs, &QTabWidget::currentChanged, this, [](int index) {
+            QSettings().setValue(QStringLiteral("editor/blocklyTab"), index);
+        });
+        m_code->addWidget(tabs, 1);
+    } else {
+        m_code->addWidget(m_lua, 1);
+    }
     connectLanguageServer();
     if (m_lineRule == m_id && m_line > 0) {
         m_lua->goToLine(m_line);
     }
     m_lineRule.clear();
     m_line = 0;
+}
+
+void ComponentEditor::blocksEdited(const QString& ruleId, const QString& blocks)
+{
+    const std::string id = toUtf8(ruleId);
+    const Component* rule = m_game ? m_game->find(id) : nullptr;
+    if (!rule || !blockly::isBlocklyRule(*rule)) {
+        return;
+    }
+    const std::string json = toUtf8(blocks);
+    const blockly::BlocklyLua::Result made = blockly::BlocklyLua::shared().generate(json);
+    std::vector<std::pair<std::string, std::string>> texts = {{"blockly.json", json}};
+    if (made.ok) {
+        texts.emplace_back("lua", made.lua);
+    }
+    // One step per change; one that follows within a second and a half belongs to it.
+    if (id != m_blocksRule || !m_blocksClock.isValid() || m_blocksClock.elapsed() > 1500) {
+        ++m_blocksStep;
+    }
+    m_blocksRule = id;
+    m_blocksClock.restart();
+    // Not a key the window rebuilds the form for: the blocks editor shows the change already.
+    emitEdit(edit::setAttachments(
+        *m_game, id, texts,
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Edit the blocks")),
+        id + "/blockly.json#" + std::to_string(m_blocksStep)));
+    if (id != m_id || !m_lua) {
+        return;
+    }
+    m_filling = true;
+    if (made.ok) {
+        m_lua->setText(fromUtf8(made.lua));
+    }
+    m_filling = false;
+    if (auto* note = m_content->findChild<QLabel*>(QStringLiteral("blocklyNote"))) {
+        note->setStyleSheet(QString());
+        note->setText(made.ok ? tr("This rule is built with blocks: its Lua is made from them at "
+                                   "every change. To write the Lua by hand, make it a Lua rule.")
+                              : tr("This rule is built with blocks, but they make no Lua: %1")
+                                    .arg(fromUtf8(made.error)));
+    }
+    if (auto* button = m_content->findChild<QPushButton*>(QStringLiteral("luaFromBlocks"))) {
+        button->hide();
+    }
 }
 
 void ComponentEditor::connectLanguageServer()

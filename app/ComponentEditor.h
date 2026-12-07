@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QWidget>
 
 #include <filesystem>
@@ -20,6 +21,7 @@ class QVBoxLayout;
 
 namespace ppucconfig::app {
 
+class BlocklyEditor;
 class LuaEditor;
 
 // The fields of one component as a form, built from its kind's schema (model/Schema.h): numbers
@@ -75,6 +77,8 @@ public:
     [[nodiscard]] QWidget* fieldWidget(const QString& key) const;
     // The rules editor of a shown rule, or nullptr.
     [[nodiscard]] LuaEditor* luaEditor() const { return m_lua; }
+    // The blocks editor of a shown Blockly rule (kept while the window is open), or nullptr.
+    [[nodiscard]] BlocklyEditor* blocklyEditor() const { return m_blocks; }
     // Shows a line of the shown rule's Lua.
     void showLuaLine(int line);
     // A start menu card's picture ([Menu] Image or SelectedImage) from the library: a file of
@@ -108,6 +112,9 @@ private:
     void addField(const struct FieldContext& context);
     void addOtherFields();
     void addRuleEditor();
+    // A Blockly rule's blocks changed in the blocks editor: they and the Lua they make, as one
+    // step (one per change; changes in quick succession are one).
+    void blocksEdited(const QString& ruleId, const QString& blocks);
     // A rule's page: its Lua at full height, its fields in a sidebar on the right that can be
     // closed and resized (both kept in the settings). Returns the layout the fields go into;
     // the Lua goes into m_code.
@@ -160,6 +167,10 @@ private:
     QFormLayout* m_form = nullptr;
     QTableWidget* m_others = nullptr;
     LuaEditor* m_lua = nullptr;
+    BlocklyEditor* m_blocks = nullptr;
+    QElapsedTimer m_blocksClock;
+    std::string m_blocksRule;
+    int m_blocksStep = 0;
 };
 
 } // namespace ppucconfig::app

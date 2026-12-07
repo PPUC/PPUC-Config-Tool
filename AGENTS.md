@@ -66,6 +66,9 @@ ctest --test-dir build --output-on-failure
   is optional and only previews PDFs. Homebrew's `qt` lacks Qt PDF's include folders: add
   `-DQt6PdfWidgets_DIR=$(brew --prefix qtwebengine)/lib/cmake/Qt6PdfWidgets
   -DQt6Pdf_DIR=$(brew --prefix qtwebengine)/lib/cmake/Qt6Pdf`, else the build leaves it out.
+  Qt Qml and Qt Network are required (Blockly). On macOS Qt WebView puts the blocks editor in the
+  window; with Homebrew add `-DQt6WebView_DIR=$(brew --prefix qtwebview)/lib/cmake/Qt6WebView`,
+  else the blocks open in the browser.
   The core does not use Qt.
 - yaml-cpp is fetched at the commit libppuc pins, miniz at a release, Lua at ppuc's
   `LUA_VERSION` (`cmake/`); set `PPUC_CONFIG_YAML_CPP_DIR` / `PPUC_CONFIG_MINIZ_DIR` /
@@ -73,10 +76,14 @@ ctest --test-dir build --output-on-failure
 - `libs/WS2812FX/` vendors WS2812FX at the commit io-boards' `platformio.ini` pins (for the LED
   effect preview), with desktop stand-ins for Arduino and Adafruit_NeoPixel. When io-boards moves
   its pin, copy the five `src/` files of that commit there (README.md says which).
-- `libs/blockly/` vendors Blockly 12.5.1 (its Lua generator) and config-tool's PPUC blocks
-  (`ppuc-blocks.js`, lines of config-tool's `rules-editor.js`); `blockly/` runs them in Qt's
-  JavaScript engine (Qt Qml) for the app and ppuc-config, which links Qt for it. When
-  config-tool's blocks change, copy them again (libs/blockly/README.md).
+- `libs/blockly/` vendors Blockly 12.5.1 (its Lua generator) and config-tool's PPUC blocks and
+  toolbox (`ppuc-blocks.js`, `ppuc-toolbox.js`, lines of config-tool's `rules-editor.js`);
+  `blockly/` runs them in Qt's JavaScript engine (Qt Qml) for the app and ppuc-config, which
+  links Qt for it, and makes the blocks editor's page (`BlocklyPage`, with `ppuc-editor.js`).
+  `app/BlocklyEditor` shows the page in Qt WebView on macOS (`PPUC_CONFIG_WEBVIEW`, WebKit) and
+  elsewhere serves it on 127.0.0.1 for the system's browser; the widget tests take the browser
+  path (no screen). When config-tool's blocks or toolbox change, copy them again
+  (libs/blockly/README.md).
 - `libppuc-check` and its tests are built when `../libppuc` (or `PPUC_CONFIG_LIBPPUC_DIR`) has its
   dependencies staged. The workspace games (`../ppuc_games`, `../trinity`) are tested when they
   are checked out beside this repository, and skipped otherwise.

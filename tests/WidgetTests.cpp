@@ -11,6 +11,9 @@
 #include <QPainter>
 #include <QBuffer>
 #include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QTabWidget>
 #include <QFileInfo>
 #include <QPdfWriter>
 #include <QImage>
@@ -68,7 +71,9 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "BlocklyEditor.h"
 #include "BlocklyLua.h"
+#include "BlocklyPage.h"
 #include "BlocklyRules.h"
 #include "ScoreboardPage.h"
 #include "runtime/Scoreboard.h"
@@ -2683,6 +2688,22 @@ void testMonitors()
 // A rule made with config-tool's Blockly: its blocks make its Lua as config-tool made it
 // (Dirty Harry's Mountain Effects as they were built); a Lua changed since is an issue, made
 // from the blocks again, or the rule becomes a Lua rule.
+// A request to the blocks editor's page server, answered: its status and body.
+std::pair<int, QByteArray> httpRequest(const QString& url, const QByteArray& post = {})
+{
+    QNetworkAccessManager network;
+    QNetworkRequest request{QUrl(url)};
+    QNetworkReply* reply = post.isNull() ? network.get(request) : network.post(request, post);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+    loop.exec();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray body = reply->readAll();
+    reply->deleteLater();
+    return {status, body};
+}
+
 void testBlocklyRules()
 {
     const std::string blocks = R"JSON({"blocks":{"languageVersion":0,"blocks":[{"type":"ppuc_on_rules_update","id":"5TSW_6fFSqjRAzTtX0|y","x":103,"y":38,"inputs":{"DO":{"block":{"type":"controls_if","id":"Zrb.jg/1Zv.M,?ESa5aG","inputs":{"IF0":{"block":{"type":"ppuc_attract_mode","id":"./YC*/HUZWB/W`/qy6`u"}},"DO0":{"block":{"type":"ppuc_effect_trigger","id":"g|,NYchiw4!rzbzz!=}_","inputs":{"ID":{"block":{"type":"text","id":"VoR~BXQAM}mH$^@Ds;[H","fields":{"TEXT":"mountain_sky"}}},"VALUE":{"block":{"type":"math_number","id":"|-15GKqmh(1~8X5sjXYL","fields":{"NUM":1}}}}}}}}}}}]}})JSON";
@@ -2715,6 +2736,69 @@ void testBlocklyRules()
     expect(window.game()->find(rule)->attachments.at("lua") == expected &&
                !issueListed(window, "not what its Blockly blocks make"),
            "the Lua is the blocks' again");
+
+    // The blocks editor's page: Blockly, config-tool's blocks and toolbox, the rule's blocks; a
+    // text in a block that would end the page's script early does not.
+    blockly::PageOptions options;
+    options.blocks = QStringLiteral(R"({"blocks":{"languageVersion":0,"blocks":[{"type":"text","fields":{"TEXT":"</script>"}}]}})");
+    options.ruleId = QStringLiteral("r1");
+    const QString page = blockly::editorPage(options);
+    expect(page.contains(QStringLiteral("window.ppucToolbox")) &&
+               page.contains(QStringLiteral("ppucRegisterBlocks")) &&
+               page.contains(QStringLiteral("\"rule\":\"r1\"")) &&
+               page.count(QStringLiteral("</script>"), Qt::CaseInsensitive) ==
+                   page.count(QStringLiteral("<script>")),
+           "the editor's page has Blockly, the blocks and toolbox, and the rule's blocks");
+
+    // The rule's page: the blocks, and their Lua to read. Without a screen (the tests) the
+    // blocks are edited in a web browser, which the tool serves.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* tabs = window.editor()->findChild<QTabWidget*>(QStringLiteral("ruleTabs"));
+    app::BlocklyEditor* blocksEditor = window.editor()->blocklyEditor();
+    expect(tabs && blocksEditor && tabs->indexOf(blocksEditor) >= 0 &&
+               window.editor()->luaEditor()->textEdit()->isReadOnly(),
+           "a Blockly rule's page has the blocks and the Lua they make, only to read");
+    expect(!blocksEditor->isEmbedded() &&
+               window.editor()->findChild<QPushButton*>(QStringLiteral("openBlocksInBrowser")),
+           "without a screen, a button opens the blocks in a web browser");
+    const QString url = blocksEditor->browserUrl();
+    const QString ruleQuery = QStringLiteral("?rule=") + QString::fromStdString(rule);
+    expect(url.startsWith(QStringLiteral("http://127.0.0.1:")), "the tool serves the page");
+    const auto [pageStatus, pageBody] = httpRequest(url);
+    expect(pageStatus == 200 && pageBody.contains("mountain_sky") &&
+               pageBody.contains("window.ppucEditor"),
+           "the page has the rule's blocks and the editor");
+    expect(httpRequest(url.left(url.lastIndexOf(QLatin1Char('/'), -2)) + QStringLiteral("/")).first == 404,
+           "nothing without the tool's key");
+
+    // A change in the browser: the blocks and the Lua they make, as one step.
+    std::string changed = blocks;
+    changed.replace(changed.find("mountain_sky"), 12, "valley");
+    std::string changedLua = expected;
+    changedLua.replace(changedLua.find("mountain_sky"), 12, "valley");
+    const auto [postStatus, postBody] =
+        httpRequest(url + QStringLiteral("blocks") + ruleQuery, QByteArray::fromStdString(changed));
+    settle();
+    const model::Component* edited = window.game()->find(rule);
+    expect(postStatus == 200 && edited->attachments.at("blockly.json") == changed &&
+               edited->attachments.at("lua") == changedLua &&
+               window.editor()->luaEditor()->text() == QString::fromStdString(changedLua),
+           "a change of the blocks in the browser is the rule's, with its Lua");
+    expect(httpRequest(url + QStringLiteral("blocks?rule=other"), "{}").first == 409,
+           "a page of another rule is told so");
+    const QByteArray version = httpRequest(url + QStringLiteral("version") + ruleQuery).second;
+    window.undo();
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(window.game()->find(rule)->attachments.at("blockly.json") == blocks &&
+               window.game()->find(rule)->attachments.at("lua") == expected,
+           "one undo takes the blocks and their Lua back");
+    expect(window.editor()->blocklyEditor() == blocksEditor &&
+               httpRequest(url + QStringLiteral("version") + ruleQuery).second != version &&
+               httpRequest(url + QStringLiteral("blocks") + ruleQuery).second ==
+                   QByteArray::fromStdString(blocks),
+           "the browser's page learns of the undo from the same editor");
+
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     auto* toLua = window.editor()->findChild<QPushButton*>(QStringLiteral("makeLuaRule"));
     expect(toLua != nullptr, "and to make it a Lua rule");
@@ -2723,6 +2807,17 @@ void testBlocklyRules()
     expect(model::textField(window.game()->find(rule)->fields, "editorMode") == "lua" &&
                !blockly::isBlocklyRule(*window.game()->find(rule)),
            "a Lua rule from now on");
+    expect(httpRequest(url + QStringLiteral("version") + ruleQuery).first == 410,
+           "the browser's page is told the rule is no longer edited with blocks");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(!window.editor()->luaEditor()->textEdit()->isReadOnly(), "its Lua is written by hand");
+    auto* toBlocks = window.editor()->findChild<QPushButton*>(QStringLiteral("useBlocks"));
+    expect(toBlocks != nullptr, "its blocks are kept: back to them");
+    toBlocks->click();
+    settle();
+    expect(blockly::isBlocklyRule(*window.game()->find(rule)), "built with blocks again");
+    window.undo();
+    settle();
     // The page was rebuilt each time: its row of buttons with it, not left behind on it.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     expect(window.editor()->findChildren<QToolButton*>(QStringLiteral("ruleDetails")).size() == 1,
