@@ -114,6 +114,7 @@ jobs:
             mingw-w64-ucrt-x86_64-qt6-tools
             mingw-w64-ucrt-x86_64-qt6-multimedia
             mingw-w64-ucrt-x86_64-qt6-pdf
+            mingw-w64-ucrt-x86_64-qt6-declarative
             git
             zip
 
@@ -122,10 +123,10 @@ jobs:
         run: |
           sudo apt-get update
           # Qt Multimedia plays the library's videos and sounds (GStreamer on Ubuntu's Qt);
-          # Qt PDF shows a PDF in the library.
+          # Qt PDF shows a PDF in the library; Qt Qml runs Blockly's Lua generator.
           sudo apt-get install -y --no-install-recommends \
             qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n \
-            qt6-multimedia-dev qt6-pdf-dev \
+            qt6-multimedia-dev qt6-pdf-dev qt6-declarative-dev \
             libgl-dev ninja-build ccache
 
       - name: Install Qt (macOS)
@@ -139,8 +140,8 @@ jobs:
           # Qt Base (QtWidgets and macdeployqt), Qt Linguist's lupdate/lrelease for the
           # translations, and Qt's own translations; the add-on modules Qt Multimedia (the
           # library's videos and sounds, with its FFmpeg plugin) and Qt PDF (a PDF in the
-          # library).
-          archives: qtbase qttools qttranslations
+          # library); Qt Declarative's Qt Qml runs Blockly's Lua generator.
+          archives: qtbase qttools qttranslations qtdeclarative
           modules: qtmultimedia qtpdf
           cache: true
 

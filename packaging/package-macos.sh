@@ -40,10 +40,11 @@ bundle="${stage}/${name}.app"
 mkdir -p "${bundle}/Contents/Resources"
 cp "${here}/../LICENSE" "${bundle}/Contents/Resources/LICENSE"
 cp "${here}/../THIRD-PARTY-NOTICES.md" "${bundle}/Contents/Resources/THIRD-PARTY-NOTICES.md"
-# The command line tool links no Qt: it needs nothing macdeployqt would deploy.
+# The command line tool links Qt Core and Qt Qml (Blockly's Lua generator): macdeployqt points
+# it at the bundle's frameworks too.
 cp "${cli}" "${bundle}/Contents/MacOS/ppuc-config"
 
-"${macdeployqt}" "${bundle}" -verbose=1
+"${macdeployqt}" "${bundle}" -verbose=1 -executable="${bundle}/Contents/MacOS/ppuc-config"
 # Without a signature an arm64 binary does not start at all; ad-hoc is enough for that.
 codesign --force --deep --sign - "${bundle}"
 codesign --verify --deep --strict "${bundle}"

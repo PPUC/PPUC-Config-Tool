@@ -8,7 +8,7 @@
 #
 # The build must be configured with -DPPUC_CONFIG_PACKAGE=ON. Needs the MSYS2 packages qt6-base
 # (windeployqt6), qt6-multimedia (its FFmpeg plugin and FFmpeg's DLLs are picked up below),
-# qt6-pdf, binutils (objdump, which comes with gcc) and zip of the UCRT64 environment.
+# qt6-pdf, qt6-declarative (Qt Qml, Blockly's Lua generator), binutils (objdump, which comes with gcc) and zip of the UCRT64 environment.
 
 set -euo pipefail
 

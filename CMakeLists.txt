@@ -40,7 +40,12 @@ if(PPUC_CONFIG_BUILD_APP)
     # WS2812FX, the LED effects io-boards runs, for the LED effect preview (libs/WS2812FX).
     add_subdirectory(libs/WS2812FX)
     # Multimedia: the library's preview plays videos and sounds in place.
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia MultimediaWidgets Qml)
+    # Blockly's Lua generator in Qt's JavaScript engine (blockly/), for the window and
+    # ppuc-config: a rule made with config-tool's Blockly gets its Lua from its blocks.
+    add_subdirectory(blockly)
+    target_link_libraries(ppuc-config PRIVATE ppuc_config_blockly)
+    target_compile_definitions(ppuc-config PRIVATE PPUC_CONFIG_BLOCKLY)
     # Qt PDF, where it is installed: the library's preview shows a PDF (a scanned manual)
     # zoomable in place. Without it, a PDF is opened in the system's viewer.
     # Homebrew's qt formula links the frameworks but not their include folders: point

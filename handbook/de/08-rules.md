@@ -97,5 +97,13 @@ der Maschine tut, probierst du weiterhin an der Maschine aus, oder mit `ppuc-pin
 
 ## Regeln aus dem Blockly von config-tool
 
-Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im Projekt, aber der
-Editor zeigt und bearbeitet nur ihr Lua. Eine Änderung am Lua erreicht die Blöcke nicht.
+Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im Projekt, und ihr
+Lua ist das, was die Blöcke ergeben. Das Tool erzeugt dieses Lua selbst, mit den Blöcken von
+config-tool und Blocklys eigenem Lua-Generator, und prüft es: Ein seitdem geändertes Lua (von
+Hand, per Skript) ist eine Warnung unter Meldungen, und die Seite der Regel bietet `Lua aus den
+Blöcken` (die Änderung geht verloren) oder `Zur Lua-Regel machen` (die Blöcke bleiben im Projekt,
+ergeben aber nichts mehr). Die Blöcke selbst lassen sich hier noch nicht bearbeiten; eine
+Änderung am Lua erreicht sie nicht.
+
+`ppuc-config blockly <Projekt>` listet die Blockly-Regeln und ob ihr Lua das ihrer Blöcke ist; mit
+`--write` erzeugt es das Lua der abweichenden neu aus ihren Blöcken und speichert.

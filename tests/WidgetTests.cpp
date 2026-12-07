@@ -68,6 +68,8 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "BlocklyLua.h"
+#include "BlocklyRules.h"
 #include "ScoreboardPage.h"
 #include "runtime/Scoreboard.h"
 #include "io/Utf8Path.h"
@@ -2678,6 +2680,51 @@ void testMonitors()
            "on Operation, where it is cleared");
 }
 
+// A rule made with config-tool's Blockly: its blocks make its Lua as config-tool made it
+// (Dirty Harry's Mountain Effects as they were built); a Lua changed since is an issue, made
+// from the blocks again, or the rule becomes a Lua rule.
+void testBlocklyRules()
+{
+    const std::string blocks = R"JSON({"blocks":{"languageVersion":0,"blocks":[{"type":"ppuc_on_rules_update","id":"5TSW_6fFSqjRAzTtX0|y","x":103,"y":38,"inputs":{"DO":{"block":{"type":"controls_if","id":"Zrb.jg/1Zv.M,?ESa5aG","inputs":{"IF0":{"block":{"type":"ppuc_attract_mode","id":"./YC*/HUZWB/W`/qy6`u"}},"DO0":{"block":{"type":"ppuc_effect_trigger","id":"g|,NYchiw4!rzbzz!=}_","inputs":{"ID":{"block":{"type":"text","id":"VoR~BXQAM}mH$^@Ds;[H","fields":{"TEXT":"mountain_sky"}}},"VALUE":{"block":{"type":"math_number","id":"|-15GKqmh(1~8X5sjXYL","fields":{"NUM":1}}}}}}}}}}}]}})JSON";
+    const std::string expected = "function ppuc.onRulesUpdate()\n"
+                                 "  if ppuc.attractMode() then\n"
+                                 "    ppuc.effectTrigger('mountain_sky', 1)\n"
+                                 "  end\n"
+                                 "end\n";
+    const blockly::BlocklyLua::Result made = blockly::BlocklyLua::shared().generate(blocks);
+    expect(made.ok && made.lua == expected, "the blocks make config-tool's Lua: " + made.error);
+    expect(!blockly::BlocklyLua::shared().generate("{not json").ok, "no blocks, no Lua");
+
+    app::MainWindow window;
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    const std::string rule = window.addRule(variant, runtime::kRuleGame);
+    window.applyEdit(edit::setField(*window.game(), rule, "editorMode", value::Value::string("blockly")));
+    window.applyEdit(edit::setAttachment(*window.game(), rule, "blockly.json", blocks));
+    window.applyEdit(edit::setAttachment(*window.game(), rule, "lua", "-- changed by hand\n"));
+    settle();
+    expect(issueListed(window, "not what its Blockly blocks make"), "a changed Lua is an issue");
+    window.selectComponent(rule);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* fromBlocks = window.editor()->findChild<QPushButton*>(QStringLiteral("luaFromBlocks"));
+    expect(fromBlocks != nullptr, "the rule's page offers the Lua from the blocks");
+    fromBlocks->click();
+    settle();
+    expect(window.game()->find(rule)->attachments.at("lua") == expected &&
+               !issueListed(window, "not what its Blockly blocks make"),
+           "the Lua is the blocks' again");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* toLua = window.editor()->findChild<QPushButton*>(QStringLiteral("makeLuaRule"));
+    expect(toLua != nullptr, "and to make it a Lua rule");
+    toLua->click();
+    settle();
+    expect(model::textField(window.game()->find(rule)->fields, "editorMode") == "lua" &&
+               !blockly::isBlocklyRule(*window.game()->find(rule)),
+           "a Lua rule from now on");
+}
+
 // A custom game's Scoreboard page: the values and where they are set, the preview's arguments,
 // ppuc's preview when it is there, and scoreboard.yaml edited as one undo step.
 void testScoreboardPage()
@@ -3039,6 +3086,7 @@ int main(int argc, char** argv)
     testRunHelpers();
     testChangedOnDisk();
     testScoreboardPage();
+    testBlocklyRules();
     testOverviewAndNewProject();
     testIssueLinks();
     testLibrary();

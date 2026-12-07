@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Rules made with config-tool's Blockly: their Lua is made from their blocks with Blockly's own
+  Lua generator and config-tool's blocks, run in Qt's JavaScript engine (no browser). A Lua that
+  differs from its blocks is a warning; the rule's page makes it from the blocks again or makes
+  the rule a Lua rule. `ppuc-config blockly [--write]` does the same; `ppuc-config check` warns.
+  The command line tool links Qt Core and Qt Qml for it.
 - A custom game's `Scoreboard` page: the scoreboard as ppuc draws it (ppuc's
   `ppuc-scoreboard-preview`), with players, ball, language, values and a callout made up for the
   preview; each value the layout shows and the rules (or the kit) that set it; the player and

@@ -89,5 +89,12 @@ still tried at the machine, or with `ppuc-pinmame --bench-play`.
 
 ## Rules from config-tool's Blockly
 
-A rule built with Blockly in config-tool keeps its blocks in the project, but the editor shows
-and edits its Lua only. A change of the Lua does not reach the blocks.
+A rule built with Blockly in config-tool keeps its blocks in the project, and its Lua is what the
+blocks make. The tool makes that Lua itself, with config-tool's blocks and Blockly's own Lua
+generator, and checks it: a Lua changed since (by hand, by a script) is a warning in Issues, and
+the rule's page offers `Lua From the Blocks` (the change goes) or `Make It a Lua Rule` (the
+blocks stay in the project but make nothing). The blocks themselves are not edited here yet; a
+change of the Lua does not reach them.
+
+`ppuc-config blockly <project>` lists the Blockly rules and whether their Lua is their blocks';
+with `--write` it makes the Lua of those that differ from their blocks again and saves.

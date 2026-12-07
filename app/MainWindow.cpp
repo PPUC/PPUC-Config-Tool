@@ -52,6 +52,7 @@
 #include <map>
 
 #include "Appearance.h"
+#include "BlocklyRules.h"
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
 #include "edit/Clipboard.h"
@@ -2915,6 +2916,12 @@ void MainWindow::applyIssueFilter()
 void MainWindow::refreshIssues(bool rebuild)
 {
     m_issues = m_game ? validate::validate(*m_game) : std::vector<validate::Issue>();
+    // Rules made with Blockly: is their Lua what their blocks make?
+    if (m_game) {
+        for (validate::Issue& issue : blockly::issues(*m_game)) {
+            m_issues.push_back(std::move(issue));
+        }
+    }
     m_issueList->clear();
     int errors = 0;
     for (const validate::Issue& issue : m_issues) {

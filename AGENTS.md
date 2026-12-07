@@ -73,6 +73,10 @@ ctest --test-dir build --output-on-failure
 - `libs/WS2812FX/` vendors WS2812FX at the commit io-boards' `platformio.ini` pins (for the LED
   effect preview), with desktop stand-ins for Arduino and Adafruit_NeoPixel. When io-boards moves
   its pin, copy the five `src/` files of that commit there (README.md says which).
+- `libs/blockly/` vendors Blockly 12.5.1 (its Lua generator) and config-tool's PPUC blocks
+  (`ppuc-blocks.js`, lines of config-tool's `rules-editor.js`); `blockly/` runs them in Qt's
+  JavaScript engine (Qt Qml) for the app and ppuc-config, which links Qt for it. When
+  config-tool's blocks change, copy them again (libs/blockly/README.md).
 - `libppuc-check` and its tests are built when `../libppuc` (or `PPUC_CONFIG_LIBPPUC_DIR`) has its
   dependencies staged. The workspace games (`../ppuc_games`, `../trinity`) are tested when they
   are checked out beside this repository, and skipped otherwise.

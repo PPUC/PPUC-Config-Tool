@@ -87,6 +87,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Blockly
+
+Google's Blockly 12.5.1 and its Lua generator, built into the app and ppuc-config to turn a
+rule's blocks (made in config-tool) into its Lua (`libs/blockly`):
+https://github.com/RaspberryPiFoundation/blockly. Copyright Google LLC and the Raspberry Pi
+Foundation. Licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0); the software is distributed on an "AS IS"
+basis, without warranties or conditions of any kind. The PPUC blocks beside it
+(`libs/blockly/ppuc-blocks.js`) are config-tool's, under this project's GPL-3.0.
+
 ## The GCC runtime (Windows packages)
 
 libstdc++, libgcc and libwinpthread of MinGW-w64, under the GNU General Public License with the

@@ -20,6 +20,7 @@
 //   ppuc-config add-rule <project file | project folder> --title TITLE [--variant TITLE|ID]
 //                        [--role game|effect] [--weight N] [--author NAME]
 //   ppuc-config agents <project folder> [<repository>] [--update]
+//   ppuc-config blockly <project file | project folder> [--write]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -53,6 +54,10 @@
 #include "wizard/DeviceData.h"
 #include "wizard/GameBuilder.h"
 
+#ifdef PPUC_CONFIG_BLOCKLY
+#include "BlocklyRules.h"
+#endif
+
 namespace {
 
 using namespace ppucconfig;
@@ -85,6 +90,7 @@ int usage()
                  "                       [--variant TITLE|ID] [--role game|effect] [--weight N]\n"
                  "                       [--author NAME]\n"
                  "  ppuc-config agents <project folder> [<repository>] [--update]\n"
+                 "  ppuc-config blockly <project file | project folder> [--write]\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
@@ -594,12 +600,67 @@ int exportTable(const std::filesystem::path& source, const std::filesystem::path
     return finished(project::writeTable(*game, id, folder), folder);
 }
 
+// The rules made with config-tool's Blockly: is their Lua what their blocks make? With
+// --write, the Lua of those whose differs is made from the blocks again, and the project saved.
+// 1 when a rule's Lua still differs, or its blocks make none.
+int blocklyRules(const std::filesystem::path& source, bool write, const std::string& author)
+{
+#ifdef PPUC_CONFIG_BLOCKLY
+    std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    int open = 0;
+    int written = 0;
+    edit::History history;
+    for (const blockly::RuleBlocks& rule : blockly::checkRules(*game)) {
+        if (!rule.error.empty()) {
+            std::cout << "no Lua:  " << rule.title << ": " << rule.error << '\n';
+            ++open;
+        } else if (rule.same) {
+            std::cout << "same:    " << rule.title << '\n';
+        } else if (write) {
+            history.apply(*game, edit::setAttachment(*game, rule.ruleId, "lua", rule.generated));
+            std::cout << "written: " << rule.title << '\n';
+            ++written;
+        } else {
+            std::cout << "differs: " << rule.title << '\n';
+            ++open;
+        }
+    }
+    if (written > 0) {
+        if (!isProject(source)) {
+            std::cerr << "error: only a project file or folder is written\n";
+            return 1;
+        }
+        if (saveTo(*game, source, author) != 0) {
+            return 1;
+        }
+    }
+    return open == 0 ? 0 : 1;
+#else
+    (void)source;
+    (void)write;
+    (void)author;
+    std::cerr << "error: this ppuc-config is built without Blockly (Qt Qml)\n";
+    return 1;
+#endif
+}
+
 int check(const std::filesystem::path& source, std::filesystem::path checker)
 {
     const std::optional<model::Game> game = open(source);
     if (!game) {
         return 1;
     }
+#ifdef PPUC_CONFIG_BLOCKLY
+    for (const validate::Issue& issue : blockly::issues(*game)) {
+        const model::Component* rule = game->find(issue.componentId);
+        std::cerr << (issue.severity == validate::Severity::Error ? "error: " : "warning: ")
+                  << "rule " << (rule ? runtime::ruleFileName(*rule) : issue.componentId) << ": "
+                  << issue.message << '\n';
+    }
+#endif
     std::vector<std::string> issues;
     const std::string yaml = io::writeYaml(runtime::ioBoardsDocument(*game, &issues));
     printAll("issue: ", issues);
@@ -636,6 +697,7 @@ int main(int argc, char** argv)
     std::string role;
     int64_t weight = -1;
     bool update = false;
+    bool write = false;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -657,6 +719,8 @@ int main(int argc, char** argv)
             }
         } else if (args[i] == "--update") {
             update = true;
+        } else if (args[i] == "--write") {
+            write = true;
         } else if (args[i] == "--variant" && i + 1 < args.size()) {
             variant = args[++i];
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
@@ -731,6 +795,9 @@ int main(int argc, char** argv)
     }
     if (command == "add-rule" && positional.size() == 2 && !title.empty()) {
         return addRule(path(1), title, variant, role, weight, author);
+    }
+    if (command == "blockly" && positional.size() == 2) {
+        return blocklyRules(path(1), write, author);
     }
     if (command == "agents" && (positional.size() == 2 || positional.size() == 3)) {
         return writeAgents(path(1),

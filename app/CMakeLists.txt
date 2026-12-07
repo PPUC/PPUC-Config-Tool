@@ -47,7 +47,7 @@ add_library(ppuc_config_widgets STATIC
     ZoomPicture.h
 )
 target_include_directories(ppuc_config_widgets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core Qt6::Widgets Qt6::Multimedia
+target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core ppuc_config_blockly Qt6::Widgets Qt6::Multimedia
                                                   Qt6::MultimediaWidgets)
 # The LED effect preview runs io-boards' WS2812FX (libs/WS2812FX).
 target_link_libraries(ppuc_config_widgets PRIVATE ws2812fx_desktop)

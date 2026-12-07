@@ -29,6 +29,8 @@ if(NOT EXISTS "${WORK}/Game/project/rules/${rule}.lua")
     message(FATAL_ERROR "the rule has no Lua file")
 endif()
 run("Test Lua \\(" info "${WORK}/Game")
+# No rule made with Blockly: nothing differs (the command needs Qt Qml, built with the app).
+run("" blockly "${WORK}/Game")
 run("wrote AGENTS\\.md" agents "${WORK}/Game")
 file(READ "${WORK}/AGENTS.md" agents)
 if(NOT agents MATCHES "ppuc-config check Game")
