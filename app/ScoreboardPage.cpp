@@ -279,7 +279,7 @@ void ScoreboardPage::createPreview(QWidget* parent, QVBoxLayout* layout)
     play->setToolTip(tr("Plays the variant's video modes in a window of ppuc's "
                         "(ppuc-video-play), on this scoreboard, with the keyboard: Shift or "
                         "the arrow keys for the flipper buttons, Space for launch, Up or L for "
-                        "the lockbar, T for the gun's trigger."));
+                        "the lockbar."));
     connect(play, &QToolButton::clicked, this, &ScoreboardPage::playVideoModes);
     controls->addWidget(play);
     boxLayout->addLayout(controls);

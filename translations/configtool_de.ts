@@ -3393,8 +3393,8 @@
         <translation>Video Modes spielen</translation>
     </message>
     <message>
-        <source>Plays the variant&apos;s video modes in a window of ppuc&apos;s (ppuc-video-play), on this scoreboard, with the keyboard: Shift or the arrow keys for the flipper buttons, Space for launch, Up or L for the lockbar, T for the gun&apos;s trigger.</source>
-        <translation>Spielt die Video Modes der Variante in einem Fenster von ppuc (ppuc-video-play), auf diesem Scoreboard, mit der Tastatur: Shift oder die Pfeiltasten für die Flipperknöpfe, Leertaste für Launch, Pfeil hoch oder L für die Lockbar, T für den Abzug des Revolvers.</translation>
+        <source>Plays the variant&apos;s video modes in a window of ppuc&apos;s (ppuc-video-play), on this scoreboard, with the keyboard: Shift or the arrow keys for the flipper buttons, Space for launch, Up or L for the lockbar.</source>
+        <translation>Spielt die Video Modes der Variante in einem Fenster von ppuc (ppuc-video-play), auf diesem Scoreboard, mit der Tastatur: Shift oder die Pfeiltasten für die Flipperknöpfe, Leertaste für Launch, Pfeil hoch oder L für die Lockbar.</translation>
     </message>
     <message>
         <source>Callout</source>
