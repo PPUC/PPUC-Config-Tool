@@ -14,6 +14,10 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QTabWidget>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QVBoxLayout>
+#include <QWheelEvent>
 #include <QFileInfo>
 #include <QPdfWriter>
 #include <QImage>
@@ -64,6 +68,7 @@
 #include "SettingsDialog.h"
 #include "SlideEditor.h"
 #include "TableEditor.h"
+#include "WheelGuard.h"
 #include "WizardDialog.h"
 #include "wizard/PlayfieldDiagram.h"
 #include "TestSupport.h"
@@ -1152,6 +1157,55 @@ void testPlayfield()
 
 // The original manual and the rule sheets, tips and strategies: in the project, never in the
 // game folder; the overview asks for the manual until there is one.
+// The wheel over a field that has not the focus scrolls the page; once the
+// field has it, the wheel changes its value.
+void testWheelGuard()
+{
+    app::installWheelGuard();
+    QScrollArea area;
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    auto* spin = new QSpinBox;
+    spin->setRange(0, 100);
+    spin->setValue(50);
+    auto* combo = new QComboBox;
+    combo->addItems({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")});
+    combo->setCurrentIndex(1);
+    layout->addWidget(spin);
+    layout->addWidget(combo);
+    layout->addSpacing(3000);
+    area.setWidget(page);
+    area.resize(300, 200);
+    area.show();
+    settle();
+    // Returns whether the field took the event. Qt hands a wheel event that
+    // nobody took on to the parents (the page, which scrolls) only when it
+    // came from the system, not from sendEvent; that it was not taken is what
+    // can be seen here.
+    const auto wheel = [](QWidget* target) {
+        const QPointF at(target->width() / 2.0, target->height() / 2.0);
+        QWheelEvent event(at, target->mapToGlobal(at), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(target, &event);
+        return event.isAccepted();
+    };
+    expect(spin->focusPolicy() == Qt::StrongFocus, "a number box takes no focus from the wheel");
+    // The window gives its first field the focus when it opens; the page has it here.
+    area.setFocus();
+    settle();
+    const bool spinTook = wheel(spin);
+    const bool comboTook = wheel(combo);
+    expect(spin->value() == 50 && combo->currentIndex() == 1,
+           "the wheel does not change a field without the focus");
+    expect(!spinTook && !comboTook, "it goes on to the page, which scrolls");
+    spin->setFocus();
+    settle();
+    if (spin->hasFocus()) {
+        wheel(spin);
+        expect(spin->value() != 50, "with the focus, the wheel changes the field");
+    }
+}
+
 void testSources()
 {
     app::MainWindow window;
@@ -3216,6 +3270,7 @@ int main(int argc, char** argv)
     testMonitors();
     testLedEffectPreview();
     testLedTreeOrder();
+    testWheelGuard();
     testSources();
     testProjectFolderInTheWindow();
     testRuleSidebar();

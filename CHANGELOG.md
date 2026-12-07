@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The mouse wheel scrolls the page: a number box, a list or a slider changes its value by the
+  wheel only once it has the focus (a click or Tab), no longer when it passes under the pointer.
 - Blockly rules are edited with blocks: the rule's page has the blocks editor (config-tool's
   blocks and toolbox) and the Lua they make, only to read. Every change makes the Lua again and
   is one step to undo. On macOS the editor is in the window (Qt WebView on WebKit; the package

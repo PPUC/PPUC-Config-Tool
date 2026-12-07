@@ -1,3 +1,4 @@
+#include "WheelGuard.h"
 #include "MainWindow.h"
 
 #include <QAction>
@@ -172,6 +173,8 @@ MainWindow::MainWindow()
 {
     // The parts of every page and dialog under headings one can tell apart.
     installSectionHeadings();
+    // The wheel scrolls the page, not a field it passes over (WheelGuard.h).
+    installWheelGuard();
     auto* splitter = new QSplitter(this);
     m_tree = new QTreeWidget(splitter);
     m_tree->setHeaderHidden(true);

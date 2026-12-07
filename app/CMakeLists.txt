@@ -43,6 +43,8 @@ add_library(ppuc_config_widgets STATIC
     TableEditor.h
     Translations.cpp
     Translations.h
+    WheelGuard.cpp
+    WheelGuard.h
     WizardDialog.cpp
     WizardDialog.h
     ZoomPicture.cpp
