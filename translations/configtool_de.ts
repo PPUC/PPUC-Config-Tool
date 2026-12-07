@@ -3389,6 +3389,14 @@
         <translation>%1 (%2 × %3)</translation>
     </message>
     <message>
+        <source>Play Video Modes</source>
+        <translation>Video Modes spielen</translation>
+    </message>
+    <message>
+        <source>Plays the variant&apos;s video modes in a window of ppuc&apos;s (ppuc-video-play), on this scoreboard, with the keyboard: Shift or the arrow keys for the flipper buttons, Space for launch, Up or L for the lockbar, T for the gun&apos;s trigger.</source>
+        <translation>Spielt die Video Modes der Variante in einem Fenster von ppuc (ppuc-video-play), auf diesem Scoreboard, mit der Tastatur: Shift oder die Pfeiltasten für die Flipperknöpfe, Leertaste für Launch, Pfeil hoch oder L für die Lockbar, T für den Abzug des Revolvers.</translation>
+    </message>
+    <message>
         <source>Callout</source>
         <translation>Callout</translation>
     </message>
@@ -3486,6 +3494,30 @@
     <message>
         <source>The game&apos;s files on its Media page: the frame, the pictures, the font.</source>
         <translation>Die Dateien des Spiels auf seiner Medien-Seite: der Rahmen, die Bilder, die Schrift.</translation>
+    </message>
+    <message>
+        <source>ppuc-video-play, a program of ppuc, was not found beside ppuc-pinmame (Settings, Run) or on the PATH.</source>
+        <translation>ppuc-video-play, ein Programm von ppuc, wurde weder neben ppuc-pinmame (Einstellungen, Ausführen) noch im PATH gefunden.</translation>
+    </message>
+    <message>
+        <source>The video modes are open already.</source>
+        <translation>Die Video Modes sind schon offen.</translation>
+    </message>
+    <message>
+        <source>The variant cannot be written for ppuc-video-play: %1</source>
+        <translation>Die Variante kann für ppuc-video-play nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>Video modes closed. %1</source>
+        <translation>Video Modes geschlossen. %1</translation>
+    </message>
+    <message>
+        <source>ppuc-video-play: %1</source>
+        <translation>ppuc-video-play: %1</translation>
+    </message>
+    <message>
+        <source>Video modes open in their own window.</source>
+        <translation>Die Video Modes öffnen sich in einem eigenen Fenster.</translation>
     </message>
     <message>
         <source>No preview: the layout cannot be read.</source>

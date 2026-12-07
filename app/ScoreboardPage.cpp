@@ -35,6 +35,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "project/ProjectFile.h"
+#include "project/VariantExport.h"
 #include "runtime/Variants.h"
 
 namespace ppucconfig::app {
@@ -271,6 +272,16 @@ void ScoreboardPage::createPreview(QWidget* parent, QVBoxLayout* layout)
         fullScreen->setPopupMode(QToolButton::MenuButtonPopup);
     }
     controls->addWidget(fullScreen);
+    // The game's video modes, played with the keyboard in a window of ppuc's.
+    auto* play = new QToolButton(box);
+    play->setObjectName(QStringLiteral("playVideoModes"));
+    play->setText(tr("Play Video Modes"));
+    play->setToolTip(tr("Plays the variant's video modes in a window of ppuc's "
+                        "(ppuc-video-play), on this scoreboard, with the keyboard: Shift or "
+                        "the arrow keys for the flipper buttons, Space for launch, Up or L for "
+                        "the lockbar, T for the gun's trigger."));
+    connect(play, &QToolButton::clicked, this, &ScoreboardPage::playVideoModes);
+    controls->addWidget(play);
     boxLayout->addLayout(controls);
 
     auto* calloutRow = new QHBoxLayout;
@@ -516,6 +527,41 @@ bool ScoreboardPage::writePreviewFolder()
 bool ScoreboardPage::isRendering() const
 {
     return m_process && m_process->state() != QProcess::NotRunning;
+}
+
+void ScoreboardPage::playVideoModes()
+{
+    const QString program = findVideoPlay(loadRunSettings());
+    if (program.isEmpty()) {
+        m_status->setText(tr("ppuc-video-play, a program of ppuc, was not found beside "
+                             "ppuc-pinmame (Settings, Run) or on the PATH."));
+        return;
+    }
+    if (m_player && m_player->state() != QProcess::NotRunning) {
+        m_status->setText(tr("The video modes are open already."));
+        return;
+    }
+    // The variant as it is now, unsaved changes too, as its game folder.
+    m_playFolder = std::make_unique<QTemporaryDir>();
+    const std::filesystem::path folder = io::pathFromUtf8(toUtf8(m_playFolder->path())) / "game";
+    const project::ExportResult exported = project::exportVariant(*m_game, m_variantId, folder);
+    if (!exported.ok) {
+        m_status->setText(tr("The variant cannot be written for ppuc-video-play: %1")
+                              .arg(fromUtf8(exported.error)));
+        return;
+    }
+    if (!m_player) {
+        m_player = new QProcess(this);
+        m_player->setProcessChannelMode(QProcess::MergedChannels);
+        connect(m_player, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
+            const QStringList lines = QString::fromUtf8(m_player->readAll()).trimmed().split(QLatin1Char('\n'));
+            // Its last line says how the last mode ended, or why nothing played.
+            m_status->setText(code == 0 ? tr("Video modes closed. %1").arg(lines.value(lines.size() - 1))
+                                        : tr("ppuc-video-play: %1").arg(lines.join(QLatin1Char(' '))));
+        });
+    }
+    m_status->setText(tr("Video modes open in their own window."));
+    m_player->start(program, {QDir(m_playFolder->path()).filePath(QStringLiteral("game"))});
 }
 
 bool ScoreboardPage::renderPreview()

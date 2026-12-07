@@ -2998,6 +2998,9 @@ void testScoreboardPage()
     }
     QSettings().remove(QString::fromLatin1(app::kScoreboardPreviewKey));
 
+    expect(page->findChild<QToolButton*>(QStringLiteral("playVideoModes")) != nullptr,
+           "the page plays the variant's video modes in ppuc's window");
+
     // Full screen: drawn at the screen's size while it is open.
     page->showFullScreen(nullptr);
     settle();

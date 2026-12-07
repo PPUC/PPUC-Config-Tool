@@ -44,6 +44,9 @@ void saveRunSettings(const RunSettings& settings);
 // ppuc's ppuc-scoreboard-preview, which draws a scoreboard into a PNG: the one chosen (QSettings
 // run/scoreboardPreview), else the one beside ppuc-pinmame, else one on the PATH.
 [[nodiscard]] QString findScoreboardPreview(const RunSettings& settings);
+// ppuc-video-play, ppuc's player of a game's video modes on the desktop: beside
+// ppuc-pinmame, or on the PATH. Empty when there is none.
+[[nodiscard]] QString findVideoPlay(const RunSettings& settings);
 inline constexpr const char* kScoreboardPreviewKey = "run/scoreboardPreview";
 [[nodiscard]] QString appExecutable(const QString& path);
 

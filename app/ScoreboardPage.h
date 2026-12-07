@@ -94,6 +94,10 @@ private:
     QSize m_drawSize;
     QProcess* m_process = nullptr;
     std::unique_ptr<QTemporaryDir> m_folder;
+    // The variant's game folder for ppuc-video-play, and the player while it runs.
+    void playVideoModes();
+    std::unique_ptr<QTemporaryDir> m_playFolder;
+    QProcess* m_player = nullptr;
     bool m_folderWritten = false;
     bool m_again = false;
 };

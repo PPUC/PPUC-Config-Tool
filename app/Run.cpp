@@ -120,6 +120,25 @@ QString findScoreboardPreview(const RunSettings& settings)
                           QStringLiteral("/opt/ppuc/ppuc-scoreboard-preview")});
 }
 
+QString findVideoPlay(const RunSettings& settings)
+{
+    const QString name = QStringLiteral("ppuc-video-play");
+    if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
+        const QString beside = QFileInfo(ppuc).dir().filePath(name);
+        if (QFileInfo(beside).isExecutable()) {
+            return beside;
+        }
+    }
+    const QString preview = findScoreboardPreview(settings);
+    if (!preview.isEmpty()) {
+        const QString beside = QFileInfo(preview).dir().filePath(name);
+        if (QFileInfo(beside).isExecutable()) {
+            return beside;
+        }
+    }
+    return QStandardPaths::findExecutable(name);
+}
+
 QString findVpx(const RunSettings& settings)
 {
     if (!settings.vpx.isEmpty()) {
