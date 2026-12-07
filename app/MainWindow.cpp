@@ -43,6 +43,7 @@
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
+#include <QFileSystemWatcher>
 #include <QToolBar>
 #include <QPainter>
 #include <QPainterPath>
@@ -207,6 +208,24 @@ MainWindow::MainWindow()
     issuesLayout->addWidget(m_issueList, 1);
     issuesDock->setWidget(issuesPanel);
     m_issuesDock = issuesDock;
+
+    // Changes to the project by another program: the folder's changes, settled for a moment,
+    // and the window coming to the front.
+    m_diskWatcher = new QFileSystemWatcher(this);
+    m_diskTimer = new QTimer(this);
+    m_diskTimer->setSingleShot(true);
+    m_diskTimer->setInterval(700);
+    connect(m_diskTimer, &QTimer::timeout, this, &MainWindow::checkDisk);
+    connect(m_diskWatcher, &QFileSystemWatcher::directoryChanged, m_diskTimer,
+            qOverload<>(&QTimer::start));
+    connect(m_diskWatcher, &QFileSystemWatcher::fileChanged, m_diskTimer,
+            qOverload<>(&QTimer::start));
+    connect(qApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+                if (state == Qt::ApplicationActive) {
+                    m_diskTimer->start();
+                }
+            });
     addDockWidget(Qt::BottomDockWidgetArea, issuesDock);
     resizeDocks({issuesDock}, {140}, Qt::Vertical);
 
@@ -264,6 +283,7 @@ MainWindow::MainWindow()
                     refreshIssues(false);
                     updateTitle();
                     saveSession();
+                    m_diskTimer->start();
                 }
                 if (!m_navigating) {
                     m_navigation.note(placeOf(current));
@@ -442,6 +462,153 @@ bool MainWindow::openPath(const QString& path)
 bool MainWindow::isModified() const
 {
     return m_game && m_history.isModified();
+}
+
+bool MainWindow::changedOnDisk() const
+{
+    if (!m_game || !m_path || m_diskStamp.empty()) {
+        return false;
+    }
+    const std::string now = project::diskStamp(*m_path);
+    return !now.empty() && now != m_diskStamp;
+}
+
+void MainWindow::watchDisk()
+{
+    if (!m_diskWatcher) {
+        return;
+    }
+    const QStringList watched = m_diskWatcher->files() + m_diskWatcher->directories();
+    if (!watched.isEmpty()) {
+        m_diskWatcher->removePaths(watched);
+    }
+    if (!m_path) {
+        return;
+    }
+    // A project file is replaced when saved: its folder is watched, and the file. A project
+    // folder: project/ and every folder in it.
+    QStringList paths;
+    std::error_code code;
+    if (std::filesystem::is_regular_file(*m_path, code)) {
+        paths << fromPath(*m_path) << fromPath(m_path->parent_path());
+    } else if (const std::filesystem::path folder = *m_path / "project";
+               std::filesystem::is_directory(folder, code)) {
+        paths << fromPath(folder);
+        for (auto it = std::filesystem::recursive_directory_iterator(folder, code);
+             !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+            if (it->is_directory(code)) {
+                paths << fromPath(it->path());
+            }
+        }
+    }
+    if (!paths.isEmpty()) {
+        m_diskWatcher->addPaths(paths);
+    }
+}
+
+MainWindow::DiskAnswer MainWindow::askAboutDisk(bool saving)
+{
+    if (m_diskAnswer) {
+        return *m_diskAnswer;
+    }
+    const QString where = m_path ? fromPath(*m_path) : QString();
+    QMessageBox box(QMessageBox::Warning, tr("Changed Outside the Tool"), QString(),
+                    QMessageBox::NoButton, this);
+    box.setObjectName(QStringLiteral("changedOnDisk"));
+    QPushButton* reload = box.addButton(tr("Reload"), QMessageBox::AcceptRole);
+    QPushButton* overwrite = nullptr;
+    QPushButton* keep = nullptr;
+    if (saving) {
+        box.setText(tr("%1 was changed by another program since it was opened or saved here.")
+                        .arg(where));
+        box.setInformativeText(
+            tr("Saving writes this window's version over those changes. Reload takes the "
+               "changes and loses the edits made here since."));
+        overwrite = box.addButton(tr("Save Over Them"), QMessageBox::DestructiveRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(QMessageBox::Cancel);
+    } else {
+        box.setText(tr("%1 was changed by another program since it was opened or saved here.")
+                        .arg(where));
+        box.setInformativeText(
+            isModified() ? tr("Reload takes the changes and loses the edits made here that are "
+                              "not saved. Keep This Version goes on with this window's; Save "
+                              "then asks before it writes over the changes.")
+                         : tr("Reload takes the changes. Keep This Version goes on with this "
+                              "window's; Save then asks before it writes over the changes."));
+        keep = box.addButton(tr("Keep This Version"), QMessageBox::RejectRole);
+        box.setDefaultButton(isModified() ? keep : reload);
+    }
+    box.exec();
+    const QAbstractButton* clicked = box.clickedButton();
+    if (clicked == reload) {
+        return DiskAnswer::Reload;
+    }
+    if (overwrite && clicked == overwrite) {
+        return DiskAnswer::Overwrite;
+    }
+    if (keep && clicked == keep) {
+        return DiskAnswer::Keep;
+    }
+    return saving ? DiskAnswer::Cancel : DiskAnswer::Keep;
+}
+
+void MainWindow::checkDisk()
+{
+    if (m_askingDisk || !m_game || !m_path || m_diskStamp.empty()) {
+        return;
+    }
+    const std::string now = project::diskStamp(*m_path);
+    if (now.empty() || now == m_diskStamp || now == m_ignoredStamp) {
+        // The watcher may have lost folders made since (a new rule's folder): watched again.
+        watchDisk();
+        return;
+    }
+    m_askingDisk = true;
+    const DiskAnswer answer = askAboutDisk(false);
+    m_askingDisk = false;
+    if (answer == DiskAnswer::Reload) {
+        reloadFromDisk();
+    } else {
+        m_ignoredStamp = now;
+        watchDisk();
+    }
+}
+
+bool MainWindow::reloadFromDisk()
+{
+    if (!m_game || !m_path) {
+        return false;
+    }
+    project::OpenResult opened = project::openProject(*m_path);
+    if (!opened.game) {
+        showMessages(tr("Cannot Reload"), opened.messageTexts);
+        return false;
+    }
+    const std::string shown = currentId();
+    const std::string page = currentPage();
+    m_game = std::move(*opened.game);
+    m_history.clear(opened.changed);
+    m_diskStamp = project::diskStamp(*m_path);
+    m_ignoredStamp.clear();
+    watchDisk();
+    refreshIssues();
+    if (!shown.empty() && m_game->find(shown)) {
+        selectComponent(shown);
+        if (!page.empty()) {
+            selectPage(page);
+        }
+    } else if (QTreeWidgetItem* root = rootOf(m_active)) {
+        m_tree->setCurrentItem(root);
+    }
+    refreshEditor();
+    updateTitle();
+    updateActions();
+    statusBar()->showMessage(tr("Reloaded: the changes made outside the tool are here."), 5000);
+    if (!opened.messages.empty()) {
+        showMessages(tr("Reloaded"), opened.messageTexts);
+    }
+    return true;
 }
 
 void MainWindow::applyEdit(edit::Command command)
@@ -1413,6 +1580,21 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     if (!m_game) {
         return false;
     }
+    // Over a change another program made since it was opened or saved here: only when asked.
+    std::error_code code;
+    if (m_path && !m_diskStamp.empty() && std::filesystem::equivalent(*m_path, path, code) &&
+        changedOnDisk()) {
+        switch (askAboutDisk(true)) {
+        case DiskAnswer::Overwrite:
+            break;
+        case DiskAnswer::Reload:
+            reloadFromDisk();
+            return false;
+        case DiskAnswer::Keep:
+        case DiskAnswer::Cancel:
+            return false;
+        }
+    }
     project::SaveOptions options;
     options.toolVersion = PPUC_CONFIG_VERSION;
     options.author = toUtf8(authorName());
@@ -1424,6 +1606,11 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
         return false;
     }
     m_path = path;
+    m_diskStamp = project::diskStamp(path);
+    m_ignoredStamp.clear();
+    watchDisk();
+    // The watcher saw this save's own writes.
+    m_diskTimer->stop();
     m_history.markSaved();
     updateTitle();
     saveSession();
@@ -2139,6 +2326,9 @@ void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> 
     m_game = std::move(game);
     m_path = std::move(path);
     m_history.clear(modified);
+    m_diskStamp = m_path ? project::diskStamp(*m_path) : std::string();
+    m_ignoredStamp.clear();
+    watchDisk();
     refreshIssues();
     if (QTreeWidgetItem* root = rootOf(m_active)) {
         // The other projects fold up, the new one is open.
@@ -2163,9 +2353,13 @@ void MainWindow::parkActive()
     slot.game = std::move(m_game);
     slot.path = std::move(m_path);
     slot.history = std::move(m_history);
+    slot.diskStamp = std::move(m_diskStamp);
+    slot.ignoredStamp = std::move(m_ignoredStamp);
     m_game.reset();
     m_path.reset();
     m_history = edit::History();
+    m_diskStamp.clear();
+    m_ignoredStamp.clear();
     m_active = -1;
 }
 
@@ -2178,10 +2372,13 @@ void MainWindow::unpark(int index)
     m_game = std::move(slot.game);
     m_path = std::move(slot.path);
     m_history = std::move(slot.history);
+    m_diskStamp = std::move(slot.diskStamp);
+    m_ignoredStamp = std::move(slot.ignoredStamp);
     slot.game.reset();
     slot.path.reset();
     slot.history = edit::History();
     m_active = index;
+    watchDisk();
 }
 
 int MainWindow::projectOf(const QTreeWidgetItem* item) const
@@ -2246,7 +2443,10 @@ bool MainWindow::closeProject(int index, bool ask)
         m_game.reset();
         m_path.reset();
         m_history = edit::History();
+        m_diskStamp.clear();
+        m_ignoredStamp.clear();
     }
+    watchDisk();
     if (projectCount() > 0) {
         const int next = std::min(index, projectCount() - 1);
         unpark(next);

@@ -50,6 +50,12 @@ is a `.lua` file of its own in `project/rules/`.
 - A rule's Lua edited in the folder, with an editor or by a script, is what the next opening
   reads. The generated files (`io-boards.yaml`, `rules/`, ...) are written again from the project,
   as in a project file.
+- Changed by another program while it is open here – Claude Code, `git pull`, `ppuc-config
+  add-rule`, an editor –, the project folder (or project file) is noticed: when the window comes
+  to the front, and while it is in front when the folder changes. The tool asks: `Reload` takes
+  the changes (and loses the edits made here that are not saved), `Keep This Version` goes on with
+  the window's. `Save` never writes over such a change without asking: `Save Over Them`, `Reload`
+  or `Cancel`.
 - `ppuc-config import <project file> <folder>` turns a project file into a project folder, and
   `ppuc-config import <folder> <file>.ppuc` the other way round.
 

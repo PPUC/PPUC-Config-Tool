@@ -2674,6 +2674,68 @@ void testMonitors()
            "on Operation, where it is cleared");
 }
 
+// Another program changes the open project folder (Claude Code, git, ppuc-config): the window
+// notices it, reloads when told to, and Save asks before it writes over the change.
+void testChangedOnDisk()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    test::TemporaryFolder folder;
+    const std::filesystem::path projectFolder = folder.path() / "Game";
+    expect(window.saveTo(projectFolder), "saved as a project folder");
+    expect(!window.changedOnDisk(), "nothing changed yet");
+
+    const auto changeOutside = [&](const std::string& description) {
+        project::OpenResult opened = project::openProject(projectFolder);
+        expect(opened.game.has_value(), "another program opens it");
+        model::Game& game = *opened.game;
+        game.find(idOf(game, ComponentKind::Switch, 13))
+            ->fields.set("description", value::Value::string(description));
+        project::SaveOptions options;
+        options.author = "claude";
+        expect(project::saveProject(game, projectFolder, options).ok, "and saves a change");
+    };
+    const auto description = [&] {
+        return model::textField(
+            window.game()->find(idOf(*window.game(), ComponentKind::Switch, 13))->fields,
+            "description");
+    };
+
+    changeOutside("Start (changed outside)");
+    expect(window.changedOnDisk(), "the window notices the change");
+    window.setDiskAnswer(app::MainWindow::DiskAnswer::Keep);
+    window.checkDisk();
+    expect(description() != "Start (changed outside)", "kept: this window's version stays");
+    window.setDiskAnswer(app::MainWindow::DiskAnswer::Cancel);
+    expect(!window.saveTo(projectFolder), "Save asks first, and Cancel saves nothing");
+    window.setDiskAnswer(app::MainWindow::DiskAnswer::Reload);
+    window.checkDisk();
+    expect(description() != "Start (changed outside)",
+           "a change kept once is not asked about again");
+    expect(window.reloadFromDisk() && description() == "Start (changed outside)" &&
+               !window.changedOnDisk() && !window.isModified(),
+           "reloaded: the change is in the window");
+
+    changeOutside("Start (changed again)");
+    window.setDiskAnswer(app::MainWindow::DiskAnswer::Reload);
+    window.checkDisk();
+    expect(description() == "Start (changed again)", "Reload takes a new change");
+
+    changeOutside("Start (overwritten)");
+    window.setDiskAnswer(app::MainWindow::DiskAnswer::Overwrite);
+    expect(window.saveTo(projectFolder) && !window.changedOnDisk(),
+           "Save Over Them writes this window's version");
+    project::OpenResult again = project::openProject(projectFolder);
+    expect(again.game &&
+               model::textField(again.game->find(idOf(*again.game, ComponentKind::Switch, 13))
+                                    ->fields,
+                                "description") == "Start (changed again)",
+           "the folder has this window's version");
+    window.setDiskAnswer(std::nullopt);
+}
+
 // Run: the arguments, a macOS .app's executable, and the window that runs a program.
 void testRunHelpers()
 {
@@ -2852,6 +2914,7 @@ int main(int argc, char** argv)
     testAddVariantFrom();
     testHelpAndWires();
     testRunHelpers();
+    testChangedOnDisk();
     testOverviewAndNewProject();
     testIssueLinks();
     testLibrary();

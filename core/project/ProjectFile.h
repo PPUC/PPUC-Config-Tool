@@ -118,4 +118,10 @@ ExportResult exportForDistribution(const model::Game& game, const std::filesyste
 
 [[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
 
+// What a project looks like on disk, to notice that another program changed it since it was
+// opened or saved (Claude Code, git, ppuc-config, an editor): for a project file its size and
+// time, for a project folder the name, size and time of every file under project/. Empty when
+// there is nothing there.
+[[nodiscard]] std::string diskStamp(const std::filesystem::path& path);
+
 } // namespace ppucconfig::project

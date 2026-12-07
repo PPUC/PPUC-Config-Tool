@@ -21,6 +21,8 @@
 class QAction;
 class QCloseEvent;
 class QDockWidget;
+class QFileSystemWatcher;
+class QTimer;
 class QLabel;
 class QListWidget;
 class QStackedWidget;
@@ -71,6 +73,19 @@ public:
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
     [[nodiscard]] bool isModified() const;
+
+    // Another program (Claude Code, git, ppuc-config, an editor) may change the project's file or
+    // folder while it is open here. The window notices it when it comes to the front and when the
+    // folder changes, and asks whether to reload; Save asks before it writes over such a change.
+    enum class DiskAnswer { Reload, Keep, Overwrite, Cancel };
+    // Whether the active project's file or folder changed since it was opened or saved here.
+    [[nodiscard]] bool changedOnDisk() const;
+    // Opens the active project again from its file or folder; its unsaved edits are lost.
+    bool reloadFromDisk();
+    // Checks for a change and asks (or takes the tests' answer).
+    void checkDisk();
+    // For the tests: the answer to the next questions, instead of asking.
+    void setDiskAnswer(std::optional<DiskAnswer> answer) { m_diskAnswer = answer; }
 
     // Applies an edit to the game, as the form, the tree's menu and the tests make them.
     void applyEdit(edit::Command command);
@@ -233,6 +248,8 @@ private:
         std::optional<model::Game> game;
         std::optional<std::filesystem::path> path;
         edit::History history;
+        std::string diskStamp;
+        std::string ignoredStamp;
     };
     std::vector<OpenProject> m_projects;
     int m_active = -1;
@@ -246,6 +263,18 @@ private:
     // The project file the game was opened from or saved to; empty for a new or imported game.
     std::optional<std::filesystem::path> m_path;
     edit::History m_history;
+    // What the project's file or folder looked like when it was opened or saved here
+    // (project::diskStamp), and a later look the user chose to keep their version over.
+    std::string m_diskStamp;
+    std::string m_ignoredStamp;
+    bool m_askingDisk = false;
+    std::optional<DiskAnswer> m_diskAnswer;
+    QFileSystemWatcher* m_diskWatcher = nullptr;
+    QTimer* m_diskTimer = nullptr;
+    // The folders of the active project the watcher watches.
+    void watchDisk();
+    // Asks about a change on disk: on Save (Overwrite, Reload, Cancel) or else (Reload, Keep).
+    DiskAnswer askAboutDisk(bool saving);
     NavigationHistory m_navigation;
     // While going back or forward: the place shown is not noted.
     bool m_navigating = false;

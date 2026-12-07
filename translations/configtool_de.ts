@@ -2215,6 +2215,50 @@
         <translation>In &amp;Visual Pinball X spielen...</translation>
     </message>
     <message>
+        <source>Changed Outside the Tool</source>
+        <translation>Außerhalb des Tools geändert</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Neu laden</translation>
+    </message>
+    <message>
+        <source>%1 was changed by another program since it was opened or saved here.</source>
+        <translation>%1 wurde von einem anderen Programm geändert, seit es hier geöffnet oder gespeichert wurde.</translation>
+    </message>
+    <message>
+        <source>Saving writes this window&apos;s version over those changes. Reload takes the changes and loses the edits made here since.</source>
+        <translation>Speichern schreibt die Fassung dieses Fensters über diese Änderungen. Neu laden übernimmt die Änderungen und verwirft die seitdem hier gemachten.</translation>
+    </message>
+    <message>
+        <source>Save Over Them</source>
+        <translation>Darüber speichern</translation>
+    </message>
+    <message>
+        <source>Reload takes the changes and loses the edits made here that are not saved. Keep This Version goes on with this window&apos;s; Save then asks before it writes over the changes.</source>
+        <translation>Neu laden übernimmt die Änderungen und verwirft die hier nicht gespeicherten. Diese Fassung behalten arbeitet mit der des Fensters weiter; Speichern fragt dann, bevor es über die Änderungen schreibt.</translation>
+    </message>
+    <message>
+        <source>Reload takes the changes. Keep This Version goes on with this window&apos;s; Save then asks before it writes over the changes.</source>
+        <translation>Neu laden übernimmt die Änderungen. Diese Fassung behalten arbeitet mit der des Fensters weiter; Speichern fragt dann, bevor es über die Änderungen schreibt.</translation>
+    </message>
+    <message>
+        <source>Keep This Version</source>
+        <translation>Diese Fassung behalten</translation>
+    </message>
+    <message>
+        <source>Cannot Reload</source>
+        <translation>Neu laden nicht möglich</translation>
+    </message>
+    <message>
+        <source>Reloaded: the changes made outside the tool are here.</source>
+        <translation>Neu geladen: Die außerhalb des Tools gemachten Änderungen sind da.</translation>
+    </message>
+    <message>
+        <source>Reloaded</source>
+        <translation>Neu geladen</translation>
+    </message>
+    <message>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>

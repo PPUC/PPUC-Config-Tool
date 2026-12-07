@@ -50,6 +50,12 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
 - Eine im Ordner bearbeitete Lua-Datei einer Regel, im Editor oder per Skript, liest das nächste
   Öffnen. Die erzeugten Dateien (`io-boards.yaml`, `rules/`, ...) werden wie bei der Projektdatei
   aus dem Projekt neu geschrieben.
+- Ändert ein anderes Programm den Projektordner (oder die Projektdatei), während er hier offen ist
+  – Claude Code, `git pull`, `ppuc-config add-rule`, ein Editor –, merkt das Tool es: wenn das
+  Fenster nach vorn kommt, und solange es vorn ist, wenn sich der Ordner ändert. Es fragt:
+  `Neu laden` übernimmt die Änderungen (und verwirft die hier nicht gespeicherten), `Diese Fassung
+  behalten` arbeitet mit der des Fensters weiter. `Speichern` schreibt nie ungefragt über eine
+  solche Änderung: `Darüber speichern`, `Neu laden` oder `Abbrechen`.
 - `ppuc-config import <Projektdatei> <Ordner>` macht aus einer Projektdatei einen Projektordner,
   `ppuc-config import <Ordner> <Datei>.ppuc` umgekehrt.
 

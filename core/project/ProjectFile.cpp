@@ -1100,4 +1100,43 @@ std::optional<std::string> readAsset(const model::Asset& asset)
     return io::readTextFile(asset.sourceFile);
 }
 
+std::string diskStamp(const std::filesystem::path& path)
+{
+    std::error_code code;
+    std::vector<std::string> lines;
+    const auto note = [&](const std::filesystem::path& file, const std::string& name) {
+        const auto size = std::filesystem::file_size(file, code);
+        const auto time = std::filesystem::last_write_time(file, code);
+        if (!code) {
+            lines.push_back(name + '|' + std::to_string(size) + '|' +
+                            std::to_string(static_cast<long long>(
+                                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                    time.time_since_epoch())
+                                    .count())));
+        }
+        code.clear();
+    };
+    if (std::filesystem::is_regular_file(path, code)) {
+        note(path, "");
+    } else if (const std::filesystem::path folder = path / "project";
+               std::filesystem::is_directory(folder, code)) {
+        for (auto it = std::filesystem::recursive_directory_iterator(folder, code);
+             !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+            if (it->is_regular_file(code)) {
+                note(it->path(), io::utf8FromPath(it->path().lexically_relative(folder)));
+            }
+        }
+    }
+    if (lines.empty()) {
+        return {};
+    }
+    std::sort(lines.begin(), lines.end());
+    std::string all;
+    for (const std::string& line : lines) {
+        all += line;
+        all += '\n';
+    }
+    return std::to_string(lines.size()) + ':' + hex(bytesHash(all));
+}
+
 } // namespace ppucconfig::project

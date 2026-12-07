@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A project changed by another program while it is open (Claude Code, git, `ppuc-config`, an
+  editor) is noticed when the window comes to the front or the folder changes: `Reload` or `Keep
+  This Version`; `Save` asks before it writes over such a change.
 - `ppuc-config agents <project folder>` writes an `AGENTS.md` and three Claude Code skills
   (`reverse-engineer-rom`, `fill-gaps-from-sources`, `add-mode`) into the project's repository;
   `ppuc-config new-variant` adds a ROM-less Lua game and `ppuc-config add-rule` a rule, so an agent
