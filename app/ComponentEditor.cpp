@@ -1649,9 +1649,29 @@ void ComponentEditor::addRuleEditor()
         toBlocks->setObjectName(QStringLiteral("useBlocks"));
         toBlocks->setToolTip(tr("The blocks are edited again, and the Lua is made from them at "
                                 "their next change: what was written by hand then goes."));
-        connect(toBlocks, &QPushButton::clicked, this, [this, id] {
-            emitEdit(edit::setField(*m_game, id, "editorMode", Value::string("blockly")));
-        });
+        connect(toBlocks, &QPushButton::clicked, this,
+                [this, id] { emitEdit(edit::useBlocks(*m_game, id)); });
+        row->addWidget(toBlocks);
+        m_code->addWidget(box);
+    } else if (const auto lua = rule->attachments.find("lua");
+               lua == rule->attachments.end() ||
+               QString::fromStdString(lua->second).trimmed().isEmpty()) {
+        // A new rule, its Lua still empty: it can be built with blocks instead.
+        auto* box = new QWidget(m_content);
+        box->setObjectName(QStringLiteral("blocklyState"));
+        auto* row = new QHBoxLayout(box);
+        row->setContentsMargins(0, 0, 0, 0);
+        auto* note = new QLabel(tr("Write the rule's Lua below, or build the rule with blocks."),
+                                box);
+        note->setObjectName(QStringLiteral("blocklyNote"));
+        note->setWordWrap(true);
+        row->addWidget(note, 1);
+        auto* toBlocks = new QPushButton(tr("Build With Blocks"), box);
+        toBlocks->setObjectName(QStringLiteral("useBlocks"));
+        toBlocks->setToolTip(tr("The rule is built with blocks, as in config-tool; its Lua is "
+                                "made from them."));
+        connect(toBlocks, &QPushButton::clicked, this,
+                [this, id] { emitEdit(edit::useBlocks(*m_game, id)); });
         row->addWidget(toBlocks);
         m_code->addWidget(box);
     }

@@ -676,7 +676,7 @@ std::string MainWindow::addComponent(ComponentKind kind, const std::string& pare
     return id;
 }
 
-std::string MainWindow::addRule(const std::string& variantId, const std::string& role)
+std::string MainWindow::addRule(const std::string& variantId, const std::string& role, bool blocks)
 {
     if (!m_game) {
         return {};
@@ -685,7 +685,14 @@ std::string MainWindow::addRule(const std::string& variantId, const std::string&
     edit::Command command = edit::addComponent(*m_game, ComponentKind::Rule, m_game->game().id, &id);
     if (command.changes.size() == 1) {
         Value& fields = command.changes.front().after.fields;
-        fields.set("role", Value::string(role));
+        if (!role.empty()) {
+            fields.set("role", Value::string(role));
+        }
+        if (blocks) {
+            fields.set("editorMode", Value::string("blockly"));
+            command.changes.front().after.attachments["blockly.json"] = "{}";
+            command.changes.front().after.attachments["lua"] = "";
+        }
         if (!variantId.empty()) {
             Value variants = Value::list();
             variants.push(Value::string(variantId));
@@ -1151,10 +1158,17 @@ void MainWindow::showTreeMenu(const QPoint& position)
             // A rule of this variant, of the group's role.
             menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
                            [this, id, role = toUtf8(ruleRole.toString())] { addRule(id, role); });
+            menu.addAction(tr("Add Rule With Blocks"), this,
+                           [this, id, role = toUtf8(ruleRole.toString())] {
+                               addRule(id, role, true);
+                           });
             continue;
         }
         menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
                        [this, kind, parent] { addComponent(kind, parent); });
+        if (kind == ComponentKind::Rule) {
+            menu.addAction(tr("Add Rule With Blocks"), this, [this] { addRule({}, {}, true); });
+        }
     }
     if (component && component->kind == ComponentKind::LedString) {
         menu.addAction(tr("Add GI Run..."), this, [this, id] { showLedRunDialog(id); });

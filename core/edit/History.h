@@ -108,6 +108,9 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 [[nodiscard]] Command setAttachments(const model::Game& game, const std::string& id,
                                      const std::vector<std::pair<std::string, std::string>>& texts,
                                      text::Message label, std::string mergeKey = {});
+// A rule built with blocks from now on (editorMode "blockly"): with no blocks yet, an empty
+// workspace ("blockly.json" is "{}"); its Lua is made from them at their next change.
+[[nodiscard]] Command useBlocks(const model::Game& game, const std::string& id);
 // A new component of the kind with the fields model::newFields() gives it, after the last of its
 // kind. `newId` receives its ID.
 [[nodiscard]] Command addComponent(const model::Game& game, model::ComponentKind kind,

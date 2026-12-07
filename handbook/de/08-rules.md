@@ -97,10 +97,12 @@ der Maschine tut, probierst du weiterhin an der Maschine aus, oder mit `ppuc-pin
 
 ## Regeln aus Blöcken (Blockly)
 
-Eine Regel, die in config-tool mit Blockly gebaut wurde, behält ihre Blöcke im
+Eine Regel, die aus Blöcken gebaut ist (Blockly, wie in config-tool), behält ihre Blöcke im
 Projekt, und ihr Lua ist das, was die Blöcke ergeben. Ihre Seite hat zwei Reiter: `Blöcke`, den
 Blockeditor mit den Blöcken und der Werkzeugleiste von config-tool, und `Lua`, das Lua, das sie
-ergeben, nur zum Lesen. Jede Änderung der Blöcke erzeugt das Lua neu und ist ein Schritt zum
+ergeben, nur zum Lesen. Eine neue Regel aus Blöcken entsteht mit `Regel aus Blöcken hinzufügen`
+im Menü der Regeln im Baum, oder mit `Aus Blöcken bauen` auf der Seite einer Lua-Regel, deren Lua
+noch leer ist. Jede Änderung der Blöcke erzeugt das Lua neu und ist ein Schritt zum
 Rückgängigmachen; Änderungen, die innerhalb von anderthalb Sekunden aufeinander folgen, sind ein
 Schritt.
 

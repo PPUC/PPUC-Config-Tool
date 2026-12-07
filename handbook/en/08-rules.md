@@ -89,9 +89,11 @@ still tried at the machine, or with `ppuc-pinmame --bench-play`.
 
 ## Rules built with blocks (Blockly)
 
-A rule built with Blockly in config-tool keeps its blocks in the project, and its Lua
+A rule built with blocks (Blockly, as in config-tool) keeps its blocks in the project, and its Lua
 is what the blocks make. Its page has two tabs: `Blocks`, the blocks editor with config-tool's
-blocks and toolbox, and `Lua`, the Lua they make, only to read. Every change of the blocks makes
+blocks and toolbox, and `Lua`, the Lua they make, only to read. A new rule is built with blocks
+with `Add Rule With Blocks` in the menu of the rules in the tree, or with `Build With Blocks` on
+the page of a Lua rule whose Lua is still empty. Every change of the blocks makes
 the Lua again and is one step to undo; blocks changed one after the other within a second and a
 half are one step.
 

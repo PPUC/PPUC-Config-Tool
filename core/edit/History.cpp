@@ -248,6 +248,18 @@ Command setAttachments(const Game& game, const std::string& id,
     });
 }
 
+Command useBlocks(const Game& game, const std::string& id)
+{
+    return replaceWith(game, id,
+                       text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Build with blocks")),
+                       std::string(), [](Component& component) {
+                           component.fields.set("editorMode", value::Value::string("blockly"));
+                           if (component.attachments.count("blockly.json") == 0) {
+                               component.attachments["blockly.json"] = "{}";
+                           }
+                       });
+}
+
 Command addComponent(const Game& game, ComponentKind kind, const std::string& parentId,
                      std::string* newId)
 {

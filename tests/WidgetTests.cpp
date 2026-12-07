@@ -2693,6 +2693,7 @@ std::pair<int, QByteArray> httpRequest(const QString& url, const QByteArray& pos
 {
     QNetworkAccessManager network;
     QNetworkRequest request{QUrl(url)};
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     QNetworkReply* reply = post.isNull() ? network.get(request) : network.post(request, post);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
@@ -2818,6 +2819,29 @@ void testBlocklyRules()
     expect(blockly::isBlocklyRule(*window.game()->find(rule)), "built with blocks again");
     window.undo();
     settle();
+
+    // A new rule built with blocks: an empty workspace, no Lua yet, and nothing to warn of.
+    const std::string fresh = window.addRule(variant, runtime::kRuleGame, true);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    expect(blockly::isBlocklyRule(*window.game()->find(fresh)) &&
+               window.game()->find(fresh)->attachments.at("blockly.json") == "{}" &&
+               !issueListed(window, "Blockly blocks"),
+           "a new rule with blocks is a Blockly rule with an empty workspace");
+    expect(window.editor()->findChild<QTabWidget*>(QStringLiteral("ruleTabs")) != nullptr,
+           "its page has the blocks editor");
+    // A new Lua rule, its Lua still empty, can be built with blocks instead.
+    const std::string luaRule = window.addRule(variant, runtime::kRuleGame);
+    settle();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* build = window.editor()->findChild<QPushButton*>(QStringLiteral("useBlocks"));
+    expect(build != nullptr, "an empty Lua rule offers to build it with blocks");
+    build->click();
+    settle();
+    expect(blockly::isBlocklyRule(*window.game()->find(luaRule)), "built with blocks, in one step");
+    window.undo();
+    settle();
+    expect(!blockly::isBlocklyRule(*window.game()->find(luaRule)), "and undone in one");
     // The page was rebuilt each time: its row of buttons with it, not left behind on it.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     expect(window.editor()->findChildren<QToolButton*>(QStringLiteral("ruleDetails")).size() == 1,

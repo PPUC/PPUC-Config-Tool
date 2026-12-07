@@ -10,7 +10,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   is one step to undo. On macOS the editor is in the window (Qt WebView on WebKit; the package
   has its plugin, not Qt WebEngine's); on Windows and Linux it opens in the web browser, which
   the tool serves on 127.0.0.1 and takes the changes from. A Lua rule with kept blocks goes
-  `Back to the Blocks`.
+  `Back to the Blocks`. A new rule is built with blocks with `Add Rule With Blocks` in the rules'
+  menu, or `Build With Blocks` on a Lua rule whose Lua is empty.
 - A rule's page: its details beside the Lua fit their width (narrower Lua, no part of them cut
   off), and a rebuilt page no longer leaves its old Details button behind.
 - Rules made with config-tool's Blockly: their Lua is made from their blocks with Blockly's own

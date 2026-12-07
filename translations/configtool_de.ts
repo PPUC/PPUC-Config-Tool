@@ -1481,6 +1481,18 @@
         <translation>Ab jetzt ist die Regel ihr Lua; ihre Blöcke bleiben im Projekt, ergeben aber nichts mehr.</translation>
     </message>
     <message>
+        <source>Write the rule&apos;s Lua below, or build the rule with blocks.</source>
+        <translation>Schreib das Lua der Regel unten, oder bau die Regel aus Blöcken.</translation>
+    </message>
+    <message>
+        <source>Build With Blocks</source>
+        <translation>Aus Blöcken bauen</translation>
+    </message>
+    <message>
+        <source>The rule is built with blocks, as in config-tool; its Lua is made from them.</source>
+        <translation>Die Regel wird aus Blöcken gebaut, wie in config-tool; ihr Lua wird aus ihnen erzeugt.</translation>
+    </message>
+    <message>
         <source>ppuc&apos;s API (the tool&apos;s definitions)</source>
         <translation>ppucs API (die Definitionen des Tools)</translation>
     </message>
@@ -2324,6 +2336,10 @@
     <message>
         <source>Close Project</source>
         <translation>Projekt schließen</translation>
+    </message>
+    <message>
+        <source>Add Rule With Blocks</source>
+        <translation>Regel aus Blöcken hinzufügen</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -4180,6 +4196,10 @@
     <message>
         <source>Edit %1</source>
         <translation>%1 bearbeiten</translation>
+    </message>
+    <message>
+        <source>Build with blocks</source>
+        <translation>Aus Blöcken bauen</translation>
     </message>
     <message>
         <source>Add %1</source>
