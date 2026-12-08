@@ -32,6 +32,7 @@ const std::vector<TierEntry>& tiers()
         {"Audio", "MusicVolume", O},
         {"Audio", "MusicDuckPercent", O},
         {"Audio", "SongSelect", O},
+        {"Audio", "Rate", E},
         {"Attract", "Slides", O},
         {"Attract", "SlidesIdleMs", O},
         {"Attract", "SlideDurationMs", O},

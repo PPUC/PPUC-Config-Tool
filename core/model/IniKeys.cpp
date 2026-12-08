@@ -52,6 +52,8 @@ const std::vector<IniKey>& iniKeys()
          "How loud the music sits under the game's own sound, in percent of its normal level, while a ball is in play. The music is background by design; how far into the background depends on the cabinet's speakers. Raise it if the music cannot be heard during a game -- that is the right knob, rather than turning MusicVolume up, which also makes it loud whenever the game falls silent.", true},
         {"Audio", "SongSelect", "false", IniKind::Flag, {},
          "Offer the playlist to the player when a game starts, on the backbox screen. The two buttons under [Attract] walk it, each track starts the moment it is highlighted so it can be chosen by ear, and both buttons together gets on with the game -- so does the first playfield switch, which means a plunge answers the question too. Off by default, and nothing is offered for a playlist of one. Whether or not this is on, a game that ends steps to the next track, so the next player does not hear the same song again.", true},
+        {"Audio", "Rate", "44100", IniKind::Integer, {},
+         "The rate ppuc mixes at and opens the sound device with, in Hz. 44100 matches AltSound packs, so a device that runs at 44100 (a USB DAC usually can) plays them without a conversion. A device that only runs at 48000 (most HDMI outputs, cheap USB sticks) wants 48000. ppuc's log says at startup which rate the device took.", true},
         {"Attract", "Slides", "true", IniKind::Flag, {},
          "How-to-play slides on the backbox screen while the machine stands idle. On by default: a game folder with a slides/ directory is a machine whose owner wants slides. false suppresses them.", true},
         {"Attract", "SlidesIdleMs", "60000", IniKind::Integer, {},
