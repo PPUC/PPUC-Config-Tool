@@ -26,6 +26,7 @@ add_library(ppuc_config_core STATIC
     project/TableFolder.cpp
     project/VariantExport.cpp
     runtime/GameFolderImport.cpp
+    runtime/Handbooks.cpp
     runtime/Library.cpp
     runtime/Packs.cpp
     runtime/RuntimePart.cpp

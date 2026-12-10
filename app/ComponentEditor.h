@@ -130,6 +130,9 @@ private:
     void addVariantDisplays(const value::Value* stored);
     // The project's start page: its checklist (validate/Checklist.h), filled by setIssues.
     void addOverview();
+    // The handbooks: the machine's page lists the author's and every variant's player
+    // handbook, a variant's page its own (runtime/Handbooks.h).
+    void addHandbooks(const model::Component& component);
     // The project's library (runtime/Library.h): every file, with a preview, and where it is used.
     void addLibrary();
     void fillOverview(const std::vector<validate::Issue>& issues);

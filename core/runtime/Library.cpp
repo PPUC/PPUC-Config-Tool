@@ -6,6 +6,7 @@
 
 #include "model/Schema.h"
 #include "model/Sources.h"
+#include "runtime/Handbooks.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -169,6 +170,13 @@ std::vector<LibraryEntry> library(const model::Game& game)
             }
         }
         entry.paths.push_back(asset.path);
+        if (entry.paths.size() == 1 &&
+            ((!owner.empty() && where == kPlayerHandbookFile) ||
+             (owner.empty() && startsWith(place, std::string(model::kManualsFolder)) &&
+              entry.type == AssetType::Document && place.size() > 3 &&
+              place.compare(place.size() - 3, 3, ".md") == 0))) {
+            entry.role = AssetRole::Handbook;
+        }
     }
 
     // Who uses a slide's picture, a start menu card's image and a source's document.

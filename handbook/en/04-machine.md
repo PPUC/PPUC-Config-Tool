@@ -68,6 +68,17 @@ file, or `Open`, to see it; a link opens in the browser, a link to a file of thi
 with it unless another row names it. The library shows the files as the original manual or the
 source they are.
 
+## Handbooks
+
+A project has two kinds of handbook, both Markdown files. The **author's handbook**, a `.md`
+among the `Other Documents`, says how the game is made: the names, where each rule comes from,
+how to run and test it; it is not exported. A variant's **player handbook** is `HANDBOOK.md` among
+the variant's own files (its `Media` page) and says how its game plays; it goes into the variant's
+game folder. The box `Handbooks` on the `Machine` page lists the author's handbook and every
+variant's player handbook, a variant's own page its player handbook; `Open` shows one in a window
+beside the editor, and `Open in Default App` there hands it to the system's viewer. Where there is
+none yet, the box says where it goes. The library names both.
+
 ## Settings in tiers
 
 A page shows what a game needs and what changes how it plays; the settings in bold are the ones

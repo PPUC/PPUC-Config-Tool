@@ -19,6 +19,7 @@
 
 #include <algorithm>
 
+#include "ProjectDocument.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -573,21 +574,7 @@ void SourcesPage::removeDocument(const std::string& path)
 
 void SourcesPage::openDocument(const std::string& path)
 {
-    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
-                                    [&](const Asset& a) { return a.path == path; });
-    const std::optional<std::string> bytes =
-        asset != m_game->assets().end() ? project::readAsset(*asset) : std::nullopt;
-    if (!bytes) {
-        return;
-    }
-    // A copy for the system's viewer: the file may be inside the project's zip.
-    const QString folder = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
-                               .filePath(QStringLiteral("ppuc-config-documents"));
-    QDir().mkpath(folder);
-    const QString target = QDir(folder).filePath(QFileInfo(fromUtf8(path)).fileName());
-    if (io::writeTextFile(io::pathFromUtf8(toUtf8(target)), *bytes)) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(target));
-    }
+    openProjectDocument(this, *m_game, path);
 }
 
 } // namespace ppucconfig::app

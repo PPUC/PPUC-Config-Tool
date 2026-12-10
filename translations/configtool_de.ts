@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de_DE">
 <context>
+    <name>ProjectDocument</name>
+    <message>
+        <source>Open in Default App</source>
+        <translation>Im Standardprogramm öffnen</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::AssetBrowser</name>
     <message>
         <source>ROM</source>
@@ -98,6 +105,14 @@
     <message>
         <source>Start menu card of %1</source>
         <translation>Startmenü-Karte von %1</translation>
+    </message>
+    <message>
+        <source>Player&apos;s handbook of %1</source>
+        <translation>Spielerhandbuch von %1</translation>
+    </message>
+    <message>
+        <source>Author&apos;s handbook</source>
+        <translation>Autorenhandbuch</translation>
     </message>
     <message>
         <source>Document of the project</source>
@@ -1599,6 +1614,34 @@
     <message>
         <source>Go There</source>
         <translation>Dorthin gehen</translation>
+    </message>
+    <message>
+        <source>Handbooks</source>
+        <translation>Handbücher</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 öffnen</translation>
+    </message>
+    <message>
+        <source>None yet: a HANDBOOK.md among the variant&apos;s own files (its Media page) is its player handbook, how its game plays.</source>
+        <translation>Noch keines: Eine HANDBOOK.md unter den eigenen Dateien der Variante (ihre Seite Medien) ist ihr Spielerhandbuch, wie ihr Spiel gespielt wird.</translation>
+    </message>
+    <message>
+        <source>Player&apos;s handbook</source>
+        <translation>Spielerhandbuch</translation>
+    </message>
+    <message>
+        <source>Author&apos;s handbook</source>
+        <translation>Autorenhandbuch</translation>
+    </message>
+    <message>
+        <source>None yet: a Markdown file among the Other Documents on Manual and Sources is the author&apos;s handbook, how the game is made.</source>
+        <translation>Noch keines: Eine Markdown-Datei unter Weitere Dokumente auf Handbuch und Quellen ist das Autorenhandbuch, wie das Spiel gemacht ist.</translation>
+    </message>
+    <message>
+        <source>Player&apos;s handbook of %1</source>
+        <translation>Spielerhandbuch von %1</translation>
     </message>
     <message>
         <source>The way to a game that runs, step by step. Each step says what it still lacks and what the checks found; Open goes there.</source>

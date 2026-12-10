@@ -65,6 +65,7 @@
 #include "model/IniTiers.h"
 #include "ZoomPicture.h"
 #include "model/Sources.h"
+#include "runtime/Handbooks.h"
 #include "runtime/Library.h"
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
@@ -2906,6 +2907,65 @@ void testBlocklyRules()
            "one Details button after the page was rebuilt");
 }
 
+// The handbooks: the machine's page has the author's and every variant's player handbook, a
+// variant's page its own; Open shows the Markdown in a window; the library names them.
+void testHandbooks()
+{
+    app::MainWindow window;
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    const auto buttons = [&] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return window.editor()->findChildren<QPushButton*>(QStringLiteral("openHandbook"));
+    };
+    window.selectComponent(variant);
+    settle();
+    expect(window.editor()->findChild<QGroupBox*>(QStringLiteral("handbooks")) && buttons().isEmpty(),
+           "a variant without a handbook: the box says how to add one");
+
+    const auto file = [&](const std::string& path, const std::string& bytes) {
+        model::Asset asset;
+        asset.bytes = std::make_shared<const std::string>(bytes);
+        window.applyEdit(edit::setAsset(*window.game(), path, std::move(asset)));
+    };
+    const std::string player = runtime::variantFilesPrefix(variant) + "HANDBOOK.md";
+    file(player, "# The game\n\nShoot the **ramps**.\n");
+    file(std::string(model::kManualsFolder) + "AUTHOR.md", "# How it is made\n");
+    file(std::string(model::kManualsFolder) + "notes.pdf", "%PDF-1.4");
+    settle();
+    expect(runtime::playerHandbook(*window.game(), variant) == player &&
+               runtime::authorHandbooks(*window.game()) ==
+                   std::vector<std::string>{"project/media/manuals/AUTHOR.md"},
+           "the core finds the player's and the author's handbook, not the PDF");
+
+    window.selectComponent(variant);
+    settle();
+    expect(buttons().size() == 1 && buttons()[0]->property("path").toString() ==
+                                         QString::fromStdString(player),
+           "the variant's page opens its player handbook");
+    window.selectComponent(window.game()->game().id);
+    window.selectPage("machine");
+    settle();
+    expect(buttons().size() == 2, "the machine's page: the author's and the variant's handbook");
+
+    buttons()[1]->click();
+    settle();
+    auto* shownDocument = window.findChild<QDialog*>(QStringLiteral("projectDocument"));
+    auto* text = shownDocument ? shownDocument->findChild<QTextBrowser*>(QStringLiteral("documentText"))
+                               : nullptr;
+    expect(text && text->toPlainText().contains(QStringLiteral("Shoot the ramps")),
+           "Open shows the Markdown in a window of the tool");
+    shownDocument->close();
+    settle();
+
+    int handbooks = 0;
+    for (const runtime::LibraryEntry& entry : runtime::library(*window.game())) {
+        handbooks += entry.role == runtime::AssetRole::Handbook ? 1 : 0;
+    }
+    expect(handbooks == 2, "the library names both handbooks");
+}
+
 // A custom game's Scoreboard page: the values and where they are set, the preview's arguments,
 // ppuc's preview when it is there, and scoreboard.yaml edited as one undo step.
 void testScoreboardPage()
@@ -3316,6 +3376,7 @@ int main(int argc, char** argv)
     testLedTreeOrder();
     testWheelGuard();
     testSources();
+    testHandbooks();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

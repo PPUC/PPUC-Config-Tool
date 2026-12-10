@@ -75,6 +75,18 @@ Browser, ein Link auf eine Datei dieses Computers (`file:` oder ein als Link ein
 `/…` oder `~/…`) im Betrachter des Systems. `Entfernen` nimmt eine Zeile heraus, und ihre Datei mit, außer eine andere Zeile nennt
 sie. Die Bibliothek zeigt die Dateien als das Originalhandbuch oder die Quelle, die sie sind.
 
+## Handbücher
+
+Ein Projekt hat zwei Arten von Handbuch, beide Markdown-Dateien. Das **Autorenhandbuch**, eine
+`.md` unter `Weitere Dokumente`, sagt, wie das Spiel gemacht ist: die Namen, woher jede Regel
+stammt, wie man es startet und testet; es wird nicht exportiert. Das **Spielerhandbuch** einer
+Variante ist `HANDBOOK.md` unter den eigenen Dateien der Variante (ihre Seite `Medien`) und sagt,
+wie ihr Spiel gespielt wird; es kommt in den Spielordner der Variante. Der Kasten `Handbücher` auf
+der Seite `Maschine` zeigt das Autorenhandbuch und das Spielerhandbuch jeder Variante, die Seite
+einer Variante ihr Spielerhandbuch; `Öffnen` zeigt eines in einem Fenster neben dem Editor, und
+`Im Standardprogramm öffnen` gibt es dort an den Betrachter des Systems. Wo es noch keines gibt,
+sagt der Kasten, wo es hingehört. Die Bibliothek nennt beide.
+
 ## Einstellungen in Stufen
 
 Eine Seite zeigt, was ein Spiel braucht und was ändert, wie es sich spielt; die fett gesetzten

@@ -44,6 +44,7 @@
 #include "BlocklyLua.h"
 #include "BlocklyRules.h"
 #include "ScoreboardPage.h"
+#include "ProjectDocument.h"
 #include "SourcesPage.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
@@ -57,6 +58,7 @@
 #include "model/Schema.h"
 #include "model/Sources.h"
 #include "runtime/RuntimePart.h"
+#include "runtime/Handbooks.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
 #include "validate/Checklist.h"
@@ -1303,6 +1305,9 @@ void ComponentEditor::rebuild()
         }
     }
     addOtherFields();
+    if (m_page == "machine" || (component->kind == ComponentKind::Variant && m_page.empty())) {
+        addHandbooks(*component);
+    }
     if (component->kind == ComponentKind::Rule) {
         addRuleEditor();
     } else if (component->kind == ComponentKind::Slide) {
@@ -2389,6 +2394,58 @@ void ComponentEditor::addLibrary()
         }
     });
     connect(browser, &AssetBrowser::activated, this, go);
+}
+
+void ComponentEditor::addHandbooks(const Component& component)
+{
+    auto* box = new QGroupBox(tr("Handbooks"), m_content);
+    box->setObjectName(QStringLiteral("handbooks"));
+    auto* form = new QFormLayout(box);
+    const auto row = [this, box, form](const QString& label, const std::string& path,
+                                       const QString& missing) {
+        if (path.empty()) {
+            auto* note = new QLabel(missing, box);
+            note->setWordWrap(true);
+            note->setEnabled(false);
+            form->addRow(label, note);
+            return;
+        }
+        auto* open = new QPushButton(
+            tr("Open %1").arg(fromUtf8(path.substr(path.rfind('/') + 1))), box);
+        open->setObjectName(QStringLiteral("openHandbook"));
+        open->setProperty("path", fromUtf8(path));
+        connect(open, &QPushButton::clicked, this, [this, path, label] {
+            if (m_game) {
+                openProjectDocument(this, *m_game, path, label);
+            }
+        });
+        auto* line = new QHBoxLayout;
+        line->addWidget(open);
+        line->addStretch(1);
+        form->addRow(label, line);
+    };
+    const QString noPlayerHandbook =
+        tr("None yet: a HANDBOOK.md among the variant's own files (its Media page) is its "
+           "player handbook, how its game plays.");
+    if (component.kind == ComponentKind::Variant) {
+        row(tr("Player's handbook"), runtime::playerHandbook(*m_game, component.id),
+            noPlayerHandbook);
+    } else {
+        const std::vector<std::string> author = runtime::authorHandbooks(*m_game);
+        if (author.empty()) {
+            row(tr("Author's handbook"), {},
+                tr("None yet: a Markdown file among the Other Documents on Manual and Sources is "
+                   "the author's handbook, how the game is made."));
+        }
+        for (const std::string& path : author) {
+            row(tr("Author's handbook"), path, {});
+        }
+        for (const Component* variant : runtime::variants(*m_game)) {
+            row(tr("Player's handbook of %1").arg(componentLabel(*variant)),
+                runtime::playerHandbook(*m_game, variant->id), noPlayerHandbook);
+        }
+    }
+    m_layout->addWidget(box);
 }
 
 void ComponentEditor::addOverview()

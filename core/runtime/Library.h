@@ -42,6 +42,8 @@ enum class AssetRole {
     MenuImage,
     // The original manual (model/Sources.h), a document of the project.
     Manual,
+    // A handbook (runtime/Handbooks.h): the author's (the machine's), a variant's player handbook.
+    Handbook,
     Document,
     ProjectPicture,
     File,

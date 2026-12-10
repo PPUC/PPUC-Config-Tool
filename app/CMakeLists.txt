@@ -37,6 +37,7 @@ add_library(ppuc_config_widgets STATIC
     SlideEditor.h
     ScoreboardPage.cpp
     ScoreboardPage.h
+    ProjectDocument.cpp
     SourcesPage.cpp
     SourcesPage.h
     TableEditor.cpp

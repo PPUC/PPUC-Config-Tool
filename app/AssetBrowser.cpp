@@ -133,6 +133,8 @@ QString AssetBrowser::usage(const model::Game& game, const LibraryEntry& entry)
     }
     case AssetRole::MenuImage:
         return tr("Start menu card of %1").arg(owner);
+    case AssetRole::Handbook:
+        return variant ? tr("Player's handbook of %1").arg(owner) : tr("Author's handbook");
     case AssetRole::Manual:
     case AssetRole::Document: {
         if (entry.usedBy.empty()) {
