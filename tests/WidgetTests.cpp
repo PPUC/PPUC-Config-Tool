@@ -7,6 +7,7 @@
 #include <QMenuBar>
 #include <QTranslator>
 #include <QTextBrowser>
+#include <QTextDocument>
 #include <QAction>
 #include <QPainter>
 #include <QBuffer>
@@ -2930,7 +2931,16 @@ void testHandbooks()
         window.applyEdit(edit::setAsset(*window.game(), path, std::move(asset)));
     };
     const std::string player = runtime::variantFilesPrefix(variant) + "HANDBOOK.md";
-    file(player, "# The game\n\nShoot the **ramps**.\n");
+    file(player, "# The game\n\nShoot the **ramps**.\n\n![The ramps](handbook/ramps.png)\n");
+    {
+        QImage map(4, 6, QImage::Format_RGB32);
+        map.fill(Qt::red);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        map.save(&buffer, "PNG");
+        file(runtime::variantFilesPrefix(variant) + "handbook/ramps.png", png.toStdString());
+    }
     file(std::string(model::kManualsFolder) + "AUTHOR.md", "# How it is made\n");
     file(std::string(model::kManualsFolder) + "notes.pdf", "%PDF-1.4");
     settle();
@@ -2956,6 +2966,10 @@ void testHandbooks()
                                : nullptr;
     expect(text && text->toPlainText().contains(QStringLiteral("Shoot the ramps")),
            "Open shows the Markdown in a window of the tool");
+    const QImage shownMap =
+        text->document()->resource(QTextDocument::ImageResource, QUrl(QStringLiteral("handbook/ramps.png")))
+            .value<QImage>();
+    expect(shownMap.size() == QSize(4, 6), "a picture beside the handbook shows in its window");
     shownDocument->close();
     settle();
 

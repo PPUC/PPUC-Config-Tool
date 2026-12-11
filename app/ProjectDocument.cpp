@@ -6,6 +6,7 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileInfo>
+#include <QImage>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTextBrowser>
@@ -13,6 +14,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <optional>
+#include <vector>
 
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -46,6 +48,48 @@ void openExternally(const std::string& path, const std::string& bytes)
     }
 }
 
+// The document's view. A picture the Markdown names by a relative path ("handbook/map.png") is
+// read from the project's files beside the document, as the document itself is.
+class DocumentBrowser : public QTextBrowser {
+public:
+    DocumentBrowser(const model::Game& game, const std::string& path, QWidget* parent)
+        : QTextBrowser(parent),
+          m_folder(QFileInfo(fromUtf8(path)).path())
+    {
+        const std::string prefix = toUtf8(m_folder) + "/";
+        for (const model::Asset& asset : game.assets()) {
+            if (asset.path.rfind(prefix, 0) == 0) {
+                m_assets.push_back(asset);
+            }
+        }
+    }
+
+protected:
+    QVariant loadResource(int type, const QUrl& name) override
+    {
+        if (type == QTextDocument::ImageResource && name.isRelative() && name.scheme().isEmpty()) {
+            const std::string path =
+                toUtf8(QDir::cleanPath(m_folder + QLatin1Char('/') + name.path()));
+            const auto asset = std::find_if(m_assets.begin(), m_assets.end(),
+                                            [&](const model::Asset& a) { return a.path == path; });
+            if (asset != m_assets.end()) {
+                if (const std::optional<std::string> bytes = project::readAsset(*asset)) {
+                    QImage image;
+                    if (image.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
+                                           static_cast<int>(bytes->size()))) {
+                        return image;
+                    }
+                }
+            }
+        }
+        return QTextBrowser::loadResource(type, name);
+    }
+
+private:
+    QString m_folder;
+    std::vector<model::Asset> m_assets;
+};
+
 } // namespace
 
 bool openProjectDocument(QWidget* parent, const model::Game& game, const std::string& path,
@@ -68,7 +112,7 @@ bool openProjectDocument(QWidget* parent, const model::Game& game, const std::st
     window->setWindowTitle(title.isEmpty() ? QFileInfo(fromUtf8(path)).fileName() : title);
     window->resize(820, 900);
     auto* layout = new QVBoxLayout(window);
-    auto* text = new QTextBrowser(window);
+    auto* text = new DocumentBrowser(game, path, window);
     text->setObjectName(QStringLiteral("documentText"));
     text->setOpenExternalLinks(true);
     text->setMarkdown(fromUtf8(*bytes));
