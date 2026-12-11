@@ -2987,7 +2987,11 @@ void testHandbooks()
         const QByteArray bytes = written.readAll();
         expect(bytes.count("/Type /Page\n") == 3,
                "a chapter starts on a new page, a section with a map beside it too");
-        const QByteArray target = QByteArray("\xfe\xff\x00a\x00-\x00m\x00o\x00d\x00e", 14);
+        QByteArray target("\xfe\xff");   // the name as the PDF writes it, UTF-16 big-endian
+        for (const char c : QByteArray("a-mode")) {
+            target += '\0';
+            target += c;
+        }
         expect(bytes.contains("/Dest (" + target + ")") && bytes.contains("(" + target + ") "),
                "a link to a heading (#a-mode) jumps to it in the PDF");
         expect(!app::exportProjectDocumentPdf(*window.game(), "project/media/none.md", pdf),
