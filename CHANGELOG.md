@@ -6,7 +6,7 @@ tagged; the changes since the last tag are listed under *Next version*.
 ## Next version
 
 - A handbook's window shows the pictures its Markdown names beside it (`handbook/map.jpg`), and
-  `Export PDF...` writes the handbook as an A4 PDF laid out for print: chapters on new pages,
+  `Export PDF...` writes the handbook as an A4 PDF laid out for print: a picture before the first heading as the cover, chapters on new pages,
   room above headings, maps (pictures taller than wide) floating right with the text round
   them and their section on a new page, other pictures about half the width, tables kept on
   one page where they fit; links to a heading (`#anchor`, as GitHub names it) jump to it.

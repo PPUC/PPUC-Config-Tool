@@ -178,6 +178,7 @@ int headingLevel(const QTextBlock& block)
 }
 
 // The PDF of a Markdown document, laid out for print on A4:
+// - a picture before the first heading is the cover, alone on the first page;
 // - a chapter (##) starts on a new page, and every heading has room above it;
 // - a picture taller than wide (a map beside the text) floats right at the start of its section,
 //   the text running round it, and that section starts on a new page;
@@ -221,9 +222,39 @@ bool writePdf(const std::string& markdown, DocumentPictures pictures, const QStr
         }
         return found;
     };
+    // A picture before the first heading is the cover: alone on the first page, as large as it fits.
+    int firstHeading = document.characterCount();
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        if (headingLevel(block) > 0) {
+            firstHeading = block.position();
+            break;
+        }
+    }
+    const auto isCover = [&](const Picture& picture) { return picture.position < firstHeading; };
     for (const Picture& picture : findPictures()) {
         QTextImageFormat format = picture.format;
         const double w = picture.size.width(), h = picture.size.height();
+        if (isCover(picture)) {
+            const double scale = std::min(area.width() / w, (area.height() - 2) / h);
+            format.setWidth(w * scale);
+            format.setHeight(h * scale);
+            QTextCursor cursor(&document);
+            cursor.setPosition(picture.position);
+            cursor.setPosition(picture.position + 1, QTextCursor::KeepAnchor);
+            cursor.setCharFormat(format);
+            QTextBlockFormat cover = cursor.block().blockFormat();
+            cover.setAlignment(Qt::AlignHCenter);
+            cover.setTopMargin(0);
+            cover.setBottomMargin(0);
+            cursor.setBlockFormat(cover);
+            const QTextBlock next = cursor.block().next();
+            if (next.isValid()) {
+                QTextBlockFormat after = next.blockFormat();
+                after.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+                QTextCursor(next).setBlockFormat(after);
+            }
+            continue;
+        }
         const double width = h > w ? std::min(area.width() * kPortraitWidth, area.height() * 0.8 * w / h)
                                    : std::min({area.width() * kLandscapeWidth, area.height() * 0.6 * w / h, w});
         format.setWidth(width);
@@ -242,7 +273,7 @@ bool writePdf(const std::string& markdown, DocumentPictures pictures, const QStr
                                             // follow the edits)
     std::vector<Picture> maps;
     for (const Picture& picture : findPictures()) {
-        if (picture.size.height() > picture.size.width()) {
+        if (picture.size.height() > picture.size.width() && !isCover(picture)) {
             maps.push_back(picture);
         }
     }
@@ -305,7 +336,7 @@ bool writePdf(const std::string& markdown, DocumentPictures pictures, const QStr
         format.setBottomMargin(4);
         const bool section = std::any_of(breakBefore.begin(), breakBefore.end(),
                                          [&](const QTextCursor& c) { return c.block() == block; });
-        if ((level == 2 && !first) || section) {
+        if (((level == 2 && !first) || section) && block != document.begin()) {   // no empty page 1
             format.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
         }
         if (level == 2) {

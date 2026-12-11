@@ -86,7 +86,8 @@ der Seite `Maschine` zeigt das Autorenhandbuch und das Spielerhandbuch jeder Var
 einer Variante ihr Spielerhandbuch; `Öffnen` zeigt eines in einem Fenster neben dem Editor, und
 `Im Standardprogramm öffnen` gibt es dort an den Betrachter des Systems. Bilder, die das Markdown
 mit einem Pfad neben ihm nennt (`![Lampen](handbook/lamps.jpg)`), zeigt das Fenster.
-`Als PDF exportieren …` schreibt das Handbuch als A4-PDF, für den Druck gesetzt: Ein Kapitel
+`Als PDF exportieren …` schreibt das Handbuch als A4-PDF, für den Druck gesetzt: Ein Bild vor der ersten Überschrift ist das Titelbild, allein auf
+der ersten Seite; ein Kapitel
 (`##`) beginnt auf einer neuen Seite; ein Bild, das höher als breit ist (eine Karte neben dem
 Text), steht rechts am Anfang seines Abschnitts, der Text fließt darum, und dieser Abschnitt
 beginnt auf einer neuen Seite; andere Bilder stehen mittig, höchstens etwa halb so breit; eine

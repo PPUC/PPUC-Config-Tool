@@ -2932,7 +2932,7 @@ void testHandbooks()
         window.applyEdit(edit::setAsset(*window.game(), path, std::move(asset)));
     };
     const std::string player = runtime::variantFilesPrefix(variant) + "HANDBOOK.md";
-    file(player, "# The game\n\nShoot the **ramps**.\n\n![The ramps](handbook/ramps.png)\n\n"
+    file(player, "![The cover](handbook/ramps.png)\n\n# The game\n\nShoot the **ramps**.\n\n![The ramps](handbook/ramps.png)\n\n"
                  "## Rules\n\nThe first chapter, see [A mode](#a-mode).\n\n### A mode\n\nIts text.\n\n"
                  "![Its lamps](handbook/ramps.png)\n");
     {
@@ -2986,7 +2986,8 @@ void testHandbooks()
         written.seek(0);
         const QByteArray bytes = written.readAll();
         expect(bytes.count("/Type /Page\n") == 3,
-               "a chapter starts on a new page, a section with a map beside it too");
+               "three pages: the cover alone; the game and its first chapter (a map beside them); the "
+               "section with a map");
         QByteArray target("\xfe\xff");   // the name as the PDF writes it, UTF-16 big-endian
         for (const char c : QByteArray("a-mode")) {
             target += '\0';
@@ -2994,6 +2995,15 @@ void testHandbooks()
         }
         expect(bytes.contains("/Dest (" + target + ")") && bytes.contains("(" + target + ") "),
                "a link to a heading (#a-mode) jumps to it in the PDF");
+        // no cover, a map in the first section: no empty first page before it
+        const std::string plain = runtime::variantFilesPrefix(variant) + "PLAIN.md";
+        file(plain, "# The game\n\nShoot.\n\n![The ramps](handbook/ramps.png)\n");
+        const QString plainPdf = folder.filePath(QStringLiteral("plain.pdf"));
+        QFile plainFile(plainPdf);
+        expect(app::exportProjectDocumentPdf(*window.game(), plain, plainPdf) &&
+                   plainFile.open(QIODevice::ReadOnly) &&
+                   plainFile.readAll().count("/Type /Page\n") == 1,
+               "a map in the first section: one page, none empty before it");
         expect(!app::exportProjectDocumentPdf(*window.game(), "project/media/none.md", pdf),
                "no PDF of a document the project does not have");
     }
