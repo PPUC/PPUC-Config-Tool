@@ -6,7 +6,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 ## Next version
 
 - A handbook's window shows the pictures its Markdown names beside it (`handbook/map.jpg`), and
-  `Export PDF...` writes the handbook as an A4 PDF, its pictures fitted to the page.
+  `Export PDF...` writes the handbook as an A4 PDF laid out for print: chapters on new pages,
+  room above headings, maps (pictures taller than wide) floating right with the text round
+  them and their section on a new page, other pictures about half the width, tables kept on
+  one page where they fit.
 - A custom game's Scoreboard page plays the variant's video modes (`Play Video Modes`): ppuc's
   `ppuc-video-play` opens them in a window on the scoreboard, played with the keyboard, with
   their sounds, from the variant as it is (unsaved changes too).

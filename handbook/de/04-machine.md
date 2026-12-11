@@ -86,7 +86,11 @@ der Seite `Maschine` zeigt das Autorenhandbuch und das Spielerhandbuch jeder Var
 einer Variante ihr Spielerhandbuch; `Öffnen` zeigt eines in einem Fenster neben dem Editor, und
 `Im Standardprogramm öffnen` gibt es dort an den Betrachter des Systems. Bilder, die das Markdown
 mit einem Pfad neben ihm nennt (`![Lampen](handbook/lamps.jpg)`), zeigt das Fenster.
-`Als PDF exportieren …` schreibt das Handbuch als A4-PDF, die Bilder auf die Seite eingepasst. Wo
+`Als PDF exportieren …` schreibt das Handbuch als A4-PDF, für den Druck gesetzt: Ein Kapitel
+(`##`) beginnt auf einer neuen Seite; ein Bild, das höher als breit ist (eine Karte neben dem
+Text), steht rechts am Anfang seines Abschnitts, der Text fließt darum, und dieser Abschnitt
+beginnt auf einer neuen Seite; andere Bilder stehen mittig, höchstens etwa halb so breit; eine
+Tabelle, die über einen Seitenumbruch liefe, beginnt auf der nächsten Seite. Wo
 es noch keines gibt,
 sagt der Kasten, wo es hingehört. Die Bibliothek nennt beide.
 

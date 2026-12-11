@@ -2932,7 +2932,9 @@ void testHandbooks()
         window.applyEdit(edit::setAsset(*window.game(), path, std::move(asset)));
     };
     const std::string player = runtime::variantFilesPrefix(variant) + "HANDBOOK.md";
-    file(player, "# The game\n\nShoot the **ramps**.\n\n![The ramps](handbook/ramps.png)\n");
+    file(player, "# The game\n\nShoot the **ramps**.\n\n![The ramps](handbook/ramps.png)\n\n"
+                 "## Rules\n\nThe first chapter.\n\n### A mode\n\nIts text.\n\n"
+                 "![Its lamps](handbook/ramps.png)\n");
     {
         QImage map(4, 6, QImage::Format_RGB32);
         map.fill(Qt::red);
@@ -2981,6 +2983,9 @@ void testHandbooks()
         expect(written.open(QIODevice::ReadOnly) && written.read(5) == QByteArray("%PDF-") &&
                    written.size() > 1000,
                "the PDF is written, with its picture");
+        written.seek(0);
+        expect(written.readAll().count("/Type /Page\n") == 3,
+               "a chapter starts on a new page, a section with a map beside it too");
         expect(!app::exportProjectDocumentPdf(*window.game(), "project/media/none.md", pdf),
                "no PDF of a document the project does not have");
     }

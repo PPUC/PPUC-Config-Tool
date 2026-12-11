@@ -19,6 +19,8 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextImageFormat>
+#include <QTextTable>
+#include <QAbstractTextDocumentLayout>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -146,11 +148,25 @@ private:
     DocumentPictures m_pictures;
 };
 
-// The PDF of a Markdown document: A4, the pictures fitted to the page.
+// Print rules of the PDF (points; the page is laid out in points, text and pictures in one scale).
+constexpr double kHeadingSpaceAbove[] = {0, 0, 20, 14, 10};   // by heading level, 1..4
+constexpr double kPortraitWidth = 0.38;    // a picture taller than wide: of the text's width
+constexpr double kLandscapeWidth = 0.55;   // any other picture: at most this much of it
+
+int headingLevel(const QTextBlock& block)
+{
+    return block.isValid() ? block.blockFormat().headingLevel() : 0;
+}
+
+// The PDF of a Markdown document, laid out for print on A4:
+// - a chapter (##) starts on a new page, and every heading has room above it;
+// - a picture taller than wide (a map beside the text) floats right at the start of its section,
+//   the text running round it, and that section starts on a new page;
+// - any other picture is centred, at most a little more than half the width;
+// - a table that would run over a page break starts on the next page, when it fits on one.
 bool writePdf(const std::string& markdown, DocumentPictures pictures, const QString& title,
               const QString& file)
 {
-    // A4 with 18 mm margins, laid out in points: the text and the pictures in one scale.
     const QPageLayout page(QPageSize(QPageSize::A4), QPageLayout::Portrait, QMarginsF(18, 18, 18, 18),
                            QPageLayout::Millimeter);
     const QSizeF area = page.paintRect(QPageLayout::Point).size();
@@ -160,30 +176,127 @@ bool writePdf(const std::string& markdown, DocumentPictures pictures, const QStr
     document.setDefaultFont(font);
     document.setMarkdown(fromUtf8(markdown));
     document.setPageSize(area);
-    // A picture fits the page: at most its width and 60 % of its height, centred.
-    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
-        for (auto it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            if (!fragment.charFormat().isImageFormat()) {
-                continue;
+
+    // The pictures. First every picture's size where it is; then the maps (taller than wide) move,
+    // last first, into a frame floating right at the start of their section.
+    struct Picture {
+        int position;
+        QTextImageFormat format;
+        QSize size;
+    };
+    const auto findPictures = [&] {
+        std::vector<Picture> found;
+        for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+            for (auto it = block.begin(); !it.atEnd(); ++it) {
+                const QTextFragment fragment = it.fragment();
+                if (!fragment.charFormat().isImageFormat()) {
+                    continue;
+                }
+                const QTextImageFormat format = fragment.charFormat().toImageFormat();
+                const QImage image =
+                    document.resource(QTextDocument::ImageResource, QUrl(format.name())).value<QImage>();
+                if (!image.isNull()) {
+                    found.push_back({fragment.position(), format, image.size()});
+                }
             }
-            QTextImageFormat format = fragment.charFormat().toImageFormat();
-            const QImage image = document.resource(QTextDocument::ImageResource, QUrl(format.name())).value<QImage>();
-            if (image.isNull()) {
-                continue;
-            }
-            const double scale = std::min({area.width() / image.width(), area.height() * 0.6 / image.height(), 1.0});
-            format.setWidth(image.width() * scale);
-            format.setHeight(image.height() * scale);
-            QTextCursor cursor(&document);
-            cursor.setPosition(fragment.position());
-            cursor.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
-            cursor.setCharFormat(format);
-            QTextBlockFormat centred = block.blockFormat();
+        }
+        return found;
+    };
+    for (const Picture& picture : findPictures()) {
+        QTextImageFormat format = picture.format;
+        const double w = picture.size.width(), h = picture.size.height();
+        const double width = h > w ? std::min(area.width() * kPortraitWidth, area.height() * 0.8 * w / h)
+                                   : std::min({area.width() * kLandscapeWidth, area.height() * 0.6 * w / h, w});
+        format.setWidth(width);
+        format.setHeight(width * h / w);
+        QTextCursor cursor(&document);
+        cursor.setPosition(picture.position);
+        cursor.setPosition(picture.position + 1, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(format);
+        if (h <= w) {
+            QTextBlockFormat centred = cursor.block().blockFormat();
             centred.setAlignment(Qt::AlignHCenter);
             cursor.setBlockFormat(centred);
         }
     }
+    std::vector<QTextCursor> breakBefore;   // the headings of sections with a floating map (cursors
+                                            // follow the edits)
+    std::vector<Picture> maps;
+    for (const Picture& picture : findPictures()) {
+        if (picture.size.height() > picture.size.width()) {
+            maps.push_back(picture);
+        }
+    }
+    for (auto it = maps.rbegin(); it != maps.rend(); ++it) {
+        QTextCursor cursor(&document);
+        cursor.setPosition(it->position);
+        QTextBlock heading = cursor.block().previous();
+        while (heading.isValid() && headingLevel(heading) == 0) {
+            heading = heading.previous();
+        }
+        // the picture as sized above, out of its paragraph (with the paragraph when that holds
+        // nothing else)
+        QTextCursor read(&document);
+        read.setPosition(it->position + 1);
+        const QTextImageFormat sized = read.charFormat().toImageFormat();
+        cursor.setPosition(it->position + 1, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+        if (cursor.block().text().trimmed().isEmpty() && cursor.block().next().isValid()) {
+            cursor.select(QTextCursor::BlockUnderCursor);
+            cursor.removeSelectedText();
+        }
+        QTextCursor at(heading.isValid() ? heading.next() : document.begin());
+        QTextFrameFormat floating;
+        floating.setPosition(QTextFrameFormat::FloatRight);
+        floating.setWidth(sized.width());
+        floating.setLeftMargin(10);
+        floating.setBottomMargin(6);
+        at.insertFrame(floating);
+        at.insertImage(sized);
+        if (heading.isValid()) {
+            breakBefore.emplace_back(heading);
+        }
+    }
+
+    // Headings: room above, a chapter on a new page, a section with a map too.
+    bool first = true;
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        const int level = headingLevel(block);
+        if (level < 1 || level > 4) {
+            continue;
+        }
+        QTextBlockFormat format = block.blockFormat();
+        format.setTopMargin(kHeadingSpaceAbove[level]);
+        format.setBottomMargin(4);
+        const bool section = std::any_of(breakBefore.begin(), breakBefore.end(),
+                                         [&](const QTextCursor& c) { return c.block() == block; });
+        if ((level == 2 && !first) || section) {
+            format.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+        }
+        if (level == 2) {
+            first = false;
+        }
+        QTextCursor(block).setBlockFormat(format);
+    }
+
+    // Tables: one that runs over a page break and fits on a page starts on the next one.
+    QAbstractTextDocumentLayout* layout = document.documentLayout();
+    for (QTextFrame* frame : document.rootFrame()->childFrames()) {
+        auto* table = qobject_cast<QTextTable*>(frame);
+        if (!table) {
+            continue;
+        }
+        const QRectF box = layout->frameBoundingRect(table);
+        const double pageHeight = area.height();
+        const int top = static_cast<int>(box.top() / pageHeight);
+        const int bottom = static_cast<int>((box.bottom() - 1) / pageHeight);
+        if (top != bottom && box.height() < pageHeight * 0.9) {
+            QTextTableFormat format = table->format();
+            format.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+            table->setFormat(format);
+        }
+    }
+
     QPdfWriter writer(file);
     writer.setPageLayout(page);
     writer.setResolution(300);
