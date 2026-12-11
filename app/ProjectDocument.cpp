@@ -24,6 +24,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -153,6 +154,24 @@ constexpr double kHeadingSpaceAbove[] = {0, 0, 20, 14, 10};   // by heading leve
 constexpr double kPortraitWidth = 0.38;    // a picture taller than wide: of the text's width
 constexpr double kLandscapeWidth = 0.55;   // any other picture: at most this much of it
 
+// A heading's anchor as GitHub makes it, which the Markdown's links name (#71-what-did-you-call):
+// letters and digits in lower case, spaces as hyphens, hyphens and underscores kept, the rest
+// left out.
+QString headingAnchor(const QString& text)
+{
+    QString out;
+    for (const QChar c : text.trimmed()) {
+        if (c.isLetterOrNumber()) {
+            out += c.toLower();
+        } else if (c == QLatin1Char(' ')) {
+            out += QLatin1Char('-');
+        } else if (c == QLatin1Char('-') || c == QLatin1Char('_')) {
+            out += c;
+        }
+    }
+    return out;
+}
+
 int headingLevel(const QTextBlock& block)
 {
     return block.isValid() ? block.blockFormat().headingLevel() : 0;
@@ -258,11 +277,27 @@ bool writePdf(const std::string& markdown, DocumentPictures pictures, const QStr
         }
     }
 
-    // Headings: room above, a chapter on a new page, a section with a map too.
+    // Headings: the targets of the Markdown's links (#anchor; GitHub numbers a repeated one), room
+    // above, a chapter on a new page, a section with a map too.
     bool first = true;
+    std::map<QString, int> anchors;
     for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
         const int level = headingLevel(block);
-        if (level < 1 || level > 4) {
+        if (level < 1 || level > 6) {
+            continue;
+        }
+        QString anchor = headingAnchor(block.text());
+        const int seen = anchors[anchor]++;
+        if (seen > 0) {
+            anchor += QStringLiteral("-%1").arg(seen);
+        }
+        QTextCursor text(block);
+        text.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        QTextCharFormat target;
+        target.setAnchor(true);
+        target.setAnchorNames({anchor});
+        text.mergeCharFormat(target);
+        if (level > 4) {
             continue;
         }
         QTextBlockFormat format = block.blockFormat();

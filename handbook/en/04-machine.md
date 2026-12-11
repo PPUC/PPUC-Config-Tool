@@ -82,7 +82,8 @@ PDF...` writes the handbook as an A4 PDF laid out for print: a chapter (`##`) st
 page; a picture taller than wide (a map beside the text) floats right at the start of its
 section, the text running round it, and that section starts on a new page; other pictures are
 centred, at most about half the width; a table that would run over a page break starts on the
-next page. Where there is none
+next page. Links to a heading (`[Ranks](#3-ranks)`, the anchor as GitHub makes it) jump to it
+in the PDF. Where there is none
 yet, the box says where it goes. The library names both.
 
 ## Settings in tiers

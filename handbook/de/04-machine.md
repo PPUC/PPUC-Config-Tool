@@ -90,7 +90,8 @@ mit einem Pfad neben ihm nennt (`![Lampen](handbook/lamps.jpg)`), zeigt das Fens
 (`##`) beginnt auf einer neuen Seite; ein Bild, das höher als breit ist (eine Karte neben dem
 Text), steht rechts am Anfang seines Abschnitts, der Text fließt darum, und dieser Abschnitt
 beginnt auf einer neuen Seite; andere Bilder stehen mittig, höchstens etwa halb so breit; eine
-Tabelle, die über einen Seitenumbruch liefe, beginnt auf der nächsten Seite. Wo
+Tabelle, die über einen Seitenumbruch liefe, beginnt auf der nächsten Seite. Links auf eine Überschrift (`[Ranks](#3-ranks)`, der Anker wie
+GitHub ihn bildet) springen im PDF dorthin. Wo
 es noch keines gibt,
 sagt der Kasten, wo es hingehört. Die Bibliothek nennt beide.
 
