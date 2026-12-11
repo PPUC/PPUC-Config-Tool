@@ -76,8 +76,10 @@ how to run and test it; it is not exported. A variant's **player handbook** is `
 the variant's own files (its `Media` page) and says how its game plays; it goes into the variant's
 game folder. The box `Handbooks` on the `Machine` page lists the author's handbook and every
 variant's player handbook, a variant's own page its player handbook; `Open` shows one in a window
-beside the editor, and `Open in Default App` there hands it to the system's viewer. Where there is
-none yet, the box says where it goes. The library names both.
+beside the editor, and `Open in Default App` there hands it to the system's viewer. Pictures the
+Markdown names by a path beside it (`![Lamps](handbook/lamps.jpg)`) show in the window. `Export
+PDF...` writes the handbook as an A4 PDF, its pictures fitted to the page. Where there is none
+yet, the box says where it goes. The library names both.
 
 ## Settings in tiers
 

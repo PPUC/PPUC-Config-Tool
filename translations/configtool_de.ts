@@ -7,6 +7,22 @@
         <source>Open in Default App</source>
         <translation>Im Standardprogramm öffnen</translation>
     </message>
+    <message>
+        <source>Export PDF...</source>
+        <translation>Als PDF exportieren …</translation>
+    </message>
+    <message>
+        <source>Export PDF</source>
+        <translation>Als PDF exportieren</translation>
+    </message>
+    <message>
+        <source>PDF (*.pdf)</source>
+        <translation>PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>The PDF could not be written.</source>
+        <translation>Das PDF konnte nicht geschrieben werden.</translation>
+    </message>
 </context>
 <context>
     <name>ppucconfig::app::AssetBrowser</name>

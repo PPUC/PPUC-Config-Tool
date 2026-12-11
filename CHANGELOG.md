@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A handbook's window shows the pictures its Markdown names beside it (`handbook/map.jpg`), and
+  `Export PDF...` writes the handbook as an A4 PDF, its pictures fitted to the page.
 - A custom game's Scoreboard page plays the variant's video modes (`Play Video Modes`): ppuc's
   `ppuc-video-play` opens them in a window on the scoreboard, played with the keyboard, with
   their sounds, from the variant as it is (unsaved changes too).

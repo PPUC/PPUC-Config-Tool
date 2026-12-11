@@ -84,7 +84,10 @@ Variante ist `HANDBOOK.md` unter den eigenen Dateien der Variante (ihre Seite `M
 wie ihr Spiel gespielt wird; es kommt in den Spielordner der Variante. Der Kasten `Handbücher` auf
 der Seite `Maschine` zeigt das Autorenhandbuch und das Spielerhandbuch jeder Variante, die Seite
 einer Variante ihr Spielerhandbuch; `Öffnen` zeigt eines in einem Fenster neben dem Editor, und
-`Im Standardprogramm öffnen` gibt es dort an den Betrachter des Systems. Wo es noch keines gibt,
+`Im Standardprogramm öffnen` gibt es dort an den Betrachter des Systems. Bilder, die das Markdown
+mit einem Pfad neben ihm nennt (`![Lampen](handbook/lamps.jpg)`), zeigt das Fenster.
+`Als PDF exportieren …` schreibt das Handbuch als A4-PDF, die Bilder auf die Seite eingepasst. Wo
+es noch keines gibt,
 sagt der Kasten, wo es hingehört. Die Bibliothek nennt beide.
 
 ## Einstellungen in Stufen

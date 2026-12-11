@@ -59,6 +59,7 @@
 #include "LuaLanguageServer.h"
 #include "MainWindow.h"
 #include "HandbookWindow.h"
+#include "ProjectDocument.h"
 #include "AssetBrowser.h"
 #include "SourcesPage.h"
 #include "LedEffectPreview.h"
@@ -2970,6 +2971,19 @@ void testHandbooks()
         text->document()->resource(QTextDocument::ImageResource, QUrl(QStringLiteral("handbook/ramps.png")))
             .value<QImage>();
     expect(shownMap.size() == QSize(4, 6), "a picture beside the handbook shows in its window");
+    expect(shownDocument->findChild<QPushButton*>(QStringLiteral("exportPdf")),
+           "the window has Export PDF");
+    {
+        QTemporaryDir folder;
+        const QString pdf = folder.filePath(QStringLiteral("handbook.pdf"));
+        expect(app::exportProjectDocumentPdf(*window.game(), player, pdf), "the handbook exports as PDF");
+        QFile written(pdf);
+        expect(written.open(QIODevice::ReadOnly) && written.read(5) == QByteArray("%PDF-") &&
+                   written.size() > 1000,
+               "the PDF is written, with its picture");
+        expect(!app::exportProjectDocumentPdf(*window.game(), "project/media/none.md", pdf),
+               "no PDF of a document the project does not have");
+    }
     shownDocument->close();
     settle();
 

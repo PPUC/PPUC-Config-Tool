@@ -19,4 +19,9 @@ namespace ppucconfig::app {
 bool openProjectDocument(QWidget* parent, const model::Game& game, const std::string& path,
                          const QString& title = {});
 
+// Writes a Markdown document of the project (a path among its assets) as an A4 PDF to `file`,
+// its pictures from the project as in the window. False when the project has no such file or
+// the PDF could not be written.
+bool exportProjectDocumentPdf(const model::Game& game, const std::string& path, const QString& file);
+
 } // namespace ppucconfig::app
