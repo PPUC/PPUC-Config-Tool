@@ -9,8 +9,8 @@ beside the game folder it holds the project the editor works on. `File -> Export
 the game folder alone, for a machine or for distribution: one variant, all of them for the start
 menu, or a custom game for Visual Pinball X.
 
-**Status: early.** The design is under review (`docs/DESIGN.md`); what works and what does not
-yet is in `docs/status.md`.
+**Status: before the first release (0.1.0).** What works and what does not yet is in
+`docs/status.md`; the design is in `docs/DESIGN.md`.
 
 ## Building
 

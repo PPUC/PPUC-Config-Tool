@@ -16,14 +16,16 @@ changed when, and why, is in the git history.
   device-flow sign-in, their tests) is kept on the branch `team-feature` and taken out of
   `main`. Taking it up again: merge `team-feature`.
 
-- **Rules are edited as Lua**, with completion and checks; Blockly is left out (maintainer,
-  2026-12-01). Blockly workspaces imported from config-tool are kept but not edited.
+- **Rules are edited as Lua**, with completion and checks (maintainer, 2026-12-01). Rules
+  imported from config-tool as Blockly workspaces are edited with blocks again since then (see
+  CHANGELOG): the blocks editor makes their Lua, which is only read.
 - **config-tool's feature set is the goal, without its separate downloads and exports**
   (maintainer, 2026-12-01): the game folder export replaces them.
 - A new project format of our own; default_content_deploy is imported, not kept.
 - The project is one zip. Its runtime part is a game folder ppuc-pinmame can run; an export for
   distribution has no project data and no history.
-- Commit on `main` until the first release; no pushes, no GitHub repository yet.
+- Commit on `main` until the first release. The repository is `PPUC/PPUC-Config-Tool` on GitHub
+  (2026-12-12); pushes only when the maintainer asks.
 - **A game is passed on as a table folder** (maintainer, 2026-12-03): Visual Pinball X's folder
   per table, holding the table, its backglass, the PUP and AltSound packs, the music and the PPUC
   game in `ppuc/<name>/`, zipped by `Export -> A table package`. The same folder plays in VPX
@@ -171,9 +173,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 ## Not started
 
-- Teams. Blockly is left out for good (maintainer, 2026-12-01): rules are edited as Lua.
+- Teams (paused, see above).
 - Further languages (English and German now), icons.
-- **CI has never run**: the repository is not on GitHub yet. The workflow
+- **CI's first run** is from the push of 2026-12-12 to `PPUC/PPUC-Config-Tool`. The workflow
   (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted
   from ColorizingDMD's but untested; the macOS script was run locally against Homebrew's Qt.
   It installs Qt Multimedia and Qt PDF on every platform (MSYS2 qt6-multimedia/qt6-pdf, Ubuntu
