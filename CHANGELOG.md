@@ -9,7 +9,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   `Export PDF...` writes the handbook as an A4 PDF laid out for print: a picture before the first heading as the cover, chapters on new pages,
   room above headings, maps (pictures taller than wide) floating right with the text round
   them and their section on a new page, other pictures about half the width, tables kept on
-  one page where they fit; links to a heading (`#anchor`, as GitHub names it) jump to it.
+  one page where they fit; links to a heading (`#anchor`, as GitHub names it) jump to it (not with
+  Qt 6.4, the Linux packages' Qt, which writes no link targets into a PDF).
 - A custom game's Scoreboard page plays the variant's video modes (`Play Video Modes`): ppuc's
   `ppuc-video-play` opens them in a window on the scoreboard, played with the keyboard, with
   their sounds, from the variant as it is (unsaved changes too).

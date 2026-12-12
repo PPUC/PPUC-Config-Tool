@@ -117,11 +117,18 @@ bool isDarkThemeShown()
 void applyTheme(Theme theme)
 {
     (void)original();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     const Qt::ColorScheme wanted = theme == Theme::Light  ? Qt::ColorScheme::Light
                                    : theme == Theme::Dark ? Qt::ColorScheme::Dark
                                                           : Qt::ColorScheme::Unknown;
     QGuiApplication::styleHints()->setColorScheme(wanted);
-    if (theme == Theme::System || QGuiApplication::styleHints()->colorScheme() == wanted) {
+    const bool platformFollows = QGuiApplication::styleHints()->colorScheme() == wanted;
+#else
+    // Before Qt 6.8 (Ubuntu 24.04 has 6.4) an application cannot ask the platform for a scheme:
+    // a theme other than the system's is always Fusion with a palette of its own.
+    const bool platformFollows = false;
+#endif
+    if (theme == Theme::System || platformFollows) {
         // The platform's palette follows the scheme.
         setStyleNamed(original().styleName);
         restoreOriginalPalette();

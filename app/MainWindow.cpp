@@ -10,6 +10,7 @@
 #include <QGroupBox>
 #include <QRadioButton>
 #include <functional>
+#include <span>
 #include <QMimeData>
 #include <QGuiApplication>
 #include <QClipboard>
@@ -2784,11 +2785,12 @@ void MainWindow::rebuildTree()
         if (!variantItem) {
             continue;
         }
-        std::vector<std::pair<const char*, QString>> groups = {
-            {runtime::kRuleEffect, tr("Effects")}};
-        if (runtime::variantEngine(*variant) == "script") {
-            groups.push_back({runtime::kRuleGame, tr("Game Rules")});
-        }
+        // Game rules only in a script game. A fixed array cut short rather than a vector
+        // grown by push_back, which GCC 13 misreads as out of bounds (-Warray-bounds).
+        const std::pair<const char*, QString> allGroups[] = {
+            {runtime::kRuleEffect, tr("Effects")}, {runtime::kRuleGame, tr("Game Rules")}};
+        const std::span<const std::pair<const char*, QString>> groups(
+            allGroups, runtime::variantEngine(*variant) == "script" ? 2 : 1);
         int insertAt = static_cast<int>(
             model::shownVariantPages(runtime::variantEngine(*variant), variant->fields,
                                      allSettings)

@@ -27,12 +27,14 @@ namespace ppucconfig::app {
 
 namespace {
 
-// A text as a JavaScript string literal.
+#ifdef PPUC_CONFIG_WEBVIEW
+// A text as a JavaScript string literal, for the page in the window.
 QString jsString(const QString& text)
 {
     const QByteArray array = QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact);
     return QString::fromUtf8(array.mid(1, array.size() - 2));
 }
+#endif
 
 // The browser's page asks once a second; a request larger than a rule's blocks can be is
 // not one of its.

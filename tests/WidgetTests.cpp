@@ -445,7 +445,7 @@ void type(QWidget* widget, const QString& text)
 {
     for (const QChar c : text) {
         const bool newline = c == QLatin1Char('\n');
-        const int key = newline ? Qt::Key_Return : c.toUpper().unicode();
+        const int key = newline ? int(Qt::Key_Return) : int(c.toUpper().unicode());
         QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier,
                         newline ? QStringLiteral("\r") : QString(c));
         QApplication::sendEvent(widget, &press);
@@ -2988,6 +2988,9 @@ void testHandbooks()
         expect(bytes.count("/Type /Page\n") == 3,
                "three pages: the cover alone; the game and its first chapter (a map beside them); the "
                "section with a map");
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+        // Qt 6.4 (Ubuntu 24.04's) writes no destinations at all, so its links go nowhere; 6.11
+        // writes them. Which version between added them is not known.
         QByteArray target("\xfe\xff");   // the name as the PDF writes it, UTF-16 big-endian
         for (const char c : QByteArray("a-mode")) {
             target += '\0';
@@ -2995,6 +2998,7 @@ void testHandbooks()
         }
         expect(bytes.contains("/Dest (" + target + ")") && bytes.contains("(" + target + ") "),
                "a link to a heading (#a-mode) jumps to it in the PDF");
+#endif
         // no cover, a map in the first section: no empty first page before it
         const std::string plain = runtime::variantFilesPrefix(variant) + "PLAIN.md";
         file(plain, "# The game\n\nShoot.\n\n![The ramps](handbook/ramps.png)\n");
