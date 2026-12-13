@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A table folder renamed by a new title of the machine or the variant, or a new ROM, keeps its
+  files: the save moves the folder, its game folder and everything in them (the table, its
+  backglass, the ROM, the packs, NVRAM). Before, a title set in `project/game.json` and saved
+  with `ppuc-config save` lost the variant's local files. `tables/.index.json` now names each
+  table folder's variant.
 - A handbook's window shows the pictures its Markdown names beside it (`handbook/map.jpg`), and
   `Export PDF...` writes the handbook as an A4 PDF laid out for print: a picture before the first heading as the cover, chapters on new pages,
   room above headings, maps (pictures taller than wide) floating right with the text round

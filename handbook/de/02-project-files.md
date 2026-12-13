@@ -88,6 +88,10 @@ tables/dirty-harry-trinity/
   Tisch), gehört beim nächsten Öffnen zum Projekt, wie eine auf der Seite `Medien` hinzugefügte.
   Was das Projekt nicht mehr hat, wird beim nächsten Speichern entfernt; was VPX oder eine
   Maschine beim Spielen schreibt (`cache/`, NVRAM, `state/`), bleibt.
+- Ein Tischordner ist nach dem Titel der Maschine, dem der Variante und ihrem ROM benannt. Ändert
+  sich einer davon, benennt das nächste Speichern den Tischordner und seinen Spielordner um, mit
+  allem darin: dem Tisch, dem ROM, den Packs, dem NVRAM. Ein in `project/game.json` geänderter
+  Titel vor `ppuc-config save` ebenso.
 - Eine Projektdatei (`.ppuc`) hält ihre Medien wie bisher in sich; ihre Tischordner, geschrieben,
   wenn sie in VPX spielt oder als Tischpaket exportiert wird, liegen in `<Name> tables/` daneben.
 

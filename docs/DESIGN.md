@@ -255,7 +255,12 @@ for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
   copies; a save removes what it wrote before and no longer writes. Anything
   else (VPX's `cache/` and `user/`, NVRAM, the game's `state/`, a file the
   tool does not know) is left alone, and a file put into a table folder by
-  hand is the project's from the next opening.
+  hand is the project's from the next opening. The index also names each
+  table folder's variant (its id) and game folder: a table folder is named
+  after the machine's title, the variant's and its ROM, so a variant renamed
+  since the last save is read from its old folder, and the save moves that
+  folder, game folder and all, to the new name (2026-12-13; an index without
+  ids is matched when the project has one variant).
 - **A table package** is the table folder zipped, one folder inside, without
   what playing writes.
 

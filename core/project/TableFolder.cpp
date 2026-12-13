@@ -115,10 +115,18 @@ std::vector<std::string> filesUnder(const std::filesystem::path& folder)
 // tables/.index.json: per table folder, the local files the last save wrote there as the
 // variant's own ("own") and as copies of the machine's ("placed"). A save removes what it wrote
 // before and does not write again; an open reads the placed copies as the machine's, not the
-// variant's.
+// variant's. "variants": whose each table folder is, and the name of its game folder: the
+// folder's name follows the machine's and the variant's titles (and the ROM), so a variant whose
+// name changed finds its folder by its id.
+struct Table {
+    std::string variant;
+    std::string game;
+};
+
 struct Index {
     std::map<std::string, std::set<std::string>> own;
     std::map<std::string, std::set<std::string>> placed;
+    std::map<std::string, Table> variants;
 };
 
 Index readIndex(const std::filesystem::path& tables)
@@ -141,6 +149,15 @@ Index readIndex(const std::filesystem::path& tables)
     };
     read("own", index.own);
     read("placed", index.placed);
+    if (const Value* variants = parsed.document.find("variants"); variants && variants->isMap()) {
+        for (const Value::Member& member : variants->members()) {
+            const Value* id = member.second.find("variant");
+            const Value* game = member.second.find("game");
+            if (id && !id->text().empty() && game && !game->text().empty()) {
+                index.variants[member.first] = {id->text(), game->text()};
+            }
+        }
+    }
     return index;
 }
 
@@ -162,6 +179,14 @@ bool writeIndex(const std::filesystem::path& tables, const Index& index)
     };
     write("own", index.own);
     write("placed", index.placed);
+    Value variants = Value::map();
+    for (const auto& [table, of] : index.variants) {
+        Value entry = Value::map();
+        entry.set("variant", Value::string(of.variant));
+        entry.set("game", Value::string(of.game));
+        variants.set(table, std::move(entry));
+    }
+    document.set("variants", std::move(variants));
     return io::writeTextFile(tables / kIndexFile, io::writeJson(document));
 }
 
@@ -177,6 +202,65 @@ void removeFile(const std::filesystem::path& root, const std::string& path)
          file = file.parent_path()) {
         std::filesystem::remove(file, code);
     }
+}
+
+// The one game folder in a table folder's ppuc/, if it has one.
+std::optional<std::string> onlyGameIn(const std::filesystem::path& folder)
+{
+    std::optional<std::string> game;
+    std::error_code code;
+    for (const auto& entry : std::filesystem::directory_iterator(folder / "ppuc", code)) {
+        const std::string name = io::utf8FromPath(entry.path().filename());
+        if (!entry.is_directory(code) || name.empty() || name.front() == '.') {
+            continue;
+        }
+        if (game) {
+            return std::nullopt;
+        }
+        game = name;
+    }
+    return game;
+}
+
+// A table folder and its game folder's name.
+struct Place {
+    std::string folder;
+    std::string game;
+};
+
+// Where a variant's table folder was at the last save, and the name of its game folder there.
+// By the variant's id in the index; an index written before it knew the ids: the one table folder
+// no variant is named for, when the project has one variant. Else where it is now.
+Place previousTable(const Index& index, const std::filesystem::path& tables, const Game& game,
+                    const Component& variant)
+{
+    const std::string name = tableFolderName(game, variant);
+    const std::string gameName = variantGameName(game, variant);
+    std::error_code code;
+    for (const auto& [folder, table] : index.variants) {
+        if (table.variant == variant.id &&
+            std::filesystem::is_directory(tables / io::pathFromUtf8(folder), code)) {
+            return {folder, table.game};
+        }
+    }
+    if (index.variants.empty() && !index.own.count(name) && !index.placed.count(name) &&
+        runtime::variants(game).size() == 1) {
+        std::set<std::string> others;
+        for (const auto* lists : {&index.own, &index.placed}) {
+            for (const auto& entry : *lists) {
+                if (entry.first != kSharedTable) {
+                    others.insert(entry.first);
+                }
+            }
+        }
+        if (others.size() == 1) {
+            const std::filesystem::path folder = tables / io::pathFromUtf8(*others.begin());
+            if (std::filesystem::is_directory(folder, code)) {
+                return {*others.begin(), onlyGameIn(folder).value_or(gameName)};
+            }
+        }
+    }
+    return {name, gameName};
 }
 
 } // namespace
@@ -387,8 +471,10 @@ void readLocalFiles(Game& game, const std::filesystem::path& project)
         }
     };
     for (const Component* variant : runtime::variants(game)) {
-        const std::string name = tableFolderName(game, *variant);
-        const std::string gameName = variantGameName(game, *variant);
+        // Where the last save left it: a renamed variant's files are still there.
+        const Place table = previousTable(index, tables, game, *variant);
+        const std::string& name = table.folder;
+        const std::string& gameName = table.game;
         const std::filesystem::path folder = tables / io::pathFromUtf8(name);
         const auto placed = index.placed.find(name);
         for (const std::string& path : filesUnder(folder)) {
@@ -421,15 +507,76 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
                           "# Local files of the PPUC config tool: tables, backglasses, packs, "
                           "music.\n*\n");
     }
-    const Index before = readIndex(tables);
+    Index before = readIndex(tables);
     Index now;
     // Where each local asset is kept from now on.
     std::map<std::string, std::filesystem::path> kept;
+
+    // A variant whose table folder or game folder is named anew (the machine's title, the
+    // variant's, its ROM): its folder moves, with all in it, and what is read from there follows.
+    // When the new name is taken, the files are copied from the old folder and removed there.
+    for (const Component* variant : runtime::variants(game)) {
+        const std::string name = tableFolderName(game, *variant);
+        const std::string gameName = variantGameName(game, *variant);
+        const Place was = previousTable(before, tables, game, *variant);
+        if (was.folder == name && was.game == gameName) {
+            continue;
+        }
+        const std::filesystem::path from = tables / io::pathFromUtf8(was.folder);
+        const std::filesystem::path to = tables / io::pathFromUtf8(name);
+        bool moved = was.folder == name;
+        if (!moved && !std::filesystem::exists(to, code)) {
+            std::filesystem::rename(from, to, code);
+            moved = !code;
+        }
+        if (!moved) {
+            continue;
+        }
+        const std::string oldGame = "ppuc/" + was.game + "/";
+        bool gameMoved = false;
+        if (was.game != gameName) {
+            const std::filesystem::path games = to / "ppuc";
+            if (std::filesystem::is_directory(games / io::pathFromUtf8(was.game), code) &&
+                !std::filesystem::exists(games / io::pathFromUtf8(gameName), code)) {
+                std::filesystem::rename(games / io::pathFromUtf8(was.game),
+                                        games / io::pathFromUtf8(gameName), code);
+                gameMoved = !code;
+            }
+        }
+        auto movedPath = [&](const std::string& path) {
+            return gameMoved && startsWith(path, oldGame)
+                       ? "ppuc/" + gameName + "/" + path.substr(oldGame.size())
+                       : path;
+        };
+        for (Asset& asset : game.assets()) {
+            if (asset.sourceFile.empty()) {
+                continue;
+            }
+            const std::string relative =
+                io::utf8FromPath(asset.sourceFile.lexically_relative(from));
+            if (!relative.empty() && relative != "." && !startsWith(relative, "..")) {
+                asset.sourceFile = to / io::pathFromUtf8(movedPath(relative));
+            }
+        }
+        for (auto* lists : {&before.own, &before.placed}) {
+            const auto it = lists->find(was.folder);
+            if (it == lists->end()) {
+                continue;
+            }
+            std::set<std::string> files;
+            for (const std::string& path : it->second) {
+                files.insert(movedPath(path));
+            }
+            lists->erase(it);
+            (*lists)[name].insert(files.begin(), files.end());
+        }
+    }
 
     for (const Component* variant : runtime::variants(game)) {
         const std::string name = tableFolderName(game, *variant);
         const std::string gameName = variantGameName(game, *variant);
         const std::filesystem::path folder = tables / io::pathFromUtf8(name);
+        now.variants[name] = {variant->id, gameName};
         std::vector<std::string> written;
         // What the generator says of the game is the project's to say, not the table's.
         const ExportResult table = writeTable(game, variant->id, folder, &written);

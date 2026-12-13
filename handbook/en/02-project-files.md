@@ -87,6 +87,10 @@ tables/dirty-harry-trinity/
   project's on the next opening, as a file added on the `Media` page. What the project no longer
   has is removed on the next save; what VPX or a machine writes while playing (`cache/`, NVRAM,
   `state/`) stays.
+- A table folder is named after the machine's title, the variant's and its ROM. When one of them
+  changes, the next save renames the table folder and its game folder, with everything in them:
+  the table, the ROM, the packs, NVRAM. A title changed in `project/game.json` before
+  `ppuc-config save` is no different.
 - A project file (`.ppuc`) keeps its media inside, as before; its table folders, written when it
   plays in VPX or is exported as a table package, are in `<name> tables/` beside it.
 

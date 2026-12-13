@@ -5,11 +5,13 @@
 #include <memory>
 
 #include "edit/History.h"
+#include "io/Json.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
+#include "project/VariantExport.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/Packs.h"
 #include "runtime/RuntimePart.h"
@@ -239,6 +241,104 @@ void testCopies()
     expect(io::readTextFile(source) == "video", "and an edit of the copy stays in the copy");
 }
 
+// A table folder is named for the machine's title, the variant's and its ROM; renamed, the folder
+// moves with the variant's local files, and its index entry follows. The title edited in
+// project/game.json (as ppuc-config save sees it), or in the tool.
+void testRenamedTableFolder()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    const std::string id = runtime::variants(game).front()->id;
+    const std::string own = runtime::variantFilesPrefix(id);
+    addBytes(game, own + "minimal.directb2s", "backglass");
+    addBytes(game, own + "music/theme.ogg", "theme");
+    // As the import of a game folder with a backglass sets it.
+    apply(game, edit::setField(game, id, "ini.Runtime.B2S", Value::string("true")));
+
+    test::TemporaryFolder temporary;
+    const fs::path folder = temporary.path() / "Minimal";
+    expect(project::saveProject(game, folder, {}).ok, "the project saves");
+    const fs::path tables = folder / "tables";
+    // Where the variant's table folder and its game folder are for the game as it is.
+    auto names = [&](const model::Game& of) {
+        const model::Component& variant = *of.find(id);
+        return std::make_pair(project::tableFolderName(of, variant),
+                              project::variantGameName(of, variant));
+    };
+    auto expectAt = [&](const model::Game& of, const std::string& what) {
+        const auto [name, gameName] = names(of);
+        const fs::path table = tables / name;
+        expect(fs::exists(table / "pinmame/roms/minimal.zip") &&
+                   io::readTextFile(table / "minimal.directb2s") == "backglass" &&
+                   io::readTextFile(table / "ppuc" / gameName / "music/theme.ogg") == "theme",
+               what + ": the variant's local files are in " + name);
+        expect(io::readTextFile(table / "ppuc" / gameName / runtime::kIniFile)
+                       .value_or("")
+                       .find("B2S=true") != std::string::npos,
+               what + ": the game plays its backglass");
+        const std::string index = io::readTextFile(tables / ".index.json").value_or("");
+        expect(index.find("minimal.directb2s") != std::string::npos &&
+                   index.find("pinmame/roms/minimal.zip") != std::string::npos,
+               what + ": the index keeps them");
+        return table;
+    };
+    fs::path before = expectAt(game, "saved");
+    fs::create_directories(before / "pinmame/nvram");
+    io::writeTextFile(before / "pinmame/nvram/minimal.nv", "nvram");
+
+    // The title set in project/game.json, as ppuc-config save sees it: the open finds the files
+    // in the folder the last save wrote.
+    auto setTitleOnDisk = [&](const std::string& title, bool dropIds) {
+        const fs::path file = folder / "project/game.json";
+        io::YamlParseResult parsed = io::parseJson(io::readTextFile(file).value_or(""));
+        value::Value* fields = parsed.document.find("fields");
+        expect(fields && fields->isMap(), "game.json has fields");
+        fields->set("title", Value::string(title));
+        io::writeTextFile(file, io::writeJson(parsed.document));
+        if (dropIds) {
+            // As a save before the index knew the variants wrote it.
+            io::YamlParseResult index =
+                io::parseJson(io::readTextFile(tables / ".index.json").value_or(""));
+            index.document.remove("variants");
+            io::writeTextFile(tables / ".index.json", io::writeJson(index.document));
+        }
+    };
+    auto renamed = [&](const std::string& title, bool dropIds, const std::string& what) {
+        setTitleOnDisk(title, dropIds);
+        project::OpenResult opened = project::openProject(folder);
+        expect(opened.game.has_value() && hasAsset(*opened.game, own + "minimal.directb2s") &&
+                   hasAsset(*opened.game, own + "pinmame/roms/minimal.zip") &&
+                   hasAsset(*opened.game, own + "music/theme.ogg"),
+               what + ": opens with its local files");
+        expect(project::saveProject(*opened.game, folder, {}).ok, what + ": saves");
+        const fs::path table = expectAt(*opened.game, what);
+        expect(table != before && !fs::exists(before), what + ": the old folder is gone");
+        expect(io::readTextFile(table / "pinmame/nvram/minimal.nv") == "nvram",
+               what + ": what playing wrote moved too");
+        before = table;
+        return std::move(*opened.game);
+    };
+    renamed("Time Warp", true, "titled, from an index without ids");
+    model::Game edited = renamed("Time Warp 2", false, "retitled");
+
+    // The variant's ROM set in the tool: the table folder and its game folder are named anew.
+    const std::string oldGame = names(edited).second;
+    apply(edited, edit::setField(edited, id, "ini.Game.Rom", Value::string("minimal_l2")));
+    expect(project::saveProject(edited, folder, {}).ok, "saved with the variant's ROM");
+    const fs::path rom = expectAt(edited, "the variant's ROM");
+    expect(rom != before && !fs::exists(before) &&
+               io::readTextFile(rom / "pinmame/nvram/minimal.nv") == "nvram" &&
+               names(edited).second != oldGame && !fs::exists(rom / "ppuc" / oldGame),
+           "the variant's ROM: the folder and its game folder moved");
+    project::OpenResult opened = project::openProject(folder);
+    expect(opened.game.has_value() && hasAsset(*opened.game, own + "minimal.directb2s") &&
+               hasAsset(*opened.game, own + "music/theme.ogg"),
+           "and opens with them");
+    expect(io::readTextFile(tables / ".index.json").value_or("").find(id) != std::string::npos,
+           "the index knows the variant's table folder by its id");
+}
+
 } // namespace
 
 void runTableFolderTests()
@@ -247,4 +347,5 @@ void runTableFolderTests()
     testCopies();
     testPackFromFolder();
     testSaveOpenAndPackage();
+    testRenamedTableFolder();
 }
