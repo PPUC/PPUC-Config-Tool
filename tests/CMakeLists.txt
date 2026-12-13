@@ -6,6 +6,7 @@ add_executable(ppuc_config_tests
     GameFolderImportTests.cpp
     LuaTests.cpp
     LspTests.cpp
+    PackEditTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
     TableFolderTests.cpp

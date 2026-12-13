@@ -25,6 +25,201 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::AltSoundPackEditor</name>
+    <message>
+        <source>AltSound Pack %1</source>
+        <translation>AltSound-Pack %1</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s altsound.csv: a row per sound command (the ID) and the sample it plays; several rows of one ID play one of their samples at random. A rule sends a command with ppuc.soundCommand(id); a game&apos;s own sounds take IDs from 0x1000 up. Rows you do not change are written as they were; altsound.ini and the samples stay as they are.</source>
+        <translation>Die altsound.csv des Packs: eine Zeile je Sound-Befehl (die ID) mit dem Sample, das er spielt; mehrere Zeilen einer ID spielen zufällig eines ihrer Samples. Eine Regel sendet einen Befehl mit ppuc.soundCommand(id); die eigenen Sounds eines Spiels nehmen IDs ab 0x1000. Zeilen, die du nicht änderst, werden geschrieben, wie sie waren; altsound.ini und die Samples bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>The sound command, hex (0x1000).</source>
+        <translation>Der Sound-Befehl, hexadezimal (0x1000).</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>What it is: only for people.</source>
+        <translation>Was es ist: nur für Menschen.</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>The sample, relative to the pack&apos;s folder; - for none.</source>
+        <translation>Das Sample, relativ zum Ordner des Packs; - für keines.</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Music (0) plays one at a time and loops; a jingle (1) pauses or ducks the music; a sound effect (-1) plays over everything.</source>
+        <translation>Musik (0) spielt jeweils eine und in Schleife; ein Jingle (1) pausiert die Musik oder macht sie leiser; ein Soundeffekt (-1) spielt über allem.</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation>Lautstärke</translation>
+    </message>
+    <message>
+        <source>Its volume, 0 to 100.</source>
+        <translation>Seine Lautstärke, 0 bis 100.</translation>
+    </message>
+    <message>
+        <source>Duck</source>
+        <translation>Ducking</translation>
+    </message>
+    <message>
+        <source>The music&apos;s volume while it plays, 0 to 100; below 0: the music is paused.</source>
+        <translation>Die Lautstärke der Musik, während es spielt, 0 bis 100; unter 0: die Musik pausiert.</translation>
+    </message>
+    <message>
+        <source>Loop</source>
+        <translation>Schleife</translation>
+    </message>
+    <message>
+        <source>Plays it again and again (LOOP 100).</source>
+        <translation>Spielt es immer wieder (LOOP 100).</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>Stops the music (STOP 1).</source>
+        <translation>Stoppt die Musik (STOP 1).</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Gruppe</translation>
+    </message>
+    <message>
+        <source>A sound of the group stops the one of it that plays.</source>
+        <translation>Ein Sound der Gruppe stoppt den der Gruppe, der gerade spielt.</translation>
+    </message>
+    <message>
+        <source>Stops</source>
+        <translation>Stoppt</translation>
+    </message>
+    <message>
+        <source>What it stops first: music, jingle, sfx, all, or groups (1|2).</source>
+        <translation>Was es zuerst stoppt: music, jingle, sfx, all oder Gruppen (1|2).</translation>
+    </message>
+    <message>
+        <source>Loop Start</source>
+        <translation>Schleifenanfang</translation>
+    </message>
+    <message>
+        <source>Where a loop starts, in frames of the file.</source>
+        <translation>Wo eine Schleife beginnt, in Frames der Datei.</translation>
+    </message>
+    <message>
+        <source>Loop End</source>
+        <translation>Schleifenende</translation>
+    </message>
+    <message>
+        <source>Where a loop ends, in frames of the file.</source>
+        <translation>Wo eine Schleife endet, in Frames der Datei.</translation>
+    </message>
+    <message>
+        <source>Ducks</source>
+        <translation>Senkt</translation>
+    </message>
+    <message>
+        <source>What Duck lowers: music, jingle or both (music|jingle).</source>
+        <translation>Was Ducking leiser macht: music, jingle oder beides (music|jingle).</translation>
+    </message>
+    <message>
+        <source>Duck Attack</source>
+        <translation>Ducking-Einsatz</translation>
+    </message>
+    <message>
+        <source>Milliseconds the ducking takes to set in.</source>
+        <translation>Millisekunden, bis das Ducking voll einsetzt.</translation>
+    </message>
+    <message>
+        <source>Duck Hold</source>
+        <translation>Ducking-Dauer</translation>
+    </message>
+    <message>
+        <source>The ducking ends this many milliseconds after the start.</source>
+        <translation>Das Ducking endet so viele Millisekunden nach dem Start.</translation>
+    </message>
+    <message>
+        <source>Duck Release</source>
+        <translation>Ducking-Ausklang</translation>
+    </message>
+    <message>
+        <source>Milliseconds the ducking takes to end.</source>
+        <translation>Millisekunden, bis das Ducking ausgeklungen ist.</translation>
+    </message>
+    <message>
+        <source>- (none)</source>
+        <translation>- (keines)</translation>
+    </message>
+    <message>
+        <source>Sound effect (-1)</source>
+        <translation>Soundeffekt (-1)</translation>
+    </message>
+    <message>
+        <source>Music (0)</source>
+        <translation>Musik (0)</translation>
+    </message>
+    <message>
+        <source>Jingle (1)</source>
+        <translation>Jingle (1)</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>PPUC&apos;s Columns</source>
+        <translation>PPUC-Spalten</translation>
+    </message>
+    <message>
+        <source>Groups, stops, loop points and ducking ramps: columns PPUC&apos;s libaltsound reads after FNAME. Other AltSound players leave them out.</source>
+        <translation>Gruppen, Stopps, Schleifenpunkte und Ducking-Rampen: Spalten, die PPUCs libaltsound nach FNAME liest. Andere AltSound-Player lassen sie aus.</translation>
+    </message>
+    <message>
+        <source>Add Samples...</source>
+        <translation>Samples hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add Samples</source>
+        <translation>Samples hinzufügen</translation>
+    </message>
+    <message>
+        <source>Sounds (*.wav *.ogg *.mp3 *.flac);;All files (*)</source>
+        <translation>Sounds (*.wav *.ogg *.mp3 *.flac);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplizieren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Problems</source>
+        <translation>Probleme</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::AssetBrowser</name>
     <message>
         <source>ROM</source>
@@ -2027,6 +2222,21 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::CsvTable</name>
+    <message>
+        <source>Error: %1</source>
+        <translation>Fehler: %1</translation>
+    </message>
+    <message>
+        <source>Warning: %1</source>
+        <translation>Warnung: %1</translation>
+    </message>
+    <message>
+        <source>No problems found.</source>
+        <translation>Keine Probleme gefunden.</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::HandbookWindow</name>
     <message>
         <source>PPUC Config Tool Handbook</source>
@@ -3248,6 +3458,26 @@
         <translation>Aus einem Ordner...</translation>
     </message>
     <message>
+        <source>Empty Pack...</source>
+        <translation>Leeres Pack...</translation>
+    </message>
+    <message>
+        <source>New PUP Pack</source>
+        <translation>Neues PUP-Pack</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s folder name (PUP looks the pack up by the ROM&apos;s name):</source>
+        <translation>Der Ordnername des Packs (PUP sucht das Pack unter dem Namen des ROMs):</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Bearbeiten...</translation>
+    </message>
+    <message>
+        <source>The screens, playlists and triggers of a PUP pack, the sounds of an AltSound pack.</source>
+        <translation>Die Screens, Playlists und Trigger eines PUP-Packs, die Sounds eines AltSound-Packs.</translation>
+    </message>
+    <message>
         <source>Other Files</source>
         <translation>Weitere Dateien</translation>
     </message>
@@ -3384,6 +3614,265 @@
     <message>
         <source>%1 cannot be read.</source>
         <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::PupPackEditor</name>
+    <message>
+        <source>PUP Pack %1</source>
+        <translation>PUP-Pack %1</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s screens, playlists and triggers, as VPX&apos;s PUP plugin reads them. A rule plays a trigger D&lt;n&gt; with ppuc.pupTrigger(&quot;D&quot;, n, 1). Lines you do not change are written as they were; the videos and other files of the pack stay as they are.</source>
+        <translation>Die Screens, Playlists und Trigger des Packs, wie VPX&apos; PUP-Plugin sie liest. Eine Regel spielt einen Trigger D&lt;n&gt; mit ppuc.pupTrigger(&quot;D&quot;, n, 1). Zeilen, die du nicht änderst, werden geschrieben, wie sie waren; die Videos und anderen Dateien des Packs bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Triggers</source>
+        <translation>Trigger</translation>
+    </message>
+    <message>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+    <message>
+        <source>Screens</source>
+        <translation>Screens</translation>
+    </message>
+    <message>
+        <source>Problems</source>
+        <translation>Probleme</translation>
+    </message>
+    <message>
+        <source>(the playlist&apos;s next)</source>
+        <translation>(die nächste der Playlist)</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>The trigger&apos;s number in the pack.</source>
+        <translation>Die Nummer des Triggers im Pack.</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Aktiv</translation>
+    </message>
+    <message>
+        <source>Only active triggers are loaded.</source>
+        <translation>Nur aktive Trigger werden geladen.</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>What it is for: only for people.</source>
+        <translation>Wofür es ist: nur für Menschen.</translation>
+    </message>
+    <message>
+        <source>Trigger</source>
+        <translation>Trigger</translation>
+    </message>
+    <message>
+        <source>What fires it: D&lt;n&gt; for ppuc.pupTrigger(&quot;D&quot;, n, 1) of the rules; D0 when the pack starts.</source>
+        <translation>Was ihn auslöst: D&lt;n&gt; für ppuc.pupTrigger(&quot;D&quot;, n, 1) der Regeln; D0, wenn das Pack startet.</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Screen</translation>
+    </message>
+    <message>
+        <source>The screen it plays on (screens.pup).</source>
+        <translation>Der Screen, auf dem er spielt (screens.pup).</translation>
+    </message>
+    <message>
+        <source>Playlist</source>
+        <translation>Playlist</translation>
+    </message>
+    <message>
+        <source>The folder it plays from (playlists.pup).</source>
+        <translation>Der Ordner, aus dem er spielt (playlists.pup).</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>The file it plays; none: the playlist&apos;s next.</source>
+        <translation>Die Datei, die er spielt; keine: die nächste der Playlist.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Lautstärke</translation>
+    </message>
+    <message>
+        <source>0 to 100; empty: the playlist&apos;s.</source>
+        <translation>0 bis 100; leer: die der Playlist.</translation>
+    </message>
+    <message>
+        <source>Priority</source>
+        <translation>Priorität</translation>
+    </message>
+    <message>
+        <source>A trigger plays over one of a lower priority.</source>
+        <translation>Ein Trigger spielt über einem mit niedrigerer Priorität.</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Länge</translation>
+    </message>
+    <message>
+        <source>Seconds it plays; 0: the file&apos;s length.</source>
+        <translation>Sekunden, die er spielt; 0: die Länge der Datei.</translation>
+    </message>
+    <message>
+        <source>Rest Seconds</source>
+        <translation>Pause (Sekunden)</translation>
+    </message>
+    <message>
+        <source>How long it does not fire again.</source>
+        <translation>Wie lange er nicht erneut auslöst.</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Aktion</translation>
+    </message>
+    <message>
+        <source>How it plays: Loop until another plays, Normal once, ...</source>
+        <translation>Wie er spielt: Loop, bis ein anderer spielt, Normal einmal, ...</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplizieren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Ordner</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s folder the playlist plays from; its name is the playlist&apos;s.</source>
+        <translation>Der Ordner des Packs, aus dem die Playlist spielt; sein Name ist der der Playlist.</translation>
+    </message>
+    <message>
+        <source>The screen it belongs to.</source>
+        <translation>Der Screen, zu dem sie gehört.</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Zufällig</translation>
+    </message>
+    <message>
+        <source>Plays its files in a random order (AlphaSort 1).</source>
+        <translation>Spielt ihre Dateien in zufälliger Reihenfolge (AlphaSort 1).</translation>
+    </message>
+    <message>
+        <source>How long it does not play again.</source>
+        <translation>Wie lange sie nicht erneut spielt.</translation>
+    </message>
+    <message>
+        <source>0 to 100, for triggers without a volume of their own.</source>
+        <translation>0 bis 100, für Trigger ohne eigene Lautstärke.</translation>
+    </message>
+    <message>
+        <source>A file plays over one of a lower priority.</source>
+        <translation>Eine Datei spielt über einer mit niedrigerer Priorität.</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add Playlist</source>
+        <translation>Playlist hinzufügen</translation>
+    </message>
+    <message>
+        <source>The folder of the pack it plays from:</source>
+        <translation>Der Ordner des Packs, aus dem sie spielt:</translation>
+    </message>
+    <message>
+        <source>Add Videos...</source>
+        <translation>Videos hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add Videos to %1</source>
+        <translation>Videos zu %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Videos and pictures (*.mp4 *.mkv *.mov *.avi *.webm *.png *.jpg *.jpeg *.gif);;All files (*)</source>
+        <translation>Videos und Bilder (*.mp4 *.mkv *.mov *.avi *.webm *.png *.jpg *.jpeg *.gif);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Nummer</translation>
+    </message>
+    <message>
+        <source>The screen&apos;s number: 2 is VPX&apos;s Backglass window.</source>
+        <translation>Die Nummer des Screens: 2 ist das Backglass-Fenster von VPX.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Show, or how it is forced on, or Off.</source>
+        <translation>Show, oder wie er erzwungen wird, oder Off.</translation>
+    </message>
+    <message>
+        <source>Background Playlist</source>
+        <translation>Hintergrund-Playlist</translation>
+    </message>
+    <message>
+        <source>What it shows from the start; none: nothing.</source>
+        <translation>Was er von Anfang an zeigt; keine: nichts.</translation>
+    </message>
+    <message>
+        <source>Background File</source>
+        <translation>Hintergrunddatei</translation>
+    </message>
+    <message>
+        <source>The file of that playlist; none: the playlist&apos;s next.</source>
+        <translation>Die Datei dieser Playlist; keine: die nächste der Playlist.</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Lets what is under the screen show through (Loopit 1).</source>
+        <translation>Lässt durchscheinen, was unter dem Screen liegt (Loopit 1).</translation>
+    </message>
+    <message>
+        <source>0 to 100 (the column Priority, which VPX takes as the volume).</source>
+        <translation>0 bis 100 (die Spalte Priority, die VPX als Lautstärke nimmt).</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Where it is on another screen: &lt;screen&gt;,&lt;x&gt;,&lt;y&gt;,&lt;width&gt;,&lt;height&gt; in percent of that screen; empty: the whole window.</source>
+        <translation>Wo er auf einem anderen Screen liegt: &lt;screen&gt;,&lt;x&gt;,&lt;y&gt;,&lt;breite&gt;,&lt;höhe&gt; in Prozent dieses Screens; leer: das ganze Fenster.</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(keine)</translation>
     </message>
 </context>
 <context>
@@ -5333,6 +5822,10 @@
         <translation>Pack %1 hinzufügen</translation>
     </message>
     <message>
+        <source>Edit pack %1</source>
+        <translation>Pack %1 bearbeiten</translation>
+    </message>
+    <message>
         <source>Remove pack %1</source>
         <translation>Pack %1 entfernen</translation>
     </message>
@@ -5439,6 +5932,86 @@
     <message>
         <source>The rule&apos;s Blockly blocks make no Lua: %1</source>
         <translation>Die Blockly-Blöcke der Regel ergeben kein Lua: %1</translation>
+    </message>
+    <message>
+        <source>This is a G-Sound pack (g-sound.csv); the editor opens AltSound packs with an altsound.csv only.</source>
+        <translation>Dies ist ein G-Sound-Pack (g-sound.csv); der Editor öffnet nur AltSound-Packs mit einer altsound.csv.</translation>
+    </message>
+    <message>
+        <source>The pack has no altsound.csv (a legacy pack); the editor opens AltSound packs with an altsound.csv only.</source>
+        <translation>Das Pack hat keine altsound.csv (ein Legacy-Pack); der Editor öffnet nur AltSound-Packs mit einer altsound.csv.</translation>
+    </message>
+    <message>
+        <source>The ID %1 is no hex number: AltSound does not load the pack.</source>
+        <translation>Die ID %1 ist keine Hexadezimalzahl: AltSound lädt das Pack nicht.</translation>
+    </message>
+    <message>
+        <source>The sound %1 has a comma in a field: AltSound splits the line there.</source>
+        <translation>Der Sound %1 hat ein Komma in einem Feld: AltSound teilt die Zeile dort.</translation>
+    </message>
+    <message>
+        <source>The sound %1 has fewer than 6 columns: AltSound does not load the pack.</source>
+        <translation>Der Sound %1 hat weniger als 6 Spalten: AltSound lädt das Pack nicht.</translation>
+    </message>
+    <message>
+        <source>The sound %1 has the channel %2; AltSound knows -1, 0 and 1 and takes -1.</source>
+        <translation>Der Sound %1 hat den Kanal %2; AltSound kennt -1, 0 und 1 und nimmt -1.</translation>
+    </message>
+    <message>
+        <source>The sound %1 needs numbers for DUCK, GAIN, LOOP and STOP: AltSound does not load the pack.</source>
+        <translation>Der Sound %1 braucht Zahlen für DUCK, GAIN, LOOP und STOP: AltSound lädt das Pack nicht.</translation>
+    </message>
+    <message>
+        <source>The sound %1 plays %2, which the pack does not have.</source>
+        <translation>Der Sound %1 spielt %2, das das Pack nicht hat.</translation>
+    </message>
+    <message>
+        <source>The playlist %1 has fewer than 7 columns: PUP leaves it out.</source>
+        <translation>Die Playlist %1 hat weniger als 7 Spalten: PUP lässt sie aus.</translation>
+    </message>
+    <message>
+        <source>The playlist %1 has no folder of that name with files in the pack: PUP leaves it out.</source>
+        <translation>Die Playlist %1 hat keinen Ordner dieses Namens mit Dateien im Pack: PUP lässt sie aus.</translation>
+    </message>
+    <message>
+        <source>The playlist %1 is there twice: PUP takes the first one only.</source>
+        <translation>Die Playlist %1 gibt es zweimal: PUP nimmt nur die erste.</translation>
+    </message>
+    <message>
+        <source>The screen %1 needs a number and at least 6 columns: PUP leaves it out.</source>
+        <translation>Der Screen %1 braucht eine Nummer und mindestens 6 Spalten: PUP lässt ihn aus.</translation>
+    </message>
+    <message>
+        <source>The screen %1 has the mode %2, which PUP does not know: it is off.</source>
+        <translation>Der Screen %1 hat den Modus %2, den PUP nicht kennt: er ist aus.</translation>
+    </message>
+    <message>
+        <source>The screen %1 shows the playlist %2, which the pack does not have.</source>
+        <translation>Der Screen %1 zeigt die Playlist %2, die das Pack nicht hat.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 has fewer than 13 columns: PUP leaves it out.</source>
+        <translation>Der Trigger %1 hat weniger als 13 Spalten: PUP lässt ihn aus.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 plays on screen %2, which screens.pup does not have.</source>
+        <translation>Der Trigger %1 spielt auf Screen %2, den screens.pup nicht hat.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 has no trigger: nothing fires it.</source>
+        <translation>Der Trigger %1 hat keinen Auslöser: nichts löst ihn aus.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 fires on %2 as another on the same screen does: both play.</source>
+        <translation>Der Trigger %1 löst auf %2 aus wie ein anderer auf demselben Screen: beide spielen.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 plays from the playlist %2, which the pack does not have: PUP leaves it out.</source>
+        <translation>Der Trigger %1 spielt aus der Playlist %2, die das Pack nicht hat: PUP lässt ihn aus.</translation>
+    </message>
+    <message>
+        <source>The trigger %1 plays %2, which the playlist %3 does not have: PUP leaves it out.</source>
+        <translation>Der Trigger %1 spielt %2, das die Playlist %3 nicht hat: PUP lässt ihn aus.</translation>
     </message>
 </context>
 </TS>

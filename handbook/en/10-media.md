@@ -88,6 +88,69 @@ it.
 
 A game imported from config-tool brings its packs along, unpacked the same way.
 
+## Editing PUP and AltSound packs
+
+A PPUC game without a ROM brings its own videos and sounds: the rules fire a PUP trigger with
+`ppuc.pupTrigger("D", n, 1)` and send a sound command with `ppuc.soundCommand(id)`. The two
+editors cover what such a game needs of its packs, and nothing more.
+
+- **Open one:** choose a PUP or AltSound pack under `Sound, Video and Color Packs` and click
+  `Edit...`, or double-click it.
+- **Start one:** `Empty Pack...` in the menu of `Add PUP Pack...` or `Add AltSound Pack...`. A
+  PUP pack asks for its folder name, the ROM's by default, since PUP looks the pack up by it; an
+  AltSound pack goes under the ROM.
+- **Apply:** `OK` puts every change of the editor into the project as one step, which `Edit ->
+  Undo` takes back. `Cancel` changes nothing.
+- **What stays:** a line you do not change is written as it was, with its quotes, its line
+  endings and its encoding. Columns the editor does not show are kept, and so is every other file
+  of the pack (videos, samples, `altsound.ini`, `loops.json`).
+- **Problems:** below the table, the editor lists what VPX would leave out: a playlist without
+  its folder, a file a playlist lacks, a sample the pack lacks. Their rows are marked. A
+  double-click on a problem shows its row.
+
+A field cannot hold a `"`: neither PUP nor AltSound can read one. AltSound also splits a line at
+every comma, so a comma in an AltSound field becomes a blank.
+
+### PUP pack
+
+Three tabs, one per file of the pack:
+
+- **Triggers** (`triggers.pup`): what plays when.
+  - `Trigger`: `D<n>` for `ppuc.pupTrigger("D", n, 1)` of the rules; `D0` plays when the pack
+    starts.
+  - `Screen`, `Playlist` and `File`: where it plays, and what. No file plays the playlist's next.
+  - `Action`: how it plays. `Loop` repeats it until another trigger plays; `Normal` plays it
+    once.
+  - `Priority`: a trigger plays over one of a lower priority.
+  - `Add` takes the next ID and the next `D` number; `Duplicate` copies the selected triggers
+    with new numbers. `Play` opens the trigger's file in the system's player.
+- **Playlists** (`playlists.pup`): one per folder of the pack. `Random` plays its files in a
+  random order. `Add Videos...` copies videos or pictures into the selected playlist's folder.
+- **Screens** (`screens.pup`): screen 2 is VPX's Backglass window. `Position` puts a screen on
+  another one, as `<screen>,<x>,<y>,<width>,<height>` in percent of that screen; Trinity places
+  its scenes into the scoreboard's window this way.
+
+`Search` above the triggers shows only the rows with the text.
+
+### AltSound pack
+
+One table, `altsound.csv`: a row per sound command (`ID`, hex) and the sample it plays. Several
+rows with the same ID are one sound, and AltSound plays one of their samples at random.
+
+- `Channel`: music (0) plays one at a time; a jingle (1) pauses or ducks the music; a sound
+  effect (-1) plays over everything.
+- `Gain` is the sample's volume, `Duck` the music's while it plays (below 0: the music pauses).
+  `Loop` and `Stop` are boxes.
+- `PPUC's Columns` shows the columns PPUC's libaltsound reads after the classic ones: groups,
+  stops, loop points and ducking ramps. Other AltSound players leave them out. A value in a
+  column the file does not have yet adds that column.
+- `Add Samples...` copies sound files into `samples/`, with a row each. They take the IDs from
+  0x1000 up that the pack does not use yet: a game's own sounds, which no ROM sends.
+- `Play` opens the row's sample in the system's player.
+
+The editor opens AltSound packs with an `altsound.csv`. G-Sound packs (`g-sound.csv`) and legacy
+packs are shown, but not edited.
+
 ## Other files
 
 Everything else of the game folder: the ROM (`pinmame/roms/`), colorizations

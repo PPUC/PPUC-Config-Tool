@@ -27,6 +27,8 @@ add_library(ppuc_config_widgets STATIC
     MediaPage.cpp
     MediaPage.h
     NavigationHistory.h
+    PackEditor.cpp
+    PackEditor.h
     PlayfieldPage.cpp
     PlayfieldPage.h
     Run.cpp

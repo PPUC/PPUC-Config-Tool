@@ -8,6 +8,7 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -22,6 +23,7 @@
 #include <set>
 
 #include "AssetBrowser.h"
+#include "PackEditor.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -652,9 +654,55 @@ QWidget* MediaPage::createPacks()
                 addPack(kind, io::pathFromUtf8(toUtf8(folder)));
             }
         });
+        if (kind != runtime::PackKind::AltColor) {
+            menu->addSeparator();
+            menu->addAction(tr("Empty Pack..."), this, [this, kind = kind] {
+                std::string name = rom();
+                if (kind == runtime::PackKind::Pup) {
+                    bool ok = false;
+                    name = toUtf8(QInputDialog::getText(
+                                      this, tr("New PUP Pack"),
+                                      tr("The pack's folder name (PUP looks the pack up by the "
+                                         "ROM's name):"),
+                                      QLineEdit::Normal, fromUtf8(name), &ok)
+                                      .trimmed());
+                    if (!ok || name.empty() || !io::zipEntryIsSafe(name) ||
+                        name.find('/') != std::string::npos) {
+                        return;
+                    }
+                }
+                editPack(kind, (kind == runtime::PackKind::Pup ? "pup/pupvideos/"
+                                                               : "pinmame/altsound/") +
+                                   name + "/");
+            });
+        }
         add->setMenu(menu);
         buttons->addWidget(add);
     }
+    auto* edit = new QPushButton(tr("Edit..."), box);
+    edit->setObjectName(QStringLiteral("editPack"));
+    edit->setToolTip(tr("The screens, playlists and triggers of a PUP pack, the sounds of an "
+                        "AltSound pack."));
+    const auto editCurrent = [this] {
+        const QListWidgetItem* item = m_packs->currentItem();
+        if (!item) {
+            return;
+        }
+        const std::string folder = toUtf8(item->data(kFileRole).toString());
+        if (startsWith(folder, "pup/")) {
+            editPack(runtime::PackKind::Pup, folder);
+        } else if (startsWith(folder, "pinmame/altsound/")) {
+            editPack(runtime::PackKind::AltSound, folder);
+        }
+    };
+    connect(edit, &QPushButton::clicked, this, editCurrent);
+    connect(m_packs, &QListWidget::itemDoubleClicked, this, editCurrent);
+    connect(m_packs, &QListWidget::currentItemChanged, edit, [edit](QListWidgetItem* item) {
+        edit->setEnabled(item && !item->data(kFileRole).toString().startsWith(
+                                     QLatin1String("pinmame/altcolor/")));
+    });
+    edit->setEnabled(false);
+    buttons->addWidget(edit);
     auto* remove = new QPushButton(tr("Remove"), box);
     connect(remove, &QPushButton::clicked, this, [this] {
         if (const QListWidgetItem* item = m_packs->currentItem()) {
@@ -766,6 +814,47 @@ bool MediaPage::addMusic(const runtime::LibraryEntry& entry)
     emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add music")),
                            std::move(commands)));
     return true;
+}
+
+void MediaPage::editPack(runtime::PackKind kind, const std::string& folder)
+{
+    const bool exists =
+        std::any_of(ownAssets().begin(), ownAssets().end(),
+                    [&](const Asset& asset) { return startsWith(asset.path, folder); });
+    std::vector<Asset> files;
+    if (kind == runtime::PackKind::Pup) {
+        PupPackEditor editor(exists ? runtime::readPupPack(ownAssets(), folder)
+                                    : runtime::newPupPack(folder),
+                             ownAssets(), this);
+        if (editor.exec() != QDialog::Accepted) {
+            return;
+        }
+        files = editor.changedFiles();
+    } else if (kind == runtime::PackKind::AltSound) {
+        AltSoundPackEditor editor(exists ? runtime::readAltSoundPack(ownAssets(), folder)
+                                         : runtime::newAltSoundPack(folder),
+                                  ownAssets(), this);
+        if (editor.exec() != QDialog::Accepted) {
+            return;
+        }
+        files = editor.changedFiles();
+    }
+    applyPackFiles(folder, std::move(files));
+}
+
+void MediaPage::applyPackFiles(const std::string& folder, std::vector<model::Asset> files)
+{
+    std::vector<edit::Command> commands;
+    for (Asset& asset : files) {
+        const std::string path = asset.path;
+        commands.push_back(setOwnAsset(path, std::move(asset)));
+    }
+    if (commands.empty()) {
+        return;
+    }
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Edit pack %1"), folder),
+        std::move(commands)));
 }
 
 void MediaPage::removePack(const std::string& folder)

@@ -52,6 +52,11 @@ public:
     // Adds an AltSound or PUP pack from a zip or a folder, replacing the one in its folder.
     bool addPack(runtime::PackKind kind, const std::filesystem::path& zip);
     void removePack(const std::string& folder);
+    // Opens the pack editor of an AltSound or PUP pack (app/PackEditor.h); what it changed is one
+    // edit. A folder without the pack makes a new one there.
+    void editPack(runtime::PackKind kind, const std::string& folder);
+    // The pack editor's changed and added files as one edit.
+    void applyPackFiles(const std::string& folder, std::vector<model::Asset> files);
     void removeFiles(const std::vector<std::string>& paths);
 
     [[nodiscard]] QTableWidget* musicTable() const { return m_music; }

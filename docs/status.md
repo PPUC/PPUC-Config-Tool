@@ -133,6 +133,13 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - AltSound and PUP packs (`runtime/Packs`, config-tool's extractReferencedArchives() rules):
   from a zip on disk as assets read on save, from config-tool's content unpacked into memory;
   `Settings -> Media`.
+- Pack editors (`app/PackEditor`, `runtime/PupPack`, `runtime/AltSoundPack`, `io/Csv`), for
+  what PPUC's ROM-less games need: a PUP pack's `screens.pup`, `playlists.pup` and
+  `triggers.pup`, and an AltSound pack's `altsound.csv` with PPUC libaltsound's optional columns.
+  Read as VPX's PUP plugin and libaltsound read them; unchanged lines, unknown columns and the
+  pack's other files are kept byte for byte. A dialog from the Media page: one undo step per
+  editing. G-Sound (`g-sound.csv`) and legacy AltSound packs, PUP's PlaySSF/CustomFunc
+  parameters, labels and DMD capture are not edited (no PPUC game uses them).
 - Effects: named modes (`FieldSpec::named`, libppuc's ResolveLedEffectMode and
   ResolvePwmEffectMode), LED effect colors (`FieldType::ColorList`), gamma, fade rate, size,
   `simpleTrigger` as dotted fields, string segments (`FieldType::RangeList`, by number, as the

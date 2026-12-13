@@ -96,6 +96,75 @@ nächste Öffnen findet ihn.
 
 Ein aus config-tool importiertes Spiel bringt seine Packs mit, auf dieselbe Weise ausgepackt.
 
+## PUP- und AltSound-Packs bearbeiten
+
+Ein PPUC-Spiel ohne ROM bringt eigene Videos und Sounds mit: Die Regeln lösen einen PUP-Trigger
+mit `ppuc.pupTrigger("D", n, 1)` aus und senden einen Sound-Befehl mit `ppuc.soundCommand(id)`.
+Die beiden Editoren decken ab, was ein solches Spiel von seinen Packs braucht, und nicht mehr.
+
+- **Öffnen:** Wähle unter `Sound-, Video- und Farb-Packs` ein PUP- oder AltSound-Pack und klicke
+  `Bearbeiten...`, oder doppelklicke es.
+- **Neu anlegen:** `Leeres Pack...` im Menü von `PUP-Pack hinzufügen...` oder `AltSound-Pack
+  hinzufügen...`. Ein PUP-Pack fragt nach seinem Ordnernamen, vorgegeben der des ROMs, denn PUP
+  sucht das Pack darüber; ein AltSound-Pack kommt unter das ROM.
+- **Übernehmen:** `OK` übernimmt alle Änderungen des Editors als einen Schritt ins Projekt, den
+  `Bearbeiten -> Rückgängig` zurücknimmt. `Abbrechen` ändert nichts.
+- **Was bleibt:** Eine Zeile, die du nicht änderst, wird geschrieben, wie sie war, mit ihren
+  Anführungszeichen, Zeilenenden und ihrer Kodierung. Spalten, die der Editor nicht zeigt,
+  bleiben erhalten, ebenso alle anderen Dateien des Packs (Videos, Samples, `altsound.ini`,
+  `loops.json`).
+- **Probleme:** Unter der Tabelle listet der Editor, was VPX auslassen würde: eine Playlist ohne
+  ihren Ordner, eine Datei, die einer Playlist fehlt, ein Sample, das dem Pack fehlt. Ihre Zeilen
+  sind markiert. Ein Doppelklick auf ein Problem zeigt seine Zeile.
+
+Ein Feld kann kein `"` enthalten: Weder PUP noch AltSound können eines lesen. AltSound teilt eine
+Zeile außerdem an jedem Komma, deshalb wird ein Komma in einem AltSound-Feld zu einem Leerzeichen.
+
+### PUP-Pack
+
+Drei Reiter, einer je Datei des Packs:
+
+- **Trigger** (`triggers.pup`): was wann spielt.
+  - `Trigger`: `D<n>` für `ppuc.pupTrigger("D", n, 1)` der Regeln; `D0` spielt, wenn das Pack
+    startet.
+  - `Screen`, `Playlist` und `Datei`: wo er spielt und was. Ohne Datei spielt die nächste der
+    Playlist.
+  - `Aktion`: wie er spielt. `Loop` wiederholt ihn, bis ein anderer Trigger spielt; `Normal`
+    spielt ihn einmal.
+  - `Priorität`: Ein Trigger spielt über einem mit niedrigerer Priorität.
+  - `Hinzufügen` nimmt die nächste ID und die nächste `D`-Nummer; `Duplizieren` kopiert die
+    ausgewählten Trigger mit neuen Nummern. `Abspielen` öffnet die Datei des Triggers im
+    Player des Systems.
+- **Playlists** (`playlists.pup`): eine je Ordner des Packs. `Zufällig` spielt ihre Dateien in
+  zufälliger Reihenfolge. `Videos hinzufügen...` kopiert Videos oder Bilder in den Ordner der
+  ausgewählten Playlist.
+- **Screens** (`screens.pup`): Screen 2 ist das Backglass-Fenster von VPX. `Position` legt einen
+  Screen auf einen anderen, als `<screen>,<x>,<y>,<breite>,<höhe>` in Prozent dieses Screens;
+  Trinity legt seine Szenen so in das Fenster des Scoreboards.
+
+`Suchen` über den Triggern zeigt nur die Zeilen mit dem Text.
+
+### AltSound-Pack
+
+Eine Tabelle, `altsound.csv`: eine Zeile je Sound-Befehl (`ID`, hexadezimal) mit dem Sample, das
+er spielt. Mehrere Zeilen mit derselben ID sind ein Sound, und AltSound spielt zufällig eines
+ihrer Samples.
+
+- `Kanal`: Musik (0) spielt jeweils eine; ein Jingle (1) pausiert die Musik oder macht sie
+  leiser; ein Soundeffekt (-1) spielt über allem.
+- `Lautstärke` ist die des Samples, `Ducking` die der Musik, während es spielt (unter 0: Die
+  Musik pausiert). `Schleife` und `Stopp` sind Kästchen.
+- `PPUC-Spalten` zeigt die Spalten, die PPUCs libaltsound nach den klassischen liest: Gruppen,
+  Stopps, Schleifenpunkte und Ducking-Rampen. Andere AltSound-Player lassen sie aus. Ein Wert in
+  einer Spalte, die die Datei noch nicht hat, fügt diese Spalte hinzu.
+- `Samples hinzufügen...` kopiert Sound-Dateien nach `samples/`, mit je einer Zeile. Sie nehmen
+  die IDs ab 0x1000, die das Pack noch nicht verwendet: die eigenen Sounds eines Spiels, die kein
+  ROM sendet.
+- `Abspielen` öffnet das Sample der Zeile im Player des Systems.
+
+Der Editor öffnet AltSound-Packs mit einer `altsound.csv`. G-Sound-Packs (`g-sound.csv`) und
+Legacy-Packs werden angezeigt, aber nicht bearbeitet.
+
 ## Weitere Dateien
 
 Alles Weitere im Spielordner: das ROM (`pinmame/roms/`), Kolorierungen

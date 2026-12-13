@@ -70,6 +70,7 @@
 #include "runtime/Handbooks.h"
 #include "runtime/Library.h"
 #include "MediaPage.h"
+#include "PackEditor.h"
 #include "PlayfieldPage.h"
 #include "Run.h"
 #include "SettingsDialog.h"
@@ -2554,6 +2555,98 @@ void testLibrary()
            "a project picture, copied into the variant's menu/");
 }
 
+// The pack editors (app/PackEditor.h): a new PUP pack and a new AltSound pack edited in their
+// tables and put into the variant's files as one edit, which Undo takes back.
+void testPackEditors()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    app::MediaPage page(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    }, nullptr, variant);
+    test::TemporaryFolder folder;
+    const std::filesystem::path video = folder.path() / "clip.mp4";
+    const std::filesystem::path sample = folder.path() / "ten.wav";
+    expect(io::writeTextFile(video, "video") && io::writeTextFile(sample, "sound"),
+           "files to add");
+    const auto has = [&window](const std::string& path) -> const model::Asset* {
+        for (const model::Asset& asset : window.game()->assets()) {
+            if (asset.path == path) {
+                return &asset;
+            }
+        }
+        return nullptr;
+    };
+
+    const std::string pupFolder = "pup/pupvideos/test/";
+    app::PupPackEditor pup(runtime::newPupPack(pupFolder), {});
+    pup.addPlaylist("videos");
+    pup.addVideos("videos", {video});
+    const std::size_t line = pup.addTrigger();
+    app::CsvTable* triggers = pup.triggers();
+    const int row = triggers->rowOf(line);
+    expect(row == 0 && triggers->item(row, 5)->text() == QLatin1String("videos") &&
+               triggers->item(row, 3)->text() == QLatin1String("D0"),
+           "a new trigger on the playlist, D0 the first");
+    triggers->item(row, 2)->setText(QStringLiteral("Say \"hello\""));
+    expect(pup.pack().triggers.csv.lines[line].field(runtime::kTriggerDescription) ==
+               "Say hello",
+           "an edited cell goes into the pack, without quotes");
+    triggers->setField(line, 6, QStringLiteral("clip.mp4"));
+    expect(pup.pack().triggers.csv.lines[line].field(runtime::kTriggerFile) == "clip.mp4",
+           "a chosen file");
+    expect(pup.issueList()->count() == 1 &&
+               pup.issueList()->item(0)->text() == QLatin1String("No problems found."),
+           "the new pack has no problems");
+    triggers->setField(line, 6, QStringLiteral("other.mp4"));
+    expect(pup.issueList()->item(0)->text().startsWith(QLatin1String("Error:")),
+           "a file the playlist lacks is an error");
+    triggers->setField(line, 6, QStringLiteral("clip.mp4"));
+
+    page.applyPackFiles(pupFolder, pup.changedFiles());
+    const std::string prefix = runtime::variantFilesPrefix(variant);
+    const model::Asset* written = has(prefix + pupFolder + "triggers.pup");
+    expect(written && written->bytes &&
+               written->bytes->find(",Say hello,D0,2,videos,clip.mp4,") != std::string::npos,
+           "the pack's files are the variant's");
+    expect(has(prefix + pupFolder + "videos/clip.mp4") &&
+               has(prefix + pupFolder + "screens.pup"),
+           "with the video and the screens");
+    window.undo();
+    expect(!has(prefix + pupFolder + "triggers.pup") &&
+               !has(prefix + pupFolder + "videos/clip.mp4"),
+           "the pack's edit is one step to undo");
+
+    const std::string soundFolder = "pinmame/altsound/test/";
+    app::AltSoundPackEditor sounds(runtime::newAltSoundPack(soundFolder), {});
+    const std::size_t first = sounds.addSamples({sample});
+    app::CsvTable* rows = sounds.sounds();
+    expect(rows->item(rows->rowOf(first), 0)->text() == QLatin1String("0x1000") &&
+               rows->item(rows->rowOf(first), 2)->text() == QLatin1String("samples/ten.wav"),
+           "a sample added with the first own ID");
+    expect(rows->isColumnHidden(8), "PPUC's columns are hidden in a classic pack");
+    sounds.showPpucColumns(true);
+    rows->item(rows->rowOf(first), 8)->setText(QStringLiteral("1"));
+    rows->item(rows->rowOf(first), 6)->setCheckState(Qt::Checked);
+    page.applyPackFiles(soundFolder, sounds.changedFiles());
+    const model::Asset* csv = has(prefix + soundFolder + "altsound.csv");
+    expect(csv && csv->bytes &&
+               *csv->bytes == "ID,CHANNEL,DUCK,GAIN,LOOP,STOP,NAME,FNAME,GROUP\n"
+                              "0x1000,-1,100,100,100,0,ten,samples/ten.wav,1\n",
+           "the AltSound pack with the new column: " + (csv && csv->bytes ? *csv->bytes : ""));
+
+    app::AltSoundPackEditor gsound(
+        runtime::readAltSoundPack({model::Asset{soundFolder + "g-sound.csv", {}, {}, {},
+                                                std::make_shared<const std::string>("ID\n")}},
+                                  soundFolder),
+        {});
+    expect(gsound.sounds() == nullptr && gsound.changedFiles().empty(),
+           "a G-Sound pack is not edited");
+}
+
 // The machine's monitors, the screens chosen from them by name; a machine's issue on its page.
 // A string's LEDs in the tree by their position; its effects under "Effects", first.
 void testLedTreeOrder()
@@ -3443,6 +3536,7 @@ int main(int argc, char** argv)
     testOverviewAndNewProject();
     testIssueLinks();
     testLibrary();
+    testPackEditors();
     testMonitors();
     testLedEffectPreview();
     testLedTreeOrder();

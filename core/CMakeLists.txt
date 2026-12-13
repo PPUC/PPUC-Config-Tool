@@ -7,6 +7,7 @@ add_library(ppuc_config_core STATIC
     import/Archive.cpp
     import/ContentImport.cpp
     import/DrupalTerms.cpp
+    io/Csv.cpp
     io/Ini.cpp
     io/Json.cpp
     io/TarGz.cpp
@@ -25,10 +26,13 @@ add_library(ppuc_config_core STATIC
     project/ProjectFile.cpp
     project/TableFolder.cpp
     project/VariantExport.cpp
+    runtime/AltSoundPack.cpp
     runtime/GameFolderImport.cpp
     runtime/Handbooks.cpp
     runtime/Library.cpp
+    runtime/PackFiles.cpp
     runtime/Packs.cpp
+    runtime/PupPack.cpp
     runtime/RuntimePart.cpp
     runtime/Scoreboard.cpp
     runtime/Variants.cpp

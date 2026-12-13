@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Pack editors on the Media page: `Edit...` (or a double-click) on a PUP pack edits its
+  triggers, playlists and screens, on an AltSound pack its `altsound.csv` (with PPUC
+  libaltsound's groups, stops, loop points and ducking columns); `Empty Pack...` starts one.
+  Videos and samples are added from files, problems VPX would trip over are listed, and lines
+  nobody changed are written back byte for byte. One undo step per editing.
 - `Run -> Install PPUC Plugin Into Visual Pinball X...` (and `ppuc-config vpx-plugin`) installs
   VPX's PPUC plugin from ppuc's plugin zip into VPX's settings folder, the one in `Settings ->
   Run` or VPX's usual one, and switches the PPUC, PUP and AltSound plugins on in its
