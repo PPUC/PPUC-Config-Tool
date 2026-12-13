@@ -7,8 +7,9 @@ Ausgänge, LEDs, ihre Nummern und ihre Verkabelung. Was sich unterscheidet, geh�
 ## Varianten
 
 `Varianten` im Baum listet die Spiele des Projekts. Der Eintrag einer Variante hat ihren Titel,
-ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
-Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Welche Seiten, hängt
+ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM, ob das
+Game-Kit geladen wird und welche Add-ons des Kits mit ihm (`Kit-Add-ons`: `video`, die Bibliothek
+der Videomodus-Spiele); darunter stehen ihre Seiten und ihre DIP-Schalter. Welche Seiten, hängt
 davon ab, was die Variante ist:
 
 - Ein **Original-ROM** hat `Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound,

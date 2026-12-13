@@ -504,7 +504,7 @@ std::string slug(const std::string& title)
 
 bool isGameBlock(const std::string& key)
 {
-    return key == "tilt" || key == "ballSave" || key == "emGame" || key == "kit";
+    return key == "tilt" || key == "ballSave" || key == "emGame" || key == "kit" || key == "kitAddons";
 }
 
 const std::vector<std::string>& componentSections()

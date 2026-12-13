@@ -7,8 +7,9 @@ their numbers and wiring. What differs is each variant's.
 ## Variants
 
 `Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
-(`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
-loaded; below it are its pages and its DIP switches. The pages depend on what the variant is:
+(`pinmame`, the original ROM, or `script`, a custom game), its ROM, whether the game kit is
+loaded and which of the kit's add-ons with it (`Kit add-ons`: `video`, the library of video mode
+games); below it are its pages and its DIP switches. The pages depend on what the variant is:
 
 - An **original ROM** has `Packs and Rules` (its part of `ppuc.ini`: the packs, AltSound, PUP,
   colorization, the rules), `Displays`, `Media` and its start menu card. The ROM runs tilt and ball save

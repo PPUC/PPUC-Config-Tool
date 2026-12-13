@@ -3,6 +3,7 @@
 #include "io/Yaml.h"
 #include "lsp/LuaWorkspace.h"
 #include "runtime/GameFolderImport.h"
+#include "runtime/RuntimePart.h"
 #include "validate/LuaCheck.h"
 
 using namespace ppucconfig;
@@ -68,10 +69,37 @@ void testWorkspace()
            "a rule no longer there is removed");
 }
 
+// The kit and the add-ons the game names are the server's libraries; a name that is a path is not.
+void testKitAddons()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game& game = *imported.game;
+    const std::string rule = game.ofKind(ComponentKind::Rule).front()->id;
+    value::Value addons = value::Value::list();
+    addons.push(value::Value::string("video"));
+    addons.push(value::Value::string("../elsewhere"));
+    value::Value gameYaml = value::Value::map();
+    gameYaml.set("kit", value::Value::boolean(true));
+    gameYaml.set("kitAddons", std::move(addons));
+    game.game().fields.set(runtime::kGameGameYaml, std::move(gameYaml));
+
+    test::TemporaryFolder kit;
+    std::filesystem::create_directories(kit.path() / "addons" / "video");
+    std::filesystem::create_directories(kit.path() / "elsewhere");
+    const lsp::Workspace workspace = lsp::luaWorkspace(game, rule, kit.path());
+    const lsp::WorkspaceFile* settings = fileAt(workspace, ".luarc.json");
+    expect(settings != nullptr, "the server's settings");
+    const std::string text = settings ? settings->text : std::string();
+    expect(text.find("addons/video") != std::string::npos, "the add-on is a library: " + text);
+    expect(text.find("elsewhere") == std::string::npos, "a path is not an add-on: " + text);
+}
+
 } // namespace
 
 void runLspTests()
 {
     testDefinitions();
     testWorkspace();
+    testKitAddons();
 }

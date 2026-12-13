@@ -132,6 +132,23 @@ bool usesKit(const Game& resolved)
     return kit && kit->isScalar() && (kit->text() == "true" || kit->text() == "1");
 }
 
+// The kit's add-ons the variant asks for (gameYaml.kitAddons).
+std::vector<std::string> kitAddons(const Game& resolved)
+{
+    std::vector<std::string> names;
+    const Value* gameYaml = resolved.game().fields.find(runtime::kGameGameYaml);
+    const Value* addons = gameYaml ? gameYaml->find("kitAddons") : nullptr;
+    if (addons && addons->isList()) {
+        for (const Value& item : addons->items()) {
+            if (item.isScalar() && !item.text().empty() &&
+                item.text().find_first_of("/\\.") == std::string::npos) {
+                names.push_back(item.text());
+            }
+        }
+    }
+    return names;
+}
+
 } // namespace
 
 std::string ppucDefinitions()
@@ -191,6 +208,13 @@ Workspace luaWorkspace(const Game& game, const std::string& ruleId,
     if (usesKit(resolved) && !kitFolder.empty() && std::filesystem::is_directory(kitFolder, code)) {
         library.push(Value::string(
             io::utf8FromPath(std::filesystem::weakly_canonical(kitFolder, code))));
+        for (const std::string& name : kitAddons(resolved)) {
+            const std::filesystem::path addon = kitFolder / "addons" / io::pathFromUtf8(name);
+            if (std::filesystem::is_directory(addon, code)) {
+                library.push(Value::string(
+                    io::utf8FromPath(std::filesystem::weakly_canonical(addon, code))));
+            }
+        }
     }
     settings.set("workspace.library", std::move(library));
     settings.set("workspace.checkThirdParty", Value::boolean(false));

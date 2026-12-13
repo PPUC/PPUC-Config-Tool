@@ -384,6 +384,10 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Loads PPUC's game kit (lua/kit) before the rules: a ready-made scoring, mode "
                            "and lamp toolkit for custom games.")},
+        {"gameYaml.kitAddons",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The kit's add-ons to load after it, by name (lua/kit/addons/<name>): "
+                           "video, the library of video mode games.")},
         {"gameYaml.tilt.switches",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The plumb bob and other tilt switches.")},
@@ -1022,6 +1026,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"ini.Game.AltSoundHardware",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "AltSound hardware (without a ROM)")},
         {"gameYaml.kit", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Load PPUC's game kit")},
+        {"gameYaml.kitAddons", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Kit add-ons")},
         {"gameYaml.tilt.switches", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Tilt switches")},
         {"gameYaml.ballSave.seconds", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Duration (s)")},
     };

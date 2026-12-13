@@ -265,6 +265,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             important(text("ini.Game.Rom")),
             expert(text("ini.Game.AltSoundHardware")),
             flag("gameYaml.kit"),
+            // The kit's add-ons the variant loads after it (ppuc's lua/kit/addons/<name>).
+            {"gameYaml.kitAddons", T::TextList},
         };
         std::vector<FieldSpec> blocks = gameBlockFields();
         fields.insert(fields.end(), blocks.begin(), blocks.end());

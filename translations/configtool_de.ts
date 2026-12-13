@@ -1223,6 +1223,10 @@
         <translation>Lädt das Game-Kit von PPUC (lua/kit) vor den Regeln: ein fertiger Baukasten für Punkte, Modi und Lampen in Custom Games.</translation>
     </message>
     <message>
+        <source>The kit&apos;s add-ons to load after it, by name (lua/kit/addons/&lt;name&gt;): video, the library of video mode games.</source>
+        <translation>Die Add-ons des Kits, die nach ihm geladen werden, nach Namen (lua/kit/addons/&lt;Name&gt;): video, die Bibliothek der Videomodus-Spiele.</translation>
+    </message>
+    <message>
         <source>The plumb bob and other tilt switches.</source>
         <translation>Das Tilt-Pendel und andere Tilt-Schalter.</translation>
     </message>
@@ -1621,6 +1625,10 @@
     <message>
         <source>Cool-down (ms)</source>
         <translation>Abkühlzeit (ms)</translation>
+    </message>
+    <message>
+        <source>Kit add-ons</source>
+        <translation>Kit-Add-ons</translation>
     </message>
     <message>
         <source>Wire to the input</source>
