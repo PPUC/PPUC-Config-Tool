@@ -182,6 +182,25 @@ dort startet VPX mit `-PrefPath` darauf: eine eigene VPinballX.ini mit aktiviert
 AltSound-Plugins und dem PPUC-Plugin in ihrem `plugins/ppuc`, sodass die üblichen Einstellungen von
 VPX bleiben, wie sie sind.
 
+**Das Plugin installieren.** `Ausführen -> PPUC-Plugin in Visual Pinball X installieren...` bringt
+das PPUC-Plugin von VPX an seinen Platz. Wähle das Plugin-Zip eines ppuc-Release
+(`ppuc-vpx-plugin-<version>-<plattform>.zip`) oder die `plugin.cfg` eines entpackten. Das Tool
+dann:
+
+- kopiert das Plugin nach `plugins/ppuc` im Einstellungsordner von VPX: dem
+  *VPX-Einstellungsordner* aus `Einstellungen -> Ausführen`, sonst dem üblichen von VPX
+  (`~/Library/Application Support/VPinballX/10.9` unter macOS, `%APPDATA%\VPinballX\10.9` unter
+  Windows, `~/.local/share/VPinballX/10.9` unter Linux)
+- schaltet die Plugins PPUC, PUP und AltSound in dessen `VPinballX.ini` ein und behält die alte
+  als `VPinballX.ini.bak`
+
+Beende VPX vorher, denn es schreibt beim Beenden seine Einstellungen. Den üblichen
+Einstellungsordner gibt es, sobald VPX einmal gestartet wurde. Die App von VPX selbst bleibt, wie
+sie ist.
+
+Ohne das Tool macht das Plugin-Zip dasselbe mit seinem eigenen Installer: `install.command` unter
+macOS, `install.bat` unter Windows, `install.sh` unter Linux.
+
 ## Öffnen
 
 `Datei -> Öffnen...` öffnet eine Projektdatei. Es öffnet auch einen gezippten Spielordner, und

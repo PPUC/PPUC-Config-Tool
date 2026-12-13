@@ -12,6 +12,7 @@ add_executable(ppuc_config_tests
     TextTests.cpp
     ValueTests.cpp
     VariantTests.cpp
+    VpxPluginTests.cpp
     WiringTests.cpp
     WizardTests.cpp
 )

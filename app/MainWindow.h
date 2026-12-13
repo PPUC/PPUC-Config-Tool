@@ -187,6 +187,7 @@ private:
     // Run: the chosen variant with ppuc-pinmame (boards, desk), or a custom game in VPX (Run.h).
     void playWithPpuc();
     void playInVpx();
+    void installVpxPlugin();
     // Every variant onto a USB stick, into the games folder ppuc-menu lists there.
     void exportToStick();
     void addVariantFrom();

@@ -51,6 +51,7 @@
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
 #include "validate/Validation.h"
+#include "vpx/PluginInstall.h"
 #include "wizard/DeviceData.h"
 #include "wizard/GameBuilder.h"
 
@@ -91,6 +92,7 @@ int usage()
                  "                       [--author NAME]\n"
                  "  ppuc-config agents <project folder> [<repository>] [--update]\n"
                  "  ppuc-config blockly <project file | project folder> [--write]\n"
+                 "  ppuc-config vpx-plugin <plugin.zip | plugin folder> [<VPX settings folder>]\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
@@ -684,6 +686,39 @@ int check(const std::filesystem::path& source, std::filesystem::path checker)
     return status == 0 ? 0 : 1;
 }
 
+// Installs PPUC's plugin into VPX's settings folder: the one given, or VPX's usual one.
+int installVpxPlugin(const std::filesystem::path& source, std::filesystem::path settings)
+{
+    if (settings.empty()) {
+        const std::filesystem::path base = vpx::settingsBase();
+        const std::optional<std::filesystem::path> newest = vpx::newestSettingsFolder(base);
+        if (!newest) {
+            std::cerr << "error: Visual Pinball X has no settings folder in "
+                      << io::utf8FromPath(base)
+                      << " yet; start it once, quit it, and run this again\n";
+            return 1;
+        }
+        settings = *newest;
+    }
+    if (vpx::vpxIsRunning()) {
+        std::cerr << "error: Visual Pinball X is running; quit it first, as it writes its "
+                     "settings when it quits\n";
+        return 1;
+    }
+    const vpx::InstallResult result = vpx::installPlugin(source, settings);
+    if (!result.ok) {
+        std::cerr << "error: " << result.error << '\n';
+        return 1;
+    }
+    std::cout << "installed " << io::utf8FromPath(result.pluginFolder) << '\n'
+              << "switched on the PPUC, PUP and AltSound plugins in "
+              << io::utf8FromPath(result.ini) << '\n';
+    if (!result.backup.empty()) {
+        std::cout << "kept the previous settings as " << io::utf8FromPath(result.backup) << '\n';
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -802,6 +837,10 @@ int main(int argc, char** argv)
     if (command == "agents" && (positional.size() == 2 || positional.size() == 3)) {
         return writeAgents(path(1),
                            positional.size() == 3 ? path(2) : std::filesystem::path(), update);
+    }
+    if (command == "vpx-plugin" && (positional.size() == 2 || positional.size() == 3)) {
+        return installVpxPlugin(path(1), positional.size() == 3 ? path(2)
+                                                                : std::filesystem::path());
     }
     if (command == "wizard" && positional.size() == 3) {
         return wizardGame(path(1), path(2), title, author);

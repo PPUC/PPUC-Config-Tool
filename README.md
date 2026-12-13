@@ -31,6 +31,7 @@ build/cli/ppuc-config export emdemo.ppuc /Volumes/USB/ppuc       # the game fold
 build/cli/ppuc-config check emdemo.ppuc                          # does libppuc accept the wiring?
 build/cli/ppuc-config wiring emdemo.ppuc wiring.md                # what goes on which connector
 build/cli/ppuc-config agents MyGame                               # AGENTS.md and skills for Claude Code
+build/cli/ppuc-config vpx-plugin ppuc-vpx-plugin-v0.4.0-macos-arm64.zip  # PPUC's plugin into VPX
 ```
 
 ## Packages

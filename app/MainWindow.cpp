@@ -79,6 +79,7 @@
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
+#include "vpx/PluginInstall.h"
 
 namespace ppucconfig::app {
 
@@ -380,6 +381,9 @@ void MainWindow::createMenus()
     m_playPpuc = run->addAction(tr("Play With &ppuc-pinmame..."), QKeySequence(Qt::CTRL | Qt::Key_R),
                                 this, &MainWindow::playWithPpuc);
     m_playVpx = run->addAction(tr("Play In &Visual Pinball X..."), this, &MainWindow::playInVpx);
+    run->addSeparator();
+    run->addAction(tr("&Install PPUC Plugin Into Visual Pinball X..."), this,
+                   &MainWindow::installVpxPlugin);
 
     // Back and forward through what the window showed, as in a web browser (after
     // ColorizingDMD): in the View menu and as the toolbar's first buttons.
@@ -1908,6 +1912,55 @@ void MainWindow::playWithPpuc()
     }
     window->start(appExecutable(chosen), ppucArguments(fromUtf8(io::utf8FromPath(folder)), connection,
                                          port->currentText().trimmed(), oneRun));
+}
+
+// PPUC's plugin into VPX's settings folder (vpx/PluginInstall.h): the one in the settings
+// (-PrefPath), or VPX's usual one. Needs no project.
+void MainWindow::installVpxPlugin()
+{
+    const QString title = tr("Install PPUC Plugin Into Visual Pinball X");
+    if (vpx::vpxIsRunning()) {
+        QMessageBox::information(this, title,
+                                 tr("Visual Pinball X is running. Quit it first: it writes its "
+                                    "settings when it quits, over the plugin's."));
+        return;
+    }
+    std::filesystem::path settings = toPath(loadRunSettings().vpxPrefs);
+    if (settings.empty()) {
+        const std::filesystem::path base = vpx::settingsBase();
+        const std::optional<std::filesystem::path> newest = vpx::newestSettingsFolder(base);
+        if (!newest) {
+            QMessageBox::information(
+                this, title,
+                tr("Visual Pinball X has no settings folder in %1 yet. Start it once, quit it, "
+                   "and install the plugin then.")
+                    .arg(QDir::toNativeSeparators(fromPath(base))));
+            return;
+        }
+        settings = *newest;
+    }
+    const QString source = QFileDialog::getOpenFileName(
+        this, tr("Choose PPUC's Plugin"), QString(),
+        tr("PPUC's plugin (*.zip plugin.cfg);;All files (*)"));
+    if (source.isEmpty()) {
+        return;
+    }
+    const vpx::InstallResult result = vpx::installPlugin(toPath(source), settings);
+    if (!result.ok) {
+        QMessageBox::warning(this, title,
+                             tr("The plugin was not installed: %1").arg(fromUtf8(result.error)));
+        return;
+    }
+    QString text = tr("PPUC's plugin is in %1, and the PPUC, PUP and AltSound plugins are "
+                      "switched on in %2.")
+                       .arg(QDir::toNativeSeparators(fromPath(result.pluginFolder)),
+                            QDir::toNativeSeparators(fromPath(result.ini)));
+    if (!result.backup.empty()) {
+        text += QStringLiteral("\n\n") +
+                tr("The previous settings are kept as %1.")
+                    .arg(QDir::toNativeSeparators(fromPath(result.backup)));
+    }
+    QMessageBox::information(this, title, text);
 }
 
 void MainWindow::playInVpx()

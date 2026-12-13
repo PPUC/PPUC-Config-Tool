@@ -2345,6 +2345,10 @@
         <translation>In &amp;Visual Pinball X spielen...</translation>
     </message>
     <message>
+        <source>&amp;Install PPUC Plugin Into Visual Pinball X...</source>
+        <translation>PPUC-Plugin in Visual Pinball X &amp;installieren...</translation>
+    </message>
+    <message>
         <source>Changed Outside the Tool</source>
         <translation>Außerhalb des Tools geändert</translation>
     </message>
@@ -2742,6 +2746,38 @@
     <message>
         <source>ppuc-pinmame: %1</source>
         <translation>ppuc-pinmame: %1</translation>
+    </message>
+    <message>
+        <source>Install PPUC Plugin Into Visual Pinball X</source>
+        <translation>PPUC-Plugin in Visual Pinball X installieren</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X is running. Quit it first: it writes its settings when it quits, over the plugin&apos;s.</source>
+        <translation>Visual Pinball X läuft. Beende es zuerst: Es schreibt beim Beenden seine Einstellungen, über die des Plugins.</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X has no settings folder in %1 yet. Start it once, quit it, and install the plugin then.</source>
+        <translation>Visual Pinball X hat noch keinen Einstellungsordner in %1. Starte es einmal, beende es und installiere das Plugin dann.</translation>
+    </message>
+    <message>
+        <source>Choose PPUC&apos;s Plugin</source>
+        <translation>PPUC-Plugin wählen</translation>
+    </message>
+    <message>
+        <source>PPUC&apos;s plugin (*.zip plugin.cfg);;All files (*)</source>
+        <translation>PPUC-Plugin (*.zip plugin.cfg);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>The plugin was not installed: %1</source>
+        <translation>Das Plugin wurde nicht installiert: %1</translation>
+    </message>
+    <message>
+        <source>PPUC&apos;s plugin is in %1, and the PPUC, PUP and AltSound plugins are switched on in %2.</source>
+        <translation>Das PPUC-Plugin liegt in %1, und die Plugins PPUC, PUP und AltSound sind in %2 eingeschaltet.</translation>
+    </message>
+    <message>
+        <source>The previous settings are kept as %1.</source>
+        <translation>Die bisherigen Einstellungen sind als %1 aufbewahrt.</translation>
     </message>
     <message>
         <source>Play In Visual Pinball X</source>

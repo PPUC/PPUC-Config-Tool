@@ -37,6 +37,7 @@ add_library(ppuc_config_core STATIC
     validate/Checklist.cpp
     validate/LuaCheck.cpp
     validate/Validation.cpp
+    vpx/PluginInstall.cpp
     value/Value.cpp
     wizard/DeviceData.cpp
     wizard/ExtractionPrompt.cpp

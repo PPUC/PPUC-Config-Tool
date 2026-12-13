@@ -16,6 +16,7 @@ void runTextTests();
 void runVariantTests();
 void runTableFolderTests();
 void runLspTests();
+void runVpxPluginTests();
 
 namespace ppucconfig::test {
 
@@ -99,6 +100,7 @@ int main()
     runVariantTests();
     runTableFolderTests();
     runLspTests();
+    runVpxPluginTests();
     std::cout << "all tests passed\n";
     return 0;
 }

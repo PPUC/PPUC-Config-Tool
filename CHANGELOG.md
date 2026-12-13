@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Run -> Install PPUC Plugin Into Visual Pinball X...` (and `ppuc-config vpx-plugin`) installs
+  VPX's PPUC plugin from ppuc's plugin zip into VPX's settings folder, the one in `Settings ->
+  Run` or VPX's usual one, and switches the PPUC, PUP and AltSound plugins on in its
+  `VPinballX.ini` (the old one kept as `.bak`). VPX's own app, signed on macOS, stays as it is;
+  on macOS the plugin's quarantine is taken off.
 - A table folder renamed by a new title of the machine or the variant, or a new ROM, keeps its
   files: the save moves the folder, its game folder and everything in them (the table, its
   backglass, the ROM, the packs, NVRAM). Before, a title set in `project/game.json` and saved
