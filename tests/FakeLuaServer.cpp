@@ -8,6 +8,11 @@
 #include <iostream>
 #include <string>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 namespace {
 
 std::string field(const std::string& body, const std::string& key)
@@ -43,6 +48,11 @@ void reply(const std::string& id, const std::string& result)
 
 int main()
 {
+#ifdef _WIN32
+    // The protocol counts bytes: no \r added to every \n, as text mode would.
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
     std::string root;
     for (;;) {
         std::string line;
