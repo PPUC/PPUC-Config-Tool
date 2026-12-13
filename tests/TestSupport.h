@@ -18,6 +18,11 @@ namespace ppucconfig::test {
 [[noreturn]] inline void fail(const std::string& message)
 {
     std::cerr << "FAIL: " << message << '\n';
+    // In GitHub Actions also as an annotation, which the run's page and its API show without
+    // signing in (the log itself needs a sign-in).
+    if (std::getenv("GITHUB_ACTIONS")) {
+        std::cout << "::error title=Test failed::" << message << std::endl;
+    }
     std::exit(1);
 }
 
