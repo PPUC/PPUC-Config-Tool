@@ -10,6 +10,7 @@
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/VariantExport.h"
+#include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
 namespace ppucconfig::project {
@@ -356,6 +357,28 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             it = assets.erase(it);
         } else {
             ++it;
+        }
+    }
+    // What the files at the top make the game play with -- a PUP or AltSound pack, a B2S
+    // backglass -- follows from the variant with them, as in a machine's export of the variant:
+    // without them the game part would not derive it.
+    {
+        Value& fields = gamePart.game().fields;
+        Value* ini = fields.find(runtime::kGameIni);
+        if (!ini || !ini->isMap()) {
+            fields.set(runtime::kGameIni, Value::map());
+            ini = fields.find(runtime::kGameIni);
+        }
+        for (const runtime::DerivedIniKey& derived : runtime::derivedIniKeys(resolved)) {
+            Value* section = ini->find(derived.section);
+            if (section && section->isMap() && section->find(derived.key)) {
+                continue;
+            }
+            if (!section || !section->isMap()) {
+                ini->set(derived.section, Value::map());
+                section = ini->find(derived.section);
+            }
+            section->set(derived.key, Value::string(derived.value));
         }
     }
     result = exportForDistribution(gamePart, folder / "ppuc" / io::pathFromUtf8(name));

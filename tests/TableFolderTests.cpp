@@ -241,6 +241,33 @@ void testCopies()
     expect(io::readTextFile(source) == "video", "and an edit of the copy stays in the copy");
 }
 
+// A variant's backglass alone, with no B2S key of its own: its table folder's ppuc.ini plays it,
+// as the machine's export of the variant does -- the file lies at the folder's top, outside the
+// game folder, but the game follows from what the variant holds.
+void testTableDerivesBackglass()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    const std::string id = runtime::variants(game).front()->id;
+    addBytes(game, runtime::variantFilesPrefix(id) + "minimal.directb2s", "backglass");
+    const value::Value* ownIni = game.find(id)->fields.find("ini");
+    expect(!ownIni || !ownIni->find("Runtime") || !ownIni->find("Runtime")->find("B2S"),
+           "the variant has no B2S key of its own");
+
+    test::TemporaryFolder temporary;
+    const fs::path table = temporary.path() / "table";
+    const project::ExportResult written = project::writeTable(game, id, table);
+    expect(written.ok, "the table folder is written");
+    const model::Component& variant = *game.find(id);
+    const std::string ini = io::readTextFile(table / "ppuc" / project::variantGameName(game, variant) /
+                                             runtime::kIniFile)
+                                .value_or("");
+    expect(io::readTextFile(table / "minimal.directb2s") == "backglass" &&
+               ini.find("B2S=true") != std::string::npos,
+           "a backglass among the variant's files makes its table play it");
+}
+
 // A table folder is named for the machine's title, the variant's and its ROM; renamed, the folder
 // moves with the variant's local files, and its index entry follows. The title edited in
 // project/game.json (as ppuc-config save sees it), or in the tool.
@@ -347,5 +374,6 @@ void runTableFolderTests()
     testCopies();
     testPackFromFolder();
     testSaveOpenAndPackage();
+    testTableDerivesBackglass();
     testRenamedTableFolder();
 }
