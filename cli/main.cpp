@@ -699,6 +699,13 @@ int installVpxPlugin(const std::filesystem::path& source, std::filesystem::path 
             return 1;
         }
         settings = *newest;
+        if (vpx::settingsVersion(settings) < vpx::kMinimumVpx) {
+            std::cerr << "error: PPUC's plugin needs Visual Pinball X "
+                      << vpx::kMinimumVpx.first << '.' << vpx::kMinimumVpx.second
+                      << " or newer, and the newest one that has run here is "
+                      << io::utf8FromPath(settings.filename()) << '\n';
+            return 1;
+        }
     }
     if (vpx::vpxIsRunning()) {
         std::cerr << "error: Visual Pinball X is running; quit it first, as it writes its "

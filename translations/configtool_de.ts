@@ -2760,6 +2760,10 @@
         <translation>Visual Pinball X hat noch keinen Einstellungsordner in %1. Starte es einmal, beende es und installiere das Plugin dann.</translation>
     </message>
     <message>
+        <source>PPUC&apos;s plugin needs Visual Pinball X %1.%2 or newer, and the newest one that has run here is %3. Install a newer Visual Pinball X, start it once, quit it, and install the plugin then.</source>
+        <translation>Das PPUC-Plugin braucht Visual Pinball X %1.%2 oder neuer, und das neueste, das hier gelaufen ist, ist %3. Installiere ein neueres Visual Pinball X, starte es einmal, beende es und installiere das Plugin dann.</translation>
+    </message>
+    <message>
         <source>Choose PPUC&apos;s Plugin</source>
         <translation>PPUC-Plugin wählen</translation>
     </message>

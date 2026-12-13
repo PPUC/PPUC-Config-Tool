@@ -53,6 +53,9 @@ void settingsFolderTests()
     fs::create_directories(base.path() / "notes");
     const std::optional<fs::path> newest = vpx::newestSettingsFolder(base.path());
     expect(newest && newest->filename() == "10.10", "the newest version folder, by number");
+    expect(vpx::settingsVersion(base.path() / "10.8") < vpx::kMinimumVpx, "10.8 is too old");
+    expect(!(vpx::settingsVersion(base.path() / "10.9") < vpx::kMinimumVpx), "10.9 will do");
+    expect(!vpx::settingsVersion(base.path() / "notes"), "no version in another name");
 }
 
 void writePlugin(const fs::path& folder)

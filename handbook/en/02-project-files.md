@@ -187,7 +187,7 @@ plugin in place. Choose the plugin zip of a ppuc release
   as `VPinballX.ini.bak`
 
 Quit VPX before, as it writes its settings when it quits. Its usual settings folder is there
-once VPX has been started. VPX's own app stays as it is.
+once VPX has been started; the plugin needs VPX 10.9 or newer. VPX's own app stays as it is.
 
 Without the tool, the plugin zip does the same with its own installer: `install.command` on
 macOS, `install.bat` on Windows, `install.sh` on Linux.

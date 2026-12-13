@@ -1938,6 +1938,17 @@ void MainWindow::installVpxPlugin()
             return;
         }
         settings = *newest;
+        if (vpx::settingsVersion(settings) < vpx::kMinimumVpx) {
+            QMessageBox::information(
+                this, title,
+                tr("PPUC's plugin needs Visual Pinball X %1.%2 or newer, and the newest one "
+                   "that has run here is %3. Install a newer Visual Pinball X, start it once, "
+                   "quit it, and install the plugin then.")
+                    .arg(vpx::kMinimumVpx.first)
+                    .arg(vpx::kMinimumVpx.second)
+                    .arg(fromPath(settings.filename())));
+            return;
+        }
     }
     const QString source = QFileDialog::getOpenFileName(
         this, tr("Choose PPUC's Plugin"), QString(),

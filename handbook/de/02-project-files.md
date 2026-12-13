@@ -195,7 +195,8 @@ dann:
   als `VPinballX.ini.bak`
 
 Beende VPX vorher, denn es schreibt beim Beenden seine Einstellungen. Den üblichen
-Einstellungsordner gibt es, sobald VPX einmal gestartet wurde. Die App von VPX selbst bleibt, wie
+Einstellungsordner gibt es, sobald VPX einmal gestartet wurde; das Plugin braucht VPX 10.9 oder
+neuer. Die App von VPX selbst bleibt, wie
 sie ist.
 
 Ohne das Tool macht das Plugin-Zip dasselbe mit seinem eigenen Installer: `install.command` unter

@@ -140,6 +140,11 @@ std::optional<fs::path> pluginFolderIn(const fs::path& source)
 
 } // namespace
 
+std::optional<std::pair<int, int>> settingsVersion(const fs::path& folder)
+{
+    return versionOf(io::utf8FromPath(folder.filename()));
+}
+
 const std::vector<std::string>& pluginSections()
 {
     static const std::vector<std::string> sections = {"Plugin.PPUC", "Plugin.PUP",

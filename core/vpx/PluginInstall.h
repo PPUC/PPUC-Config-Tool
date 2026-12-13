@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ppucconfig::vpx {
@@ -26,6 +27,14 @@ namespace ppucconfig::vpx {
 // yet: VPX makes the folder on its first start and does more then, so it is not made here.
 [[nodiscard]] std::optional<std::filesystem::path> newestSettingsFolder(
     const std::filesystem::path& base);
+
+// The oldest VPX the plugin runs in, as ppuc's installers have it: the plugin uses VPX's SDL
+// and plugin API at the revision ppuc builds against.
+inline constexpr std::pair<int, int> kMinimumVpx{10, 9};
+
+// The version a settings folder is for, from its name ("10.9"); nothing for another name.
+[[nodiscard]] std::optional<std::pair<int, int>> settingsVersion(
+    const std::filesystem::path& folder);
 
 // VPinballX.ini with "Enable = 1" in each of the sections, a section appended where it is
 // missing. Everything else is kept as it is, comments and line endings included.
