@@ -133,6 +133,11 @@ private:
     // The handbooks: the machine's page lists the author's and every variant's player
     // handbook, a variant's page its own (runtime/Handbooks.h).
     void addHandbooks(const model::Component& component);
+    // A custom game's kit add-ons (project/KitAddons.h): the project's, each used by the variant
+    // or not; added or updated from a folder or a zip, removed when no variant uses it.
+    void addKitAddons(const model::Component& variant);
+    // Adds or updates the add-on at `source` as one undoable step, used by the variant.
+    void addKitAddonFrom(const std::filesystem::path& source);
     // The project's library (runtime/Library.h): every file, with a preview, and where it is used.
     void addLibrary();
     void fillOverview(const std::vector<validate::Issue>& issues);

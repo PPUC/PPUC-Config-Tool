@@ -7,9 +7,8 @@ Ausgänge, LEDs, ihre Nummern und ihre Verkabelung. Was sich unterscheidet, geh�
 ## Varianten
 
 `Varianten` im Baum listet die Spiele des Projekts. Der Eintrag einer Variante hat ihren Titel,
-ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM, ob das
-Game-Kit geladen wird und welche Add-ons des Kits mit ihm (`Kit-Add-ons`: `video`, die Bibliothek
-der Videomodus-Spiele); darunter stehen ihre Seiten und ihre DIP-Schalter. Welche Seiten, hängt
+ihre Engine (`pinmame`, das Original-ROM, oder `script`, ein Custom Game), ihr ROM und ob das
+Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Welche Seiten, hängt
 davon ab, was die Variante ist:
 
 - Ein **Original-ROM** hat `Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound,
@@ -65,6 +64,21 @@ Regel ein Umverdrahten übersteht: `ppuc.game.coil("knocker")`, `ppuc.game.switc
 `ppuc.game.lamp("shootAgain")`. `Name hinzufügen`, wähle Spule, Schalter oder Lampe, und gib den
 Namen und die Nummer des Geräts an. Der Name einer Spule oder eines Schalters folgt dem Gerät, wenn
 es umnummeriert wird, und verschwindet, wenn es gelöscht wird; der einer Lampe bleibt eine Nummer.
+
+### Kit-Add-ons
+
+Die eigene Seite eines Custom Games hat den Kasten `Kit-Add-ons`. Ein Add-on ist Lua auf dem
+Game-Kit von PPUC, das ein Spiel in seinem Ordner mitbringt (`addons/<Name>/`, mit seiner
+`addon.yaml`: Name, Version, Autor, Lizenz, das Kit, das es braucht), geschrieben von PPUC (die
+Videomodus-Spiele, `video`, aus ppucs `lua/addons/`) oder von anderen; ppuc liefert das Kit ohne
+sie aus. `Aus Ordner hinzufügen...` oder `Aus Zip hinzufügen...` holt eines ins Projekt, oder
+ersetzt nach einer Rückfrage das gleichnamige des Projekts durch diese Version; eines, das ein
+neueres Kit braucht als das neben dem `ppuc-pinmame` aus Einstellungen -> Ausführen, wird
+abgelehnt. Das Projekt hält jedes Add-on einmal, unter seinen eigenen Dateien
+(`project/media/addons/<Name>/`); eine Variante nutzt die angehakten, und jedes Speichern und jeder
+Export kopiert sie in ihren Spielordner und ihr Tischpaket. `Entfernen` nimmt eines aus dem Projekt,
+sobald keine Variante es nutzt. Eine Variante, die ein Add-on nennt, das das Projekt nicht hat, steht
+unter Probleme.
 
 ## Schaltergruppen
 

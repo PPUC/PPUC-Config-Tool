@@ -4,6 +4,7 @@ add_executable(ppuc_config_tests
     ContentImportTests.cpp
     EditTests.cpp
     GameFolderImportTests.cpp
+    KitAddonsTests.cpp
     LuaTests.cpp
     LspTests.cpp
     PackEditTests.cpp

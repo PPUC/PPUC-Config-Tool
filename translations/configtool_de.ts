@@ -1224,7 +1224,7 @@
     </message>
     <message>
         <source>The kit&apos;s add-ons to load after it, by name (lua/kit/addons/&lt;name&gt;): video, the library of video mode games.</source>
-        <translation>Die Add-ons des Kits, die nach ihm geladen werden, nach Namen (lua/kit/addons/&lt;Name&gt;): video, die Bibliothek der Videomodus-Spiele.</translation>
+        <translation type="vanished">Die Add-ons des Kits, die nach ihm geladen werden, nach Namen (lua/kit/addons/&lt;Name&gt;): video, die Bibliothek der Videomodus-Spiele.</translation>
     </message>
     <message>
         <source>The plumb bob and other tilt switches.</source>
@@ -1627,6 +1627,14 @@
         <translation>Abkühlzeit (ms)</translation>
     </message>
     <message>
+        <source>Kit Add-on</source>
+        <translation>Kit-Add-on</translation>
+    </message>
+    <message>
+        <source>Replace the project&apos;s %1 %2 with %3?</source>
+        <translation>%1 %2 des Projekts durch %3 ersetzen?</translation>
+    </message>
+    <message>
         <source>Kit add-ons</source>
         <translation>Kit-Add-ons</translation>
     </message>
@@ -1833,6 +1841,38 @@
     <message>
         <source>Go There</source>
         <translation>Dorthin gehen</translation>
+    </message>
+    <message>
+        <source>Lua on PPUC&apos;s game kit that the game carries in its folder (addons/), by PPUC or others: the project keeps one copy, each variant uses the ones checked.</source>
+        <translation>Lua auf dem Game-Kit von PPUC, das das Spiel in seinem Ordner mitbringt (addons/), von PPUC oder anderen: Das Projekt hält eine Kopie, jede Variante nutzt die angehakten.</translation>
+    </message>
+    <message>
+        <source>%1, %2; needs the kit&apos;s level %3</source>
+        <translation>%1, %2; braucht Stufe %3 des Kits</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Add From Folder...</source>
+        <translation>Aus Ordner hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add From Zip...</source>
+        <translation>Aus Zip hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Kit Add-on Folder</source>
+        <translation>Ordner des Kit-Add-ons</translation>
+    </message>
+    <message>
+        <source>Kit Add-on Archive</source>
+        <translation>Archiv des Kit-Add-ons</translation>
+    </message>
+    <message>
+        <source>Zip archives (*.zip)</source>
+        <translation>Zip-Archive (*.zip)</translation>
     </message>
     <message>
         <source>Handbooks</source>
@@ -5450,6 +5490,10 @@
         <translation>%1(%2): Das Spiel hat keine Lampe %2</translation>
     </message>
     <message>
+        <source>The variant names the kit add-on %1, which the project does not have (its page, Kit add-ons)</source>
+        <translation>Die Variante nennt das Kit-Add-on %1, das das Projekt nicht hat (ihre Seite, Kit-Add-ons)</translation>
+    </message>
+    <message>
         <source>The scoreboard cannot be read: %1</source>
         <translation>Das Scoreboard lässt sich nicht lesen: %1</translation>
     </message>
@@ -5910,6 +5954,14 @@
         <translation>Bild der Startmenü-Karte wählen</translation>
     </message>
     <message>
+        <source>Add kit add-on %1</source>
+        <translation>Kit-Add-on %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove kit add-on %1</source>
+        <translation>Kit-Add-on %1 entfernen</translation>
+    </message>
+    <message>
         <source>[Paths] Rom %1 is [Game] Rom now</source>
         <translation>[Paths] Rom %1 ist jetzt [Game] Rom</translation>
     </message>
@@ -6020,6 +6072,38 @@
     <message>
         <source>The trigger %1 plays %2, which the playlist %3 does not have: PUP leaves it out.</source>
         <translation>Der Trigger %1 spielt %2, das die Playlist %3 nicht hat: PUP lässt ihn aus.</translation>
+    </message>
+    <message>
+        <source>the add-on&apos;s addon.yaml cannot be read: %1</source>
+        <translation>die addon.yaml des Add-ons ist nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>the add-on&apos;s addon.yaml needs a name (letters, digits, &apos;-&apos;, &apos;_&apos;) and a version</source>
+        <translation>die addon.yaml des Add-ons braucht einen Namen (Buchstaben, Ziffern, &apos;-&apos;, &apos;_&apos;) und eine Version</translation>
+    </message>
+    <message>
+        <source>%1 is neither a folder nor a zip archive</source>
+        <translation>%1 ist weder ein Ordner noch ein Zip-Archiv</translation>
+    </message>
+    <message>
+        <source>the archive has an entry that leaves its folder: %1</source>
+        <translation>das Archiv hat einen Eintrag, der seinen Ordner verlässt: %1</translation>
+    </message>
+    <message>
+        <source>%1 is no kit add-on: it has no addon.yaml</source>
+        <translation>%1 ist kein Kit-Add-on: Es hat keine addon.yaml</translation>
+    </message>
+    <message>
+        <source>the kit add-on %1 has no .lua file</source>
+        <translation>das Kit-Add-on %1 hat keine .lua-Datei</translation>
+    </message>
+    <message>
+        <source>the kit add-on %1 %2 needs the kit&apos;s level %3; the kit beside ppuc-pinmame is level %4 (a newer ppuc is needed)</source>
+        <translation>das Kit-Add-on %1 %2 braucht Stufe %3 des Kits; das Kit neben ppuc-pinmame hat Stufe %4 (ein neueres ppuc wird gebraucht)</translation>
+    </message>
+    <message>
+        <source>the variant %1 still uses the kit add-on %2</source>
+        <translation>die Variante %1 nutzt das Kit-Add-on %2 noch</translation>
     </message>
 </context>
 </TS>

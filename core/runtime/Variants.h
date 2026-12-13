@@ -31,6 +31,10 @@ namespace ppucconfig::runtime {
 // over the machine's file of the same name.
 inline constexpr const char* kVariantFilesFolder = "project/media/variants/";
 [[nodiscard]] std::string variantFilesPrefix(const std::string& variantId);
+// The project's kit add-ons (project/KitAddons.h) are project media under this folder and their
+// name; resolveVariant() puts those the variant names (gameYaml.kitAddons) into its game folder
+// at addons/<name>/.
+inline constexpr const char* kKitAddonsFolder = "project/media/addons/";
 // Whether a file of a game folder is a game's rather than the machine's: PinMAME's (the ROM, its
 // NVRAM, AltSound, colorization), the PUP pack, a B2S backglass, the scoreboard.
 [[nodiscard]] bool isGameFile(const std::string& path);

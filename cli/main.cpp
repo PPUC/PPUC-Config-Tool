@@ -21,6 +21,9 @@
 //                        [--role game|effect] [--weight N] [--author NAME]
 //   ppuc-config agents <project folder> [<repository>] [--update]
 //   ppuc-config blockly <project file | project folder> [--write]
+//   ppuc-config addon <project file | project folder> [<add-on folder | zip>]
+//                     [--variant TITLE|ID] [--kit <ppuc's lua/kit>] [--remove NAME]
+//                     [--author NAME]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -44,6 +47,7 @@
 #include "model/Game.h"
 #include "model/Schema.h"
 #include "project/AgentFiles.h"
+#include "project/KitAddons.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
@@ -92,6 +96,9 @@ int usage()
                  "                       [--author NAME]\n"
                  "  ppuc-config agents <project folder> [<repository>] [--update]\n"
                  "  ppuc-config blockly <project file | project folder> [--write]\n"
+                 "  ppuc-config addon <project file | project folder> [<add-on folder | zip>]\n"
+                 "                    [--variant TITLE|ID] [--kit <ppuc's lua/kit>] "
+                 "[--remove NAME]\n"
                  "  ppuc-config vpx-plugin <plugin.zip | plugin folder> [<VPX settings folder>]\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
@@ -410,6 +417,61 @@ int newVariant(const std::filesystem::path& source, const std::string& title,
 // A rules' heading's Add in the window: a Lua rule of a variant (or of every variant without
 // one), its file to write the Lua into printed. A game rule runs in a ROM-less game, an effect
 // rule beside a ROM; a script variant's rule is a game rule unless said otherwise.
+// The project's kit add-ons: listed; one added or updated from a folder or zip (and named in a
+// variant); one removed.
+int kitAddon(const std::filesystem::path& source, const std::filesystem::path& addonSource,
+             const std::string& variantName, const std::filesystem::path& kit,
+             const std::string& remove, const std::string& author)
+{
+    if (!isProject(source)) {
+        std::cerr << "error: " << io::utf8FromPath(source)
+                  << " is no project file or project folder\n";
+        return 1;
+    }
+    std::optional<model::Game> game = open(source);
+    if (!game) {
+        return 1;
+    }
+    if (!remove.empty()) {
+        text::Message error;
+        if (!project::removeKitAddon(*game, remove, error)) {
+            std::cerr << "error: "
+                      << (error.empty() ? "the project has no kit add-on " + remove
+                                        : text::render(error))
+                      << '\n';
+            return 1;
+        }
+        std::cout << "removed " << remove << '\n';
+        return saveTo(*game, source, author);
+    }
+    if (addonSource.empty()) {
+        for (const project::KitAddon& addon : project::projectKitAddons(*game)) {
+            std::cout << addon.name << ' ' << addon.version << "  " << addon.title << "  ("
+                      << addon.author << ", " << addon.license << ", kit " << addon.requiresKit
+                      << ")\n";
+        }
+        return 0;
+    }
+    model::Component* variant = nullptr;
+    if (!variantName.empty()) {
+        const std::string id = variantNamed(*game, variantName);
+        if (id.empty()) {
+            return 1;
+        }
+        variant = game->find(id);
+    }
+    const project::KitAddonResult added =
+        project::addKitAddon(*game, addonSource, variant, project::kitVersion(kit));
+    if (!added.ok) {
+        std::cerr << "error: " << text::render(added.error) << '\n';
+        return 1;
+    }
+    std::cout << (added.replaced.empty() ? "added " : "updated ") << added.addon.name << ' '
+              << (added.replaced.empty() ? std::string() : added.replaced + " -> ")
+              << added.addon.version << '\n';
+    return saveTo(*game, source, author);
+}
+
 int addRule(const std::filesystem::path& source, const std::string& title,
             const std::string& variantName, const std::string& role, int64_t weight,
             const std::string& author)
@@ -740,6 +802,8 @@ int main(int argc, char** argv)
     int64_t weight = -1;
     bool update = false;
     bool write = false;
+    std::string removeAddon;
+    std::filesystem::path kit;
     std::filesystem::path checker = defaultChecker(argv[0]);
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -765,6 +829,10 @@ int main(int argc, char** argv)
             write = true;
         } else if (args[i] == "--variant" && i + 1 < args.size()) {
             variant = args[++i];
+        } else if (args[i] == "--remove" && i + 1 < args.size()) {
+            removeAddon = args[++i];
+        } else if (args[i] == "--kit" && i + 1 < args.size()) {
+            kit = io::pathFromUtf8(args[++i]);
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
             checker = args[++i];
         } else {
@@ -837,6 +905,10 @@ int main(int argc, char** argv)
     }
     if (command == "add-rule" && positional.size() == 2 && !title.empty()) {
         return addRule(path(1), title, variant, role, weight, author);
+    }
+    if (command == "addon" && (positional.size() == 2 || positional.size() == 3)) {
+        return kitAddon(path(1), positional.size() == 3 ? path(2) : std::filesystem::path(),
+                        variant, kit, removeAddon, author);
     }
     if (command == "blockly" && positional.size() == 2) {
         return blocklyRules(path(1), write, author);

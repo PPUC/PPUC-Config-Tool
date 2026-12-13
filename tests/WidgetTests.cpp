@@ -84,6 +84,7 @@
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "project/KitAddons.h"
 #include "BlocklyEditor.h"
 #include "BlocklyLua.h"
 #include "BlocklyPage.h"
@@ -3002,6 +3003,53 @@ void testBlocklyRules()
            "one Details button after the page was rebuilt");
 }
 
+// A custom game's kit add-ons on its variant's page: the project's, used by a check box, one
+// undoable step each; Remove takes one no variant uses out of the project.
+void testKitAddons()
+{
+    app::MainWindow window;
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    window.selectComponent(variant);
+    settle();
+    expect(window.editor()->findChild<QGroupBox*>(QStringLiteral("kitAddons")) != nullptr,
+           "a custom game's variant has the kit add-ons box");
+    const auto file = [&](const std::string& path, const std::string& bytes) {
+        model::Asset asset;
+        asset.bytes = std::make_shared<const std::string>(bytes);
+        window.applyEdit(edit::setAsset(*window.game(), path, std::move(asset)));
+    };
+    file("project/media/addons/test/addon.yaml", "name: test\nversion: 1.0.0\n");
+    file("project/media/addons/test/0200-test.lua", "kit.test = {}\n");
+    window.selectComponent(variant);
+    settle();
+    const auto box = [&] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return window.editor()->findChild<QCheckBox*>(QStringLiteral("useKitAddon"));
+    };
+    expect(box() && !box()->isChecked() && box()->text().startsWith(QStringLiteral("test 1.0.0")),
+           "the project's add-on, not used yet");
+    box()->click();
+    settle();
+    const auto used = [&] {
+        return project::variantKitAddons(*window.game()->find(variant));
+    };
+    expect(used() == std::vector<std::string>{"test"}, "checked: the variant uses it");
+    window.undo();
+    settle();
+    expect(used().empty(), "undone in one step");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto* remove = window.editor()->findChild<QPushButton*>(QStringLiteral("removeKitAddon"));
+    expect(remove != nullptr, "a Remove button");
+    remove->click();
+    settle();
+    expect(!project::projectKitAddon(*window.game(), "test"), "removed from the project");
+    window.undo();
+    settle();
+    expect(project::projectKitAddon(*window.game(), "test").has_value(), "and back with undo");
+}
+
 // The handbooks: the machine's page has the author's and every variant's player handbook, a
 // variant's page its own; Open shows the Markdown in a window; the library names them.
 void testHandbooks()
@@ -3543,6 +3591,7 @@ int main(int argc, char** argv)
     testWheelGuard();
     testSources();
     testHandbooks();
+    testKitAddons();
     testProjectFolderInTheWindow();
     testRuleSidebar();
     testLuaLanguageServer();

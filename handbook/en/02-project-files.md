@@ -105,7 +105,9 @@ another game of the machine as a variant, as `File -> Add Variant From...` does.
 `ppuc-config new-variant <project> --title <title> [--rom <name>]` adds a ROM-less game on the
 kit, its game flow on (`--rom`: the ROM name a VPX table asks for), and `ppuc-config add-rule
 <project> --title <title> [--variant <title>] [--role game|effect] [--weight <n>]` a Lua rule,
-printing the file to write its Lua into. A component a command changes is stamped with
+printing the file to write its Lua into. `ppuc-config addon <project> [<add-on folder or zip>]
+[--variant <title>] [--kit <ppuc's lua/kit>]` lists the project's kit add-ons, or adds or updates
+one and with `--variant` makes that variant use it (`--remove <name>` takes one out). A component a command changes is stamped with
 `--author <name>`, or with the login name without it.
 
 ### With Claude Code

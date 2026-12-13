@@ -8,6 +8,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/LuaApi.h"
+#include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -132,23 +133,6 @@ bool usesKit(const Game& resolved)
     return kit && kit->isScalar() && (kit->text() == "true" || kit->text() == "1");
 }
 
-// The kit's add-ons the variant asks for (gameYaml.kitAddons).
-std::vector<std::string> kitAddons(const Game& resolved)
-{
-    std::vector<std::string> names;
-    const Value* gameYaml = resolved.game().fields.find(runtime::kGameGameYaml);
-    const Value* addons = gameYaml ? gameYaml->find("kitAddons") : nullptr;
-    if (addons && addons->isList()) {
-        for (const Value& item : addons->items()) {
-            if (item.isScalar() && !item.text().empty() &&
-                item.text().find_first_of("/\\.") == std::string::npos) {
-                names.push_back(item.text());
-            }
-        }
-    }
-    return names;
-}
-
 } // namespace
 
 std::string ppucDefinitions()
@@ -199,6 +183,15 @@ Workspace luaWorkspace(const Game& game, const std::string& ruleId,
                                    rule->id});
     }
     workspace.files.push_back({kDefinitionsFile, ppucDefinitions(), {}});
+    // The kit add-ons the variant names, as its game folder carries them (addons/<name>/).
+    for (const model::Asset& asset : resolved.assets()) {
+        if (asset.path.rfind("addons/", 0) == 0 && asset.path.size() > 4 &&
+            asset.path.compare(asset.path.size() - 4, 4, ".lua") == 0) {
+            if (std::optional<std::string> text = project::readAsset(asset)) {
+                workspace.files.push_back({asset.path, std::move(*text), {}});
+            }
+        }
+    }
 
     Value settings = Value::map();
     settings.set("runtime.version", Value::string("Lua 5.4"));
@@ -208,13 +201,6 @@ Workspace luaWorkspace(const Game& game, const std::string& ruleId,
     if (usesKit(resolved) && !kitFolder.empty() && std::filesystem::is_directory(kitFolder, code)) {
         library.push(Value::string(
             io::utf8FromPath(std::filesystem::weakly_canonical(kitFolder, code))));
-        for (const std::string& name : kitAddons(resolved)) {
-            const std::filesystem::path addon = kitFolder / "addons" / io::pathFromUtf8(name);
-            if (std::filesystem::is_directory(addon, code)) {
-                library.push(Value::string(
-                    io::utf8FromPath(std::filesystem::weakly_canonical(addon, code))));
-            }
-        }
     }
     settings.set("workspace.library", std::move(library));
     settings.set("workspace.checkThirdParty", Value::boolean(false));
@@ -263,6 +249,23 @@ std::vector<std::string> writeWorkspace(const Workspace& workspace,
                 std::filesystem::remove(entry.path(), code);
                 changed.push_back(path);
             }
+        }
+    }
+    // A kit add-on file the variant no longer carries.
+    const std::filesystem::path addons = folder / "addons";
+    if (std::filesystem::is_directory(addons, code)) {
+        std::vector<std::filesystem::path> stale;
+        for (auto it = std::filesystem::recursive_directory_iterator(addons, code);
+             !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+            std::string path = io::utf8FromPath(std::filesystem::relative(it->path(), folder, code));
+            std::replace(path.begin(), path.end(), '\\', '/');
+            if (it->is_regular_file() && !written.count(path)) {
+                stale.push_back(it->path());
+                changed.push_back(path);
+            }
+        }
+        for (const std::filesystem::path& file : stale) {
+            std::filesystem::remove(file, code);
         }
     }
     return changed;

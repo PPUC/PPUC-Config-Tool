@@ -107,7 +107,10 @@ Maschine als Variante hinzu, wie `Datei -> Variante hinzufügen aus...`. `ppuc-c
 <Projekt> --title <Titel> [--rom <Name>]` fügt ein Spiel ohne ROM auf dem Kit hinzu, mit
 eingeschaltetem Spielablauf (`--rom`: der ROM-Name, nach dem ein VPX-Tisch fragt), und
 `ppuc-config add-rule <Projekt> --title <Titel> [--variant <Titel>] [--role game|effect]
-[--weight <n>]` eine Lua-Regel; der Befehl nennt die Datei, in die ihr Lua kommt. Ein
+[--weight <n>]` eine Lua-Regel; der Befehl nennt die Datei, in die ihr Lua kommt.
+`ppuc-config addon <Projekt> [<Ordner oder Zip des Add-ons>] [--variant <Titel>] [--kit <ppucs
+lua/kit>]` listet die Kit-Add-ons des Projekts, oder fügt eines hinzu oder aktualisiert es und
+lässt es mit `--variant` diese Variante nutzen (`--remove <Name>` nimmt eines heraus). Ein
 Bestandteil, den ein Befehl ändert, bekommt als Autor `--author <Name>`, ohne die Option den
 Anmeldenamen.
 

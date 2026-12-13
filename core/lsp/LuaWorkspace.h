@@ -29,8 +29,8 @@ struct Workspace {
 
 // The workspace of the variant `ruleId` runs in (any rule of the game when it is empty).
 // `kitFolder` is PPUC's game kit (ppuc's lua/kit), added as a library when the variant's
-// game.yaml says kit: true and the folder is known, with the kit's add-ons its kitAddons names
-// (lua/kit/addons/<name>); they are not copied.
+// game.yaml says kit: true and the folder is known; it is not copied. The kit add-ons the variant
+// names are files of the workspace at addons/<name>/, as its game folder carries them.
 [[nodiscard]] Workspace luaWorkspace(const model::Game& game, const std::string& ruleId,
                                      const std::filesystem::path& kitFolder = {});
 

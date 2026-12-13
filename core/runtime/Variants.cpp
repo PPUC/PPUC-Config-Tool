@@ -258,6 +258,26 @@ Game resolveVariant(const Game& game, const std::string& variantId)
             variantFiles.push_back(std::move(placed));
         }
     }
+    // The kit add-ons the variant names, from the project's (project/media/addons/<name>/) into
+    // its game folder's addons/<name>/, where ppuc loads them.
+    if (const Component* variant = game.find(variantId)) {
+        const Value* gameYaml = variant->fields.find(kGameGameYaml);
+        const Value* addons = gameYaml ? gameYaml->find("kitAddons") : nullptr;
+        for (const Value& name : addons && addons->isList() ? addons->items() : std::vector<Value>()) {
+            if (!name.isScalar() || name.text().empty() || name.text().find('/') != std::string::npos ||
+                name.text().find('.') != std::string::npos) {
+                continue;
+            }
+            const std::string from = std::string(kKitAddonsFolder) + name.text() + "/";
+            for (const model::Asset& asset : game.assets()) {
+                if (asset.path.rfind(from, 0) == 0) {
+                    model::Asset placed = asset;
+                    placed.path = "addons/" + asset.path.substr(std::string(kKitAddonsFolder).size());
+                    variantFiles.push_back(std::move(placed));
+                }
+            }
+        }
+    }
     for (model::Asset& file : variantFiles) {
         assets.erase(std::remove_if(assets.begin(), assets.end(),
                                     [&](const model::Asset& a) { return a.path == file.path; }),

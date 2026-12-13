@@ -16,6 +16,7 @@ void runTextTests();
 void runVariantTests();
 void runTableFolderTests();
 void runLspTests();
+void runKitAddonsTests();
 void runVpxPluginTests();
 void runPackEditTests();
 
@@ -101,6 +102,7 @@ int main()
     runVariantTests();
     runTableFolderTests();
     runLspTests();
+    runKitAddonsTests();
     runVpxPluginTests();
     runPackEditTests();
     std::cout << "all tests passed\n";

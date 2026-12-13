@@ -20,6 +20,8 @@
 #include <QStandardPaths>
 #include <QDir>
 #include <QFileInfo>
+#include <QFileDialog>
+#include <QMessageBox>
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTextBrowser>
@@ -57,6 +59,7 @@
 #include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "model/Sources.h"
+#include "project/KitAddons.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Handbooks.h"
 #include "runtime/Variants.h"
@@ -384,10 +387,7 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Loads PPUC's game kit (lua/kit) before the rules: a ready-made scoring, mode "
                            "and lamp toolkit for custom games.")},
-        {"gameYaml.kitAddons",
-         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The kit's add-ons to load after it, by name (lua/kit/addons/<name>): "
-                           "video, the library of video mode games.")},
+
         {"gameYaml.tilt.switches",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The plumb bob and other tilt switches.")},
@@ -1026,7 +1026,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"ini.Game.AltSoundHardware",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "AltSound hardware (without a ROM)")},
         {"gameYaml.kit", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Load PPUC's game kit")},
-        {"gameYaml.kitAddons", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Kit add-ons")},
+
         {"gameYaml.tilt.switches", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Tilt switches")},
         {"gameYaml.ballSave.seconds", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Duration (s)")},
     };
@@ -1312,6 +1312,10 @@ void ComponentEditor::rebuild()
     addOtherFields();
     if (m_page == "machine" || (component->kind == ComponentKind::Variant && m_page.empty())) {
         addHandbooks(*component);
+    }
+    if (component->kind == ComponentKind::Variant && m_page.empty() &&
+        runtime::variantEngine(*component) == "script") {
+        addKitAddons(*component);
     }
     if (component->kind == ComponentKind::Rule) {
         addRuleEditor();
@@ -2399,6 +2403,161 @@ void ComponentEditor::addLibrary()
         }
     });
     connect(browser, &AssetBrowser::activated, this, go);
+}
+
+namespace {
+
+// The kit beside the ppuc-pinmame Run starts (ppuc/lua/kit when it is staged): its API level for
+// add-ons, 0 when it is not found.
+int64_t kitLevelBesidePpuc()
+{
+    const QString ppuc = findPpucPinmame(loadRunSettings());
+    return ppuc.isEmpty() ? 0
+                          : project::kitVersion(std::filesystem::path(toUtf8(QFileInfo(ppuc).absolutePath())) /
+                                                "lua" / "kit");
+}
+
+// The step from `before` to `after` for a kit add-on: its project media and the variant's
+// kitAddons.
+edit::Command kitAddonStep(const model::Game& before, const model::Game& after,
+                           const std::string& variantId, text::Message label)
+{
+    std::vector<edit::Command> commands;
+    const std::string folder = project::kProjectAddonsFolder;
+    std::map<std::string, const model::Asset*> was;
+    std::map<std::string, const model::Asset*> is;
+    for (const model::Asset& asset : before.assets()) {
+        if (asset.path.rfind(folder, 0) == 0) {
+            was[asset.path] = &asset;
+        }
+    }
+    for (const model::Asset& asset : after.assets()) {
+        if (asset.path.rfind(folder, 0) == 0) {
+            is[asset.path] = &asset;
+        }
+    }
+    model::Game working = before;
+    const auto apply = [&](edit::Command command) {
+        edit::applyChanges(working, command, false);
+        commands.push_back(std::move(command));
+    };
+    for (const auto& [path, asset] : was) {
+        if (!is.count(path)) {
+            apply(edit::setAsset(working, path, std::nullopt));
+        }
+    }
+    for (const auto& [path, asset] : is) {
+        apply(edit::setAsset(working, path, *asset));
+    }
+    if (const model::Component* variant = after.find(variantId)) {
+        const value::Value* stored = model::fieldAt(variant->fields, "gameYaml.kitAddons");
+        apply(edit::setField(working, variantId, "gameYaml.kitAddons",
+                             stored ? std::optional<value::Value>(*stored) : std::nullopt));
+    }
+    return edit::combine(std::move(label), std::move(commands));
+}
+
+} // namespace
+
+void ComponentEditor::addKitAddonFrom(const std::filesystem::path& source)
+{
+    model::Game after = *m_game;
+    const project::KitAddonResult added =
+        project::addKitAddon(after, source, after.find(m_id), kitLevelBesidePpuc());
+    if (!added.ok) {
+        QMessageBox::warning(this, tr("Kit Add-on"), translated(added.error));
+        return;
+    }
+    if (!added.replaced.empty() &&
+        QMessageBox::question(this, tr("Kit Add-on"),
+                              tr("Replace the project's %1 %2 with %3?")
+                                  .arg(fromUtf8(added.addon.name), fromUtf8(added.replaced),
+                                       fromUtf8(added.addon.version))) != QMessageBox::Yes) {
+        return;
+    }
+    emitEdit(kitAddonStep(*m_game, after, m_id,
+                          text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add kit add-on %1"),
+                                        added.addon.name)));
+}
+
+void ComponentEditor::addKitAddons(const Component& variant)
+{
+    auto* box = new QGroupBox(tr("Kit add-ons"), m_content);
+    box->setObjectName(QStringLiteral("kitAddons"));
+    auto* layout = new QVBoxLayout(box);
+    auto* note = new QLabel(
+        tr("Lua on PPUC's game kit that the game carries in its folder (addons/), by PPUC or "
+           "others: the project keeps one copy, each variant uses the ones checked."),
+        box);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    const std::vector<std::string> used = project::variantKitAddons(variant);
+    const std::string variantId = variant.id;
+    for (const project::KitAddon& addon : project::projectKitAddons(*m_game)) {
+        auto* line = new QHBoxLayout;
+        QString label = fromUtf8(addon.name + " " + addon.version);
+        if (!addon.title.empty()) {
+            label += QStringLiteral(" – ") + fromUtf8(addon.title);
+        }
+        auto* use = new QCheckBox(label, box);
+        use->setObjectName(QStringLiteral("useKitAddon"));
+        use->setProperty("addon", fromUtf8(addon.name));
+        use->setChecked(std::find(used.begin(), used.end(), addon.name) != used.end());
+        use->setToolTip(tr("%1, %2; needs the kit's level %3")
+                            .arg(fromUtf8(addon.author), fromUtf8(addon.license))
+                            .arg(addon.requiresKit));
+        const std::string name = addon.name;
+        connect(use, &QCheckBox::toggled, this, [this, name, variantId](bool on) {
+            model::Game after = *m_game;
+            if (model::Component* changed = after.find(variantId)) {
+                project::setVariantKitAddon(*changed, name, on);
+                const value::Value* stored = model::fieldAt(changed->fields, "gameYaml.kitAddons");
+                emitEdit(edit::setField(*m_game, variantId, "gameYaml.kitAddons",
+                                        stored ? std::optional<value::Value>(*stored)
+                                               : std::nullopt));
+            }
+        });
+        auto* remove = new QPushButton(tr("Remove"), box);
+        remove->setObjectName(QStringLiteral("removeKitAddon"));
+        connect(remove, &QPushButton::clicked, this, [this, name, variantId] {
+            model::Game after = *m_game;
+            text::Message error;
+            if (!project::removeKitAddon(after, name, error)) {
+                QMessageBox::warning(this, tr("Kit Add-on"), translated(error));
+                return;
+            }
+            emitEdit(kitAddonStep(*m_game, after, variantId,
+                                  text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                                  "Remove kit add-on %1"),
+                                                name)));
+        });
+        line->addWidget(use, 1);
+        line->addWidget(remove);
+        layout->addLayout(line);
+    }
+    auto* buttons = new QHBoxLayout;
+    auto* fromFolder = new QPushButton(tr("Add From Folder..."), box);
+    fromFolder->setObjectName(QStringLiteral("addKitAddonFolder"));
+    auto* fromZip = new QPushButton(tr("Add From Zip..."), box);
+    fromZip->setObjectName(QStringLiteral("addKitAddonZip"));
+    connect(fromFolder, &QPushButton::clicked, this, [this] {
+        const QString folder = QFileDialog::getExistingDirectory(this, tr("Kit Add-on Folder"));
+        if (!folder.isEmpty()) {
+            addKitAddonFrom(io::pathFromUtf8(toUtf8(folder)));
+        }
+    });
+    connect(fromZip, &QPushButton::clicked, this, [this] {
+        const QString zip = QFileDialog::getOpenFileName(this, tr("Kit Add-on Archive"), QString(),
+                                                         tr("Zip archives (*.zip)"));
+        if (!zip.isEmpty()) {
+            addKitAddonFrom(io::pathFromUtf8(toUtf8(zip)));
+        }
+    });
+    buttons->addWidget(fromFolder);
+    buttons->addWidget(fromZip);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    m_layout->addWidget(box);
 }
 
 void ComponentEditor::addHandbooks(const Component& component)

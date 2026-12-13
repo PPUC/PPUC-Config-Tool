@@ -41,9 +41,11 @@ change it as the project needs.
 - **The game kit is ppuc's** (`ppuc/lua/kit`, tests `ppuc/lua/test.sh`).
   Generic game behaviour goes there, not into this project's rules: if a
   second game would need it, it is the kit's. What only some games want –
-  the video mode games, `kit.video.*` – is a kit add-on
-  (`ppuc/lua/kit/addons/<name>/`), loaded by a variant that names it
-  (game.yaml `kitAddons: [video]`, the variant's *Kit add-ons*).
+  the video mode games, `kit.video.*` – is a kit add-on: a folder with its
+  `addon.yaml` that the project keeps in `project/media/addons/<name>/` and
+  a variant uses (its page, *Kit add-ons*; game.yaml `kitAddons: [video]`).
+  Add or update one with `ppuc-config addon`; PPUC's own are in
+  `ppuc/lua/addons/`. Change an add-on where it comes from, not the copy.
 - **The ROM analysis is wpc-re's** (`wpc-re/games/<rom>/`: labels, specs,
   scenarios). The Lua rules live here; wpc-re reads them through its
   `games/<rom>/project.ini`.

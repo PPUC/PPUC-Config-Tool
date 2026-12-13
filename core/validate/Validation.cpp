@@ -10,6 +10,7 @@
 #include "model/IniTiers.h"
 #include "model/LuaApi.h"
 #include "model/Schema.h"
+#include "project/KitAddons.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Scoreboard.h"
 #include "runtime/Variants.h"
@@ -761,6 +762,19 @@ std::vector<Issue> validate(const Game& game)
             }
             if (!known(issue)) {
                 issues.push_back(std::move(issue));
+            }
+        }
+        // The kit add-ons it names: the project has to hold them, to copy them into its game
+        // folder (ppuc loads them only from there).
+        for (const std::string& name : project::variantKitAddons(*variant)) {
+            if (!project::projectKitAddon(game, name)) {
+                text::Message text = text::message(
+                    QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "The variant names the kit add-on %1, which the project does "
+                                      "not have (its page, Kit add-ons)"),
+                    name);
+                issues.push_back({Severity::Error, variant->id, "gameYaml.kitAddons",
+                                  text::render(text), 0, std::move(text)});
             }
         }
         // A custom game's scoreboard: its layout read, and every file it names there.

@@ -7,9 +7,8 @@ their numbers and wiring. What differs is each variant's.
 ## Variants
 
 `Variants` in the tree lists the project's games. A variant's own entry has its title, its engine
-(`pinmame`, the original ROM, or `script`, a custom game), its ROM, whether the game kit is
-loaded and which of the kit's add-ons with it (`Kit add-ons`: `video`, the library of video mode
-games); below it are its pages and its DIP switches. The pages depend on what the variant is:
+(`pinmame`, the original ROM, or `script`, a custom game), its ROM and whether the game kit is
+loaded; below it are its pages and its DIP switches. The pages depend on what the variant is:
 
 - An **original ROM** has `Packs and Rules` (its part of `ppuc.ini`: the packs, AltSound, PUP,
   colorization, the rules), `Displays`, `Media` and its start menu card. The ROM runs tilt and ball save
@@ -60,6 +59,19 @@ rewire: `ppuc.game.coil("knocker")`, `ppuc.game.switch("outhole")`, `ppuc.game.l
 `Add Name`, choose coil, switch or lamp, and give the name and the device's number. A coil's or a
 switch's name follows it when it is renumbered and goes when it is deleted; a lamp's stays a
 number.
+
+### Kit Add-ons
+
+A custom game's own page has the box `Kit add-ons`. An add-on is Lua on PPUC's game kit that a game
+carries in its folder (`addons/<name>/`, with its `addon.yaml`: name, version, author, license, the
+kit it needs), written by PPUC (the video mode games, `video`, from ppuc's `lua/addons/`) or by
+others; ppuc ships the kit without them. `Add From Folder...` or `Add From Zip...` brings one into
+the project, or replaces the project's of the same name with this version after asking; it refuses
+one that needs a newer kit than the one beside the `ppuc-pinmame` of Settings -> Run. The project
+keeps each add-on once, among its own files (`project/media/addons/<name>/`); a variant uses the
+ones checked, and every save and export copies them into its game folder and table package.
+`Remove` takes one out of the project once no variant uses it. A variant that names an add-on the
+project does not have is reported in Issues.
 
 ## Switch Groups
 

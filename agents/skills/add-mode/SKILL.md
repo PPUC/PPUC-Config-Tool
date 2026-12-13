@@ -30,7 +30,8 @@ game's other modes instead of asking for each:
 - the rules near it: `project/rules/*.json` (title, weight, variants) and
   their `.lua`; a similar mode is the best template
 - ppuc's `lua/README.md` (kit modes, shots, lamps, GI, media, scoreboard;
-  the add-ons, such as `video` for video modes, docs/VIDEO_MODES.md)
+  the add-ons, such as `video` for video modes, docs/VIDEO_MODES.md: a
+  project carries them in `project/media/addons/`, `ppuc-config addon`)
   and wpc-re's `GAME_DEVELOPMENT.md`, sections 5 (a first mode) and 9
   (several modes at once)
 

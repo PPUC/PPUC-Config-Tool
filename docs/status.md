@@ -140,6 +140,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   pack's other files are kept byte for byte. A dialog from the Media page: one undo step per
   editing. G-Sound (`g-sound.csv`) and legacy AltSound packs, PUP's PlaySSF/CustomFunc
   parameters, labels and DMD capture are not edited (no PPUC game uses them).
+- Kit add-ons (`project/KitAddons`, 2026-12-13): Lua on ppuc's game kit that a game carries in
+  `addons/<name>/` with its `addon.yaml` (ppuc ships the kit alone; add-ons come from PPUC's
+  `lua/addons/` or from others). Kept once as project media (`project/media/addons/<name>/`),
+  used by the variants that name them (`gameYaml.kitAddons`), copied into their game folders by
+  `runtime::resolveVariant`. A custom game's page adds, updates and removes them (one undo step
+  each), `ppuc-config addon` does the same; the check reports a named add-on the project lacks.
 - Effects: named modes (`FieldSpec::named`, libppuc's ResolveLedEffectMode and
   ResolvePwmEffectMode), LED effect colors (`FieldType::ColorList`), gamma, fade rate, size,
   `simpleTrigger` as dotted fields, string segments (`FieldType::RangeList`, by number, as the
