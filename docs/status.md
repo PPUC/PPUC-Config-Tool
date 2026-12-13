@@ -175,12 +175,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - Teams (paused, see above).
 - Further languages (English and German now), icons.
-- **CI's first run** is from the push of 2026-12-12 to `PPUC/PPUC-Config-Tool`. The workflow
-  (`.github/workflows/config-tool.yml`) and the Linux and Windows packaging scripts are adapted
-  from ColorizingDMD's but untested; the macOS script was run locally against Homebrew's Qt.
-  It installs Qt Multimedia and Qt PDF on every platform (MSYS2 qt6-multimedia/qt6-pdf, Ubuntu
-  qt6-multimedia-dev/qt6-pdf-dev, the aqt modules qtmultimedia/qtpdf) and builds with
-  `PPUC_CONFIG_REQUIRE_PDF=ON`; whether windeployqt and linuxdeploy-plugin-qt ship the
-  multimedia backends (FFmpeg on Windows and macOS, GStreamer with Ubuntu's Qt 6.4) is unchecked.
+- **CI** (`.github/workflows/config-tool.yml`) builds, tests and packages all four platforms
+  since 1fdddff (2026-12-13): a Windows zip, Linux x86_64 and aarch64 AppImages, a macOS zip.
+  Only the macOS package was ever started; whether the Windows and Linux ones start, and
+  whether windeployqt and linuxdeploy-plugin-qt ship the multimedia backends (FFmpeg on Windows
+  and macOS, GStreamer with Ubuntu's Qt 6.4), is unchecked. With Qt 6.4 (the Linux packages)
+  the handbook PDF's links to headings go nowhere: that Qt writes no link targets.
   CI does not run `libppuc-check` or the workspace round trips yet: they need libppuc, ppuc and
   ppuc_games at pinned, pushed commits beside the checkout.
