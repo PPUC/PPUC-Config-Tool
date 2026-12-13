@@ -3268,8 +3268,11 @@ void testRunHelpers()
     const std::filesystem::path binary = bundle / "VPinballX_GL";
     expect(io::writeTextFile(binary, "#!/bin/sh\n"), "a fake executable");
     std::filesystem::permissions(binary, std::filesystem::perms::owner_all);
-    expect(app::appExecutable(QString::fromStdString((folder.path() / "VPinballX_GL.app").string())) ==
-               QString::fromStdString(binary.string()),
+    // The same file either way; on Windows std::filesystem writes backslashes, the bundle's
+    // inside is joined with slashes.
+    expect(QDir::fromNativeSeparators(app::appExecutable(
+               QString::fromStdString((folder.path() / "VPinballX_GL.app").string()))) ==
+               QDir::fromNativeSeparators(QString::fromStdString(binary.string())),
            "a .app is its executable inside");
     app::RunSettings settings;
     settings.vpx = QString::fromStdString((folder.path() / "VPinballX_GL.app").string());
