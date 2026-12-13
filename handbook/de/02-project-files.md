@@ -82,6 +82,10 @@ tables/dirty-harry-trinity/
   ppuc-pinmame.
 - Die eigenen Medien der Maschine (Musik für jede Variante) liegen in `tables/shared/`, und der
   Tischordner jeder Variante bekommt eine Kopie.
+- Die Einstellungen von Visual Pinball X für den Tisch, `<Tisch>.ini` neben der `.vpx` (VPX legt
+  sie über seine eigenen Einstellungen, etwa die Fenstergrößen des Tisches), sind keine lokale
+  Datei. Füge sie auf der Seite `Medien` der Variante als `ppuc_trinity.ini` hinzu: Das Projekt
+  behält sie (in git), und jedes Speichern schreibt sie neben den Tisch.
 - `tables/` ignoriert sich selbst für git (mit einem eigenen `.gitignore`). Dateien werden dorthin
   kopiert, und erneut nur, wenn sie sich geändert haben.
 - Eine Datei, die du von Hand in einen Tischordner legst (ein Video nach `pupvideos/<rom>/`, einen

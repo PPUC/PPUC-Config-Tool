@@ -81,6 +81,10 @@ tables/dirty-harry-trinity/
   to play: open its table in Visual Pinball X, or start it with ppuc-pinmame.
 - The machine's own media (music for every variant) is kept in `tables/shared/`, and each
   variant's table folder gets a copy.
+- Visual Pinball X's settings for the table, `<table>.ini` beside the `.vpx` (VPX lays it over
+  its own settings, for example the table's window sizes), are not a local file. Add it on the
+  variant's `Media` page as `ppuc_trinity.ini`: the project keeps it (in git), and every save
+  writes it beside the table.
 - `tables/` ignores itself for git (its own `.gitignore`). Files are copied there, and copied
   again only when they changed.
 - A file put into a table folder by hand (a video into `pupvideos/<rom>/`, a table) is the

@@ -268,6 +268,28 @@ void testTableDerivesBackglass()
            "a backglass among the variant's files makes its table play it");
 }
 
+// VPX's settings for the table (<Table>.ini, its windows say) are a variant's project file that
+// lands beside the table, not in the game folder; ppuc.ini stays the game folder's.
+void testTableSettingsBesideTable()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    const std::string id = runtime::variants(game).front()->id;
+    addBytes(game, runtime::variantFilesPrefix(id) + "minimal.ini", "[ScoreView]\nScoreViewWidth = 800\n");
+
+    test::TemporaryFolder temporary;
+    const fs::path table = temporary.path() / "table";
+    expect(project::writeTable(game, id, table).ok, "the table folder is written");
+    const std::string gameName = project::variantGameName(game, *game.find(id));
+    expect(io::readTextFile(table / "minimal.ini") == "[ScoreView]\nScoreViewWidth = 800\n" &&
+               !fs::exists(table / "ppuc" / gameName / "minimal.ini") &&
+               fs::exists(table / "ppuc" / gameName / runtime::kIniFile),
+           "a table's VPX settings lie beside it, and ppuc.ini stays in the game folder");
+    expect(!project::isLocalFile("minimal.ini") && !project::isLocalFile("ppuc.ini"),
+           "neither is a local file: the project keeps them");
+}
+
 // A table folder is named for the machine's title, the variant's and its ROM; renamed, the folder
 // moves with the variant's local files, and its index entry follows. The title edited in
 // project/game.json (as ppuc-config save sees it), or in the tool.
@@ -375,5 +397,6 @@ void runTableFolderTests()
     testPackFromFolder();
     testSaveOpenAndPackage();
     testTableDerivesBackglass();
+    testTableSettingsBesideTable();
     testRenamedTableFolder();
 }

@@ -49,12 +49,24 @@ bool isTableFile(const std::string& path)
            (endsWithNoCase(path, ".vpx") || endsWithNoCase(path, ".directb2s"));
 }
 
+// VPX's settings for one table, <Table>.ini beside the table (laid over VPinballX.ini: its
+// windows, say). A project file, not a local one: it is the project's own text. ppuc.ini is the
+// game folder's, never this.
+bool isTableSettingsFile(const std::string& path)
+{
+    std::string lower = path;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return path.find('/') == std::string::npos && endsWithNoCase(path, ".ini") &&
+           lower != "ppuc.ini";
+}
+
 // Whether a file of the game folder lies at the table folder's top rather than in ppuc/<game>/:
-// where VPX's PinMAME, AltSound, PUP and B2S look for it.
+// where VPX's PinMAME, AltSound, PUP and B2S look for it, and VPX for a table's settings.
 bool atTableTop(const std::string& gamePath)
 {
     return startsWith(gamePath, "pinmame/") || startsWith(gamePath, kPupVideos) ||
-           isTableFile(gamePath);
+           isTableFile(gamePath) || isTableSettingsFile(gamePath);
 }
 
 // What a machine or VPX writes into a table folder while playing; never in a package.

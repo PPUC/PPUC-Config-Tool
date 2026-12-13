@@ -235,6 +235,11 @@ naming it. `<name>` is the variant's own (`trinity`): the table folder
 (`dirty-harry-trinity`) already stands apart from other machines' tables. That is where VPX's plugins look, ppuc's VPX plugin already looks
 for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
 
+- **VPX's settings for the table**, `<table>.ini` beside the `.vpx` (VPX lays
+  it over `VPinballX.ini`: a table's windows, say), are a variant's own file
+  like any other, kept in the project and in git, written at the table
+  folder's top rather than into the game folder (`isTableSettingsFile`;
+  since 2026-12-13). `ppuc.ini` is never one: it is the game folder's.
 - **Local files** (`core/project/TableFolder.h`): the table, its backglass,
   the ROM (the manufacturer's, not the project's to publish; since
   2026-12-04), the packs and the music. They stay assets of the project as before (a

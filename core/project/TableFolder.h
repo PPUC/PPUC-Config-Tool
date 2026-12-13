@@ -15,6 +15,7 @@ namespace ppucconfig::project {
 // and zips it for others (docs/DESIGN.md, "Table folders"):
 //
 //   <Table>.vpx, <Table>.directb2s   the table and its backglass (local files)
+//   <Table>.ini                      VPX's settings for the table (a project file, in git)
 //   <Table>.ppuc.yaml                which game plays in place of the table's ROM (custom games)
 //   ppuc/<game>/                     the variant's game folder: game.yaml, io-boards.yaml,
 //                                    ppuc.ini, rules/, scoreboard/, music/ (music: local files)
