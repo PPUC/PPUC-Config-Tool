@@ -3299,7 +3299,13 @@ void testRunHelpers()
            "so does a set Visual Pinball X that is gone");
 
     auto* window = new app::RunWindow(QStringLiteral("echo"));
+#ifdef Q_OS_WIN
+    // echo is a command of cmd's there, not a program.
+    window->start(QStringLiteral("cmd.exe"),
+                  {QStringLiteral("/c"), QStringLiteral("echo"), QStringLiteral("hello from ppuc")});
+#else
     window->start(QStringLiteral("/bin/echo"), {QStringLiteral("hello from ppuc")});
+#endif
     expect(window->process()->waitForFinished(5000), "the program ran");
     settle();
     expect(window->log().contains(QLatin1String("hello from ppuc")) && !window->isRunning(),
