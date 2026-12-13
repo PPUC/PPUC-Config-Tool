@@ -3265,7 +3265,13 @@ void testRunHelpers()
     test::TemporaryFolder folder;
     const std::filesystem::path bundle = folder.path() / "VPinballX_GL.app" / "Contents" / "MacOS";
     std::filesystem::create_directories(bundle);
+#ifdef Q_OS_WIN
+    // Windows runs a file by its extension: there the bundle's one executable is found instead
+    // of the one named after it.
+    const std::filesystem::path binary = bundle / "VPinballX_GL.exe";
+#else
     const std::filesystem::path binary = bundle / "VPinballX_GL";
+#endif
     expect(io::writeTextFile(binary, "#!/bin/sh\n"), "a fake executable");
     std::filesystem::permissions(binary, std::filesystem::perms::owner_all);
     // The same file either way; on Windows std::filesystem writes backslashes, the bundle's
@@ -3276,7 +3282,9 @@ void testRunHelpers()
            "a .app is its executable inside");
     app::RunSettings settings;
     settings.vpx = QString::fromStdString((folder.path() / "VPinballX_GL.app").string());
-    expect(app::findVpx(settings) == QString::fromStdString(binary.string()), "the set one wins");
+    expect(QDir::fromNativeSeparators(app::findVpx(settings)) ==
+               QDir::fromNativeSeparators(QString::fromStdString(binary.string())),
+           "the set one wins");
     expect(app::isRunnable(settings.vpx) &&
                app::isRunnable(QString::fromStdString(binary.string())) &&
                !app::isRunnable(QString::fromStdString((folder.path() / "missing").string())) &&
