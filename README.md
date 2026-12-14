@@ -14,14 +14,28 @@ menu, or a custom game for Visual Pinball X.
 
 ## Building
 
-CMake 3.20, a C++20 compiler and Qt 6.4 or later (Qt Base, Qt Multimedia; Qt PDF where present,
-for showing a PDF in the library):
+CMake 3.20, Ninja, a C++20 compiler and Qt 6.4 or later. Qt Base, Qt Multimedia and Qt Qml (from
+Qt Declarative; it runs Blockly's Lua generator) are required. Qt Linguist's tools build the
+German user interface in; without them it is English only. Qt PDF is optional: with it, the
+library shows a PDF.
+
+On Debian 13 or Ubuntu 24.04:
+
+```sh
+sudo apt install build-essential cmake ninja-build libgl-dev \
+  qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-l10n-tools qt6-translations-l10n \
+  qt6-multimedia-dev qt6-declarative-dev qt6-pdf-dev
+```
+
+On macOS: `brew install cmake ninja qt`.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build
+QT_QPA_PLATFORM=offscreen ctest --test-dir build
 ```
+
+The tests open windows; `QT_QPA_PLATFORM=offscreen` keeps them off the screen, as CI runs them.
 
 The command line tool works without a window:
 

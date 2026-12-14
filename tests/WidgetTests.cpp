@@ -77,6 +77,7 @@
 #include "Run.h"
 #include "SettingsDialog.h"
 #include "SlideEditor.h"
+#include "Translations.h"
 #include "TableEditor.h"
 #include "WheelGuard.h"
 #include "WizardDialog.h"
@@ -3635,6 +3636,7 @@ int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication application(argc, argv);
+    app::keepNumbersInTheCLocale();
     // The tests' own settings, apart from the user's (the session of open projects).
     QApplication::setOrganizationName(QStringLiteral("PPUC Config Tool Tests"));
     QApplication::setOrganizationDomain(QStringLiteral("tests.ppuc.org"));

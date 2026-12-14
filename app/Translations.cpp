@@ -5,6 +5,8 @@
 #include <QSettings>
 #include <QTranslator>
 
+#include <clocale>
+
 namespace ppucconfig::app {
 
 namespace {
@@ -129,6 +131,11 @@ QStringList translated(const std::vector<text::Message>& messages)
 QString translated(const text::Message& message, const std::string& english)
 {
     return message.empty() ? QString::fromStdString(english) : translated(message);
+}
+
+void keepNumbersInTheCLocale()
+{
+    std::setlocale(LC_NUMERIC, "C");
 }
 
 } // namespace ppucconfig::app

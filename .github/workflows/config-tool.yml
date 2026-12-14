@@ -234,6 +234,18 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure
 
+      # Once more on a German system: its decimal comma must not reach the files (Qt hands the
+      # system's locale to the C library on Linux; app::keepNumbersInTheCLocale).
+      - name: Test with a German locale (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+          LANG: de_DE.UTF-8
+          LC_ALL: de_DE.UTF-8
+        run: |
+          sudo locale-gen de_DE.UTF-8
+          ctest --test-dir build --output-on-failure
+
       #
       # Package
       #

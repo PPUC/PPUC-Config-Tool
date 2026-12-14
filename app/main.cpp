@@ -19,6 +19,7 @@ int main(int argc, char** argv)
     QtWebView::initialize();
 #endif
     QApplication application(argc, argv);
+    ppucconfig::app::keepNumbersInTheCLocale();
     QApplication::setOrganizationName(QStringLiteral("PPUC"));
     QApplication::setOrganizationDomain(QStringLiteral("ppuc.org"));
     QApplication::setApplicationName(QStringLiteral("PPUC Config Tool"));
