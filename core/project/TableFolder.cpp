@@ -394,6 +394,7 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         }
     }
     std::vector<std::string> gameFiles;
+    removeAuthoringFiles(folder / "ppuc" / io::pathFromUtf8(name));
     result = exportForDistribution(gamePart, folder / "ppuc" / io::pathFromUtf8(name), &gameFiles);
     if (!result.ok) {
         return result;
@@ -404,6 +405,9 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         }
     }
     for (const Asset& asset : top) {
+        if (isAuthoringFile(asset.path)) {
+            continue;
+        }
         const std::string path = tablePath(asset.path, name);
         if (!io::zipEntryIsSafe(path) ||
             !copyAssetFile(asset, folder / io::pathFromUtf8(path))) {

@@ -119,6 +119,15 @@ struct ExportResult {
 // existing folder is updated: the generated files are replaced, rules/ holds the generated rules
 // only, and everything else in it (a machine's state/) is left alone. `written`, when given,
 // receives the paths in the game folder of the files written there.
+// Whether a file of the project is the author's work on it and nothing a game plays with: a
+// script that made a picture, a spreadsheet, a painting program's file. Kept in the project,
+// left out of every export, a game folder and a table folder.
+[[nodiscard]] bool isAuthoringFile(const std::string& path);
+
+// Removes the author's files an earlier export copied into a game folder the tool names itself
+// (a table folder's ppuc/<game>/), not from a folder the user picked.
+void removeAuthoringFiles(const std::filesystem::path& gameFolder);
+
 ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target,
                                    std::vector<std::string>* written = nullptr);
 

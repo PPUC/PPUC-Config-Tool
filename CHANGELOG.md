@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Exports leave out the author's files: scripts (`.py`, `.sh`, ...), spreadsheets and documents,
+  and source files of pictures, sounds and videos (`.psd`, `.xcf`, ...). They stay in the
+  project. Copies an older export left in a table folder's game folder are removed on save.
 - A table package holds only what the table needs: the files the project writes into the table
   folder. A backup copy left in the folder, VPX's `<Table>.info`, old files of the game folder
   and the ROM (a manufacturer's) stay out.

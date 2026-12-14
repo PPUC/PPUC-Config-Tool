@@ -93,6 +93,8 @@ void testSaveOpenAndPackage()
     addBytes(game, own + "pinmame/altsound/ppuc_trinity/altsound.csv", "csv");
     addBytes(game, own + "ppuc_trinity.vpx", "table");
     addBytes(game, own + "music/theme.ogg", "theme");
+    addBytes(game, own + "scoreboard/frame.png", "frame");
+    addBytes(game, own + "scoreboard/make_art.py", "print('frame')");
     addBytes(game, "music/machine.ogg", "machine");
 
     test::TemporaryFolder temporary;
@@ -114,7 +116,8 @@ void testSaveOpenAndPackage()
 
     // Nothing local among the project's files.
     expect(!fs::exists(folder / "music") && !fs::exists(folder / "pup") &&
-               !fs::exists(folder / "project/media/variants" / custom),
+               !fs::exists(folder / "project/media/variants" / custom / "music") &&
+               !fs::exists(folder / "project/media/variants" / custom / "ppuc_trinity.vpx"),
            "the local files are not in the project's files");
     const fs::path tables = folder / "tables";
     const fs::path trinity = tables / "minimal-trinity";
@@ -129,6 +132,10 @@ void testSaveOpenAndPackage()
     expect(io::readTextFile(tables / "shared/music/machine.ogg") == "machine" &&
                io::readTextFile(trinity / "ppuc/trinity/music/machine.ogg") == "machine",
            "the machine's in tables/shared/, and in each game that plays them");
+    expect(fs::exists(trinity / "ppuc/trinity/scoreboard/frame.png") &&
+               !fs::exists(trinity / "ppuc/trinity/scoreboard/make_art.py") &&
+               fs::exists(folder / "project/media/variants" / custom / "scoreboard/make_art.py"),
+           "the script that painted a picture stays in the project, out of the game folder");
     expect(fs::exists(trinity / "ppuc/trinity" / runtime::kIniFile) &&
                fs::exists(trinity / "ppuc/trinity" / runtime::kIoBoardsFile),
            "the table folder holds the game folder");
@@ -152,7 +159,9 @@ void testSaveOpenAndPackage()
                hasAsset(again, "music/machine.ogg") && !hasAsset(again, own + "music/machine.ogg"),
            "the variant's and the machine's local files, the machine's copy not as the variant's");
 
-    // What a machine and VPX write is kept; a file put there by hand is the project's.
+    // What a machine and VPX write is kept; a file put there by hand is the project's. A script an
+    // earlier export copied into the game folder goes on the next save.
+    io::writeTextFile(trinity / "ppuc/trinity/scoreboard/make_marks.py", "an old copy");
     fs::create_directories(trinity / "ppuc/trinity/state");
     io::writeTextFile(trinity / "ppuc/trinity/state/memory.txt", "memory");
     fs::create_directories(trinity / "pinmame/nvram");
@@ -177,7 +186,8 @@ void testSaveOpenAndPackage()
     expect(!fs::exists(trinity / "pinmame/altsound/ppuc_trinity/altsound.csv") &&
                fs::exists(trinity / "pupvideos/ppuc_trinity/intro.mp4") &&
                fs::exists(trinity / "ppuc/trinity/state/memory.txt") &&
-               fs::exists(trinity / "pinmame/nvram/ppuc_trinity.nv"),
+               fs::exists(trinity / "pinmame/nvram/ppuc_trinity.nv") &&
+               !fs::exists(trinity / "ppuc/trinity/scoreboard/make_marks.py"),
            "removed what the project no longer has, kept the rest");
 
     // The package: what the table needs, without what playing wrote or what else lies there.
@@ -201,7 +211,8 @@ void testSaveOpenAndPackage()
                    name.find(".gitignore") == std::string::npos &&
                    name.find(".before-backdrop") == std::string::npos &&
                    name.find(".info") == std::string::npos &&
-                   name.find("notes.txt") == std::string::npos,
+                   name.find("notes.txt") == std::string::npos &&
+                   name.find(".py") == std::string::npos,
                "nothing a machine or VPX wrote, nothing the project does not know: " + name);
     }
 

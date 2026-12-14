@@ -632,7 +632,8 @@ RuntimeAssets runtimeAssets(const Game& game, bool projectMedia, bool localElsew
     for (const model::Asset& asset :
          result.resolved.empty() && !hasVariants ? game.assets() : result.resolved) {
         const bool media = model::isProjectMedia(asset.path);
-        if ((media && !projectMedia) || (localElsewhere && isLocalAsset(asset.path))) {
+        if ((media && !projectMedia) || (localElsewhere && isLocalAsset(asset.path)) ||
+            (!projectMedia && isAuthoringFile(asset.path))) {
             continue;
         }
         result.list.push_back(&asset);
@@ -1070,6 +1071,41 @@ OpenResult openProject(const std::filesystem::path& path)
             std::move(imported.messageTexts)};
 }
 
+bool isAuthoringFile(const std::string& path)
+{
+    const std::size_t dot = path.rfind('.');
+    if (dot == std::string::npos || path.find('/', dot) != std::string::npos) {
+        return false;
+    }
+    std::string extension = path.substr(dot + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    static const std::set<std::string> authoring = {
+        // Scripts: ppuc plays Lua, nothing else.
+        "py", "pyc", "sh", "bash", "zsh", "command", "bat", "cmd", "ps1", "pl", "rb",
+        // Spreadsheets and documents to work from.
+        "xlsx", "xls", "ods", "numbers", "docx", "odt",
+        // Sources of pictures, sounds and videos.
+        "psd", "xcf", "kra", "afphoto", "afdesign", "ai", "blend", "aup3", "prproj"};
+    return authoring.count(extension) > 0;
+}
+
+void removeAuthoringFiles(const std::filesystem::path& gameFolder)
+{
+    std::error_code code;
+    std::vector<std::filesystem::path> stale;
+    auto it = std::filesystem::recursive_directory_iterator(
+        gameFolder, std::filesystem::directory_options::skip_permission_denied, code);
+    for (; !code && it != std::filesystem::recursive_directory_iterator(); it.increment(code)) {
+        if (it->is_regular_file(code) && isAuthoringFile(io::utf8FromPath(it->path().filename()))) {
+            stale.push_back(it->path());
+        }
+    }
+    for (const std::filesystem::path& file : stale) {
+        std::filesystem::remove(file, code);
+    }
+}
+
 ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target,
                                    std::vector<std::string>* written)
 {
@@ -1156,7 +1192,7 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
         }
     }
     for (const model::Asset& asset : game.assets()) {
-        if (model::isProjectMedia(asset.path)) {
+        if (model::isProjectMedia(asset.path) || isAuthoringFile(asset.path)) {
             continue;
         }
         const std::optional<std::filesystem::path> file = prepare(asset.path);

@@ -201,6 +201,7 @@ ExportResult exportForVpx(const Game& game, const std::string& variantId,
     const std::string name = variantGameName(game, *variant);
     const std::filesystem::path folder = table.parent_path() / "ppuc" / io::pathFromUtf8(name);
     const Game resolved = runtime::resolveVariant(game, variantId);
+    removeAuthoringFiles(folder);
     result = exportForDistribution(resolved, folder);
     if (!result.ok) {
         return result;

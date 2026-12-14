@@ -33,6 +33,15 @@ without the project.
 An export into a folder that holds the game already keeps what the machine wrote there
 (`state/`). The command line (`ppuc-config`) has each of them; see the end of Table folders.
 
+The author's own files stay in the project and out of every export, game folder and table
+folder. These are:
+- scripts: `.py`, `.sh`, `.bat`, `.ps1` and the like, a script that painted the scoreboard's
+  pictures, say (ppuc plays Lua only);
+- spreadsheets and documents: `.xlsx`, `.ods`, `.docx`;
+- source files of pictures, sounds and videos: `.psd`, `.xcf`, `.kra`, `.blend`.
+
+A copy an older export left in a table folder's game folder goes on the next save.
+
 A save that takes a while (media to copy, table folders to write) shows a progress bar: it
 names what is written now, a file or a table folder, and moves a step for each. The window
 waits until the save is done.

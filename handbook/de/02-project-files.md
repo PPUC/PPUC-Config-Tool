@@ -33,6 +33,16 @@ Spielen, ohne das Projekt.
 Ein Export in einen Ordner, der das Spiel schon enthält, behält, was die Maschine dort geschrieben
 hat (`state/`). Die Kommandozeile (`ppuc-config`) kann jedes davon; siehe das Ende von Tischordner.
 
+Die eigenen Dateien des Autors bleiben im Projekt und aus jedem Export, Spielordner und
+Tischordner heraus. Das sind:
+- Skripte: `.py`, `.sh`, `.bat`, `.ps1` und ähnliche, etwa ein Skript, das die Bilder des
+  Scoreboards gemalt hat (ppuc spielt nur Lua);
+- Tabellen und Dokumente: `.xlsx`, `.ods`, `.docx`;
+- Quelldateien von Bildern, Klängen und Videos: `.psd`, `.xcf`, `.kra`, `.blend`.
+
+Eine Kopie, die ein älterer Export im Spielordner eines Tischordners gelassen hat, verschwindet
+beim nächsten Speichern.
+
 Ein Speichern, das länger dauert (Medien zu kopieren, Tischordner zu schreiben), zeigt einen
 Fortschrittsbalken: Er nennt, was gerade geschrieben wird, eine Datei oder einen Tischordner,
 und rückt für jedes einen Schritt vor. Das Fenster wartet, bis das Speichern fertig ist.
