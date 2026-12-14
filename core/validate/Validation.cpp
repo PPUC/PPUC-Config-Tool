@@ -105,6 +105,13 @@ private:
                               number));
             }
             const std::string type = model::textField(board->fields, "type");
+            // A virtual board is the host's: it has no address switch to set.
+            const Value* isVirtual = board->fields.find("virtual");
+            const bool hardware = !(isVirtual && isVirtual->toBool().value_or(false));
+            if (const text::Message refusal = model::addressRefusal(type, number);
+                hardware && !refusal.empty()) {
+                error(*board, "number", refusal);
+            }
             if (!type.empty() && !model::boardType(type)) {
                 warning(*board, "type",
                         message(QT_TRANSLATE_NOOP(

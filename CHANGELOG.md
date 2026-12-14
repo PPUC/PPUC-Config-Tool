@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A board's address DIP switch: beside a board's `Number` the form draws its ADDRESS switch as it
+  must be set (switches 1 to 4, ON or OFF) and says it in words, following the number and the
+  type. The boards read switches 1 to 3 only, so the numbers are 0 to 7; a higher number is
+  shown in red and is an error of the check. `wiring.md` shows the switch for every board, in
+  place of the selector value.
 - Pack editors on the Media page: `Edit...` (or a double-click) on a PUP pack edits its
   triggers, playlists and screens, on an AltSound pack its `altsound.csv` (with PPUC
   libaltsound's groups, stops, loop points and ducking columns); `Empty Pack...` starts one.

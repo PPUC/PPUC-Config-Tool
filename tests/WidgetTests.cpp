@@ -52,6 +52,7 @@
 #include <filesystem>
 #include <set>
 
+#include "AddressSwitchView.h"
 #include "Appearance.h"
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
@@ -1012,6 +1013,65 @@ void testWiring()
     expect(saved && saved->rfind("# Wiring: minimal", 0) == 0, "as Markdown");
 }
 
+// A board's address switch beside its number, as it must be set, following the number and the
+// type as they are edited; a number the switch cannot be set to is said instead.
+void testAddressSwitch()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string playfield = idOf(*window.game(), ComponentKind::Board, 2);
+    window.selectComponent(playfield);
+    settle();
+    // Found again after each edit: the form may be made anew, the old one hidden until it goes.
+    auto view = [&window] {
+        app::AddressSwitchView* found = nullptr;
+        for (auto* candidate : window.editor()->findChildren<app::AddressSwitchView*>(
+                 QStringLiteral("addressSwitch"))) {
+            found = candidate->isVisibleTo(window.editor()) ? candidate : found;
+        }
+        expect(found != nullptr, "the board's page shows its address switch");
+        return found;
+    };
+    auto states = [view] {
+        QString text;
+        for (const model::AddressSwitch& position : view()->switches()) {
+            text += position.on ? QLatin1Char('1') : QLatin1Char('0');
+        }
+        return text;
+    };
+    expect(states() == QLatin1String("0100") &&
+               view()->caption().contains(QLatin1String("ON 2, OFF 1, 3, 4")) &&
+               view()->caption().contains(QLatin1String("does not read switch 4")),
+           "number 2: switch 2 ON");
+    view()->grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-address-switch.png").string()));
+    field<QSpinBox>(window, "number")->setValue(5);
+    settle();
+    expect(states() == QLatin1String("1010"), "it follows the number: 5 is switches 1 and 3");
+    field<QSpinBox>(window, "number")->setValue(7);
+    settle();
+    expect(states() == QLatin1String("1110"), "7 is switches 1 to 3");
+    auto* type = field<QComboBox>(window, "type");
+    type->setCurrentIndex(type->findText(QStringLiteral("Opto_16")));
+    settle();
+    expect(states() == QLatin1String("1110"), "and the type: an Opto_16 has the same switch");
+    field<QSpinBox>(window, "number")->setValue(9);
+    settle();
+    expect(view()->switches().empty() &&
+               view()->caption().contains(QLatin1String("cannot be set on the address switch")),
+           "9 cannot be set, and it says so");
+    expect(issueListed(window, "cannot be set on the address switch"), "the check reports it");
+
+    const std::string host = idOf(*window.game(), ComponentKind::Board, 6);
+    window.selectComponent(host);
+    settle();
+    expect(view()->switches().empty() &&
+               view()->caption().contains(QLatin1String("no address switch")),
+           "a virtual board has no switch to set");
+}
+
 void testEffectForm()
 {
     app::MainWindow window;
@@ -1380,7 +1440,7 @@ void testHandbook()
         (std::filesystem::temp_directory_path() / "ppuc-config-handbook.png").string()));
 
     // The search keeps the chapters that have the words.
-    handbook->search(QStringLiteral("selector value"));
+    handbook->search(QStringLiteral("Free ports"));
     int shown = 0;
     for (int i = 0; i < handbook->chapterList()->count(); ++i) {
         shown += handbook->chapterList()->item(i)->isHidden() ? 0 : 1;
@@ -3564,6 +3624,7 @@ int main(int argc, char** argv)
     testMedia();
     testSlides();
     testWiring();
+    testAddressSwitch();
     testEffectForm();
     testPlayfield();
     testHandbook();

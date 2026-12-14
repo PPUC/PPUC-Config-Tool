@@ -41,6 +41,7 @@
 #include "MediaPage.h"
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
+#include "AddressSwitchView.h"
 #include "LedEffectPreview.h"
 #include "BlocklyEditor.h"
 #include "BlocklyLua.h"
@@ -672,6 +673,11 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The variant's name, for the tree and the start menu; empty: what it is (the "
                            "ROM, or Custom Game).")},
+        {"board.number",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's address on the bus, 0 to 7, set on the board's DIP "
+                           "switch marked ADDRESS: in binary, switch 1 the lowest bit, ON a 1. "
+                           "Beside it, the switch as it must be set.")},
         {"pwmEffect.name",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The name rules trigger the effect by (ppuc.effectTrigger).")},
@@ -859,7 +865,20 @@ void ComponentEditor::emitEdit(edit::Command command)
 {
     if (!m_filling && m_handler && !command.isEmpty()) {
         m_handler(std::move(command));
+        refreshAddressSwitch();
     }
+}
+
+void ComponentEditor::refreshAddressSwitch()
+{
+    const Component* board = m_game && m_address ? m_game->find(m_id) : nullptr;
+    if (!board || board->kind != ComponentKind::Board) {
+        return;
+    }
+    const Value* isVirtual = board->fields.find("virtual");
+    m_address->setBoard(model::textField(board->fields, "type"),
+                        model::intField(board->fields, "number"),
+                        isVirtual && isVirtual->toBool().value_or(false));
 }
 
 QString ComponentEditor::kindTitle(ComponentKind kind)
@@ -1177,6 +1196,7 @@ void ComponentEditor::rebuild()
     m_issues = nullptr;
     m_overview = nullptr;
     m_form = nullptr;
+    m_address = nullptr;
     m_others = nullptr;
     m_lua = nullptr;
     m_fields = m_layout;
@@ -1365,6 +1385,19 @@ void ComponentEditor::addField(const FieldContext& context)
     }
     label->setToolTip(help);
     label->setBuddy(widget);
+    if (component.kind == ComponentKind::Board && key == "number") {
+        // Beside the number, the address switch as it must be set for it; it follows the
+        // number and the type as they are edited.
+        auto* row = new QWidget(m_content);
+        auto* layout = new QHBoxLayout(row);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(widget, 0, Qt::AlignTop);
+        m_address = new AddressSwitchView(row);
+        layout->addWidget(m_address, 1);
+        m_form->addRow(label, row);
+        refreshAddressSwitch();
+        return;
+    }
     m_form->addRow(label, widget);
 }
 

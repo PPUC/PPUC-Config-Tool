@@ -25,6 +25,25 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::AddressSwitchView</name>
+    <message>
+        <source>A virtual board is the host&apos;s: there is no address switch to set.</source>
+        <translation>Ein virtuelles Board gehört dem Host: Es gibt keinen Adressschalter einzustellen.</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keiner</translation>
+    </message>
+    <message>
+        <source>Set the DIP switch marked ADDRESS on the board: ON %1, OFF %2.</source>
+        <translation>Den DIP-Schalter ADDRESS auf dem Board so einstellen: ON %1, OFF %2.</translation>
+    </message>
+    <message>
+        <source>The board does not read switch %1; leave it OFF.</source>
+        <translation>Das Board liest Schalter %1 nicht; ihn auf OFF lassen.</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::AltSoundPackEditor</name>
     <message>
         <source>AltSound Pack %1</source>
@@ -1557,6 +1576,10 @@
     <message>
         <source>The variant&apos;s name, for the tree and the start menu; empty: what it is (the ROM, or Custom Game).</source>
         <translation>Der Name der Variante, für Baum und Startmenü; leer: was sie ist (das ROM oder Custom Game).</translation>
+    </message>
+    <message>
+        <source>The board&apos;s address on the bus, 0 to 7, set on the board&apos;s DIP switch marked ADDRESS: in binary, switch 1 the lowest bit, ON a 1. Beside it, the switch as it must be set.</source>
+        <translation>Die Adresse des Boards am Bus, 0 bis 7, eingestellt am DIP-Schalter ADDRESS auf dem Board: binär, Schalter 1 das niedrigste Bit, ON eine 1. Daneben der Schalter, wie er eingestellt werden muss.</translation>
     </message>
     <message>
         <source>The name rules trigger the effect by (ppuc.effectTrigger).</source>
@@ -5092,6 +5115,14 @@
     <message>
         <source>a switch matrix on %1 has %2 rows</source>
         <translation>eine Schaltermatrix auf %1 hat %2 Zeilen</translation>
+    </message>
+    <message>
+        <source>board number %1 cannot be set on the address switch of %2: the board does not read switch 4 and would answer as number %3; use 0 to %4</source>
+        <translation>Board-Nummer %1 lässt sich am Adressschalter eines %2 nicht einstellen: Das Board liest Schalter 4 nicht und würde als Nummer %3 antworten; 0 bis %4 verwenden</translation>
+    </message>
+    <message>
+        <source>board number %1 cannot be set on the address switch of %2; use 0 to %3</source>
+        <translation>Board-Nummer %1 lässt sich am Adressschalter eines %2 nicht einstellen; 0 bis %3 verwenden</translation>
     </message>
     <message>
         <source>game</source>

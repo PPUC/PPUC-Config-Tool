@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,6 +50,23 @@ struct BoardType {
     std::optional<MatrixCapacity> lampMatrix;
     // Whether its inputs double as low-power outputs (IO_16_8_1).
     bool inputsAreOutputs = false;
+    // How many of the address DIP switch's positions the firmware reads, from switch 1 up
+    // (io-boards' IOBoardController::initializeBoardIdentity()).
+    int addressBits = 3;
+};
+
+// The address DIP switch: four positions, ADDRESS 1 to 4 on the PCB, read through a resistor
+// ladder on GPIO 28 by every board type. The number is binary with switch 1 the lowest bit and
+// ON a 1. The firmware drops switch 4 (it once turned on USB debugging), so the boards take 0 to
+// 7, as many as the bus has (kMaxBoards in io-boards' PPUCProtocolV2.h); switch 4 stays OFF.
+inline constexpr int kAddressSwitchCount = 4;
+
+struct AddressSwitch {
+    // As printed on the PCB, 1 to 4.
+    int label = 0;
+    bool on = false;
+    // Whether the firmware reads it; one it does not is set OFF.
+    bool read = true;
 };
 
 // What goes on a pin, for the capability checks.
@@ -69,6 +87,16 @@ enum class DeviceUse { Switch, Output, Lamp, LedString };
                                           int rows);
 // How many positions such a matrix has; 0 when the board type cannot run it.
 [[nodiscard]] int matrixPositions(std::string_view boardTypeName, bool lampMatrix, int rows);
+// The highest board number the board type's address switch can be set to. A type the tool does
+// not know is taken to have the address switch every PPUC board has.
+[[nodiscard]] int highestAddress(std::string_view boardTypeName);
+// How the address switch of a board of the type is set for the number, switch 1 first; empty when
+// the number cannot be set on it (addressRefusal() says why).
+[[nodiscard]] std::vector<AddressSwitch> addressSwitches(std::string_view boardTypeName,
+                                                         int64_t number);
+// Why the number cannot be set on the address switch of a board of the type; empty when it can.
+[[nodiscard]] text::Message addressRefusal(std::string_view boardTypeName, int64_t number);
+
 // The connector number of the GPIO, as config-tool counts them ("3"), or "GPIO 5" for a GPIO
 // the board type does not bring out.
 [[nodiscard]] std::string portLabel(std::string_view boardTypeName, int gpio);

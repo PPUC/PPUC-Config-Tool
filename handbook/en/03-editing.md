@@ -64,6 +64,35 @@ kept, and plain values can be changed there.
 A rule's Lua is edited below its fields, with colors, completion and checks; see
 [Rules](08-rules.md).
 
+## A board's address
+
+Every board on the bus answers to its own address, its `Number`. On the board it is set with the
+4-way DIP switch marked ADDRESS (switches 1 to 4, ON at the top). Beside `Number` the form draws
+that switch as it must be set, and says it in words; it follows the number as you change it.
+
+- **Binary:** switch 1 is the lowest bit, ON is a 1. 1 is switch 1 ON, 2 is switch 2, 5 is
+  switches 1 and 3.
+- **0 to 7:** every board type reads switches 1 to 3 only. Switch 4 is not read (it once turned
+  on USB debugging); leave it OFF. The bus takes eight boards as well.
+- **Set it before power-on:** the board reads its address when it starts.
+- **Virtual boards** (`Host-owned (not built)`) have no switch to set.
+
+| Number | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 0 | OFF | OFF | OFF | OFF |
+| 1 | ON | OFF | OFF | OFF |
+| 2 | OFF | ON | OFF | OFF |
+| 3 | ON | ON | OFF | OFF |
+| 4 | OFF | OFF | ON | OFF |
+| 5 | ON | OFF | ON | OFF |
+| 6 | OFF | ON | ON | OFF |
+| 7 | ON | ON | ON | OFF |
+
+A number from 8 up cannot be set: with switch 4 ON the board still answers as the number minus
+8. The form says so in red, and `Issues` lists it as an error. config-tool's documentation lists
+0 to 15, from the time switch 4 still did something. The wiring document
+([Wiring](05-wiring.md)) has the switch for each board, to set it from paper.
+
 ## Back and forward
 
 The arrows at the top of the window, as in a web browser, go back to what was shown before and

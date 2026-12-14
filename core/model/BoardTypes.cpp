@@ -232,4 +232,48 @@ std::string portLabel(std::string_view boardTypeName, int gpio)
     return "GPIO " + std::to_string(gpio);
 }
 
+int highestAddress(std::string_view boardTypeName)
+{
+    const BoardType* type = boardType(boardTypeName);
+    const int bits = type ? type->addressBits : BoardType{}.addressBits;
+    return (1 << bits) - 1;
+}
+
+std::vector<AddressSwitch> addressSwitches(std::string_view boardTypeName, int64_t number)
+{
+    if (!addressRefusal(boardTypeName, number).empty()) {
+        return {};
+    }
+    const BoardType* type = boardType(boardTypeName);
+    const int bits = type ? type->addressBits : BoardType{}.addressBits;
+    std::vector<AddressSwitch> switches;
+    for (int position = 0; position < kAddressSwitchCount; ++position) {
+        switches.push_back({position + 1, ((number >> position) & 1) != 0, position < bits});
+    }
+    return switches;
+}
+
+text::Message addressRefusal(std::string_view boardTypeName, int64_t number)
+{
+    const int highest = highestAddress(boardTypeName);
+    if (number >= 0 && number <= highest) {
+        return {};
+    }
+    const BoardType* type = boardType(boardTypeName);
+    const std::string name = type ? type->name : std::string(boardTypeName);
+    if (number > highest && number < (int64_t{1} << kAddressSwitchCount)) {
+        // The switch has the positions, but the firmware does not read the high ones.
+        return text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "board number %1 cannot be set on the address switch of %2: the "
+                              "board does not read switch 4 and would answer as number %3; use "
+                              "0 to %4"),
+            number, name, number & highest, highest);
+    }
+    return text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                           "board number %1 cannot be set on the address switch "
+                                           "of %2; use 0 to %3"),
+                         number, name, highest);
+}
+
 } // namespace ppucconfig::model

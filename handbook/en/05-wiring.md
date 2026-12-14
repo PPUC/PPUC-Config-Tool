@@ -8,9 +8,11 @@ to keep beside the machine's documents. The command line writes the same:
 It is written from `io-boards.yaml` as the tool generates it, so it lists exactly the devices
 the boards are configured for, no more and no fewer. Disabled devices are not in it.
 
-- **Bus:** every board with its address (the board number) and the selector value to set.
-- **Per board:** its type and address; the switches, outputs, LED strings and matrices on it;
-  and the connectors nothing uses ("Free ports").
+- **Bus:** every board with its address, the board number.
+- **Per board:** its type and address, with the DIP switch marked ADDRESS as it must be set
+  (switches 1 to 4, ON or OFF; see [Editing](03-editing.md)), or why the number cannot be
+  set; the switches, outputs, LED strings and matrices on it; and the connectors nothing uses
+  ("Free ports").
 - **Connectors**, not GPIOs: the numbers printed on the board (on an IO_16_8_1 1-16 for the
   inputs, 17-24 for the outputs, 25 for the LED string). A device on a GPIO the board has no
   connector for is marked **not on a port of this board**.

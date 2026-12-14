@@ -4,8 +4,11 @@
 
 #include "TestSupport.h"
 #include "edit/History.h"
+#include "model/BoardTypes.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/Wiring.h"
+#include "text/Message.h"
+#include "validate/Validation.h"
 
 using namespace ppucconfig;
 using model::Component;
@@ -49,7 +52,13 @@ void boardsAndDevices()
     contains(document, "# Wiring: minimal\n");
     contains(document, "| 1 | Cabinet | IO_16_8_1 |");
     contains(document, "## Board 2: Playfield\n");
-    contains(document, "- Address: 6 (selector value `110`)");
+    // Board 2 has switch 2 ON; the virtual board has no switch to set.
+    contains(document, "- Address: 2, set on the DIP switch marked ADDRESS:\n\n"
+                       "| ADDRESS | 1 | 2 | 3 | 4 |\n| --- | --- | --- | --- | --- |\n"
+                       "| Set to | OFF | **ON** | OFF | OFF |\n\n"
+                       "Switch 1 is the lowest bit, ON is 1. The board does not read switch 4; "
+                       "leave it OFF.\n");
+    contains(document, "- Address: 6\n- **Virtual:**");
     contains(document, "- **Virtual:** declared for the host only.");
     // Switch 22 is on GPIO 3, connector 1 of the board.
     contains(document, "| 1 | 22 | Coin Door Closed |  |");
@@ -122,11 +131,86 @@ void matrices()
     contains(withLamps, "| 12 | 3 | 12 |");
 }
 
+std::string switchesText(const std::vector<model::AddressSwitch>& switches)
+{
+    std::string result;
+    for (const model::AddressSwitch& position : switches) {
+        result += position.on ? '1' : '0';
+        result += position.read ? "" : "-";
+    }
+    return result;
+}
+
+// The address DIP switch for every number and board type, as io-boards reads it: switch 1 the
+// lowest bit, ON a 1, switch 4 not read (IOBoardController::initializeBoardIdentity()).
+void addressSwitches()
+{
+    for (const std::string type : {"", "IO_16_8_1", "IO_16x8_matrix", "Out_8x10", "Opto_16",
+                                   "Future_Board"}) {
+        expect(model::highestAddress(type) == 7, "every board takes 0 to 7: " + type);
+        for (int64_t number = 0; number <= 7; ++number) {
+            const std::vector<model::AddressSwitch> switches =
+                model::addressSwitches(type, number);
+            expect(switches.size() == 4 && model::addressRefusal(type, number).empty(),
+                   "number " + std::to_string(number) + " can be set on " + type);
+            int64_t read = 0;
+            for (std::size_t i = 0; i < switches.size(); ++i) {
+                expect(switches[i].label == static_cast<int>(i) + 1, "labelled 1 to 4");
+                read |= switches[i].on && switches[i].read ? int64_t{1} << i : 0;
+            }
+            expect(read == number && !switches[3].on && !switches[3].read,
+                   "the board reads the number back, switch 4 OFF and not read");
+        }
+        for (const int64_t number : {-1, 8, 9, 15, 16, 255}) {
+            expect(model::addressSwitches(type, number).empty() &&
+                       !model::addressRefusal(type, number).empty(),
+                   "number " + std::to_string(number) + " cannot be set on " + type);
+        }
+    }
+    // The examples of config-tool's documentation, as far as the boards take them.
+    expect(switchesText(model::addressSwitches("IO_16_8_1", 0)) == "0000-", "0: all OFF");
+    expect(switchesText(model::addressSwitches("IO_16_8_1", 1)) == "1000-", "1: switch 1");
+    expect(switchesText(model::addressSwitches("IO_16_8_1", 2)) == "0100-", "2: switch 2");
+    expect(switchesText(model::addressSwitches("IO_16_8_1", 5)) == "1010-", "5: 1 and 3");
+    expect(switchesText(model::addressSwitches("Opto_16", 7)) == "1110-", "7: 1 to 3");
+    expect(text::render(model::addressRefusal("", 9)) ==
+               "board number 9 cannot be set on the address switch of IO_16_8_1: the board does "
+               "not read switch 4 and would answer as number 1; use 0 to 7",
+           "9 says what the board would answer as");
+    expect(text::render(model::addressRefusal("Out_8x10", 16)) ==
+               "board number 16 cannot be set on the address switch of Out_8x10; use 0 to 7",
+           "16 is beyond the switch");
+
+    // The check reports it on the number, for boards with hardware only; wiring.md says it.
+    model::Game game = minimal();
+    edit::History history;
+    const std::string cabinet = idOf(game, ComponentKind::Board, 1);
+    const std::string host = idOf(game, ComponentKind::Board, 6);
+    history.apply(game, edit::setField(game, cabinet, "number", Value::integer(9)));
+    history.apply(game, edit::setField(game, host, "number", Value::integer(12)));
+    int cabinetErrors = 0;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        expect(issue.componentId != host || issue.field != "number",
+               "a virtual board has no switch to set");
+        if (issue.componentId == cabinet && issue.field == "number" &&
+            issue.severity == validate::Severity::Error &&
+            issue.message.find("cannot be set on the address switch") != std::string::npos) {
+            ++cabinetErrors;
+        }
+    }
+    expect(cabinetErrors == 1, "board number 9 is an error");
+    const std::string document = runtime::wiringDocument(game);
+    contains(document, "- Address: 9. **This number cannot be set on the board's address "
+                       "switch:** board number 9 cannot be set");
+    contains(document, "- Address: 12\n- **Virtual:**");
+}
+
 } // namespace
 
 void runWiringTests()
 {
     boardsAndDevices();
     matrices();
+    addressSwitches();
     std::cout << "checked: wiring.md\n";
 }

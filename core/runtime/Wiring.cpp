@@ -127,8 +127,9 @@ public:
         line("## Bus");
         line();
         line("All boards share one RS485 bus to the host. The order along the bus does not matter, "
-             "but each board needs its own address, set with the board selector. The address is "
-             "the board number below.");
+             "but each board needs its own address: the board number below, set in binary on the "
+             "board's DIP switch marked ADDRESS before the board is powered on. Each board's "
+             "section shows how.");
         line();
         if (boards.empty()) {
             line("_This game has no I/O boards._");
@@ -332,20 +333,50 @@ private:
         const bool typeSet = !text(board, "type").empty();
         line(std::string("- Type: ") + (type ? "`" + type->name + "`" : std::string("_unknown_")) +
              (type && !typeSet ? " (not set; libppuc takes a board without a type for one)" : ""));
-        // In binary, at least three digits, as config-tool wrote it.
-        std::string selector;
-        for (int64_t rest = std::max<int64_t>(n, 0); rest > 0; rest /= 2) {
-            selector.insert(selector.begin(), static_cast<char>('0' + rest % 2));
-        }
-        while (selector.size() < 3) {
-            selector.insert(selector.begin(), '0');
-        }
-        line("- Address: " + std::to_string(n) + " (selector value `" + selector + "`)");
-        if (flag(board, "virtual")) {
+        const bool isVirtual = flag(board, "virtual");
+        const std::vector<model::AddressSwitch> address =
+            model::addressSwitches(text(board, "type"), n);
+        if (isVirtual) {
+            line("- Address: " + std::to_string(n));
             line("- **Virtual:** declared for the host only. There is no hardware to build for this "
                  "board.");
+        } else if (address.empty()) {
+            const std::string why = text::render(model::addressRefusal(text(board, "type"), n));
+            line("- Address: " + std::to_string(n) + ". **This number cannot be set on the board's "
+                 "address switch:** " + why + ".");
+        } else {
+            line("- Address: " + std::to_string(n) + ", set on the DIP switch marked ADDRESS:");
         }
         line();
+        if (!isVirtual && !address.empty()) {
+            // The switch as it is set, position by position as printed on the PCB.
+            std::string labels = "| ADDRESS |";
+            std::string rule = "| --- |";
+            std::string positions = "| Set to |";
+            bool unread = false;
+            for (const model::AddressSwitch& position : address) {
+                labels += " " + std::to_string(position.label) + " |";
+                rule += " --- |";
+                positions += position.on ? " **ON** |" : " OFF |";
+                unread = unread || !position.read;
+            }
+            line(labels);
+            line(rule);
+            line(positions);
+            line();
+            if (unread) {
+                std::string unreadLabels;
+                for (const model::AddressSwitch& position : address) {
+                    if (!position.read) {
+                        unreadLabels += (unreadLabels.empty() ? "" : ", ") +
+                                        std::to_string(position.label);
+                    }
+                }
+                line("Switch 1 is the lowest bit, ON is 1. The board does not read switch " +
+                     unreadLabels + "; leave it OFF.");
+                line();
+            }
+        }
 
         const std::vector<Value> switches = onBoard("switches", n);
         if (!switches.empty()) {

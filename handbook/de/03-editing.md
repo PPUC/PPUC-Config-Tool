@@ -71,6 +71,37 @@ in der Datei stehen. Sie bleiben erhalten, und einfache Werte kannst du dort än
 Das Lua einer Regel bearbeitest du unter ihren Feldern, mit Farben, Vervollständigung und
 Prüfungen; siehe [Regeln](08-rules.md).
 
+## Die Adresse eines Boards
+
+Jedes Board am Bus antwortet auf seine eigene Adresse, seine `Nummer`. Auf dem Board stellst du
+sie am vierfachen DIP-Schalter ADDRESS ein (Schalter 1 bis 4, ON oben). Neben `Nummer` zeichnet
+das Formular diesen Schalter, wie er stehen muss, und sagt es in Worten; er folgt der Nummer,
+während du sie änderst.
+
+- **Binär:** Schalter 1 ist das niedrigste Bit, ON ist eine 1. 1 ist Schalter 1 auf ON, 2
+  Schalter 2, 5 die Schalter 1 und 3.
+- **0 bis 7:** Jeder Board-Typ liest nur die Schalter 1 bis 3. Schalter 4 wird nicht gelesen
+  (früher schaltete er USB-Debugging ein); lass ihn auf OFF. Auch der Bus nimmt acht Boards.
+- **Vor dem Einschalten einstellen:** Das Board liest seine Adresse beim Start.
+- **Virtuelle Boards** (`Vom Host (nicht gebaut)`) haben keinen Schalter.
+
+| Nummer | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 0 | OFF | OFF | OFF | OFF |
+| 1 | ON | OFF | OFF | OFF |
+| 2 | OFF | ON | OFF | OFF |
+| 3 | ON | ON | OFF | OFF |
+| 4 | OFF | OFF | ON | OFF |
+| 5 | ON | OFF | ON | OFF |
+| 6 | OFF | ON | ON | OFF |
+| 7 | ON | ON | ON | OFF |
+
+Eine Nummer ab 8 lässt sich nicht einstellen: Mit Schalter 4 auf ON antwortet das Board trotzdem
+als die Nummer minus 8. Das Formular sagt es in Rot, und `Meldungen` listet es als Fehler.
+Die Dokumentation von config-tool nennt 0 bis 15, aus der Zeit, als Schalter 4 noch etwas tat.
+Das Verkabelungsdokument ([Verkabelung](05-wiring.md)) zeigt den Schalter für jedes Board, zum
+Einstellen nach Papier.
+
 ## Zurück und vor
 
 Die Pfeile oben im Fenster gehen wie in einem Webbrowser zurück zu dem, was vorher gezeigt wurde,

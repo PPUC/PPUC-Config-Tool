@@ -10,9 +10,10 @@ Sie wird aus `io-boards.yaml` geschrieben, so wie das Tool es erzeugt, und liste
 Geräte, für die die Boards konfiguriert sind, nicht mehr und nicht weniger. Deaktivierte Geräte
 stehen nicht darin.
 
-- **Bus:** jedes Board mit seiner Adresse (der Board-Nummer) und dem einzustellenden
-  Wahlschalter-Wert.
-- **Pro Board:** sein Typ und seine Adresse; die Schalter, Ausgänge, LED-Strings und Matrizen
+- **Bus:** jedes Board mit seiner Adresse, der Board-Nummer.
+- **Pro Board:** sein Typ und seine Adresse, mit dem DIP-Schalter ADDRESS, wie er stehen muss
+  (Schalter 1 bis 4, ON oder OFF; siehe [Bearbeiten](03-editing.md)), oder warum sich die
+  Nummer nicht einstellen lässt; die Schalter, Ausgänge, LED-Strings und Matrizen
   darauf; und die Anschlüsse, die nichts belegt ("Free ports").
 - **Anschlüsse**, nicht GPIOs: die Nummern, die auf das Board gedruckt sind (auf einem IO_16_8_1
   1-16 für die Eingänge, 17-24 für die Ausgänge, 25 für den LED-String). Ein Gerät an einem GPIO,

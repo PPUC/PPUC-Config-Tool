@@ -3,6 +3,8 @@ set(CMAKE_AUTOMOC ON)
 # The window, as a library of its own so that widget tests can link it (as ColorizingDMD's
 # colorizing_qt_v2_widgets).
 add_library(ppuc_config_widgets STATIC
+    AddressSwitchView.cpp
+    AddressSwitchView.h
     Appearance.cpp
     Appearance.h
     AssetBrowser.cpp

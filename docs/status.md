@@ -58,6 +58,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   switches, outputs and their effects, LED strings with their LEDs and effects, switch and lamp
   matrices with their switches and lamps, DIP switches, rules. Switch groups, coil-GI mappings
   and mechs stay fields of the game, as they were in config-tool.
+- Board addresses (`model::addressSwitches()`): the ADDRESS DIP switch as io-boards reads it,
+  switch 1 the lowest bit and switch 4 not read (`IOBoardController::initializeBoardIdentity()`),
+  the same on every board type; so board numbers are 0 to 7, which is also the bus's
+  `kMaxBoards`. A higher number on a board that is not virtual is an error of the check. The
+  Number field still takes 0 to 255, so that an imported number is shown and reported.
 - game.yaml's blocks are kept as they are, with the switches and coils they name as references
   (`runtime::gameBlockReferences()`); lamps stay numbers.
 - The runtime part: `io-boards.yaml` (unknown keys kept, disabled devices left out,
