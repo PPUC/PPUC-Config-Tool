@@ -117,8 +117,10 @@ struct ExportResult {
 // The runtime part alone, for distribution: no project/, no team/, no history. A target ending
 // in ".zip" is written as a zip, anything else as a folder (a USB stick's game folder). An
 // existing folder is updated: the generated files are replaced, rules/ holds the generated rules
-// only, and everything else in it (a machine's state/) is left alone.
-ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target);
+// only, and everything else in it (a machine's state/) is left alone. `written`, when given,
+// receives the paths in the game folder of the files written there.
+ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target,
+                                   std::vector<std::string>* written = nullptr);
 
 // The bytes of a file of the runtime part, from wherever it is (a zip, a file, memory); nothing
 // when its source cannot be read any more.

@@ -1070,12 +1070,13 @@ OpenResult openProject(const std::filesystem::path& path)
             std::move(imported.messageTexts)};
 }
 
-ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target)
+ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target,
+                                   std::vector<std::string>* written)
 {
     // A project with variants: its default variant's game folder (project/VariantExport.h for
     // another).
     if (!runtime::variants(game).empty()) {
-        return exportForDistribution(runtime::resolveDefault(game), target);
+        return exportForDistribution(runtime::resolveDefault(game), target, written);
     }
     ExportResult result;
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
@@ -1149,6 +1150,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
                 result.setError(text::literal(error));
                 return result;
             }
+            if (written) {
+                written->push_back(generated.path);
+            }
         }
     }
     for (const model::Asset& asset : game.assets()) {
@@ -1163,6 +1167,9 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
             result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
                                           file->string()));
             return result;
+        }
+        if (written) {
+            written->push_back(asset.path);
         }
     }
     result.ok = true;

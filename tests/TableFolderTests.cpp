@@ -180,7 +180,10 @@ void testSaveOpenAndPackage()
                fs::exists(trinity / "pinmame/nvram/ppuc_trinity.nv"),
            "removed what the project no longer has, kept the rest");
 
-    // The package: the table folder in a zip, without what playing wrote.
+    // The package: what the table needs, without what playing wrote or what else lies there.
+    io::writeTextFile(trinity / "ppuc_trinity.vpx.before-backdrop", "an older table");
+    io::writeTextFile(trinity / "ppuc_trinity.info", "VPX's run count");
+    io::writeTextFile(trinity / "ppuc/trinity/notes.txt", "a note");
     const fs::path zip = temporary.path() / "Trinity.zip";
     const project::ExportResult package = project::exportTablePackage(third, custom, trinity, zip);
     expect(package.ok, "the table package is written: " + package.error);
@@ -195,8 +198,24 @@ void testSaveOpenAndPackage()
         expect(name.find("/state/") == std::string::npos &&
                    name.find("/nvram/") == std::string::npos &&
                    name.find("/cache/") == std::string::npos &&
-                   name.find(".gitignore") == std::string::npos,
-               "nothing a machine or VPX wrote: " + name);
+                   name.find(".gitignore") == std::string::npos &&
+                   name.find(".before-backdrop") == std::string::npos &&
+                   name.find(".info") == std::string::npos &&
+                   name.find("notes.txt") == std::string::npos,
+               "nothing a machine or VPX wrote, nothing the project does not know: " + name);
+    }
+
+    // A ROM game's package: its table folder without the ROM, a manufacturer's.
+    const fs::path romZip = temporary.path() / "Minimal.zip";
+    const project::ExportResult romPackage =
+        project::exportTablePackage(third, original, tables / "minimal", romZip);
+    expect(romPackage.ok, "the ROM game's package is written: " + romPackage.error);
+    io::ZipReader romReader(romZip);
+    expect(romReader.isOpen() && romReader.contains("minimal/ppuc/minimal/" +
+                                                    std::string(runtime::kIniFile)),
+           "it holds the game folder");
+    for (const std::string& name : romReader.entryNames()) {
+        expect(name.find("/roms/") == std::string::npos, "but not the ROM: " + name);
     }
 }
 

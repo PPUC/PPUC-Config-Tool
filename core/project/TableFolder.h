@@ -54,13 +54,15 @@ inline constexpr const char* kSharedTable = "shared";
 // Writes a variant's table folder: its game folder in ppuc/<game>/ (exportForDistribution()), the
 // files PinMAME, PUP and B2S look for at their places, and for a custom game <Table>.ppuc.yaml
 // beside each table. What else is in the folder is left alone (VPX's NVRAM, the game's state/).
-// `written`, when given, receives the table folder paths of the files copied there.
+// `written`, when given, receives the table folder paths of the files written there.
 [[nodiscard]] ExportResult writeTable(const model::Game& game, const std::string& variantId,
                                       const std::filesystem::path& folder,
                                       std::vector<std::string>* written = nullptr);
 
 // Writes the table folder, then zips it for others: one folder of the table folder's name in the
-// zip, without what a machine or VPX writes while playing (state/, NVRAM, logs).
+// zip, holding what writeTable() wrote there and nothing else -- not what a machine or VPX writes
+// while playing (state/, NVRAM, logs, <Table>.info), not a file the project does not know (a
+// backup copy of the table), and not the ROM.
 [[nodiscard]] ExportResult exportTablePackage(const model::Game& game, const std::string& variantId,
                                               const std::filesystem::path& folder,
                                               const std::filesystem::path& zip);

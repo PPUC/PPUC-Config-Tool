@@ -393,15 +393,14 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             section->set(derived.key, Value::string(derived.value));
         }
     }
-    result = exportForDistribution(gamePart, folder / "ppuc" / io::pathFromUtf8(name));
+    std::vector<std::string> gameFiles;
+    result = exportForDistribution(gamePart, folder / "ppuc" / io::pathFromUtf8(name), &gameFiles);
     if (!result.ok) {
         return result;
     }
     if (written) {
-        for (const Asset& asset : gamePart.assets()) {
-            if (!model::isProjectMedia(asset.path)) {
-                written->push_back(tablePath(asset.path, name));
-            }
+        for (const std::string& path : gameFiles) {
+            written->push_back("ppuc/" + name + "/" + path);
         }
     }
     for (const Asset& asset : top) {
@@ -424,6 +423,9 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         for (const std::filesystem::path& table : tablesIn(folder)) {
             std::filesystem::path file = table.parent_path() / table.stem();
             file += ".ppuc.yaml";
+            if (written) {
+                written->push_back(io::utf8FromPath(file.filename()));
+            }
             if (io::readTextFile(file) == yaml) {
                 continue;
             }
@@ -442,21 +444,27 @@ ExportResult exportTablePackage(const Game& game, const std::string& variantId,
                                 const std::filesystem::path& folder,
                                 const std::filesystem::path& zip)
 {
-    ExportResult result = writeTable(game, variantId, folder);
+    // What the table needs, as the project writes it: not what else lies in the folder (a copy
+    // kept by hand, VPX's statistics in <Table>.info), nor what playing wrote, nor the ROM (a
+    // manufacturer's, not the project's to pass on; a player brings it as for any table).
+    std::vector<std::string> written;
+    ExportResult result = writeTable(game, variantId, folder, &written);
     if (!result.ok) {
         return result;
     }
+    std::sort(written.begin(), written.end());
+    written.erase(std::unique(written.begin(), written.end()), written.end());
     std::filesystem::path temporary = zip;
     temporary += ".saving";
     const std::string root = io::utf8FromPath(folder.filename());
     {
         io::ZipWriter writer(temporary);
         bool ok = writer.isOpen();
-        for (const std::string& path : filesUnder(folder)) {
+        for (const std::string& path : written) {
             if (!ok) {
                 break;
             }
-            if (isRunFile(path) || endsWithNoCase(path, ".ppuc.yaml.saving")) {
+            if (isRunFile(path) || startsWith(path, "pinmame/roms/")) {
                 continue;
             }
             // Media is stored as it is: it does not compress, and the zip is made sooner.

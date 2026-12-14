@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A table package holds only what the table needs: the files the project writes into the table
+  folder. A backup copy left in the folder, VPX's `<Table>.info`, old files of the game folder
+  and the ROM (a manufacturer's) stay out.
 - Saving shows its progress: a save that takes a while opens a progress bar that names the file
   or table folder being written and moves a step for each, while the window is drawn on.
   `project::SaveOptions::progress` reports the steps; `ppuc-config save` is unchanged.

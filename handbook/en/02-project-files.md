@@ -273,8 +273,12 @@ to export:
   variant's; the coin door switch comes from the machine. Only custom games play in VPX:
   there, PinMAME runs the original ROM itself.
 - **A table package**: the variant's table folder (see Table folders) as a zip to pass on, one
-  folder in it with the table, its backglass, the packs and the game. What VPX or a machine wrote
-  while playing (`cache/`, `user/`, NVRAM, `state/`, logs) is left out. Unzipped beside other
+  folder in it with the table, its backglass, the packs and the game: what the project writes
+  there and nothing else. Left out are:
+  - what VPX or a machine wrote while playing (`cache/`, `user/`, NVRAM, `state/`, logs,
+    `<Table>.info`);
+  - files the project does not know, a backup copy of the table say;
+  - the ROM, which is the manufacturer's: a player brings it, as for any table. Unzipped beside other
   tables, it plays in Visual Pinball X with ppuc's plugin; a machine runs it with ppuc-pinmame.
   The project has to be saved first, since the table folders are beside it.
 

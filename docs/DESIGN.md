@@ -266,8 +266,9 @@ for `ppuc/` beside the table, and ppuc-pinmame is to run the same folder.
   since the last save is read from its old folder, and the save moves that
   folder, game folder and all, to the new name (2026-12-13; an index without
   ids is matched when the project has one variant).
-- **A table package** is the table folder zipped, one folder inside, without
-  what playing writes.
+- **A table package** is the table folder zipped, one folder inside: the files
+  the table's writing wrote there (`writeTable()`'s list), without what playing
+  writes, what else lies in the folder, and the ROM (2026-12-14).
 
 ### 4.4 Components
 

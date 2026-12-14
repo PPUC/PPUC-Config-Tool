@@ -291,9 +291,12 @@ fragt, was exportiert werden soll:
   Maschine. Nur Custom
   Games laufen in VPX: Dort lässt PinMAME das Original-ROM selbst laufen.
 - **Ein Tischpaket**: der Tischordner der Variante (siehe Tischordner) als Zip zum Weitergeben,
-  darin ein Ordner mit dem Tisch, seinem Backglass, den Packs und dem Spiel. Was VPX oder eine
-  Maschine beim Spielen geschrieben hat (`cache/`, `user/`, NVRAM, `state/`, Logs), bleibt
-  draußen. Neben anderen Tischen entpackt, spielt es in Visual Pinball X mit dem Plugin von ppuc;
+  darin ein Ordner mit dem Tisch, seinem Backglass, den Packs und dem Spiel: was das Projekt
+  dorthin schreibt und sonst nichts. Draußen bleiben:
+  - was VPX oder eine Maschine beim Spielen geschrieben hat (`cache/`, `user/`, NVRAM, `state/`,
+    Logs, `<Tisch>.info`);
+  - Dateien, die das Projekt nicht kennt, etwa eine Sicherungskopie des Tischs;
+  - das ROM, es gehört dem Hersteller: ein Spieler bringt es mit, wie bei jedem Tisch. Neben anderen Tischen entpackt, spielt es in Visual Pinball X mit dem Plugin von ppuc;
   eine Maschine lässt es mit ppuc-pinmame laufen. Das Projekt muss vorher gespeichert sein, weil
   die Tischordner neben ihm liegen.
 
