@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -69,7 +70,9 @@ inline constexpr const char* kSharedTable = "shared";
 void readLocalFiles(model::Game& game, const std::filesystem::path& project);
 // Writes every variant's table folder and the machine's local files into the project folder's
 // tables/, removes the local files the project no longer has, and points the assets at their
-// new place.
-[[nodiscard]] SaveResult writeLocalFiles(model::Game& game, const std::filesystem::path& project);
+// new place. `step` is told when each table folder, the machine's local files and the clean-up
+// begin: folderSteps() in ProjectFile.cpp counts them.
+[[nodiscard]] SaveResult writeLocalFiles(model::Game& game, const std::filesystem::path& project,
+                                         const std::function<void(text::Message)>& step = {});
 
 } // namespace ppucconfig::project

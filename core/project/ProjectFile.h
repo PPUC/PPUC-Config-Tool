@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -40,6 +41,14 @@ inline constexpr const char* kProjectFormatName = "PPUC config tool project";
 inline constexpr int64_t kProjectFormatVersion = 1;
 inline constexpr const char* kProjectExtension = ".ppuc";
 
+// How far a save is: `done` of `total` steps are finished, and `step` is what it does now. The
+// total is known before the first step and does not change; the last report has done == total.
+struct SaveProgress {
+    int done = 0;
+    int total = 0;
+    text::Message step;
+};
+
 struct SaveOptions {
     // Written into the manifest, for people and support.
     std::string toolVersion;
@@ -47,6 +56,9 @@ struct SaveOptions {
     std::string author;
     // The time of the save in UTC milliseconds; 0 takes the clock.
     int64_t nowMs = 0;
+    // Told of each step of the save, on the thread that saves: a step is a generated part, an
+    // asset, the components, a table folder. Empty for none.
+    std::function<void(const SaveProgress&)> progress;
 };
 
 struct SaveResult {

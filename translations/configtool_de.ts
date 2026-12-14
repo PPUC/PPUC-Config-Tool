@@ -2870,6 +2870,10 @@
         <translation>Als Projektordner speichern (ein leerer Ordner oder ein Projektordner)</translation>
     </message>
     <message>
+        <source>Saving</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
         <source>Cannot Save</source>
         <translation>Speichern nicht möglich</translation>
     </message>
@@ -5225,6 +5229,14 @@
         <translation>%1 wurde seit dem letzten Speichern außerhalb des Config Tools geändert. Es zählt das Projekt: Speichern schreibt die Datei wieder aus dem Projekt.</translation>
     </message>
     <message>
+        <source>Writing the generated configuration</source>
+        <translation>Schreibe die erzeugte Konfiguration</translation>
+    </message>
+    <message>
+        <source>Writing %1</source>
+        <translation>Schreibe %1</translation>
+    </message>
+    <message>
         <source>asset %1 was left out: its name is taken or not allowed</source>
         <translation>Datei %1 wurde weggelassen: ihr Name ist vergeben oder nicht erlaubt</translation>
     </message>
@@ -5233,12 +5245,28 @@
         <translation>Datei %1 kann nicht gelesen werden</translation>
     </message>
     <message>
+        <source>Writing the components</source>
+        <translation>Schreibe die Teile</translation>
+    </message>
+    <message>
+        <source>Writing the manifest</source>
+        <translation>Schreibe das Manifest</translation>
+    </message>
+    <message>
         <source>%1 is a file, not a folder</source>
         <translation>%1 ist eine Datei, kein Ordner</translation>
     </message>
     <message>
         <source>%1 holds files but no project: choose an empty folder or a project folder</source>
         <translation>%1 enthält Dateien, aber kein Projekt: Wähle einen leeren Ordner oder einen Projektordner</translation>
+    </message>
+    <message>
+        <source>Generating the configuration and the rules</source>
+        <translation>Erzeuge die Konfiguration und die Regeln</translation>
+    </message>
+    <message>
+        <source>Replacing %1</source>
+        <translation>Ersetze %1</translation>
     </message>
     <message>
         <source>cannot replace %1</source>
@@ -5927,6 +5955,18 @@
     <message>
         <source>no such variant</source>
         <translation>diese Variante gibt es nicht</translation>
+    </message>
+    <message>
+        <source>Writing the table folder %1</source>
+        <translation>Schreibe den Tischordner %1</translation>
+    </message>
+    <message>
+        <source>Writing the machine&apos;s local files</source>
+        <translation>Schreibe die lokalen Dateien der Maschine</translation>
+    </message>
+    <message>
+        <source>Removing what the project no longer has</source>
+        <translation>Entferne, was das Projekt nicht mehr hat</translation>
     </message>
     <message>
         <source>the project has no enabled variant</source>

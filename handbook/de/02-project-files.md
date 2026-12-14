@@ -33,6 +33,10 @@ Spielen, ohne das Projekt.
 Ein Export in einen Ordner, der das Spiel schon enthält, behält, was die Maschine dort geschrieben
 hat (`state/`). Die Kommandozeile (`ppuc-config`) kann jedes davon; siehe das Ende von Tischordner.
 
+Ein Speichern, das länger dauert (Medien zu kopieren, Tischordner zu schreiben), zeigt einen
+Fortschrittsbalken: Er nennt, was gerade geschrieben wird, eine Datei oder einen Tischordner,
+und rückt für jedes einen Schritt vor. Das Fenster wartet, bis das Speichern fertig ist.
+
 ### Projektordner
 
 Ein Projekt kann auch ein Ordner sein: die entpackte Projektdatei, dieselben Einträge als Dateien.

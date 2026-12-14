@@ -530,9 +530,15 @@ void readLocalFiles(Game& game, const std::filesystem::path& project)
     }
 }
 
-SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
+SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project,
+                           const std::function<void(text::Message)>& step)
 {
     SaveResult result;
+    const auto begin = [&](text::Message message) {
+        if (step) {
+            step(std::move(message));
+        }
+    };
     const std::filesystem::path tables = tablesFolder(project);
     std::error_code code;
     std::filesystem::create_directories(tables, code);
@@ -612,6 +618,8 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
         const std::string gameName = variantGameName(game, *variant);
         const std::filesystem::path folder = tables / io::pathFromUtf8(name);
         now.variants[name] = {variant->id, gameName};
+        begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Writing the table folder %1"),
+                            name));
         std::vector<std::string> written;
         // What the generator says of the game is the project's to say, not the table's.
         const ExportResult table = writeTable(game, variant->id, folder, &written);
@@ -637,6 +645,8 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
         }
     }
     // The machine's local files, kept at their game folder paths.
+    begin(text::message(
+        QT_TRANSLATE_NOOP("ppucconfig::core", "Writing the machine's local files")));
     const std::filesystem::path shared = tables / kSharedTable;
     for (const Asset& asset : game.assets()) {
         if (model::isProjectMedia(asset.path) || !isLocalFile(asset.path)) {
@@ -653,6 +663,8 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project)
     }
 
     // What the project no longer has: a file removed, or the table folder of a renamed variant.
+    begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "Removing what the project no longer has")));
     for (const auto* lists : {&before.own, &before.placed}) {
         for (const auto& [table, files] : *lists) {
             const std::filesystem::path folder = tables / io::pathFromUtf8(table);

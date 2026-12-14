@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Saving shows its progress: a save that takes a while opens a progress bar that names the file
+  or table folder being written and moves a step for each, while the window is drawn on.
+  `project::SaveOptions::progress` reports the steps; `ppuc-config save` is unchanged.
 - A board's address DIP switch: beside a board's `Number` the form draws its ADDRESS switch as it
   must be set (switches 1 to 4, ON or OFF) and says it in words, following the number and the
   type. The boards read switches 1 to 3 only, so the numbers are 0 to 7; a higher number is

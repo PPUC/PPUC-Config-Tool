@@ -327,6 +327,50 @@ void testProjectFolder()
 
 // AGENTS.md and the skills for a game's repository: built in, filled in, AGENTS.md never
 // overwritten, the skills again on --update.
+// The progress a save reports: the same total throughout, done counting up from 0 by one a
+// step, and done == total last. In a project file every asset is a step of its own; a project
+// folder writes its local files (the ROM among them) in one step into tables/.
+void checkSaveProgress(const std::filesystem::path& path, const std::string& what,
+                       const std::string& romStep)
+{
+    model::Game game = openGame(test::fixture("minimal-game"));
+    std::vector<project::SaveProgress> reports;
+    project::SaveOptions saving = options("alice");
+    saving.progress = [&](const project::SaveProgress& step) { reports.push_back(step); };
+    expect(project::saveProject(game, path, saving).ok, what + ": saves");
+    expect(reports.size() >= 2, what + ": reports its steps");
+    if (reports.size() < 2) {
+        return;
+    }
+    const int total = reports.front().total;
+    expect(total > 0 && static_cast<int>(reports.size()) == total + 1,
+           what + ": one report a step and one at the end");
+    bool counted = true;
+    for (std::size_t i = 0; i < reports.size(); ++i) {
+        counted = counted && reports[i].total == total && reports[i].done == static_cast<int>(i);
+    }
+    expect(counted, what + ": the total stays, and done counts every step");
+    expect(reports.back().done == total && reports.back().step.empty(), what + ": done last");
+    expect(std::any_of(reports.begin(), reports.end(),
+                       [&](const project::SaveProgress& step) {
+                           return text::render(step.step) == romStep;
+                       }),
+           what + ": the ROM is written in the step \"" + romStep + "\"");
+}
+
+void testSaveProgress()
+{
+    test::TemporaryFolder folder;
+    checkSaveProgress(folder.path() / "minimal.ppuc", "a project file",
+                      "Writing pinmame/roms/minimal.zip");
+    checkSaveProgress(folder.path() / "minimal", "a project folder",
+                      "Writing the machine's local files");
+    // Without a listener, nothing is told and the save is the same.
+    model::Game game = openGame(test::fixture("minimal-game"));
+    expect(project::saveProject(game, folder.path() / "quiet.ppuc", options("alice")).ok,
+           "saves without a listener");
+}
+
 void testAgentFiles()
 {
     const std::vector<project::AgentFile> files = project::agentFiles("Dirty Harry", "Dirty_Harry");
@@ -381,4 +425,5 @@ void runProjectFileTests()
     testNewerFormatIsRefused();
     testProjectMediaStayInTheProject();
     testProjectFolder();
+    testSaveProgress();
 }

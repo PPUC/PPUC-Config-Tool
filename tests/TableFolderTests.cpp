@@ -2,6 +2,7 @@
 
 #include "TestSupport.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "edit/History.h"
@@ -96,8 +97,20 @@ void testSaveOpenAndPackage()
 
     test::TemporaryFolder temporary;
     const fs::path folder = temporary.path() / "Minimal";
-    const project::SaveResult saved = project::saveProject(game, folder, {});
+    project::SaveOptions saving;
+    std::vector<project::SaveProgress> reports;
+    saving.progress = [&](const project::SaveProgress& step) { reports.push_back(step); };
+    const project::SaveResult saved = project::saveProject(game, folder, saving);
     expect(saved.ok, "the project folder saves: " + saved.error);
+    // Every table folder is a step of the save, counted in its total.
+    expect(!reports.empty() && static_cast<int>(reports.size()) == reports.front().total + 1 &&
+               reports.back().done == reports.back().total,
+           "the save reports each of its steps");
+    expect(std::count_if(reports.begin(), reports.end(),
+                         [](const project::SaveProgress& step) {
+                             return step.step.pattern == "Writing the table folder %1";
+                         }) == static_cast<long>(runtime::variants(game).size()),
+           "a step for each variant's table folder");
 
     // Nothing local among the project's files.
     expect(!fs::exists(folder / "music") && !fs::exists(folder / "pup") &&

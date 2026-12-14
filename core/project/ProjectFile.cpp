@@ -570,16 +570,90 @@ bool isLocalAsset(const std::string& path)
     return !model::isProjectMedia(path) && isLocalFile(path);
 }
 
-// Writes the runtime part into a zip: the generated files and the assets.
+// Counts the steps of a save and tells SaveOptions::progress of each.
+class SaveSteps {
+public:
+    SaveSteps(const SaveOptions& options, int total) : m_report(options.progress), m_total(total)
+    {
+    }
+
+    // The next step begins: reported with the steps finished before it.
+    void begin(text::Message step)
+    {
+        if (m_report) {
+            m_report({std::min(m_done, m_total), m_total, std::move(step)});
+        }
+        ++m_done;
+    }
+
+    // All is written.
+    void finish()
+    {
+        m_done = m_total;
+        if (m_report) {
+            m_report({m_total, m_total, {}});
+        }
+    }
+
+private:
+    const std::function<void(const SaveProgress&)>& m_report;
+    int m_total;
+    int m_done = 0;
+};
+
+// The assets the runtime part of a zip holds, in the order they are written.
 // The project's own media (model::isProjectMedia()) only with `projectMedia`: a project file has
 // them, an export does not.
 // Local files only without `localElsewhere`: a project folder keeps them in its tables/.
-// `Result` is a SaveResult or an ExportResult: its error and issues are set.
-template <typename Result>
-bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part, const Game& game,
-                         AssetSources& sources, Result& result, bool projectMedia,
-                         bool localElsewhere = false)
+struct RuntimeAssets {
+    // A project with variants: the game folder of its default variant (its own files at their
+    // place), and every project medium, the variants' files among them.
+    std::vector<model::Asset> resolved;
+    std::vector<const model::Asset*> list;
+};
+
+RuntimeAssets runtimeAssets(const Game& game, bool projectMedia, bool localElsewhere)
 {
+    RuntimeAssets result;
+    const bool hasVariants = !runtime::variants(game).empty();
+    if (projectMedia && hasVariants) {
+        const Game resolved = runtime::resolveDefault(game);
+        for (const model::Asset& asset : resolved.assets()) {
+            if (!model::isProjectMedia(asset.path)) {
+                result.resolved.push_back(asset);
+            }
+        }
+        for (const model::Asset& asset : game.assets()) {
+            if (model::isProjectMedia(asset.path)) {
+                result.resolved.push_back(asset);
+            }
+        }
+    }
+    for (const model::Asset& asset :
+         result.resolved.empty() && !hasVariants ? game.assets() : result.resolved) {
+        const bool media = model::isProjectMedia(asset.path);
+        if ((media && !projectMedia) || (localElsewhere && isLocalAsset(asset.path))) {
+            continue;
+        }
+        result.list.push_back(&asset);
+    }
+    std::sort(result.list.begin(), result.list.end(),
+              [](const model::Asset* a, const model::Asset* b) { return a->path < b->path; });
+    return result;
+}
+
+// Writes the runtime part into a zip: the generated files and the assets (runtimeAssets()).
+// `Result` is a SaveResult or an ExportResult: its error and issues are set. With `steps`, the
+// generated files are one step and every asset one more.
+template <typename Result>
+bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part,
+                         const RuntimeAssets& assets, AssetSources& sources, Result& result,
+                         SaveSteps* steps = nullptr)
+{
+    if (steps) {
+        steps->begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                     "Writing the generated configuration")));
+    }
     std::set<std::string> written;
     for (const runtime::GeneratedFile& file : part.files) {
         if (!writer.add(file.path, file.bytes)) {
@@ -588,34 +662,12 @@ bool writeRuntimeEntries(EntrySink& writer, const runtime::RuntimePart& part, co
         }
         written.insert(file.path);
     }
-    // A project with variants: the game folder of its default variant (its own files at their
-    // place), and every project medium, the variants' files among them.
-    std::vector<model::Asset> resolvedAssets;
-    if (projectMedia && !runtime::variants(game).empty()) {
-        const Game resolved = runtime::resolveDefault(game);
-        for (const model::Asset& asset : resolved.assets()) {
-            if (!model::isProjectMedia(asset.path)) {
-                resolvedAssets.push_back(asset);
-            }
+    for (const model::Asset* asset : assets.list) {
+        if (steps) {
+            steps->begin(
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Writing %1"), asset->path));
         }
-        for (const model::Asset& asset : game.assets()) {
-            if (model::isProjectMedia(asset.path)) {
-                resolvedAssets.push_back(asset);
-            }
-        }
-    }
-    std::vector<const model::Asset*> assets;
-    for (const model::Asset& asset :
-         resolvedAssets.empty() && runtime::variants(game).empty() ? game.assets() : resolvedAssets) {
-        assets.push_back(&asset);
-    }
-    std::sort(assets.begin(), assets.end(),
-              [](const model::Asset* a, const model::Asset* b) { return a->path < b->path; });
-    for (const model::Asset* asset : assets) {
         const bool media = model::isProjectMedia(asset->path);
-        if ((media && !projectMedia) || (localElsewhere && isLocalAsset(asset->path))) {
-            continue;
-        }
         if (!io::zipEntryIsSafe(asset->path) || (startsWith(asset->path, kProjectFolder) && !media) ||
             startsWith(asset->path, kTeamFolder) || !written.insert(asset->path).second) {
             result.addIssue(text::message(
@@ -790,20 +842,28 @@ std::string manifestEntry(const Game& game, const runtime::RuntimePart& part,
     return io::writeJson(manifest);
 }
 
+// The steps of writeProject(): the generated files, every asset, the components, the manifest.
+int projectSteps(const RuntimeAssets& assets)
+{
+    return static_cast<int>(assets.list.size()) + 3;
+}
+
 template <typename Write>
 bool writeProject(EntrySink& sink, Game& game, const runtime::RuntimePart& part,
-                  const SaveOptions& options, AssetSources& sources, SaveResult& result,
-                  Write finish, bool localElsewhere = false)
+                  const RuntimeAssets& assets, const SaveOptions& options, AssetSources& sources,
+                  SaveResult& result, SaveSteps& steps, Write finish)
 {
-    if (!writeRuntimeEntries(sink, part, game, sources, result, true, localElsewhere)) {
+    if (!writeRuntimeEntries(sink, part, assets, sources, result, &steps)) {
         return false;
     }
+    steps.begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Writing the components")));
     for (const auto& [name, bytes] : projectEntries(game)) {
         if (!sink.add(name, bytes)) {
             result.setError(text::literal(sink.error()));
             return false;
         }
     }
+    steps.begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Writing the manifest")));
     if (!sink.add(kManifest, manifestEntry(game, part, options, sink.written())) || !finish()) {
         result.setError(text::literal(sink.error()));
         return false;
@@ -839,9 +899,16 @@ std::set<std::string> folderEntries(const std::filesystem::path& folder)
     return entries;
 }
 
+// The steps of a project folder's save after writeProject(): a table folder per variant, the
+// machine's local files and the clean-up (project/TableFolder.h, writeLocalFiles()).
+int folderSteps(const Game& game)
+{
+    return static_cast<int>(runtime::variants(game).size()) + 2;
+}
+
 SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
                              const SaveOptions& options, const runtime::RuntimePart& part,
-                             SaveResult result)
+                             const RuntimeAssets& assets, SaveSteps& steps, SaveResult result)
 {
     std::error_code code;
     if (std::filesystem::exists(folder, code) && !std::filesystem::is_directory(folder, code)) {
@@ -864,12 +931,13 @@ SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
 
     AssetSources sources;
     FolderEntrySink sink(folder);
-    if (!writeProject(
-            sink, game, part, options, sources, result, [] { return true; }, true)) {
+    if (!writeProject(sink, game, part, assets, options, sources, result, steps,
+                      [] { return true; })) {
         return result;
     }
     // The local files into tables/, before the files they may come from are removed below.
-    SaveResult local = writeLocalFiles(game, folder);
+    SaveResult local =
+        writeLocalFiles(game, folder, [&](text::Message step) { steps.begin(std::move(step)); });
     sources.closeAll();
     for (const text::Message& issue : local.issueTexts) {
         result.addIssue(issue);
@@ -900,6 +968,7 @@ SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
         asset.sourceEntry.clear();
         asset.bytes.reset();
     }
+    steps.finish();
     result.ok = true;
     return result;
 }
@@ -915,12 +984,20 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
         stamp(component, options, time, result.stamped);
     }
 
+    // Every step is counted before the first: the generation, writeProject()'s, and a project
+    // folder's table folders or a project file's replacement.
+    const bool folder = !hasProjectExtension(path);
+    const RuntimeAssets assets = runtimeAssets(game, true, folder);
+    SaveSteps steps(options, 1 + projectSteps(assets) + (folder ? folderSteps(game) : 1));
+
+    steps.begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "Generating the configuration and the rules")));
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
     result.issues = part.issues;
     result.issueTexts = part.issueTexts;
 
-    if (!hasProjectExtension(path)) {
-        return saveProjectFolder(game, path, options, part, std::move(result));
+    if (folder) {
+        return saveProjectFolder(game, path, options, part, assets, steps, std::move(result));
     }
 
     std::filesystem::path temporary = path;
@@ -933,13 +1010,15 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
             return result;
         }
         ZipEntrySink sink(writer);
-        if (!writeProject(sink, game, part, options, sources, result,
+        if (!writeProject(sink, game, part, assets, options, sources, result, steps,
                           [&] { return writer.finish(); })) {
             return result;
         }
     }
     // Every asset source is closed before the file it may have come from is replaced.
     sources.closeAll();
+    steps.begin(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Replacing %1"),
+                              io::utf8FromPath(path.filename())));
     std::error_code code;
     std::filesystem::rename(temporary, path, code);
     if (code) {
@@ -954,6 +1033,7 @@ SaveResult saveProject(Game& game, const std::filesystem::path& path, const Save
         asset.sourceFile.clear();
         asset.bytes.reset();
     }
+    steps.finish();
     result.ok = true;
     return result;
 }
@@ -1013,7 +1093,8 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
             io::ZipWriter writer(temporary);
             ZipEntrySink sink(writer);
             if (!writer.isOpen() ||
-                !writeRuntimeEntries(sink, part, game, sources, result, false) ||
+                !writeRuntimeEntries(sink, part, runtimeAssets(game, false, false), sources,
+                                     result) ||
                 !writer.finish()) {
                 if (result.error.empty()) {
                     result.setError(text::literal(writer.error()));

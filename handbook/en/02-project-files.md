@@ -33,6 +33,10 @@ without the project.
 An export into a folder that holds the game already keeps what the machine wrote there
 (`state/`). The command line (`ppuc-config`) has each of them; see the end of Table folders.
 
+A save that takes a while (media to copy, table folders to write) shows a progress bar: it
+names what is written now, a file or a table folder, and moves a step for each. The window
+waits until the save is done.
+
 ### Project folders
 
 A project can also be a folder: the project file unpacked, the same entries as files. It is meant

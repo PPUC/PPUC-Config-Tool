@@ -259,6 +259,8 @@ private:
     bool m_sessionEnabled = false;
     // While addVariantFromPath() loads a game: setGame() keeps it here instead of opening it.
     bool m_loadingVariant = false;
+    // A save is running (saveTo()): it handles events while it writes.
+    bool m_saving = false;
     std::optional<model::Game> m_loadedVariant;
 
     std::optional<model::Game> m_game;

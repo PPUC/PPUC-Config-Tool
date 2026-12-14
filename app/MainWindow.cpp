@@ -39,6 +39,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProgressDialog>
 #include <QSettings>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -1602,7 +1603,8 @@ bool MainWindow::saveAsFolder()
 
 bool MainWindow::saveTo(const std::filesystem::path& path)
 {
-    if (!m_game) {
+    // A save runs the event loop at each step (below): not a second save from in there.
+    if (!m_game || m_saving) {
         return false;
     }
     // Over a change another program made since it was opened or saved here: only when asked.
@@ -1623,9 +1625,33 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     project::SaveOptions options;
     options.toolVersion = PPUC_CONFIG_VERSION;
     options.author = toUtf8(authorName());
+    // The save runs here, on the window's thread, which alone touches the game; at each step the
+    // bar moves and the events are handled, so the window is drawn and does not hang. The dialog
+    // is modal, so nothing else is edited meanwhile, and it appears only for a save that takes
+    // a while. The watcher is quiet: what changes on disk now is this save's own writing.
+    QProgressDialog progress(this);
+    progress.setObjectName(QStringLiteral("saveProgress"));
+    progress.setWindowTitle(tr("Saving"));
+    progress.setWindowModality(Qt::ApplicationModal);
+    progress.setCancelButton(nullptr);
+    progress.setAutoClose(false);
+    progress.setAutoReset(false);
+    progress.setMinimumDuration(400);
+    progress.setMinimumWidth(420);
+    options.progress = [&progress](const project::SaveProgress& step) {
+        progress.setMaximum(std::max(step.total, 1));
+        if (!step.step.empty()) {
+            progress.setLabelText(translated(step.step));
+        }
+        progress.setValue(step.done);
+    };
+    m_saving = true;
+    const QSignalBlocker quiet(m_diskWatcher);
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const project::SaveResult saved = project::saveProject(*m_game, path, options);
     QApplication::restoreOverrideCursor();
+    progress.close();
+    m_saving = false;
     if (!saved.ok) {
         QMessageBox::critical(this, tr("Cannot Save"), translated(saved.errorText, saved.error));
         return false;
@@ -3182,6 +3208,11 @@ bool MainWindow::maySwitchAway()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    // Not while a save runs the event loop (saveTo()).
+    if (m_saving) {
+        event->ignore();
+        return;
+    }
     // The open project files are opened again at the next start; first every unsaved project
     // is asked about.
     saveSession();
