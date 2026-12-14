@@ -989,7 +989,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"romSpeed", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Speed set by the ROM")},
         {"pollEvents", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Polled for switches")},
         {"slowSwitches", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Slow switches")},
-        {"firstInChain", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "First in chain")},
+        {"firstInChain", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Polled as first in chain")},
         {"virtual", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Host-owned (not built)")},
         {"ledType", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "LED type")},
         {"brightness", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Brightness")},

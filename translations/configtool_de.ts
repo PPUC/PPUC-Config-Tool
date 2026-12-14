@@ -648,8 +648,8 @@
         <translation>Langsame Schalter</translation>
     </message>
     <message>
-        <source>First in chain</source>
-        <translation>Erstes in der Kette</translation>
+        <source>Polled as first in chain</source>
+        <translation>Als Erstes in der Kette abgefragt</translation>
     </message>
     <message>
         <source>Host-owned (not built)</source>
