@@ -42,6 +42,7 @@
 #include "PlayfieldPage.h"
 #include "SlideEditor.h"
 #include "AddressSwitchView.h"
+#include "BoardPicture.h"
 #include "LedEffectPreview.h"
 #include "BlocklyEditor.h"
 #include "BlocklyLua.h"
@@ -871,14 +872,19 @@ void ComponentEditor::emitEdit(edit::Command command)
 
 void ComponentEditor::refreshAddressSwitch()
 {
-    const Component* board = m_game && m_address ? m_game->find(m_id) : nullptr;
+    const Component* board = m_game && (m_address || m_boardPicture) ? m_game->find(m_id) : nullptr;
     if (!board || board->kind != ComponentKind::Board) {
         return;
     }
     const Value* isVirtual = board->fields.find("virtual");
-    m_address->setBoard(model::textField(board->fields, "type"),
-                        model::intField(board->fields, "number"),
-                        isVirtual && isVirtual->toBool().value_or(false));
+    const bool virtualBoard = isVirtual && isVirtual->toBool().value_or(false);
+    if (m_address) {
+        m_address->setBoard(model::textField(board->fields, "type"),
+                            model::intField(board->fields, "number"), virtualBoard);
+    }
+    if (m_boardPicture) {
+        m_boardPicture->setBoard(model::textField(board->fields, "type"), virtualBoard);
+    }
 }
 
 QString ComponentEditor::kindTitle(ComponentKind kind)
@@ -1197,6 +1203,7 @@ void ComponentEditor::rebuild()
     m_overview = nullptr;
     m_form = nullptr;
     m_address = nullptr;
+    m_boardPicture = nullptr;
     m_others = nullptr;
     m_lua = nullptr;
     m_fields = m_layout;
@@ -1395,6 +1402,18 @@ void ComponentEditor::addField(const FieldContext& context)
         m_address = new AddressSwitchView(row);
         layout->addWidget(m_address, 1);
         m_form->addRow(label, row);
+        refreshAddressSwitch();
+        return;
+    }
+    if (component.kind == ComponentKind::Board && key == "type") {
+        // Below the type, a photo of such a board; it follows the type as it is edited.
+        auto* column = new QWidget(m_content);
+        auto* layout = new QVBoxLayout(column);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(widget);
+        m_boardPicture = new BoardPicture(column);
+        layout->addWidget(m_boardPicture);
+        m_form->addRow(label, column);
         refreshAddressSwitch();
         return;
     }

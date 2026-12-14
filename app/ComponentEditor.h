@@ -175,6 +175,7 @@ private:
     QFormLayout* m_form = nullptr;
     // A board's address switch beside its number; refreshed after each edit.
     class AddressSwitchView* m_address = nullptr;
+    class BoardPicture* m_boardPicture = nullptr;
     void refreshAddressSwitch();
     QTableWidget* m_others = nullptr;
     LuaEditor* m_lua = nullptr;

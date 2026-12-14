@@ -64,6 +64,12 @@ kept, and plain values can be changed there.
 A rule's Lua is edited below its fields, with colors, completion and checks; see
 [Rules](08-rules.md).
 
+## A board's type
+
+Below a board's `Type` the form shows a photo of such a board: IO_16_8_1, IO_16x8_matrix,
+Opto_16 or Out_8x10. It tells the boards apart and shows where the ADDRESS switch and the
+connectors are. Click it to see it large and zoom in. A virtual board shows none.
+
 ## A board's address
 
 Every board on the bus answers to its own address, its `Number`. On the board it is set with the

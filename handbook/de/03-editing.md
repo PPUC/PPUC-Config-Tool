@@ -71,6 +71,13 @@ in der Datei stehen. Sie bleiben erhalten, und einfache Werte kannst du dort än
 Das Lua einer Regel bearbeitest du unter ihren Feldern, mit Farben, Vervollständigung und
 Prüfungen; siehe [Regeln](08-rules.md).
 
+## Der Typ eines Boards
+
+Unter dem `Typ` eines Boards zeigt das Formular ein Foto eines solchen Boards: IO_16_8_1,
+IO_16x8_matrix, Opto_16 oder Out_8x10. Es unterscheidet die Boards und zeigt, wo der Schalter
+ADDRESS und die Anschlüsse sitzen. Ein Klick zeigt es groß zum Zoomen. Ein virtuelles Board zeigt
+keins.
+
 ## Die Adresse eines Boards
 
 Jedes Board am Bus antwortet auf seine eigene Adresse, seine `Nummer`. Auf dem Board stellst du

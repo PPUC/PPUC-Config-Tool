@@ -53,6 +53,7 @@
 #include <set>
 
 #include "AddressSwitchView.h"
+#include "BoardPicture.h"
 #include "Appearance.h"
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
@@ -1034,6 +1035,24 @@ void testAddressSwitch()
         expect(found != nullptr, "the board's page shows its address switch");
         return found;
     };
+    auto picture = [&window] {
+        app::BoardPicture* found = nullptr;
+        for (auto* candidate : window.editor()->findChildren<app::BoardPicture*>(
+                 QStringLiteral("boardPicture"))) {
+            found = candidate->isVisibleTo(window.editor()) || !found ? candidate : found;
+        }
+        expect(found != nullptr, "the board's page has a place for its photo");
+        return found;
+    };
+    for (const model::BoardType& type : model::boardTypes()) {
+        expect(!app::BoardPicture::photo(type.name).isNull(), "a photo of every board type: " +
+                                                                  type.name);
+    }
+    const std::string shown = model::boardType(
+        model::textField(window.game()->find(playfield)->fields, "type"))->name;
+    expect(picture()->isVisibleTo(window.editor()) &&
+               picture()->shownType() == QString::fromStdString(shown),
+           "the photo of the board's type");
     auto states = [view] {
         QString text;
         for (const model::AddressSwitch& position : view()->switches()) {
@@ -1057,6 +1076,7 @@ void testAddressSwitch()
     type->setCurrentIndex(type->findText(QStringLiteral("Opto_16")));
     settle();
     expect(states() == QLatin1String("1110"), "and the type: an Opto_16 has the same switch");
+    expect(picture()->shownType() == QLatin1String("Opto_16"), "the photo follows the type");
     field<QSpinBox>(window, "number")->setValue(9);
     settle();
     expect(view()->switches().empty() &&
@@ -1070,6 +1090,12 @@ void testAddressSwitch()
     expect(view()->switches().empty() &&
                view()->caption().contains(QLatin1String("no address switch")),
            "a virtual board has no switch to set");
+    bool photoShown = false;
+    for (auto* candidate :
+         window.editor()->findChildren<app::BoardPicture*>(QStringLiteral("boardPicture"))) {
+        photoShown = photoShown || candidate->isVisibleTo(window.editor());
+    }
+    expect(!photoShown, "nor a photo");
 }
 
 void testEffectForm()

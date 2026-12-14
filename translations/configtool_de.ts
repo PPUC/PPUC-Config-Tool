@@ -419,6 +419,13 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::BoardPicture</name>
+    <message>
+        <source>Click to see the board large.</source>
+        <translation>Klicken, um die Platine groß zu sehen.</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::ColorEdit</name>
     <message>
         <source>Pick a color</source>

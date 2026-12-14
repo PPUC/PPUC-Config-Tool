@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A board's form shows a photo of its type below `Type` (IO_16_8_1, IO_16x8_matrix, Opto_16,
+  Out_8x10); a click shows it large to zoom. Virtual boards show none.
 - Exports leave out the author's files: scripts (`.py`, `.sh`, ...), spreadsheets and documents,
   and source files of pictures, sounds and videos (`.psd`, `.xcf`, ...). They stay in the
   project. Copies an older export left in a table folder's game folder are removed on save.

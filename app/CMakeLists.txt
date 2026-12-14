@@ -5,6 +5,8 @@ set(CMAKE_AUTOMOC ON)
 add_library(ppuc_config_widgets STATIC
     AddressSwitchView.cpp
     AddressSwitchView.h
+    BoardPicture.cpp
+    BoardPicture.h
     Appearance.cpp
     Appearance.h
     AssetBrowser.cpp
@@ -134,6 +136,16 @@ endforeach()
 add_executable(ppuc-config-tool main.cpp)
 target_link_libraries(ppuc-config-tool PRIVATE ppuc_config_widgets)
 ppuc_config_enable_warnings(ppuc-config-tool)
+
+# Photos of the board types, beside a board's type in its form (BoardPicture).
+qt_add_resources(ppuc_config_widgets "board_pictures"
+    PREFIX "/"
+    FILES
+        boards/IO_16_8_1.jpg
+        boards/IO_16x8_matrix.jpg
+        boards/Opto_16.jpg
+        boards/Out_8x10.jpg
+)
 
 # The application icon: in the window (:/icons, main.cpp), in the .exe on Windows, in the bundle
 # on macOS. Made from packaging/icon/configtool-1024.png, the PPUC logo (ppuc-logo.png) as a
