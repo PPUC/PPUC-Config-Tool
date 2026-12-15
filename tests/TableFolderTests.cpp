@@ -333,6 +333,53 @@ void testTableSettingsBesideTable()
            "neither is a local file: the project keeps them");
 }
 
+// A custom game with a scoreboard: the table's own settings put PPUC's scoreboard first on VPX's
+// Backglass and ScoreView windows, above PUP's and B2S's renderers, which it draws itself. A
+// value the project's <Table>.ini sets stays; a game without a scoreboard gets no such line.
+void testScoreboardPriorities()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    apply(game, edit::setField(game, custom, "title", Value::string("Trinity")));
+    apply(game, edit::setField(game, custom, "ini.Game.Engine", Value::string("script")));
+    apply(game, edit::setField(game, custom, "ini.Game.Rom", Value::string("ppuc_trinity")));
+    const std::string own = runtime::variantFilesPrefix(custom);
+    addBytes(game, own + "ppuc_trinity.vpx", "table");
+    addBytes(game, own + "scoreboard/scoreboard.yaml", "width: 1920\nheight: 1080\n");
+
+    test::TemporaryFolder temporary;
+    const fs::path table = temporary.path() / "table";
+    expect(project::writeTable(game, custom, table).ok, "the table folder is written");
+    const std::string written = io::readTextFile(table / "ppuc_trinity.ini").value_or("");
+    expect(written == "[Backglass]\nPriority.PPUC_Scoreboard = 100\n\n"
+                      "[ScoreView]\nPriority.PPUC_Scoreboard = 100\n",
+           "a table with a scoreboard ranks it first on both windows:\n" + written);
+    expect(project::writeTable(game, custom, table).ok &&
+               io::readTextFile(table / "ppuc_trinity.ini") == written,
+           "written again, the same");
+
+    // The project's own <Table>.ini: its windows stay, a priority it sets too.
+    addBytes(game, own + "ppuc_trinity.ini",
+             "[Backglass]\nBackglassOutput = 2\nPriority.PPUC_Scoreboard = 7\n");
+    test::TemporaryFolder again;
+    const fs::path other = again.path() / "table";
+    expect(project::writeTable(game, custom, other).ok, "written with the project's INI");
+    const std::string merged = io::readTextFile(other / "ppuc_trinity.ini").value_or("");
+    expect(merged == "[Backglass]\nBackglassOutput = 2\nPriority.PPUC_Scoreboard = 7\n\n"
+                     "[ScoreView]\nPriority.PPUC_Scoreboard = 100\n",
+           "the author's priority stays, the missing one is added:\n" + merged);
+
+    // The ROM variant: no scoreboard of the plugin's, no priority.
+    const std::string original = runtime::variants(game).front()->id;
+    addBytes(game, runtime::variantFilesPrefix(original) + "minimal.vpx", "table");
+    test::TemporaryFolder rom;
+    expect(project::writeTable(game, original, rom.path() / "table").ok, "the ROM variant's table");
+    expect(!fs::exists(rom.path() / "table" / "minimal.ini"), "gets no INI of its own");
+}
+
 // A table folder is named for the machine's title, the variant's and its ROM; renamed, the folder
 // moves with the variant's local files, and its index entry follows. The title edited in
 // project/game.json (as ppuc-config save sees it), or in the tool.
@@ -441,5 +488,6 @@ void runTableFolderTests()
     testSaveOpenAndPackage();
     testTableDerivesBackglass();
     testTableSettingsBesideTable();
+    testScoreboardPriorities();
     testRenamedTableFolder();
 }

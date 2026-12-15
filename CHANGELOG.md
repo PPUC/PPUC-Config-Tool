@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- PPUC's scoreboard comes first on VPX's Backglass and ScoreView windows: a custom game with a
+  scoreboard writes `Priority.PPUC_Scoreboard = 100` into its table's `<Table>.ini` (a priority
+  the project's file sets stays), and `Install PPUC Plugin Into Visual Pinball X...` sets it in
+  `VPinballX.ini`. On a cabinet that ranked PUP higher, the backglass showed PUP's scene alone,
+  without the B2S and the scoreboard.
 - Numbers in the files keep their decimal point on a German (or other decimal comma) Linux
   desktop: a playfield position was written as `0,25` and read back as 0. The widget tests
   failed there for the same reason; CI runs the tests on Linux once more with `de_DE.UTF-8`.

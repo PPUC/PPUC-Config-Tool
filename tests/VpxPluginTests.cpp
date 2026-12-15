@@ -40,6 +40,24 @@ void enableTests()
 
     expect(vpx::enablePlugins("", {"Plugin.PPUC"}) == "[Plugin.PPUC]\nEnable = 1\n",
            "an empty INI gets the section");
+
+    // The scoreboard's priorities: an empty value is set, a missing section appended.
+    const std::string priorities = vpx::setIniValues(
+        "[Backglass]\r\nPriority.PUP = 3\r\nPriority.PPUC_Scoreboard = \r\n",
+        vpx::scoreboardPriorities(), false);
+    expect(priorities == "[Backglass]\r\nPriority.PUP = 3\r\nPriority.PPUC_Scoreboard = 100\r\n\r\n"
+                         "[ScoreView]\r\nPriority.PPUC_Scoreboard = 100\r\n",
+           "the scoreboard's priorities are set:\n" + priorities);
+    expect(vpx::setIniValues(priorities, vpx::scoreboardPriorities(), false) == priorities,
+           "set twice, the same");
+    // A value set stays with keepSet, and is replaced without.
+    const std::string own = "[Backglass]\nPriority.PPUC_Scoreboard = 4\n[ScoreView]\n";
+    expect(vpx::setIniValues(own, vpx::scoreboardPriorities(), true) ==
+               "[Backglass]\nPriority.PPUC_Scoreboard = 4\n[ScoreView]\nPriority.PPUC_Scoreboard = 100\n",
+           "keepSet keeps a value set");
+    expect(vpx::setIniValues(own, vpx::scoreboardPriorities(), false) ==
+               "[Backglass]\nPriority.PPUC_Scoreboard = 100\n[ScoreView]\nPriority.PPUC_Scoreboard = 100\n",
+           "without, it is replaced");
 }
 
 void settingsFolderTests()
@@ -83,6 +101,9 @@ void installTests()
     const std::optional<std::string> ini = io::readTextFile(settings / "VPinballX.ini");
     expect(ini && ini->find("[Plugin.PPUC]\nEnable = 1") != std::string::npos,
            "PPUC is switched on");
+    expect(ini && ini->find("[Backglass]\nPriority.PPUC_Scoreboard = 100") != std::string::npos &&
+               ini->find("[ScoreView]\nPriority.PPUC_Scoreboard = 100") != std::string::npos,
+           "and its scoreboard put first on the Backglass and ScoreView windows");
     expect(!fs::exists(settings / "plugins" / ".ppuc-installing"), "no staging folder left");
 
     // From the release zip; replaces what was installed.

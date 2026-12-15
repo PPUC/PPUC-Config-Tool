@@ -12,6 +12,7 @@
 #include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "vpx/PluginInstall.h"
 
 namespace ppucconfig::project {
 
@@ -424,7 +425,34 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
     // A custom game plays in place of each table's ROM.
     if (runtime::variantEngine(*variant) == "script") {
         const std::string yaml = sideLoadYaml(game, *variant, "ppuc/" + name);
+        // With a scoreboard, the table's own settings put PPUC's scoreboard first on VPX's
+        // Backglass and ScoreView windows (vpx::scoreboardPriorities): it draws the B2S and
+        // PUP's scene itself, and a cabinet's VPinballX.ini often ranks PUP above it. A value the
+        // project's <Table>.ini sets stays.
+        const bool scoreboard = std::find(gameFiles.begin(), gameFiles.end(),
+                                          "scoreboard/scoreboard.yaml") != gameFiles.end();
         for (const std::filesystem::path& table : tablesIn(folder)) {
+            if (scoreboard) {
+                std::filesystem::path iniFile = table.parent_path() / table.stem();
+                iniFile += ".ini";
+                std::error_code code;
+                const std::string before = std::filesystem::is_regular_file(iniFile, code)
+                                               ? io::readTextFile(iniFile).value_or(std::string())
+                                               : std::string();
+                const std::string after =
+                    vpx::setIniValues(before, vpx::scoreboardPriorities(), true);
+                if (written) {
+                    written->push_back(io::utf8FromPath(iniFile.filename()));
+                }
+                if (after != before) {
+                    std::string error;
+                    if (!io::writeTextFile(iniFile, after, &error)) {
+                        result.ok = false;
+                        result.setError(text::literal(error));
+                        return result;
+                    }
+                }
+            }
             std::filesystem::path file = table.parent_path() / table.stem();
             file += ".ppuc.yaml";
             if (written) {

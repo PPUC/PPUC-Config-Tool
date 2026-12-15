@@ -252,6 +252,99 @@ std::string enablePlugins(const std::string& ini, const std::vector<std::string>
     return out;
 }
 
+const std::vector<IniSetting>& scoreboardPriorities()
+{
+    static const std::vector<IniSetting> settings = {
+        {"Backglass", "Priority.PPUC_Scoreboard", "100"},
+        {"ScoreView", "Priority.PPUC_Scoreboard", "100"},
+    };
+    return settings;
+}
+
+std::string setIniValues(const std::string& ini, const std::vector<IniSetting>& settings,
+                         bool keepSet)
+{
+    const std::string newline = ini.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+    std::vector<std::string> lines;
+    size_t start = 0;
+    while (start < ini.size()) {
+        const size_t end = ini.find('\n', start);
+        lines.push_back(ini.substr(start, end == std::string::npos ? std::string::npos
+                                                                   : end - start));
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+
+    std::string out;
+    std::set<std::string> seen;
+    std::vector<bool> done(settings.size(), false);
+    std::string current;
+    auto emit = [&](const std::string& line) {
+        out += line;
+        out += newline;
+    };
+    auto closeSection = [&] {
+        for (size_t i = 0; i < settings.size(); ++i) {
+            if (settings[i].section == current && !done[i]) {
+                emit(settings[i].key + " = " + settings[i].value);
+                done[i] = true;
+            }
+        }
+    };
+    for (std::string line : lines) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (const std::optional<std::string> section = sectionOf(line)) {
+            closeSection();
+            current = *section;
+            seen.insert(current);
+            emit(line);
+            continue;
+        }
+        const size_t equals = line.find('=');
+        bool handled = false;
+        if (equals != std::string::npos) {
+            const std::string key = trim(line.substr(0, equals));
+            for (size_t i = 0; i < settings.size(); ++i) {
+                if (settings[i].section != current || settings[i].key != key) {
+                    continue;
+                }
+                if (!done[i]) {
+                    const bool hasValue = !trim(line.substr(equals + 1)).empty();
+                    emit(keepSet && hasValue ? line : key + " = " + settings[i].value);
+                    done[i] = true;
+                }
+                handled = true;
+                break;
+            }
+        }
+        if (!handled) {
+            emit(line);
+        }
+    }
+    closeSection();
+    for (size_t i = 0; i < settings.size(); ++i) {
+        if (seen.count(settings[i].section)) {
+            continue;
+        }
+        if (!out.empty()) {
+            emit("");
+        }
+        emit("[" + settings[i].section + "]");
+        for (size_t j = i; j < settings.size(); ++j) {
+            if (settings[j].section == settings[i].section) {
+                emit(settings[j].key + " = " + settings[j].value);
+                done[j] = true;
+            }
+        }
+        seen.insert(settings[i].section);
+    }
+    return out;
+}
+
 bool vpxIsRunning()
 {
 #if defined(_WIN32)
@@ -356,7 +449,7 @@ InstallResult installPlugin(const fs::path& source, const fs::path& settings)
             return result;
         }
     }
-    if (!io::writeTextFile(result.ini, enablePlugins(ini, pluginSections()), &result.error)) {
+    if (!io::writeTextFile(result.ini, setIniValues(enablePlugins(ini, pluginSections()), scoreboardPriorities(), false), &result.error)) {
         return result;
     }
     result.ok = true;

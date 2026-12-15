@@ -100,6 +100,11 @@ tables/dirty-harry-trinity/
   sie über seine eigenen Einstellungen, etwa die Fenstergrößen des Tisches), sind keine lokale
   Datei. Füge sie auf der Seite `Medien` der Variante als `ppuc_trinity.ini` hinzu: Das Projekt
   behält sie (in git), und jedes Speichern schreibt sie neben den Tisch.
+- Ein eigenes Spiel mit Scoreboard bekommt `Priority.PPUC_Scoreboard = 100` in `[Backglass]` und
+  `[ScoreView]` dieser Datei, geschrieben bei jedem Speichern, mit oder ohne eine eigene. Das
+  Scoreboard von PPUC zeichnet die B2S und die Szenen von PUP selbst, also muss es vor deren
+  Renderern kommen; viele Kabinette stellen den von PUP über alle anderen. Eine Priorität, die
+  deine Datei setzt, bleibt.
 - `tables/` ignoriert sich selbst für git (mit einem eigenen `.gitignore`). Dateien werden dorthin
   kopiert, und erneut nur, wenn sie sich geändert haben.
 - Eine Datei, die du von Hand in einen Tischordner legst (ein Video nach `pupvideos/<rom>/`, einen
@@ -212,8 +217,9 @@ dann:
   *VPX-Einstellungsordner* aus `Einstellungen -> Ausführen`, sonst dem üblichen von VPX
   (`~/Library/Application Support/VPinballX/10.9` unter macOS, `%APPDATA%\VPinballX\10.9` unter
   Windows, `~/.local/share/VPinballX/10.9` unter Linux)
-- schaltet die Plugins PPUC, PUP und AltSound in dessen `VPinballX.ini` ein und behält die alte
-  als `VPinballX.ini.bak`
+- schaltet die Plugins PPUC, PUP und AltSound in dessen `VPinballX.ini` ein, stellt das
+  Scoreboard von PPUC in den Fenstern Backglass und ScoreView an die erste Stelle
+  (`Priority.PPUC_Scoreboard = 100`) und behält die alte Datei als `VPinballX.ini.bak`
 
 Beende VPX vorher, denn es schreibt beim Beenden seine Einstellungen. Den üblichen
 Einstellungsordner gibt es, sobald VPX einmal gestartet wurde; das Plugin braucht VPX 10.9 oder

@@ -41,6 +41,25 @@ inline constexpr std::pair<int, int> kMinimumVpx{10, 9};
 [[nodiscard]] std::string enablePlugins(const std::string& ini,
                                         const std::vector<std::string>& sections);
 
+// A setting of VPinballX.ini or a table's <Table>.ini.
+struct IniSetting {
+    std::string section;
+    std::string key;
+    std::string value;
+};
+
+// PPUC's scoreboard drawn before PUP's and B2S's renderers on VPX's Backglass and ScoreView
+// windows: Priority.PPUC_Scoreboard = 100, VPX's highest. VPX gives every renderer 0 until it is
+// set and keeps, for a tie, the order it found the plugins' folders in, so PUP's can take the
+// window and show its scene without the scoreboard (ppuc's docs/VPX_PLUGIN.md).
+[[nodiscard]] const std::vector<IniSetting>& scoreboardPriorities();
+
+// `ini` with each setting set in its section, the section appended where it is missing; with
+// `keepSet`, a key that already has a value keeps it (an author's own choice). Everything else
+// is kept as it is, comments and line endings included.
+[[nodiscard]] std::string setIniValues(const std::string& ini,
+                                       const std::vector<IniSetting>& settings, bool keepSet);
+
 // Whether Visual Pinball X is running. It writes its VPinballX.ini when it quits, over the
 // plugins switched on here, so installing waits until it is not.
 [[nodiscard]] bool vpxIsRunning();
