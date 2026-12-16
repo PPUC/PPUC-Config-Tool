@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "edit/VariantImport.h"
 #include "io/Yaml.h"
+#include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -305,6 +306,15 @@ void testNestedRoundTrip()
     expect(test::sameDocument(generated, original.document, &where),
            "the nested wiring comes back as it was: " + where);
     expect(issues.empty(), "without issues");
+
+    // A matrix switch's opto is the project's: none imported, and set, the wiring is the same.
+    Component* opto = firstOfKind(game, ComponentKind::MatrixSwitch, 26);
+    expect(opto->fields.find("opto") == nullptr, "an imported matrix switch is no opto");
+    expect(model::isAuthoringKey(ComponentKind::MatrixSwitch, "opto"), "opto is an authoring field");
+    opto->fields.set("opto", Value::boolean(true));
+    expect(test::sameDocument(runtime::ioBoardsDocument(game), original.document, &where),
+           "an opto is not written to the game folder: " + where);
+    opto->fields.remove("opto");
 
     // Moving the matrix to another board moves its switches with it.
     Component* board = firstOfKind(game, ComponentKind::Board, 3);

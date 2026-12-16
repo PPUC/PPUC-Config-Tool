@@ -84,8 +84,11 @@ Die Markierung eines Geräts, im Bild und daneben in der Liste, sagt, was es ist
 - **Flasher:** ein heller Punkt in einem Ring (ein Ausgang vom Typ `flasher` oder eine LED mit der
   Rolle `flasher`).
 - **Schalter:** ein blaues Quadrat.
-- **Opto:** eine blaue Raute mit einem Strich darin: ein Schalter an einem `Opto_16`-Board. Ein
-  Matrixschalter sagt nicht, ob er ein Opto ist, und erscheint als Schalter.
+- **Opto:** eine blaue Raute mit einem Strich darin: ein Schalter an einem `Opto_16`-Board oder
+  ein Matrixschalter, in dessen Formular `Opto` angehakt ist. Die Schaltermatrix selbst sagt
+  nicht, welche ihrer Schalter Optos sind; hake es dort nach der Schaltermatrix im Handbuch des
+  Spiels an. Es bleibt im Projekt und wird nicht in den Spielordner geschrieben. Ein Projekt von
+  vor dem Feld zeigt sie als Schalter.
 - **Spule:** ein grünes Sechseck.
 
 - Wähle links in der Liste ein Gerät (grau: noch nicht platziert) und klicke ins Bild, wo es

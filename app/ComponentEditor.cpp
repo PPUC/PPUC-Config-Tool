@@ -185,6 +185,11 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "A cabinet button: not counted as play when ppuc decides the machine "
                            "is idle.")},
+        {"opto",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "A light barrier rather than a contact, as the game's switch matrix "
+                           "marks it. Shown as such on the playfield; not part of the game "
+                           "folder.")},
         {"pollEvents",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Whether the host asks the board for its switches. Automatic: when a "
@@ -989,6 +994,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"debounce", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Debounce (ms)")},
         {"debounceMode", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Debounce mode")},
         {"button", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cabinet button")},
+        {"opto", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Opto")},
         {"power", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Power")},
         {"minPulseTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Minimum pulse (ms)")},
         {"maxPulseTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Maximum pulse (ms)")},

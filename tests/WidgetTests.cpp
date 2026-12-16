@@ -1266,6 +1266,15 @@ void testPlayfield()
         const std::string knocker = idOf(game, ComponentKind::Output, 7);
         const std::string eos = idOf(game, ComponentKind::Switch, 111);
         expect(markerOf(coin) == Marker::Switch && markerOf(eos) == Marker::Switch, "switches are squares");
+        // A matrix switch is an opto by its own field; without it (an older project), a switch.
+        model::Component matrixSwitch;
+        matrixSwitch.kind = ComponentKind::MatrixSwitch;
+        matrixSwitch.fields.set("number", Value::integer(31));
+        expect(app::PlayfieldPage::markerOf(game, matrixSwitch) == Marker::Switch,
+               "a matrix switch without opto is a switch");
+        matrixSwitch.fields.set("opto", Value::boolean(true));
+        expect(app::PlayfieldPage::markerOf(game, matrixSwitch) == Marker::Opto,
+               "a matrix switch marked opto is an opto");
         expect(markerOf(lamp) == Marker::Lamp && markerOf(knocker) == Marker::Coil, "a lamp, a coil");
         window.applyEdit(edit::setField(game, idOf(game, ComponentKind::Board, 1), "type",
                                         Value::string("Opto_16")));

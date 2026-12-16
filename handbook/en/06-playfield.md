@@ -78,8 +78,10 @@ A device's marker, on the picture and beside it in the list, says what it is:
 - **Flasher:** a pale dot in a ring (an output of type `flasher`, or an LED with the role
   `flasher`).
 - **Switch:** a blue square.
-- **Opto:** a blue diamond with a line through it: a switch on an `Opto_16` board. A matrix switch
-  says nothing of being an opto and shows as a switch.
+- **Opto:** a blue diamond with a line through it: a switch on an `Opto_16` board, or a matrix
+  switch with `Opto` ticked in its form. The switch matrix itself does not say which of its
+  switches are optos, so tick it there by the manual's switch matrix; it stays in the project and
+  is not written to the game folder. A project from before the field shows them as switches.
 - **Coil:** a green hexagon.
 
 - Choose a device in the list on the left (grey: not placed yet) and click the picture where it

@@ -51,8 +51,10 @@ const std::vector<KindInfo>& kinds()
         // pulseTime: config-tool's field, which its exporter never wrote.
         {K::SwitchMatrix, "switchMatrix", "switchmatrices", "board", {{"board", K::Board}},
          {"pulseTime"}},
+        // opto: a light barrier, which a matrix switch says nothing of (a direct switch is one
+        // by its board, an Opto_16); for the playfield's marker, never written.
         {K::MatrixSwitch, "matrixSwitch", "matrixswitches", "matrix",
-         {{"matrix", K::SwitchMatrix}}, {}},
+         {{"matrix", K::SwitchMatrix}}, {"opto"}},
         {K::LampMatrix, "lampMatrix", "lampmatrices", "board", {{"board", K::Board}}, {}},
         {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
         // A DIP switch is a ROM's setting: it belongs to a variant.

@@ -599,6 +599,10 @@
         <translation>Gehäusetaste</translation>
     </message>
     <message>
+        <source>Opto</source>
+        <translation>Opto</translation>
+    </message>
+    <message>
         <source>Power</source>
         <translation>Leistung</translation>
     </message>
@@ -1023,6 +1027,10 @@
     <message>
         <source>A cabinet button: not counted as play when ppuc decides the machine is idle.</source>
         <translation>Eine Gehäusetaste: zählt nicht als Spielen, wenn ppuc entscheidet, ob die Maschine unbenutzt ist.</translation>
+    </message>
+    <message>
+        <source>A light barrier rather than a contact, as the game&apos;s switch matrix marks it. Shown as such on the playfield; not part of the game folder.</source>
+        <translation>Eine Lichtschranke statt eines Kontakts, wie die Schaltermatrix des Spiels sie kennzeichnet. Auf dem Spielfeld so gezeigt; nicht Teil des Spielordners.</translation>
     </message>
     <message>
         <source>Whether the host asks the board for its switches. Automatic: when a switch is on it.</source>

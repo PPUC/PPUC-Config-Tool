@@ -380,6 +380,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
         fields = {
             text("description"), integer("number", 0, number), integer("port", 0, 255),
             flag("button"),
+            // A switch matrix's row says nothing of an opto; a direct switch is one by its board.
+            authoring(flag("opto")),
             cables,
             position,
         };

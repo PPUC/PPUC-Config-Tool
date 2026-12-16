@@ -916,6 +916,10 @@ PlayfieldCanvas::Marker PlayfieldPage::markerOf(const model::Game& game, const C
     case vpx::DeviceKind::Switch:
         break;
     }
+    if (component.kind == ComponentKind::MatrixSwitch) {
+        const Value* opto = component.fields.find("opto");
+        return opto && opto->toBool().value_or(false) ? Marker::Opto : Marker::Switch;
+    }
     if (component.kind == ComponentKind::Switch) {
         const Component* board = game.find(model::textField(component.fields, "board"));
         if (board && model::textField(board->fields, "type").rfind("Opto", 0) == 0) {

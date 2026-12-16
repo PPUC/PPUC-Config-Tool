@@ -139,8 +139,8 @@ public:
     // outputs) sharing it below it.
     [[nodiscard]] QTreeWidget* devices() const { return m_devices; }
     [[nodiscard]] QCheckBox* grid() const { return m_gridBox; }
-    // A device's marker: a flasher by its type or LED role, an opto by its board (an Opto_16);
-    // a matrix switch says nothing of being an opto and is a switch.
+    // A device's marker: a flasher by its type or LED role, an opto by its board (an Opto_16)
+    // or, for a matrix switch, by its own field opto (none: a switch).
     [[nodiscard]] static PlayfieldCanvas::Marker markerOf(const model::Game& game,
                                                           const model::Component& component);
     // The entry of a number with several devices: "#<kind>:<number>".
