@@ -596,6 +596,8 @@ void PlayfieldPage::setShow(Show show)
 
 void PlayfieldPage::usePicture(const std::string& path)
 {
+    // The same picture again (a dot dropped, a device renamed) keeps its zoom and place.
+    const bool same = path == m_picture;
     m_picture = path;
     lastPicture() = path;
     m_pictureBox->setCurrentIndex(std::max(0, m_pictureBox->findData(fromUtf8(path))));
@@ -608,7 +610,7 @@ void PlayfieldPage::usePicture(const std::string& path)
                                 static_cast<uint>(bytes->size()));
         }
     }
-    m_canvas->setPicture(pixmap);
+    m_canvas->setPicture(pixmap, same);
     const std::optional<wizard::Corners> corners =
         path.empty() ? std::nullopt : wizard::locationCorners(*m_game, path);
     m_hasCorners = corners.has_value();

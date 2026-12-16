@@ -1208,6 +1208,10 @@ void testPlayfield()
     {
         app::PlayfieldCanvas* dragCanvas = page()->canvas();
         dragCanvas->resize(400, 600);
+        // Zoomed in and moved a little, as one does to place a dot exactly.
+        dragCanvas->setZoom(2.0);
+        dragCanvas->pan(QPointF(10, -20));
+        const QPointF middle = dragCanvas->toWidget(0.5, 0.5);
         const QPointF from = dragCanvas->toWidget(dragCanvas->dots()[0].x, dragCanvas->dots()[0].y);
         const QPointF to = dragCanvas->toWidget(0.5, 0.5);
         QMouseEvent press(QEvent::MouseButtonPress, from, dragCanvas->mapToGlobal(from), Qt::LeftButton,
@@ -1223,6 +1227,13 @@ void testPlayfield()
         position = window.game()->find(coin)->fields.find("playfield");
         expect(position && model::textField(*position, "x") == "0.5" && model::textField(*position, "y") == "0.5",
                "dragged with the mouse: " + (position ? io::writeYaml(*position) : std::string("nothing")));
+        // The drop keeps the zoom and the place, not the whole picture again.
+        expect(page()->canvas()->zoom() == 2.0,
+               "the zoom kept after the drop: " + std::to_string(page()->canvas()->zoom()));
+        const QPointF after = page()->canvas()->toWidget(0.5, 0.5);
+        expect(std::abs(after.x() - middle.x()) < 0.5 && std::abs(after.y() - middle.y()) < 0.5,
+               "and the place kept after the drop");
+        page()->canvas()->setZoom(1.0);
     }
     Q_EMIT page()->canvas()->dotMoved(coin, 0.75, 0.125);
     settle();

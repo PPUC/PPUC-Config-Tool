@@ -19,11 +19,16 @@ ZoomPicture::ZoomPicture(QWidget* parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
 
-void ZoomPicture::setPicture(const QPixmap& picture)
+void ZoomPicture::setPicture(const QPixmap& picture, bool keepView)
 {
+    const bool keep = keepView && !m_picture.isNull() && picture.size() == m_picture.size();
     m_picture = picture;
-    m_zoom = 1.0;
-    m_offset = QPointF();
+    if (keep) {
+        clampOffset();
+    } else {
+        m_zoom = 1.0;
+        m_offset = QPointF();
+    }
     Q_EMIT zoomChanged(m_zoom);
     update();
 }

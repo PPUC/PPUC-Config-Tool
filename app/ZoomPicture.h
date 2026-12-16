@@ -20,8 +20,9 @@ class ZoomPicture : public QWidget {
 public:
     explicit ZoomPicture(QWidget* parent = nullptr);
 
-    // Shown fitted again.
-    void setPicture(const QPixmap& picture);
+    // Shown fitted again, or, with `keepView`, at the zoom and place it had (the same picture
+    // drawn anew, as after a change to what is on it).
+    void setPicture(const QPixmap& picture, bool keepView = false);
     [[nodiscard]] const QPixmap& picture() const { return m_picture; }
     // Drawn where there is no picture.
     void setEmptyText(const QString& text);
