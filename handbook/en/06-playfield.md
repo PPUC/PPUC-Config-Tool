@@ -70,8 +70,9 @@ the switch closed, the lamp chosen or the one the walk is at.
 - Click a dot to choose its device in the list; double-click it to open the device's form.
 - Right-click a dot to take the device off the playfield.
 - Zoom in to read a scanned page: Cmd/Ctrl with the mouse wheel, or a pinch on the trackpad,
-  zooms where the pointer is, up to 800 %; `+` and `−` above the picture zoom around its centre,
-  `Fit` shows all of it again. While zoomed, the wheel or a drag with the middle mouse button moves
+  zooms where the pointer is, from 25 % to 800 %; `+` and `−` above the picture zoom around its
+  centre, `Fit` fits the whole picture again, larger or smaller. Below 100 % the picture sits at
+  the top left. While zoomed, the wheel or a drag with the middle mouse button moves
   the picture. The dots keep their size, so a device is placed as precisely as the scan allows.
 
 Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a

@@ -11,7 +11,7 @@ class QPainter;
 namespace ppucconfig::app {
 
 // A picture fitted to the widget that zooms, for reading a scanned page: 1 is the whole picture,
-// up to kMaxZoom. Cmd/Ctrl with the wheel, or a pinch, zooms where the pointer is; while zoomed,
+// from kMinZoom up to kMaxZoom. Cmd/Ctrl with the wheel, or a pinch, zooms where the pointer is; while zoomed,
 // the wheel or a drag with the middle button (or the left one, when it is not the widget's own)
 // moves the picture. The playfield's canvas and the library's preview are such pictures.
 class ZoomPicture : public QWidget {
@@ -37,6 +37,8 @@ public:
     void zoomAt(double factor, const QPointF& at);
     // Moves the picture by a distance of the widget.
     void pan(const QPointF& by);
+    // 1 is the whole picture fitted; below it the picture is smaller than the widget.
+    static constexpr double kMinZoom = 0.25;
     static constexpr double kMaxZoom = 8.0;
 
     // A point of the picture, as fractions from its top left, on the widget, and back.

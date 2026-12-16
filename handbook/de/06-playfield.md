@@ -77,8 +77,9 @@ gewählten Lampe oder der, bei der der Durchlauf gerade ist.
   Formular des Geräts zu öffnen.
 - Rechtsklicke einen Punkt, um das Gerät vom Spielfeld zu nehmen.
 - Vergrößere das Bild, um eine gescannte Seite zu lesen: Cmd/Strg mit dem Mausrad oder zwei
-  Finger auf dem Trackpad vergrößern dort, wo der Zeiger ist, bis 800 %; `+` und `−` über dem
-  Bild vergrößern um seine Mitte, `Einpassen` zeigt es wieder ganz. Vergrößert verschiebt das
+  Finger auf dem Trackpad zoomen dort, wo der Zeiger ist, von 25 % bis 800 %; `+` und `−` über
+  dem Bild zoomen um seine Mitte, `Einpassen` passt das ganze Bild wieder ein, größer oder
+  kleiner. Unter 100 % sitzt das Bild oben links. Vergrößert verschiebt das
   Mausrad oder ein Ziehen mit der mittleren Maustaste das Bild. Die Punkte behalten ihre Größe, so
   wird ein Gerät so genau platziert, wie der Scan es zulässt.
 

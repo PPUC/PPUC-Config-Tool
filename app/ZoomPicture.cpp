@@ -49,15 +49,18 @@ QRectF ZoomPicture::pictureRect() const
     const QRectF fitted = fittedRect();
     const QSizeF size = fitted.size() * m_zoom;
     double left = fitted.center().x() - size.width() / 2 + m_offset.x();
+    double top = fitted.center().y() - size.height() / 2 + m_offset.y();
     if (m_alignLeft) {
-        // At the left edge while it is narrower than the widget; wider, it moves as centred.
+        // At the top left while it is smaller than the widget; larger, it moves as centred.
         const QRectF area = QRectF(rect()).adjusted(4, 4, -4, -4);
         if (size.width() <= area.width()) {
             left = area.left();
         }
+        if (size.height() <= area.height()) {
+            top = area.top();
+        }
     }
-    return {left, fitted.center().y() - size.height() / 2 + m_offset.y(), size.width(),
-            size.height()};
+    return {left, top, size.width(), size.height()};
 }
 
 void ZoomPicture::setAlignLeft(bool left)
@@ -96,7 +99,7 @@ void ZoomPicture::setZoom(double zoom)
 
 void ZoomPicture::zoomAt(double factor, const QPointF& at)
 {
-    const double zoom = std::clamp(m_zoom * factor, 1.0, kMaxZoom);
+    const double zoom = std::clamp(m_zoom * factor, kMinZoom, kMaxZoom);
     if (zoom == m_zoom) {
         return;
     }

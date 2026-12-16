@@ -1237,6 +1237,12 @@ void testPlayfield()
     canvas->setZoom(1.0);
     expect(canvas->zoom() == 1.0 && canvas->toPicture(QPointF(0, 0)) == QPointF(0, 0),
            "Fit shows the whole picture");
+    canvas->zoomAt(0.01, pointer);
+    expect(canvas->zoom() == app::PlayfieldCanvas::kMinZoom, "smaller, down to the least");
+    const QPointF corner = canvas->toWidget(1.0, 1.0);
+    expect(corner.x() < 200 && corner.y() < 300, "a smaller picture at the top left");
+    canvas->setZoom(1.0);
+    expect(canvas->zoom() == 1.0, "Fit makes it larger again");
 
     // A document of the project, on Manual and Sources.
     window.selectPage("sources");
