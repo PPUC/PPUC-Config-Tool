@@ -1204,6 +1204,26 @@ void testPlayfield()
     expect(page()->canvas()->dots().size() == 1, "a dot on the picture");
     const std::string next = page()->devices()->currentItem()->data(0, Qt::UserRole + 1).toString().toStdString();
     expect(next != coin, "the next device not placed is chosen");
+    // Dragged with the mouse, as a person does it.
+    {
+        app::PlayfieldCanvas* dragCanvas = page()->canvas();
+        dragCanvas->resize(400, 600);
+        const QPointF from = dragCanvas->toWidget(dragCanvas->dots()[0].x, dragCanvas->dots()[0].y);
+        const QPointF to = dragCanvas->toWidget(0.5, 0.5);
+        QMouseEvent press(QEvent::MouseButtonPress, from, dragCanvas->mapToGlobal(from), Qt::LeftButton,
+                          Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(dragCanvas, &press);
+        QMouseEvent move(QEvent::MouseMove, to, dragCanvas->mapToGlobal(to), Qt::NoButton, Qt::LeftButton,
+                         Qt::NoModifier);
+        QCoreApplication::sendEvent(dragCanvas, &move);
+        QMouseEvent release(QEvent::MouseButtonRelease, to, dragCanvas->mapToGlobal(to), Qt::LeftButton,
+                            Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(dragCanvas, &release);
+        settle();
+        position = window.game()->find(coin)->fields.find("playfield");
+        expect(position && model::textField(*position, "x") == "0.5" && model::textField(*position, "y") == "0.5",
+               "dragged with the mouse: " + (position ? io::writeYaml(*position) : std::string("nothing")));
+    }
     Q_EMIT page()->canvas()->dotMoved(coin, 0.75, 0.125);
     settle();
     position = window.game()->find(coin)->fields.find("playfield");

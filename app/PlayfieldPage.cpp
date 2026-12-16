@@ -145,6 +145,7 @@ PlayfieldCanvas::PlayfieldCanvas(QWidget* parent)
     : ZoomPicture(parent)
 {
     setObjectName(QStringLiteral("playfieldCanvas"));
+    setMouseTracking(true);
     setMinimumSize(240, 320);
     setEmptyText(tr("No picture of the playfield yet: add one (a location page of the "
                     "manual, a photograph). Positions are kept without one."));
@@ -293,8 +294,11 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     if (m_dragging < 0 || m_dragging >= static_cast<int>(m_dots.size())) {
+        // A hand over a dot: it can be dragged.
+        setCursor(dotAt(event->position()) >= 0 ? Qt::OpenHandCursor : Qt::ArrowCursor);
         return;
     }
+    setCursor(Qt::ClosedHandCursor);
     const QPointF at = toPicture(event->position());
     m_dots[static_cast<std::size_t>(m_dragging)].x = at.x();
     m_dots[static_cast<std::size_t>(m_dragging)].y = at.y();
@@ -313,6 +317,7 @@ void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent* event)
     }
     m_dragging = -1;
     m_moved = false;
+    setCursor(dotAt(event->position()) >= 0 ? Qt::OpenHandCursor : Qt::ArrowCursor);
 }
 
 void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
