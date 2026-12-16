@@ -1308,6 +1308,34 @@ void testPlayfield()
            "one dot for the two");
     expect(page()->grid() && page()->canvas()->gridShown() == page()->grid()->isChecked(), "the grid");
 
+    // On a variant's page an LED is under the number the variant gives it.
+    {
+        const std::string variantId = runtime::variants(*window.game()).front()->id;
+        Value own = Value::list();
+        own.items().push_back(Value::string(variantId));
+        window.applyEdit(edit::setField(*window.game(), second, "variantNumber", Value::integer(111)));
+        window.applyEdit(edit::setField(*window.game(), second, "numberVariants", own));
+        app::PlayfieldPage variantPage(window.game(), [&window](edit::Command command) {
+            window.applyEdit(std::move(command));
+        }, nullptr, variantId);
+        variantPage.setShow(app::PlayfieldPage::Show::Lamps);
+        QStringList entries;
+        for (int i = 0; i < variantPage.devices()->topLevelItemCount(); ++i) {
+            entries << variantPage.devices()->topLevelItem(i)->text(0);
+        }
+        expect(std::any_of(entries.begin(), entries.end(),
+                           [](const QString& e) { return e.startsWith(QStringLiteral("Lamp 111 ")); }) &&
+                   std::any_of(entries.begin(), entries.end(),
+                               [](const QString& e) { return e.startsWith(QStringLiteral("Lamp 11 Shoot Again")); }),
+               "lamp 111 apart from 11 on the variant's page: " + entries.join(QStringLiteral(" | ")).toStdString());
+        page()->setShow(app::PlayfieldPage::Show::Lamps);
+        bool together = false;
+        for (int i = 0; i < page()->devices()->topLevelItemCount(); ++i) {
+            together = together || page()->devices()->topLevelItem(i)->childCount() == 2;
+        }
+        expect(together, "the machine's page keeps both under lamp 11");
+    }
+
     // A document of the project, on Manual and Sources.
     window.selectPage("sources");
     settle();

@@ -137,6 +137,8 @@ private:
     [[nodiscard]] QString pictureLabel(const std::string& path) const;
     // The variant's own playfield picture's path; empty on the machine's page.
     [[nodiscard]] std::string ownPicture() const;
+    // A device's number on this page: on a variant's, an LED's number of the variant's own.
+    [[nodiscard]] int64_t numberOf(const model::Component& component) const;
     [[nodiscard]] bool shows(const model::Component& component) const;
     [[nodiscard]] std::string selectedDevice() const;
     // The components an entry stands for: a group's, or the component itself.

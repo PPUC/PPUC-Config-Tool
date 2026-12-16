@@ -671,7 +671,8 @@ void PlayfieldPage::fill()
         }
         const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
         if (kind && component.fields.find("number")) {
-            const int64_t number = model::intField(component.fields, "number");
+            // On a variant's page, the number the variant gives the LED (runtime::variantNumber()).
+            const int64_t number = numberOf(component);
             const auto key = std::make_pair(static_cast<int>(*kind), number);
             if (const auto it = byNumber.find(key); it != byNumber.end()) {
                 entries[it->second].devices.push_back(&component);
@@ -755,7 +756,7 @@ void PlayfieldPage::fill()
         } else if (!allPlaced) {
             item->setToolTip(0, tr("Not all of its devices placed yet"));
         }
-        const QString number = QString::number(model::intField(first.fields, "number"));
+        const QString number = QString::number(numberOf(first));
         if (group) {
             for (const Component* device : entry.devices) {
                 QString text = describe(*device);
@@ -811,6 +812,16 @@ void PlayfieldPage::fill()
         devices += static_cast<int>(entry.devices.size());
     }
     m_devices->setToolTip(tr("%1 of %2 placed").arg(placedCount).arg(devices));
+}
+
+int64_t PlayfieldPage::numberOf(const Component& component) const
+{
+    if (component.kind == ComponentKind::Led) {
+        if (const std::optional<int64_t> own = runtime::variantNumber(component, m_variant)) {
+            return *own;
+        }
+    }
+    return model::intField(component.fields, "number");
 }
 
 std::string PlayfieldPage::groupId(int kind, int64_t number)
