@@ -5511,6 +5511,10 @@
         <translation>%1 hat keine Liste von Folien; bleibt als Datei erhalten</translation>
     </message>
     <message>
+        <source>%1 cannot be read; kept as a file</source>
+        <translation>%1 ist nicht lesbar; als Datei behalten</translation>
+    </message>
+    <message>
         <source>the game has no ROM name ([Game] Rom in ppuc.ini) to put the pack under</source>
         <translation>das Spiel hat keinen ROM-Namen ([Game] Rom in ppuc.ini), unter dem das Pack abgelegt wird</translation>
     </message>

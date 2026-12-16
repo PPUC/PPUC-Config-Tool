@@ -12,6 +12,7 @@
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "runtime/RuntimePart.h"
+#include "vpx/TableImport.h"
 
 namespace ppucconfig::runtime {
 
@@ -473,12 +474,47 @@ ImportResult importGameFolder(const FolderSource& source)
         }
     }
 
+    // Where the devices are on the playfield: back into their positions, in the order the file
+    // lists a number's devices (a lamp of two LEDs is two entries).
+    bool playfieldRead = false;
+    if (const std::optional<std::string> text = source.read(kPlayfieldFile)) {
+        const io::YamlParseResult parsed = io::parseYaml(*text);
+        if (parsed.error.empty() && parsed.document.isMap()) {
+            playfieldRead = true;
+            for (const vpx::DeviceKind kind : {vpx::DeviceKind::Switch, vpx::DeviceKind::Lamp,
+                                               vpx::DeviceKind::Flasher, vpx::DeviceKind::Coil}) {
+                const Value* list = parsed.document.find(vpx::kindKey(kind));
+                for (const Value& entry : list && list->isList() ? list->items() : std::vector<Value>()) {
+                    const Value* number = entry.isMap() ? entry.find("number") : nullptr;
+                    const std::optional<double> x = entry.isMap() && entry.find("x") ? entry.find("x")->toDouble() : std::nullopt;
+                    const std::optional<double> y = entry.isMap() && entry.find("y") ? entry.find("y")->toDouble() : std::nullopt;
+                    if (!number || !number->toInteger() || !x || !y) {
+                        continue;
+                    }
+                    for (Component& component : game.components()) {
+                        if (vpx::deviceKind(component) == kind && !component.fields.find("playfield") &&
+                            component.fields.find("number") &&
+                            model::intField(component.fields, "number") == *number->toInteger()) {
+                            component.fields.set("playfield", wizard::positionToValue({*x, *y}));
+                            break;
+                        }
+                    }
+                }
+            }
+        } else {
+            result.add(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "%1 cannot be read; kept as a file"),
+                kPlayfieldFile));
+        }
+    }
+
     std::vector<std::string> files = source.files;
     std::sort(files.begin(), files.end());
     const std::string rulesPrefix = std::string(kRulesFolder) + "/";
     for (const std::string& file : files) {
         if (file == kIoBoardsFile || file == kGameFile || file == kIniFile ||
             (musicRead && file == kMusicTracksFile) || (slidesRead && file == kSlidesFile) ||
+            (playfieldRead && file == kPlayfieldFile) ||
             isMachineState(file)) {
             continue;
         }

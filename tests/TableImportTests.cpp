@@ -6,6 +6,7 @@
 #include <fstream>
 
 #include "io/Yaml.h"
+#include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "vpx/TableImport.h"
@@ -212,6 +213,29 @@ void folderTests()
         written = written || file.path == runtime::kPlayfieldFile;
     }
     expect(written, "the game folder has playfield/playfield.yaml");
+
+    // Imported again, the game folder gives the positions back and keeps no playfield.yaml.
+    {
+        const fs::path out = fs::temp_directory_path() / "ppuc-config-playfield-roundtrip";
+        fs::remove_all(out);
+        for (const runtime::GeneratedFile& file : runtime::generateRuntimePart(game).files) {
+            writeFile(out / file.path, file.bytes);
+        }
+        writeFile(out / runtime::kPlayfieldPicture, "png");
+        const runtime::ImportResult imported = runtime::importGameFolder(out);
+        expect(imported.game.has_value(), "the game folder imports");
+        bool placed = false;
+        for (const model::Component& component : imported.game->components()) {
+            const value::Value* position = component.fields.find("playfield");
+            placed = placed || (component.kind == model::ComponentKind::Output && position &&
+                                near(position->find("x")->toDouble().value_or(0), 0.5));
+        }
+        expect(placed, "the flasher's position back from playfield.yaml");
+        expect(std::none_of(imported.game->assets().begin(), imported.game->assets().end(),
+                            [](const model::Asset& asset) { return asset.path == runtime::kPlayfieldFile; }),
+               "playfield.yaml is not kept as a file");
+        fs::remove_all(out);
+    }
 
     // A variant's own picture is the one in its game folder.
     const std::string variantId =
