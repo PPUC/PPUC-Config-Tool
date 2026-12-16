@@ -297,6 +297,15 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "What the LED physically is, for the tables and the playfield; not written to "
                            "the game folder.")},
+        {"variantNumber",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The LED's lamp number in the variants named below, in place of its number: a "
+                           "custom game's own lamp where the ROM drives two by one number. Take one the "
+                           "ROM never drives (above 88 on WPC).")},
+        {"numberVariants",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The variants in which the LED has its variant number; the others keep its "
+                           "number.")},
         {"rows",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "How many rows of the matrix are in use.")},
@@ -1003,6 +1012,9 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"lightUp", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Light up (ms)")},
         {"afterGlow", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "After glow (ms)")},
         {"ledNumber", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Position in the string")},
+        {"variantNumber", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number")},
+        {"numberVariants",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number in")},
         {"ledRole", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Role")},
         {"color", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Color")},
         {"text", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Text")},

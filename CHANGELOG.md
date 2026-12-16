@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- An LED can have a lamp number of its own in some variants (`Variant number`, `Variant number
+  in`, expert fields): the ROM's lamp stays its `Number`, the variants named write the other one
+  into their `io-boards.yaml`. A custom game lights apart what the ROM drives by one lamp, such as
+  Dirty Harry's two upper jets on lamp 84. One field without the other is a warning.
+
 - PPUC's scoreboard comes first on VPX's Backglass and ScoreView windows: a custom game with a
   scoreboard writes `Priority.PPUC_Scoreboard = 100` into its table's `<Table>.ini` (a priority
   the project's file sets stays), and `Install PPUC Plugin Into Visual Pinball X...` sets it in

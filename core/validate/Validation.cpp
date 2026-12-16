@@ -472,6 +472,20 @@ private:
                                     position + 1, amount,
                                     model::textField(string->fields, "description")));
                 }
+                // A variant number needs its variants, and they need the number.
+                const Value* named = led->fields.find("numberVariants");
+                const bool hasVariants = named && named->isList() && !named->items().empty();
+                const Value* own = led->fields.find("variantNumber");
+                const bool hasNumber = own && own->isScalar() && !own->text().empty();
+                if (hasVariants != hasNumber) {
+                    warning(*led, hasNumber ? "numberVariants" : "variantNumber",
+                            message(hasNumber
+                                        ? QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                            "the variant number is in no variant")
+                                        : QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                            "variants are named for the variant "
+                                                            "number, but it has none")));
+                }
                 const auto [it, inserted] = positions.emplace(position, led);
                 if (!inserted && model::textField(led->fields, "ledRole") != "segment" &&
                     model::textField(it->second->fields, "ledRole") != "segment") {

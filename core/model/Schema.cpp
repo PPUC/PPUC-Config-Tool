@@ -352,6 +352,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
             {"color", T::Color},
             expert(authoring(text("ledKind"))),
+            expert(authoring(optionalInteger("variantNumber", 0, number))),
+            expert(authoring(references("numberVariants", K::Variant))),
             position,
         };
         break;

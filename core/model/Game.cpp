@@ -41,7 +41,11 @@ const std::vector<KindInfo>& kinds()
         {K::LedString, "ledString", "ledstrings", "board", {{"board", K::Board}}, {}},
         // ledRole says which list of its string an LED is in: lamp, flasher, gi, or segment (an
         // LED a segment of the string describes, kept for its kind and never written).
-        {K::Led, "led", "leds", "string", {{"string", K::LedString}}, {"ledRole", "ledKind"}},
+        // variantNumber: the LED's number in the variants numberVariants names, in place of its
+        // number (runtime/Variants.h), a custom game's own lamp where the ROM drives two by one.
+        {K::Led, "led", "leds", "string",
+         {{"string", K::LedString}, {"numberVariants", K::Variant, true}},
+         {"ledRole", "ledKind", "variantNumber", "numberVariants"}},
         {K::LedEffect, "ledEffect", "ledeffects", "string",
          {{"string", K::LedString}, {"variants", K::Variant, true}}, {"variants"}},
         // pulseTime: config-tool's field, which its exporter never wrote.

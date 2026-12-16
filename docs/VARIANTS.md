@@ -48,7 +48,10 @@ more **variants**.
 
 1. **Numbers are the machine's.** One switch, coil and lamp number per device, in the ROM's
    numbering. Custom games use the same numbers, so they also run on VPX tables built for the ROM.
-   A per-variant renumbering is added only when a real game needs it.
+   The one exception (maintainer, 2026-12-16): an LED may have a lamp number of its own in some
+   variants (`variantNumber`, `numberVariants`; `runtime::variantNumber()`), so that a custom
+   game lights apart what the ROM drives by one lamp (Trinity's left and right jet, both lamp 84
+   in Dirty Harry). Switches and coils are not renumbered per variant.
 2. **Board effects stay on the devices**, for all variants, with an optional variant filter.
 3. **Attract slides and translite** are the machine's defaults; a variant may set its own.
 4. **The start menu gets one folder per variant.** "All variants" exports a games folder for

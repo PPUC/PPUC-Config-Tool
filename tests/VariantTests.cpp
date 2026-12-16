@@ -1,5 +1,9 @@
 // One machine, several games (runtime/Variants.h, docs/VARIANTS.md).
 
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+
 #include "TestSupport.h"
 
 #include "edit/History.h"
@@ -173,6 +177,96 @@ void testTwoVariants()
     // Deleting the variant takes its DIP switches along and leaves the rule for all.
     apply(game, edit::removeComponent(game, original));
     expect(!game.find(dip) && runtime::variants(game).size() == 1, "its DIP switch went with it");
+}
+
+// libppuc's own validator on a generated io-boards.yaml, when it is built.
+void expectLibppucAccepts(const std::string& yaml, const std::string& what)
+{
+#ifdef PPUC_CONFIG_LIBPPUC_CHECK
+    test::TemporaryFolder folder;
+    const std::filesystem::path file = folder.path() / "io-boards.yaml";
+    std::ofstream(file) << yaml;
+    const std::filesystem::path log = folder.path() / "libppuc.log";
+    const std::string command = std::string("\"") + PPUC_CONFIG_LIBPPUC_CHECK + "\" \"" +
+                                file.string() + "\" > \"" + log.string() + "\" 2>&1";
+    const int status = std::system(command.c_str());
+    expect(status == 0, "libppuc accepts " + what + ":\n" +
+                            io::readTextFile(log).value_or(std::string()));
+#else
+    (void)yaml;
+    std::cout << "skipped: libppuc's check of " << what << " (no libppuc-check)\n";
+#endif
+}
+
+// The lamp numbers of the LEDs in one game folder's io-boards.yaml.
+std::vector<int64_t> ledLampNumbers(const runtime::RuntimePart& part)
+{
+    std::vector<int64_t> numbers;
+    const io::YamlParseResult boards = io::parseYaml(fileOf(part, runtime::kIoBoardsFile));
+    const Value* strings = boards.document.find("ledStripes");
+    for (const Value& string : strings && strings->isList() ? strings->items()
+                                                            : std::vector<Value>()) {
+        const Value* lamps = string.find("lamps");
+        for (const Value& lamp : lamps && lamps->isList() ? lamps->items() : std::vector<Value>()) {
+            expect(!lamp.find("variantNumber") && !lamp.find("numberVariants"),
+                   "the variant number is the editor's, never written");
+            numbers.push_back(model::intField(lamp, "number"));
+        }
+    }
+    return numbers;
+}
+
+// An LED may have a lamp number of its own in some variants: the ROM drives two devices by one
+// lamp, a custom game lights them apart. The other variants keep the machine's number.
+void testVariantLampNumbers()
+{
+    model::Game game = importMinimal();
+    const std::string original = runtime::variants(game).front()->id;
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+
+    const std::vector<const Component*> leds = game.ofKind(ComponentKind::Led);
+    expect(leds.size() == 1 && model::intField(leds.front()->fields, "number") == 11,
+           "the fixture's LED is lamp 11");
+    const std::string led = leds.front()->id;
+    expect(model::isAuthoringKey(ComponentKind::Led, "variantNumber") &&
+               model::isAuthoringKey(ComponentKind::Led, "numberVariants"),
+           "both keys are the editor's");
+
+    // Half of it is a warning, and changes nothing.
+    apply(game, edit::setField(game, led, "variantNumber", Value::integer(111)));
+    bool warned = false;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        warned = warned || (issue.componentId == led && issue.field == "numberVariants");
+    }
+    expect(warned, "a variant number in no variant is a warning");
+    expect(ledLampNumbers(runtime::generateRuntimePart(runtime::resolveVariant(game, custom))) ==
+               std::vector<int64_t>{11},
+           "and the LED keeps its number");
+
+    Value only = Value::list();
+    only.push(Value::string(custom));
+    apply(game, edit::setField(game, led, "numberVariants", only));
+    for (const validate::Issue& issue : validate::validate(game)) {
+        expect(issue.componentId != led, "the LED is fine: " + issue.message);
+    }
+    const runtime::RuntimePart first =
+        runtime::generateRuntimePart(runtime::resolveVariant(game, original));
+    const runtime::RuntimePart second =
+        runtime::generateRuntimePart(runtime::resolveVariant(game, custom));
+    expect(ledLampNumbers(first) == std::vector<int64_t>{11}, "the original keeps lamp 11");
+    expect(ledLampNumbers(second) == std::vector<int64_t>{111},
+           "the custom game's io-boards.yaml has its own number");
+    expectLibppucAccepts(fileOf(second, runtime::kIoBoardsFile), "a variant's own lamp number");
+    expect(runtime::variantNumber(*game.find(led), custom) == 111 &&
+               !runtime::variantNumber(*game.find(led), original),
+           "variantNumber() says which");
+
+    // Deleting the variant takes it out of the list; the LED is the machine's again.
+    apply(game, edit::removeComponent(game, custom));
+    const Value* named = game.find(led)->fields.find("numberVariants");
+    expect(named && named->isList() && named->items().empty(),
+           "a deleted variant leaves the list");
 }
 
 // Rules without a role get one: a custom game's are its game rules, a ROM's are effects.
@@ -619,6 +713,7 @@ void runVariantTests()
     testScoreboardFacts();
     testImportIsOneVariant();
     testTwoVariants();
+    testVariantLampNumbers();
     testRuleRoles();
     testExports();
     testImportAsVariant();

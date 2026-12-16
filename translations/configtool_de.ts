@@ -687,6 +687,14 @@
         <translation>Position im String</translation>
     </message>
     <message>
+        <source>Variant number</source>
+        <translation>Variantennummer</translation>
+    </message>
+    <message>
+        <source>Variant number in</source>
+        <translation>Variantennummer in</translation>
+    </message>
+    <message>
         <source>Role</source>
         <translation>Rolle</translation>
     </message>
@@ -1671,6 +1679,14 @@
     <message>
         <source>Wire to the input</source>
         <translation>Kabel zum Eingang</translation>
+    </message>
+    <message>
+        <source>The LED&apos;s lamp number in the variants named below, in place of its number: a custom game&apos;s own lamp where the ROM drives two by one number. Take one the ROM never drives (above 88 on WPC).</source>
+        <translation>Die Lampennummer der LED in den unten genannten Varianten, an Stelle ihrer Nummer: eine eigene Lampe eines eigenen Spiels, wo das ROM zwei über eine Nummer schaltet. Nimm eine, die das ROM nie schaltet (bei WPC über 88).</translation>
+    </message>
+    <message>
+        <source>The variants in which the LED has its variant number; the others keep its number.</source>
+        <translation>Die Varianten, in denen die LED ihre Variantennummer hat; die anderen behalten ihre Nummer.</translation>
     </message>
     <message>
         <source>The wire from the switch to the board&apos;s input. Write it as the manual does, base color first: Gry-Yel is a gray wire with a yellow stripe.</source>
@@ -5721,6 +5737,14 @@
     <message>
         <source>position %1 is beyond the %2 LEDs of %3</source>
         <translation>Position %1 liegt hinter den %2 LEDs von %3</translation>
+    </message>
+    <message>
+        <source>the variant number is in no variant</source>
+        <translation>die Variantennummer gilt in keiner Variante</translation>
+    </message>
+    <message>
+        <source>variants are named for the variant number, but it has none</source>
+        <translation>für die Variantennummer sind Varianten genannt, aber sie hat keine</translation>
     </message>
     <message>
         <source>position %1 of the string is taken by %2</source>

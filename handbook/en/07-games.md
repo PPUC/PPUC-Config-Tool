@@ -27,6 +27,13 @@ An imported game, an older project and a new game are one variant. `Add Variant`
 LED string's effect can be limited to some variants with `Variants`; left empty, it is in all of
 them.
 
+Numbers are the machine's: every variant drives an LED by its `Number`, the ROM's lamp. Where the
+ROM drives two devices by one lamp (Dirty Harry's two upper jets by lamp 84), a custom game can
+light them apart: give one of them a `Variant number`, a lamp the ROM never drives (above 88 on
+WPC), and check the custom game in `Variant number in`. That variant's `io-boards.yaml` has the LED
+at its variant number, its rules switch it with `ppuc.setLamp`; every other variant keeps the
+`Number`. Both fields are in the LED's expert fields; one of them without the other is a warning.
+
 `File -> Add Variant From...` adds another game of the same machine to the project: a config-tool
 download, a zipped game folder or a project file, say the custom game for a machine whose project
 holds the original ROM. Its variant comes along with its DIP switches, its rules and the files the

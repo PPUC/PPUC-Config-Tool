@@ -48,6 +48,11 @@ changed when, and why, is in the git history.
   Project asking which way, the packs' and rules' keys derived from what a variant holds
   (`runtime::derivedIniKeys`), the handbook along the new structure. The proposal's five steps
   are done.
+- **An LED may have a lamp number of its own in some variants** (maintainer, 2026-12-16):
+  `variantNumber` with the variants it holds in (`numberVariants`), laid over `number` by
+  `resolveVariant()` (`runtime::variantNumber()`); for a custom game that lights apart what the
+  ROM drives by one lamp. Only LEDs: switches and coils keep the machine's numbers
+  (docs/VARIANTS.md, decision 1).
 
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 

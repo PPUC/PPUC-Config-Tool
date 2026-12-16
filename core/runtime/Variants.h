@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,8 +50,16 @@ inline constexpr const char* kKitAddonsFolder = "project/media/addons/";
 // names it or names none. Everything else is the machine's and always does.
 [[nodiscard]] bool inVariant(const model::Component& component, const std::string& variantId);
 
+// The number an LED has in the variant when the variant gives it one of its own: its
+// variantNumber when numberVariants names the variant. The machine's number is the ROM's, and an
+// original game may drive two devices by one lamp (Dirty Harry's two upper jets by lamp 84); a
+// custom game can light them apart, by a number the ROM never drives. nullopt: the LED's number.
+[[nodiscard]] std::optional<int64_t> variantNumber(const model::Component& led,
+                                                   const std::string& variantId);
+
 // The game of one variant, as the generator and the checks take it: the machine's fields with
-// the variant's laid over them, the DIP switches, rules and effects of the variant, no variants.
+// the variant's laid over them, the DIP switches, rules and effects of the variant, its LED
+// numbers (variantNumber()), no variants.
 // A game without variants comes back as it is, without its variant keys' owners.
 [[nodiscard]] model::Game resolveVariant(const model::Game& game, const std::string& variantId);
 // The game the generator and the checks take for a project: its default variant resolved, or

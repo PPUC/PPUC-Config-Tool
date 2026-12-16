@@ -28,6 +28,15 @@ hinzufügen` im Menü von `Varianten` (oder des obersten Eintrags des Projekts) 
 hinzu, ein Custom Game. Eine Regel oder ein Effekt eines Ausgangs oder LED-Strings lässt sich mit
 `Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
 
+Die Nummern sind die der Maschine: jede Variante schaltet eine LED über ihre `Nummer`, die Lampe
+des ROMs. Wo das ROM zwei Geräte über eine Lampe schaltet (bei Dirty Harry die beiden oberen Jets
+über Lampe 84), kann ein Custom Game sie getrennt leuchten lassen: Gib einer davon eine
+`Variantennummer`, eine Lampe, die das ROM nie schaltet (bei WPC über 88), und hake das Custom Game
+in `Variantennummer in` an. Die `io-boards.yaml` dieser Variante hat die LED unter ihrer
+Variantennummer, ihre Regeln schalten sie mit `ppuc.setLamp`; jede andere Variante behält die
+`Nummer`. Beide Felder sind unter den Expertenfeldern der LED; eines ohne das andere ist eine
+Warnung.
+
 `Datei -> Variante hinzufügen aus...` fügt dem Projekt ein weiteres Spiel derselben Maschine hinzu:
 einen config-tool-Download, einen gezippten Spielordner oder eine Projektdatei, etwa das Custom
 Game für eine Maschine, deren Projekt das Original-ROM enthält. Seine Variante kommt mit ihren

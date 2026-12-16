@@ -218,6 +218,22 @@ void ensureRuleRoles(Game& game)
     }
 }
 
+std::optional<int64_t> variantNumber(const Component& led, const std::string& variantId)
+{
+    const Value* named = led.fields.find("numberVariants");
+    const Value* number = led.fields.find("variantNumber");
+    if (variantId.empty() || !named || !named->isList() || !number || !number->isScalar() ||
+        number->text().empty()) {
+        return std::nullopt;
+    }
+    const bool in = std::any_of(named->items().begin(), named->items().end(),
+                                [&](const Value& item) { return item.text() == variantId; });
+    if (!in) {
+        return std::nullopt;
+    }
+    return model::intField(led.fields, "variantNumber");
+}
+
 Game resolveVariant(const Game& game, const std::string& variantId)
 {
     Game resolved = game;
@@ -286,10 +302,15 @@ Game resolveVariant(const Game& game, const std::string& variantId)
     }
     resolved.assets() = std::move(assets);
 
-    // What is left is in this game: the DIP switches lose the variant they belonged to.
+    // What is left is in this game: the DIP switches lose the variant they belonged to, and an
+    // LED this variant gives a number of its own takes it.
     for (Component& component : components) {
         if (component.kind == ComponentKind::DipSwitch) {
             component.fields.remove("variant");
+        } else if (component.kind == ComponentKind::Led) {
+            if (std::optional<int64_t> number = variantNumber(component, variantId)) {
+                component.fields.set("number", Value::integer(*number));
+            }
         }
     }
     return resolved;
