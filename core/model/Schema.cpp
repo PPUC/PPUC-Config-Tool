@@ -511,7 +511,7 @@ const std::vector<std::string_view>& variantPages()
 {
     static const std::vector<std::string_view> pages = {
         "emGame", "tilt",  "ballSave", "switchGroups", "coilGiMappings",
-        "packs",  "display", "media", "menu"};
+        "packs",  "display", "media", "playfield", "menu"};
     return pages;
 }
 
@@ -520,11 +520,11 @@ std::vector<std::string_view> variantPages(std::string_view engine)
     // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
     // follow its coil numbers. What the game needs first, the experts' last.
     if (engine == "script") {
-        return {"emGame", "packs",    "display", "scoreboard", "media",
-                "menu",   "tilt",     "ballSave", "switchGroups"};
+        return {"emGame", "packs", "display",  "scoreboard", "media",
+                "playfield", "menu", "tilt", "ballSave", "switchGroups"};
     }
-    return {"packs",           "display", "media", "menu", "tilt", "ballSave", "switchGroups",
-            "coilGiMappings"};
+    return {"packs", "display", "media", "playfield", "menu", "tilt", "ballSave",
+            "switchGroups", "coilGiMappings"};
 }
 
 Tier variantPageTier(std::string_view engine, std::string_view page)

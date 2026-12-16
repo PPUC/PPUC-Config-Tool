@@ -81,8 +81,10 @@ class PlayfieldPage : public QWidget {
 public:
     enum class Show { Switches, Lamps, Coils, All };
 
+    // On a variant's page (`variantId`), its own playfield picture is shown first, and
+    // From VPX Table... takes a picture for it.
     PlayfieldPage(const model::Game* game, std::function<void(edit::Command)> handler,
-                  QWidget* parent = nullptr);
+                  QWidget* parent = nullptr, std::string variantId = {});
 
     void setShow(Show show);
     // The project's pictures, as project/media/ paths.
@@ -112,6 +114,8 @@ private:
     void fill();
     // A picture's name in the list: the playfield pictures by whose they are.
     [[nodiscard]] QString pictureLabel(const std::string& path) const;
+    // The variant's own playfield picture's path; empty on the machine's page.
+    [[nodiscard]] std::string ownPicture() const;
     [[nodiscard]] bool shows(const model::Component& component) const;
     [[nodiscard]] std::string selectedDevice() const;
     void cornerClicked(double x, double y);
@@ -121,7 +125,10 @@ private:
     const model::Game* m_game;
     std::function<void(edit::Command)> m_handler;
     Show m_show = Show::Switches;
+    std::string m_variant;
     std::string m_picture;
+    // The picture chosen in the list on this page.
+    std::string m_chosen;
     // Playfield positions (x across, y from the flipper end up) as edited here, ahead of the
     // form being rebuilt.
     std::map<std::string, std::optional<QPointF>> m_positions;

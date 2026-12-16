@@ -3717,6 +3717,27 @@ void testVpxTableImport()
            "the playfield picture is the page's first");
     expect(runtime::playfieldDocument(runtime::resolveDefault(*window.game())).find("switches"),
            "and playfield.yaml has the switch");
+
+    // A variant's own picture: chosen first in the dialog from its page, first on its page, not
+    // on the machine's.
+    app::VpxTableImportDialog own(window.game(), table, QStringLiteral("table.vpx"), nullptr, variant);
+    const std::string ownPath = runtime::variantFilesPrefix(variant) + runtime::kPlayfieldPicture;
+    expect(own.picturePath() == ownPath, "the variant's page takes the variant's picture");
+    own.takePositions()->setChecked(false);
+    window.applyEdit(own.command());
+    app::PlayfieldPage variantPage(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    }, nullptr, variant);
+    expect(variantPage.pictures().front() == ownPath, "the variant's page shows its own first");
+    variantPage.resize(900, 640);
+    variantPage.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-playfield.png").string()));
+    app::PlayfieldPage machinePage(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    });
+    const std::vector<std::string> machinePictures = machinePage.pictures();
+    expect(std::find(machinePictures.begin(), machinePictures.end(), ownPath) == machinePictures.end(),
+           "the machine's page leaves the variant's out");
 }
 
 int main(int argc, char** argv)

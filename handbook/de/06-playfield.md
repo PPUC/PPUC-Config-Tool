@@ -40,6 +40,9 @@ Visual-Pinball-X-Tisch. Visual Pinball X packt den Tisch dafür aus (das unter
   (`playfield/playfield.png`). Eine Variante mit eigener Grafik, ein eigenes Spiel auf demselben
   Spielfeld, bekommt stattdessen ihr eigenes, bei den Dateien der Variante. `Keins: nur
   Positionen` übernimmt nur die Positionen.
+- **Die Seite einer Variante:** Unter jeder Variante ist `Spielfeld` dieselbe Seite, die zuerst
+  das eigene Bild der Variante zeigt; `Aus VPX-Tisch...` übernimmt dort das Bild für diese
+  Variante. Die Positionen bleiben die der Maschine, egal auf welcher Seite sie gesetzt werden.
 - **Die Positionen** gehören der Maschine: ein Spielfeld, für jede Variante dasselbe. Sie kommen
   zuerst aus dem Skript des Tisches (`Set Lights(62) = l62`, ein `_Hit` eines Teils, das
   `Controller.Switch(15)` setzt oder Schalter 15 pulst, die Lichter, die ein `SolCallback(17)`
@@ -74,7 +77,7 @@ gewählten Lampe oder der, bei der der Durchlauf gerade ist.
   Formular des Geräts zu öffnen.
 - Rechtsklicke einen Punkt, um das Gerät vom Spielfeld zu nehmen.
 - Vergrößere das Bild, um eine gescannte Seite zu lesen: Cmd/Strg mit dem Mausrad oder zwei
-  Finger auf dem Trackpad vergrößern dort, wo der Zeiger ist, bis 800 %; `+` und `−` neben dem
+  Finger auf dem Trackpad vergrößern dort, wo der Zeiger ist, bis 800 %; `+` und `−` über dem
   Bild vergrößern um seine Mitte, `Einpassen` zeigt es wieder ganz. Vergrößert verschiebt das
   Mausrad oder ein Ziehen mit der mittleren Maustaste das Bild. Die Punkte behalten ihre Größe, so
   wird ein Gerät so genau platziert, wie der Scan es zulässt.

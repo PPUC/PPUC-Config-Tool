@@ -1321,9 +1321,10 @@ void ComponentEditor::rebuild()
         } else if (m_page == "wiring") {
             addWiring();
         } else if (m_page == "playfield") {
+            // The machine's, or a variant's with its own picture.
             auto* playfield = new PlayfieldPage(
                 m_game, [this](edit::Command command) { emitEdit(std::move(command)); },
-                m_content);
+                m_content, component->kind == ComponentKind::Variant ? m_id : std::string());
             connect(playfield, &PlayfieldPage::openRequested, this,
                     &ComponentEditor::openRequested);
             m_layout->addWidget(playfield, 1);

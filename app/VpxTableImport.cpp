@@ -72,7 +72,8 @@ void tell(QWidget* parent, const QString& title, const QString& text)
 } // namespace
 
 VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::UnpackedTable table,
-                                           QString tableFile, QWidget* parent)
+                                           QString tableFile, QWidget* parent,
+                                           const std::string& variantId)
     : QDialog(parent)
     , m_game(game)
     , m_table(std::move(table))
@@ -100,6 +101,9 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
                               fromUtf8(variant->id));
         }
         m_target->addItem(tr("Nothing: positions only"), QStringLiteral("-"));
+        if (const int own = m_target->findData(fromUtf8(variantId)); !variantId.empty() && own >= 0) {
+            m_target->setCurrentIndex(own);
+        }
     }
     row->addWidget(m_target, 1);
     layout->addLayout(row);
@@ -377,7 +381,7 @@ std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent, QString* t
 }
 
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
-                    QWidget* parent, std::string* picture)
+                    QWidget* parent, const std::string& variantId, std::string* picture)
 {
     QString tableFile;
     std::optional<vpx::UnpackedTable> table = chooseAndReadTable(parent, &tableFile);
@@ -390,7 +394,7 @@ bool importVpxTable(const model::Game* game, const std::function<void(edit::Comm
                                       "switch, lamp or coil numbers."));
         return false;
     }
-    VpxTableImportDialog dialog(game, std::move(*table), tableFile, parent);
+    VpxTableImportDialog dialog(game, std::move(*table), tableFile, parent, variantId);
     if (dialog.exec() != QDialog::Accepted) {
         return false;
     }

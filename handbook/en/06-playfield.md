@@ -38,6 +38,9 @@ Pinball X table. Visual Pinball X unpacks the table for it (the one under `Setti
   (`playfield/playfield.png`). A variant with art of its own, a custom game on the same
   playfield, gets its own instead, kept with the variant's files. `Nothing: positions only` takes
   the positions alone.
+- **A variant's page:** under each variant, `Playfield` is the same page with the variant's own
+  picture shown first; `From VPX Table...` there takes the picture for that variant. The
+  positions stay the machine's, whichever page places them.
 - **The positions** are the machine's: one playfield, the same for every variant. They come from
   the table's script first (`Set Lights(62) = l62`, a part's `_Hit` that sets
   `Controller.Switch(15)` or pulses switch 15, the lights a `SolCallback(17)` turns on), then
@@ -67,7 +70,7 @@ the switch closed, the lamp chosen or the one the walk is at.
 - Click a dot to choose its device in the list; double-click it to open the device's form.
 - Right-click a dot to take the device off the playfield.
 - Zoom in to read a scanned page: Cmd/Ctrl with the mouse wheel, or a pinch on the trackpad,
-  zooms where the pointer is, up to 800 %; `+` and `−` beside the picture zoom around its centre,
+  zooms where the pointer is, up to 800 %; `+` and `−` above the picture zoom around its centre,
   `Fit` shows all of it again. While zoomed, the wheel or a drag with the middle mouse button moves
   the picture. The dots keep their size, so a device is placed as precisely as the scan allows.
 

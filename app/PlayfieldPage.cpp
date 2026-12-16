@@ -22,6 +22,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "VpxTableImport.h"
+#include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -227,17 +228,19 @@ void PlayfieldCanvas::contextMenuEvent(QContextMenuEvent* event)
 }
 
 PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::Command)> handler,
-                             QWidget* parent)
+                             QWidget* parent, std::string variantId)
     : QWidget(parent)
     , m_game(game)
     , m_handler(std::move(handler))
     , m_show(lastShow())
+    , m_variant(std::move(variantId))
     , m_pictureBox(new QComboBox(this))
     , m_showBox(new QComboBox(this))
     , m_devices(new QListWidget(this))
     , m_canvas(new PlayfieldCanvas(this))
 {
     setObjectName(QStringLiteral("playfieldPage"));
+    m_canvas->setAlignLeft(true);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     auto* note = new QLabel(tr("Where the devices are on the playfield, for the switch test, the "
@@ -264,8 +267,16 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     row->addWidget(new QLabel(tr("Picture"), this));
     m_pictureBox->setObjectName(QStringLiteral("playfieldPicture"));
     connect(m_pictureBox, &QComboBox::activated, this,
-            [this](int) { usePicture(toUtf8(m_pictureBox->currentData().toString())); });
+            [this](int) {
+                m_chosen = toUtf8(m_pictureBox->currentData().toString());
+                usePicture(m_chosen);
+            });
+    m_pictureBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_pictureBox->setMinimumContentsLength(16);
     row->addWidget(m_pictureBox, 1);
+    layout->addLayout(row);
+    // The buttons and the zoom in a row of their own, so that the page fits a narrow window.
+    row = new QHBoxLayout;
     auto* add = new QPushButton(tr("Add Picture..."), this);
     connect(add, &QPushButton::clicked, this, [this] {
         const AssetPicker::Choice choice = AssetPicker::choose(
@@ -294,7 +305,7 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                 }
                 emitEdit(std::move(command));
             },
-            this);
+            this, m_variant);
     });
     row->addWidget(fromTable);
     auto* corners = new QPushButton(tr("Set Corners..."), this);
@@ -303,7 +314,7 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                            "positions are drawn where they are on a scan of a manual page."));
     connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
     row->addWidget(corners);
-    row->addSpacing(12);
+    row->addStretch(1);
     // Zoom, for reading a scanned page.
     auto* zoom = new ZoomBar(this);
     zoom->setObjectName(QStringLiteral("playfieldZoom"));
@@ -367,6 +378,12 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     fill();
 }
 
+std::string PlayfieldPage::ownPicture() const
+{
+    return m_variant.empty() ? std::string()
+                             : runtime::variantFilesPrefix(m_variant) + runtime::kPlayfieldPicture;
+}
+
 QString PlayfieldPage::pictureLabel(const std::string& path) const
 {
     if (path == runtime::kPlayfieldPicture) {
@@ -376,8 +393,13 @@ QString PlayfieldPage::pictureLabel(const std::string& path) const
         const std::string prefix = runtime::kVariantFilesFolder;
         const std::string id = path.substr(prefix.size(), path.find('/', prefix.size()) - prefix.size());
         const Component* variant = m_game->find(id);
-        return tr("Playfield (the variant %1)")
-            .arg(variant ? fromUtf8(model::textField(variant->fields, "title")) : fromUtf8(id));
+        std::string name = variant ? model::textField(variant->fields, "title") : std::string();
+        if (name.empty() && variant) {
+            if (const Value* rom = model::fieldAt(variant->fields, "ini.Game.Rom")) {
+                name = rom->text();
+            }
+        }
+        return tr("Playfield (the variant %1)").arg(fromUtf8(name.empty() ? id : name));
     }
     return fromUtf8(path.substr(std::string(model::kProjectMediaFolder).size()));
 }
@@ -386,14 +408,17 @@ std::vector<std::string> PlayfieldPage::pictures() const
 {
     std::vector<std::string> paths;
     for (const Asset& asset : m_game->assets()) {
-        if (isPicture(asset.path)) {
+        // Another variant's playfield is not this one's.
+        if (isPicture(asset.path) &&
+            !(vpx::isPlayfieldPicture(asset.path) && asset.path != runtime::kPlayfieldPicture &&
+              (m_variant.empty() || asset.path != ownPicture()))) {
             paths.push_back(asset.path);
         }
     }
-    // The playfield pictures first, the machine's ahead of the variants'.
+    // The playfield pictures first: the variant's own, the machine's.
     std::sort(paths.begin(), paths.end(), [](const std::string& a, const std::string& b) {
-        const int ra = a == runtime::kPlayfieldPicture ? 0 : vpx::isPlayfieldPicture(a) ? 1 : 2;
-        const int rb = b == runtime::kPlayfieldPicture ? 0 : vpx::isPlayfieldPicture(b) ? 1 : 2;
+        const int ra = a == runtime::kPlayfieldPicture ? 1 : vpx::isPlayfieldPicture(a) ? 0 : 2;
+        const int rb = b == runtime::kPlayfieldPicture ? 1 : vpx::isPlayfieldPicture(b) ? 0 : 2;
         return ra != rb ? ra < rb : a < b;
     });
     return paths;
@@ -455,14 +480,21 @@ void PlayfieldPage::usePicture(const std::string& path)
 
 void PlayfieldPage::fill()
 {
-    // The picture for what is shown: a playfield picture chosen last, else the machine's, else
-    // the location page of its kind, else the one chosen last.
+    // The picture for what is shown: the one chosen on this page, else the variant's own
+    // playfield, else a playfield picture taken last, else the machine's, else the location page
+    // of its kind, else the one chosen last.
     const std::vector<std::string> paths = pictures();
+    auto has = [&](const std::string& path) {
+        return !path.empty() && std::find(paths.begin(), paths.end(), path) != paths.end();
+    };
     const char* wanted = m_show == Show::Lamps ? "lamps" : m_show == Show::Coils ? "solenoids"
                                                                                  : "switches";
     std::string picture;
-    if (vpx::isPlayfieldPicture(lastPicture()) &&
-        std::find(paths.begin(), paths.end(), lastPicture()) != paths.end()) {
+    if (has(m_chosen)) {
+        picture = m_chosen;
+    } else if (!m_variant.empty() && has(ownPicture())) {
+        picture = ownPicture();
+    } else if (vpx::isPlayfieldPicture(lastPicture()) && has(lastPicture())) {
         picture = lastPicture();
     } else if (std::find(paths.begin(), paths.end(), runtime::kPlayfieldPicture) != paths.end()) {
         picture = runtime::kPlayfieldPicture;

@@ -30,8 +30,9 @@ class VpxTableImportDialog : public QDialog {
     Q_OBJECT
 
 public:
+    // `variantId`: the picture is the variant's, chosen first; empty: the machine's.
     VpxTableImportDialog(const model::Game* game, vpx::UnpackedTable table, QString tableFile,
-                         QWidget* parent = nullptr);
+                         QWidget* parent = nullptr, const std::string& variantId = {});
 
     // What to do: the picture and the positions ticked, one step. Empty when nothing is chosen.
     [[nodiscard]] edit::Command command() const;
@@ -68,6 +69,7 @@ inline constexpr int kMaxPictureHeight = 2048;
 // The whole of From VPX Table...: choose, unpack, the dialog, the step. `picture` receives the
 // picture's path when one was taken.
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
-                    QWidget* parent, std::string* picture = nullptr);
+                    QWidget* parent, const std::string& variantId = {},
+                    std::string* picture = nullptr);
 
 } // namespace ppucconfig::app

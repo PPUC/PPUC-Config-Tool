@@ -25,6 +25,9 @@ public:
     [[nodiscard]] const QPixmap& picture() const { return m_picture; }
     // Drawn where there is no picture.
     void setEmptyText(const QString& text);
+    // A picture narrower than the widget at its left edge instead of in the middle (a tall
+    // playfield beside its list).
+    void setAlignLeft(bool left);
     // A drag with the left button moves the picture too.
     void setLeftButtonPans(bool pans) { m_leftPans = pans; }
 
@@ -70,6 +73,7 @@ private:
     QPixmap m_picture;
     QString m_emptyText;
     bool m_leftPans = false;
+    bool m_alignLeft = false;
     double m_zoom = 1.0;
     QPointF m_offset;
     std::optional<QPointF> m_panFrom;

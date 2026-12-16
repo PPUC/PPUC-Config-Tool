@@ -48,8 +48,22 @@ QRectF ZoomPicture::pictureRect() const
 {
     const QRectF fitted = fittedRect();
     const QSizeF size = fitted.size() * m_zoom;
-    return {fitted.center().x() - size.width() / 2 + m_offset.x(),
-            fitted.center().y() - size.height() / 2 + m_offset.y(), size.width(), size.height()};
+    double left = fitted.center().x() - size.width() / 2 + m_offset.x();
+    if (m_alignLeft) {
+        // At the left edge while it is narrower than the widget; wider, it moves as centred.
+        const QRectF area = QRectF(rect()).adjusted(4, 4, -4, -4);
+        if (size.width() <= area.width()) {
+            left = area.left();
+        }
+    }
+    return {left, fitted.center().y() - size.height() / 2 + m_offset.y(), size.width(),
+            size.height()};
+}
+
+void ZoomPicture::setAlignLeft(bool left)
+{
+    m_alignLeft = left;
+    update();
 }
 
 QPointF ZoomPicture::toWidget(double x, double y) const
