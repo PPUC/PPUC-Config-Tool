@@ -3645,6 +3645,11 @@ void testVpxTableImport()
     const std::filesystem::path picture = folder.path() / "pf.png";
     QImage image(100, 3000, QImage::Format_ARGB32);
     image.fill(Qt::darkGreen);
+    {
+        QPainter hole(&image);  // a hole, white where it is transparent
+        hole.setCompositionMode(QPainter::CompositionMode_Source);
+        hole.fillRect(0, 0, 40, 60, QColor(255, 255, 255, 0));
+    }
     expect(image.save(QString::fromStdString(picture.string())), "a picture of the playfield");
 
     // Switch 111 is where the game has it; 112 far away.
@@ -3702,6 +3707,7 @@ void testVpxTableImport()
                        static_cast<int>(asset->bytes->size()));
     expect(taken.height() == app::kMaxPictureHeight && !taken.hasAlphaChannel(),
            "scaled to 2048 high, without alpha: " + std::to_string(taken.height()));
+    expect(qGray(taken.pixel(5, 5)) < 10, "a hole is black");
 
     // The playfield page shows it first.
     app::PlayfieldPage page(window.game(), [&window](edit::Command command) {

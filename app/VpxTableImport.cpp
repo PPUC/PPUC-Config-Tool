@@ -14,6 +14,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProcess>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -266,9 +267,15 @@ std::optional<std::string> playfieldPng(const std::filesystem::path& file)
     if (image.height() > kMaxPictureHeight) {
         image = image.scaledToHeight(kMaxPictureHeight, Qt::SmoothTransformation);
     }
-    // No alpha: VPX's playfield pictures often have one, for the holes; ppuc draws it on black.
+    // No alpha: VPX's playfield pictures have one for the holes, which are black here, as ppuc
+    // draws the picture on black.
     if (image.hasAlphaChannel()) {
-        image = image.convertToFormat(QImage::Format_RGB32);
+        QImage flat(image.size(), QImage::Format_RGB32);
+        flat.fill(Qt::black);
+        QPainter painter(&flat);
+        painter.drawImage(0, 0, image);
+        painter.end();
+        image = std::move(flat);
     }
     QByteArray bytes;
     QBuffer buffer(&bytes);
