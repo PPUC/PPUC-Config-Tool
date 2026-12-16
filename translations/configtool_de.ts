@@ -3614,6 +3614,22 @@
 <context>
     <name>ppucconfig::app::PlayfieldPage</name>
     <message>
+        <source>Switch</source>
+        <translation>Schalter</translation>
+    </message>
+    <message>
+        <source>Lamp</source>
+        <translation>Lampe</translation>
+    </message>
+    <message>
+        <source>Flasher</source>
+        <translation>Flasher</translation>
+    </message>
+    <message>
+        <source>Coil</source>
+        <translation>Spule</translation>
+    </message>
+    <message>
         <source>Where the devices are on the playfield, for the switch test, the slides and finding a part. Choose a device on the left and click the picture to place it; drag a dot to move it, double-click it to open the device, right-click it to take it off.</source>
         <translation>Wo die Geräte auf dem Spielfeld sind: für den Schaltertest, die Folien und die Suche nach einem Teil. Wähle links ein Gerät und klicke ins Bild, um es zu platzieren; zieh einen Punkt, um ihn zu verschieben, Doppelklick öffnet das Gerät, Rechtsklick nimmt es vom Spielfeld.</translation>
     </message>
@@ -3670,6 +3686,14 @@
         <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf dem Scan einer Seite der Anleitung an der richtigen Stelle erscheinen.</translation>
     </message>
     <message>
+        <source>Grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <source>A grid over the playfield: columns A to J from the left, rows 1 to 22 from the top. The list names each device&apos;s cell.</source>
+        <translation>Ein Raster über dem Spielfeld: Spalten A bis J von links, Zeilen 1 bis 22 von oben. Die Liste nennt die Zelle jedes Geräts.</translation>
+    </message>
+    <message>
         <source>Playfield (the machine&apos;s)</source>
         <translation>Spielfeld (der Maschine)</translation>
     </message>
@@ -3678,8 +3702,20 @@
         <translation>Spielfeld (der Variante %1)</translation>
     </message>
     <message>
+        <source>(%1 devices)</source>
+        <translation>(%1 Geräte)</translation>
+    </message>
+    <message>
         <source>Not placed yet</source>
         <translation>Noch nicht platziert</translation>
+    </message>
+    <message>
+        <source>Not all of its devices placed yet</source>
+        <translation>Noch nicht alle seine Geräte platziert</translation>
+    </message>
+    <message>
+        <source>LED %1 on its string: %2</source>
+        <translation>LED %1 an ihrer Kette: %2</translation>
     </message>
     <message>
         <source>%1 of %2 placed</source>
@@ -4759,19 +4795,19 @@
     <name>ppucconfig::app::VpxTableImportDialog</name>
     <message>
         <source>Switch</source>
-        <translation type="unfinished">Schalter</translation>
+        <translation>Schalter</translation>
     </message>
     <message>
         <source>Lamp</source>
-        <translation type="unfinished">Lampe</translation>
+        <translation>Lampe</translation>
     </message>
     <message>
         <source>Flasher</source>
-        <translation type="unfinished">Flasher</translation>
+        <translation>Flasher</translation>
     </message>
     <message>
         <source>Coil</source>
-        <translation type="unfinished">Spule</translation>
+        <translation>Spule</translation>
     </message>
     <message>
         <source>Take the positions of the devices ticked below</source>
@@ -4879,7 +4915,7 @@
     </message>
     <message>
         <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
-        <translation type="unfinished">Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
+        <translation>Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
     </message>
     <message>
         <source>No Visual Pinball X</source>

@@ -5,7 +5,8 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QListWidget>
+#include <QCheckBox>
+#include <QTreeWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -103,6 +104,40 @@ std::string& lastPicture()
     return picture;
 }
 
+bool& lastGrid()
+{
+    static bool grid = true;
+    return grid;
+}
+
+// The grid: ten columns, A to J from the left, and 22 rows, 1 to 22 from the top arch down, so
+// that a cell is about square on a playfield 2.2 times as long as it is wide.
+constexpr int kGridColumns = 10;
+constexpr int kGridRows = 22;
+
+QString gridCell(const QPointF& playfield)
+{
+    const int column = std::clamp(static_cast<int>(playfield.x() * kGridColumns), 0, kGridColumns - 1);
+    const int row = std::clamp(static_cast<int>((1.0 - playfield.y()) * kGridRows), 0, kGridRows - 1);
+    return QStringLiteral("%1%2").arg(QChar('A' + column)).arg(row + 1);
+}
+
+// The device's kind as the original game numbers it: a lamp, a flasher, a switch or a coil.
+QString numberedKind(vpx::DeviceKind kind)
+{
+    switch (kind) {
+    case vpx::DeviceKind::Switch:
+        return PlayfieldPage::tr("Switch");
+    case vpx::DeviceKind::Lamp:
+        return PlayfieldPage::tr("Lamp");
+    case vpx::DeviceKind::Flasher:
+        return PlayfieldPage::tr("Flasher");
+    case vpx::DeviceKind::Coil:
+        return PlayfieldPage::tr("Coil");
+    }
+    return {};
+}
+
 } // namespace
 
 PlayfieldCanvas::PlayfieldCanvas(QWidget* parent)
@@ -138,17 +173,78 @@ int PlayfieldCanvas::dotAt(const QPointF& point) const
     return -1;
 }
 
+void PlayfieldCanvas::setGrid(bool shown, const wizard::Corners& corners)
+{
+    m_grid = shown;
+    m_gridCorners = corners;
+    update();
+}
+
+void PlayfieldCanvas::paintGrid(QPainter& painter)
+{
+    if (!m_grid || picture().isNull()) {
+        return;
+    }
+    auto at = [&](double x, double y) {
+        const wizard::Point p = wizard::playfieldToImage(m_gridCorners, {x, y});
+        return toWidget(p.x, p.y);
+    };
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (int c = 0; c <= kGridColumns; ++c) {
+        const double x = static_cast<double>(c) / kGridColumns;
+        painter.setPen(QPen(QColor(0, 0, 0, 150), 2.0));
+        painter.drawLine(at(x, 0), at(x, 1));
+        painter.setPen(QPen(QColor(255, 255, 255, 170), 1.0));
+        painter.drawLine(at(x, 0), at(x, 1));
+    }
+    for (int r = 0; r <= kGridRows; ++r) {
+        const double y = 1.0 - static_cast<double>(r) / kGridRows;
+        painter.setPen(QPen(QColor(0, 0, 0, 150), 2.0));
+        painter.drawLine(at(0, y), at(1, y));
+        painter.setPen(QPen(QColor(255, 255, 255, 170), 1.0));
+        painter.drawLine(at(0, y), at(1, y));
+    }
+    // The names: the columns' along the top and the bottom, the rows' along both sides.
+    QFont font = painter.font();
+    font.setPixelSize(11);
+    font.setBold(true);
+    painter.setFont(font);
+    auto label = [&](const QPointF& centre, const QString& text) {
+        const QRectF box(centre.x() - 12, centre.y() - 8, 24, 16);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0, 0, 0, 160));
+        painter.drawRoundedRect(box, 3, 3);
+        painter.setPen(Qt::white);
+        painter.drawText(box, Qt::AlignCenter, text);
+    };
+    const double half = 0.5 / kGridRows;
+    for (int c = 0; c < kGridColumns; ++c) {
+        const double x = (c + 0.5) / kGridColumns;
+        label(at(x, 1.0 - half), QString(QChar('A' + c)));
+        label(at(x, half), QString(QChar('A' + c)));
+    }
+    for (int r = 0; r < kGridRows; ++r) {
+        const double y = 1.0 - (r + 0.5) / kGridRows;
+        label(at(0.5 / kGridColumns, y), QString::number(r + 1));
+        label(at(1.0 - 0.5 / kGridColumns, y), QString::number(r + 1));
+    }
+    painter.restore();
+}
+
 void PlayfieldCanvas::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
     paintPicture(painter);
+    paintGrid(painter);
     QFont font = painter.font();
     font.setPixelSize(10);
     font.setBold(true);
     painter.setFont(font);
     for (const Dot& dot : m_dots) {
         const QPointF centre = toWidget(dot.x, dot.y);
-        const bool selected = dot.id == m_selected;
+        const bool selected =
+            !m_selected.empty() && (dot.id == m_selected || dot.group == m_selected);
         painter.setPen(QPen(Qt::black, 1.5));
         painter.setBrush(selected ? QColor(0xff, 0x40, 0x40) : QColor(0xff, 0xb0, 0x20));
         painter.drawEllipse(centre, selected ? 8.0 : 6.0, selected ? 8.0 : 6.0);
@@ -236,7 +332,7 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     , m_variant(std::move(variantId))
     , m_pictureBox(new QComboBox(this))
     , m_showBox(new QComboBox(this))
-    , m_devices(new QListWidget(this))
+    , m_devices(new QTreeWidget(this))
     , m_canvas(new PlayfieldCanvas(this))
 {
     setObjectName(QStringLiteral("playfieldPage"));
@@ -314,6 +410,16 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                            "positions are drawn where they are on a scan of a manual page."));
     connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
     row->addWidget(corners);
+    m_gridBox = new QCheckBox(tr("Grid"), this);
+    m_gridBox->setObjectName(QStringLiteral("playfieldGrid"));
+    m_gridBox->setToolTip(tr("A grid over the playfield: columns A to J from the left, rows 1 to "
+                             "22 from the top. The list names each device's cell."));
+    m_gridBox->setChecked(lastGrid());
+    connect(m_gridBox, &QCheckBox::toggled, this, [this](bool on) {
+        lastGrid() = on;
+        m_canvas->setGrid(on, m_corners);
+    });
+    row->addWidget(m_gridBox);
     row->addStretch(1);
     // Zoom, for reading a scanned page.
     auto* zoom = new ZoomBar(this);
@@ -331,18 +437,23 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
 
     auto* splitter = new QSplitter(this);
     m_devices->setObjectName(QStringLiteral("playfieldDevices"));
+    m_devices->setHeaderHidden(true);
+    m_devices->setRootIsDecorated(true);
     splitter->addWidget(m_devices);
     splitter->addWidget(m_canvas);
     splitter->setStretchFactor(1, 3);
     layout->addWidget(splitter, 1);
     setMinimumHeight(520);
 
-    connect(m_devices, &QListWidget::currentItemChanged, this,
-            [this](QListWidgetItem* item, QListWidgetItem*) {
-                m_canvas->setSelected(item ? toUtf8(item->data(kIdRole).toString()) : std::string());
+    connect(m_devices, &QTreeWidget::currentItemChanged, this,
+            [this](QTreeWidgetItem* item, QTreeWidgetItem*) {
+                m_canvas->setSelected(item ? toUtf8(item->data(0, kIdRole).toString()) : std::string());
             });
-    connect(m_devices, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
-        Q_EMIT openRequested(toUtf8(item->data(kIdRole).toString()));
+    connect(m_devices, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item, int) {
+        const std::vector<std::string> ids = members(toUtf8(item->data(0, kIdRole).toString()));
+        if (!ids.empty()) {
+            Q_EMIT openRequested(ids.front());
+        }
     });
     connect(m_canvas, &PlayfieldCanvas::dotSelected, this, &PlayfieldPage::selectDevice);
     connect(m_canvas, &PlayfieldCanvas::dotMoved, this,
@@ -355,17 +466,26 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         const std::string id = selectedDevice();
         if (!id.empty()) {
             place(id, QPointF(x, y));
-            // On to the next device not placed yet, for placing them one after the other.
-            for (int i = m_devices->currentRow() + 1; i < m_devices->count(); ++i) {
-                const std::string next = toUtf8(m_devices->item(i)->data(kIdRole).toString());
-                if (!m_positions[next]) {
-                    m_devices->setCurrentRow(i);
+            // On to the next entry not placed yet, for placing them one after the other.
+            const QTreeWidgetItem* current = m_devices->currentItem();
+            const int from = current ? m_devices->indexOfTopLevelItem(current->parent() ? current->parent()
+                                                                                       : const_cast<QTreeWidgetItem*>(current))
+                                     : -1;
+            for (int i = from + 1; i < m_devices->topLevelItemCount(); ++i) {
+                QTreeWidgetItem* next = m_devices->topLevelItem(i);
+                if (!placed(toUtf8(next->data(0, kIdRole).toString()))) {
+                    m_devices->setCurrentItem(next);
                     break;
                 }
             }
         }
     });
-    connect(m_canvas, &PlayfieldCanvas::openRequested, this, &PlayfieldPage::openRequested);
+    connect(m_canvas, &PlayfieldCanvas::openRequested, this, [this](const std::string& id) {
+        const std::vector<std::string> ids = members(id);
+        if (!ids.empty()) {
+            Q_EMIT openRequested(ids.front());
+        }
+    });
     connect(m_canvas, &PlayfieldCanvas::removeRequested, this,
             [this](const std::string& id) { place(id, std::nullopt); });
 
@@ -512,48 +632,193 @@ void PlayfieldPage::fill()
     }
     usePicture(picture);
 
+    m_canvas->setGrid(m_gridBox->isChecked(), m_corners);
     const std::string selected = selectedDevice();
     m_devices->clear();
-    std::vector<PlayfieldCanvas::Dot> dots;
-    int placed = 0;
+    m_groups.clear();
+
+    // The entries: one per number of the original game, its devices below it when it has
+    // several (an insert lit by two LEDs, a jet by five); devices without a number on their own.
+    struct Entry {
+        std::string id;
+        std::optional<vpx::DeviceKind> kind;
+        int64_t number = 0;
+        std::vector<const Component*> devices;
+    };
+    std::vector<Entry> entries;
+    std::map<std::pair<int, int64_t>, std::size_t> byNumber;
     for (const Component& component : m_game->components()) {
         if (!shows(component)) {
             continue;
         }
-        const std::optional<QPointF>& position = m_positions[component.id];
-        auto* item = new QListWidgetItem(ComponentEditor::componentLabel(component), m_devices);
-        item->setData(kIdRole, fromUtf8(component.id));
-        if (position) {
-            ++placed;
-            const wizard::Point onPicture =
-                wizard::playfieldToImage(m_corners, {position->x(), position->y()});
-            dots.push_back({component.id,
-                            QString::number(model::intField(component.fields, "number")),
-                            onPicture.x, onPicture.y});
+        const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
+        if (kind && component.fields.find("number")) {
+            const int64_t number = model::intField(component.fields, "number");
+            const auto key = std::make_pair(static_cast<int>(*kind), number);
+            if (const auto it = byNumber.find(key); it != byNumber.end()) {
+                entries[it->second].devices.push_back(&component);
+                continue;
+            }
+            byNumber[key] = entries.size();
+            entries.push_back({component.id, kind, number, {&component}});
         } else {
-            item->setForeground(QColor(0x90, 0x90, 0x90));
-            item->setToolTip(tr("Not placed yet"));
-        }
-        if (component.id == selected) {
-            m_devices->setCurrentItem(item);
+            entries.push_back({component.id, std::nullopt, 0, {&component}});
         }
     }
+
+    std::vector<PlayfieldCanvas::Dot> dots;
+    int placedCount = 0;
+    auto placeOf = [this](const Component& component) { return m_positions[component.id]; };
+    auto describe = [](const Component& component) {
+        return fromUtf8(model::textField(component.fields, "description"));
+    };
+    QTreeWidgetItem* current = nullptr;
+    for (Entry& entry : entries) {
+        const bool group = entry.devices.size() > 1;
+        if (group) {
+            entry.id = groupId(static_cast<int>(*entry.kind), entry.number);
+            for (const Component* device : entry.devices) {
+                m_groups[entry.id].push_back(device->id);
+            }
+        }
+        const Component& first = *entry.devices.front();
+        QString label = entry.kind
+                            ? QStringLiteral("%1 %2 %3").arg(numberedKind(*entry.kind)).arg(entry.number).arg(describe(first))
+                            : ComponentEditor::componentLabel(first);
+        if (group) {
+            label += QLatin1Char(' ') + tr("(%1 devices)").arg(entry.devices.size());
+        }
+        // Where it is: its cell of the grid, or several when its devices are apart.
+        QStringList cells;
+        std::vector<QPointF> spots;
+        bool allPlaced = true;
+        for (const Component* device : entry.devices) {
+            const std::optional<QPointF> position = placeOf(*device);
+            if (!position) {
+                allPlaced = false;
+                continue;
+            }
+            ++placedCount;
+            const bool known = std::any_of(spots.begin(), spots.end(), [&](const QPointF& p) {
+                return std::abs(p.x() - position->x()) < 1e-4 && std::abs(p.y() - position->y()) < 1e-4;
+            });
+            if (!known) {
+                spots.push_back(*position);
+                const QString cell = gridCell(*position);
+                if (!cells.contains(cell)) {
+                    cells << cell;
+                }
+            }
+        }
+        if (!cells.isEmpty()) {
+            label += QStringLiteral("  ·  ") + cells.join(QStringLiteral(", "));
+        }
+        auto* item = new QTreeWidgetItem(m_devices, {label});
+        item->setData(0, kIdRole, fromUtf8(entry.id));
+        if (spots.empty()) {
+            item->setForeground(0, QColor(0x90, 0x90, 0x90));
+            item->setToolTip(0, tr("Not placed yet"));
+        } else if (!allPlaced) {
+            item->setToolTip(0, tr("Not all of its devices placed yet"));
+        }
+        const QString number = QString::number(model::intField(first.fields, "number"));
+        if (group) {
+            for (const Component* device : entry.devices) {
+                QString text = describe(*device);
+                if (device->kind == model::ComponentKind::Led) {
+                    text = tr("LED %1 on its string: %2")
+                               .arg(model::intField(device->fields, "ledNumber") + 1)
+                               .arg(text);
+                } else {
+                    text = ComponentEditor::componentLabel(*device);
+                }
+                if (const std::optional<QPointF> position = placeOf(*device)) {
+                    text += QStringLiteral("  ·  ") + gridCell(*position);
+                }
+                auto* child = new QTreeWidgetItem(item, {text});
+                child->setData(0, kIdRole, fromUtf8(device->id));
+                if (!placeOf(*device)) {
+                    child->setForeground(0, QColor(0x90, 0x90, 0x90));
+                }
+                if (device->id == selected) {
+                    current = child;
+                }
+            }
+            // One dot where its devices are together; a dot for each where they are apart.
+            for (const Component* device : entry.devices) {
+                const std::optional<QPointF> position = placeOf(*device);
+                if (!position) {
+                    continue;
+                }
+                const wizard::Point onPicture =
+                    wizard::playfieldToImage(m_corners, {position->x(), position->y()});
+                const bool together = spots.size() == 1;
+                if (together && !dots.empty() && dots.back().id == entry.id) {
+                    continue;
+                }
+                dots.push_back({together ? entry.id : device->id, number, onPicture.x, onPicture.y,
+                                entry.id});
+            }
+        } else if (const std::optional<QPointF> position = placeOf(first)) {
+            const wizard::Point onPicture =
+                wizard::playfieldToImage(m_corners, {position->x(), position->y()});
+            dots.push_back({entry.id, number, onPicture.x, onPicture.y, {}});
+        }
+        if (entry.id == selected) {
+            current = item;
+        }
+    }
+    if (current) {
+        m_devices->setCurrentItem(current);
+    }
     m_canvas->setDots(std::move(dots));
-    m_devices->setToolTip(tr("%1 of %2 placed").arg(placed).arg(m_devices->count()));
+    int devices = 0;
+    for (const Entry& entry : entries) {
+        devices += static_cast<int>(entry.devices.size());
+    }
+    m_devices->setToolTip(tr("%1 of %2 placed").arg(placedCount).arg(devices));
+}
+
+std::string PlayfieldPage::groupId(int kind, int64_t number)
+{
+    return "#" + std::to_string(kind) + ":" + std::to_string(number);
+}
+
+std::vector<std::string> PlayfieldPage::members(const std::string& id) const
+{
+    if (const auto it = m_groups.find(id); it != m_groups.end()) {
+        return it->second;
+    }
+    return m_game->find(id) ? std::vector<std::string>{id} : std::vector<std::string>{};
+}
+
+bool PlayfieldPage::placed(const std::string& id)
+{
+    const std::vector<std::string> ids = members(id);
+    return !ids.empty() && std::all_of(ids.begin(), ids.end(),
+                                       [this](const std::string& m) { return m_positions[m].has_value(); });
 }
 
 std::string PlayfieldPage::selectedDevice() const
 {
-    const QListWidgetItem* item = m_devices->currentItem();
-    return item ? toUtf8(item->data(kIdRole).toString()) : std::string();
+    const QTreeWidgetItem* item = m_devices->currentItem();
+    return item ? toUtf8(item->data(0, kIdRole).toString()) : std::string();
 }
 
 void PlayfieldPage::selectDevice(const std::string& id)
 {
-    for (int i = 0; i < m_devices->count(); ++i) {
-        if (toUtf8(m_devices->item(i)->data(kIdRole).toString()) == id) {
-            m_devices->setCurrentRow(i);
+    for (int i = 0; i < m_devices->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* item = m_devices->topLevelItem(i);
+        if (toUtf8(item->data(0, kIdRole).toString()) == id) {
+            m_devices->setCurrentItem(item);
             return;
+        }
+        for (int c = 0; c < item->childCount(); ++c) {
+            if (toUtf8(item->child(c)->data(0, kIdRole).toString()) == id) {
+                item->setExpanded(true);
+                m_devices->setCurrentItem(item->child(c));
+                return;
+            }
         }
     }
 }
@@ -575,15 +840,26 @@ void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position
         position = QPointF(value->find("x")->toDouble().value_or(0),
                            value->find("y")->toDouble().value_or(0));
     }
-    m_positions[id] = position;
+    // A number's entry places all of its devices at once: they light one insert.
+    const std::vector<std::string> ids = members(id);
+    if (ids.empty()) {
+        return;
+    }
+    std::vector<edit::Command> commands;
+    for (const std::string& member : ids) {
+        m_positions[member] = position;
+        commands.push_back(edit::setField(*m_game, member, "playfield", value));
+    }
     const std::string current = selectedDevice();
-    edit::Command command = edit::setField(*m_game, id, "playfield", std::move(value));
+    const text::Message label = text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
+                                              model::kindNoun(m_game->find(ids.front())->kind));
+    edit::Command command = commands.size() == 1 ? std::move(commands.front())
+                                                 : edit::combine(label, std::move(commands));
     // Each placing its own step: not merged as typing into a field is. Still a field's edit, so
     // the page is not built again for it.
     static int placing = 0;
-    command.mergeKey = id + "/playfield/" + std::to_string(++placing);
-    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
-                                   model::kindNoun(m_game->find(id)->kind)));
+    command.mergeKey = ids.front() + "/playfield/" + std::to_string(++placing);
+    command.setLabel(label);
     emitEdit(std::move(command));
     fill();
     selectDevice(current.empty() ? id : current);

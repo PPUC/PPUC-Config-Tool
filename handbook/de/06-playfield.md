@@ -69,6 +69,15 @@ gewählten Lampe oder der, bei der der Durchlauf gerade ist.
 
 ## Platzieren
 
+Die Liste hat einen Eintrag je Nummer des Originalspiels: `Lampe 84 Left Jet 1`, `Flasher 21`,
+`Schalter 15`. Leuchten mehrere LEDs für eine Nummer (für einen helleren Insert, oder eine Lampe
+in fünf Jets), stehen sie darunter; das Platzieren des Eintrags platziert alle, und jede lässt
+sich auch einzeln platzieren. Hinter einem Eintrag steht seine Zelle im Raster.
+
+`Raster` legt ein Raster über das Spielfeld: Spalten A bis J von links, Zeilen 1 bis 22 vom
+oberen Bogen. Eine Position lässt sich so mit ihrer Zelle benennen („Lampe 11 ist in C3“) und
+mit dem Bild vergleichen.
+
 - Wähle links in der Liste ein Gerät (grau: noch nicht platziert) und klicke ins Bild, wo es
   ist. Das nächste nicht platzierte Gerät wird ausgewählt, so wird eine Reihe davon Klick für
   Klick platziert.

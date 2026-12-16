@@ -3,6 +3,7 @@
 #include <QPixmap>
 #include <QWidget>
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -18,7 +19,9 @@
 
 class QComboBox;
 class QLabel;
-class QListWidget;
+class QCheckBox;
+class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace ppucconfig::app {
 
@@ -34,12 +37,19 @@ public:
         QString label;
         double x = 0;
         double y = 0;
+        // The list entry it belongs to when that is a number with several devices: chosen
+        // there, the dot is chosen too.
+        std::string group;
     };
 
     explicit PlayfieldCanvas(QWidget* parent = nullptr);
 
     void setDots(std::vector<Dot> dots);
     void setSelected(const std::string& id);
+    // A grid over the playfield, through its corners on the picture: columns A to J from the
+    // left, rows 1 to 22 from the top arch (gridCell()).
+    void setGrid(bool shown, const wizard::Corners& corners);
+    [[nodiscard]] bool gridShown() const { return m_grid; }
     [[nodiscard]] const std::vector<Dot>& dots() const { return m_dots; }
 
     // The dot at a point of the widget, or -1.
@@ -66,8 +76,12 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
+    void paintGrid(QPainter& painter);
+
     std::vector<Dot> m_dots;
     std::string m_selected;
+    bool m_grid = false;
+    wizard::Corners m_gridCorners = wizard::uprightCorners();
     int m_dragging = -1;
     bool m_moved = false;
 };
@@ -105,7 +119,12 @@ public:
     void selectDevice(const std::string& id);
 
     [[nodiscard]] PlayfieldCanvas* canvas() const { return m_canvas; }
-    [[nodiscard]] QListWidget* devices() const { return m_devices; }
+    // The devices by their number in the original game: one entry per number, the LEDs (or
+    // outputs) sharing it below it.
+    [[nodiscard]] QTreeWidget* devices() const { return m_devices; }
+    [[nodiscard]] QCheckBox* grid() const { return m_gridBox; }
+    // The entry of a number with several devices: "#<kind>:<number>".
+    [[nodiscard]] static std::string groupId(int kind, int64_t number);
 
 Q_SIGNALS:
     void openRequested(const std::string& id);
@@ -118,6 +137,9 @@ private:
     [[nodiscard]] std::string ownPicture() const;
     [[nodiscard]] bool shows(const model::Component& component) const;
     [[nodiscard]] std::string selectedDevice() const;
+    // The components an entry stands for: a group's, or the component itself.
+    [[nodiscard]] std::vector<std::string> members(const std::string& id) const;
+    [[nodiscard]] bool placed(const std::string& id);
     void cornerClicked(double x, double y);
     void updateCornerNote();
     void emitEdit(edit::Command command);
@@ -141,7 +163,9 @@ private:
 
     QComboBox* m_pictureBox = nullptr;
     QComboBox* m_showBox = nullptr;
-    QListWidget* m_devices = nullptr;
+    QTreeWidget* m_devices = nullptr;
+    QCheckBox* m_gridBox = nullptr;
+    std::map<std::string, std::vector<std::string>> m_groups;
     PlayfieldCanvas* m_canvas = nullptr;
 };
 

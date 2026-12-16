@@ -1178,7 +1178,7 @@ void testPlayfield()
         return found;
     };
     page()->setShow(app::PlayfieldPage::Show::Switches);
-    expect(page()->devices()->count() == 5, "the five switches to place");
+    expect(page()->devices()->topLevelItemCount() == 5, "the five switches to place");
 
     // A location picture of the project.
     test::TemporaryFolder folder;
@@ -1202,7 +1202,7 @@ void testPlayfield()
                model::textField(*position, "y") == "0.5",
            "placed where clicked");
     expect(page()->canvas()->dots().size() == 1, "a dot on the picture");
-    const std::string next = page()->devices()->currentItem()->data(Qt::UserRole + 1).toString().toStdString();
+    const std::string next = page()->devices()->currentItem()->data(0, Qt::UserRole + 1).toString().toStdString();
     expect(next != coin, "the next device not placed is chosen");
     Q_EMIT page()->canvas()->dotMoved(coin, 0.75, 0.125);
     settle();
@@ -1243,6 +1243,50 @@ void testPlayfield()
     expect(corner.x() < 200 && corner.y() < 300, "a smaller picture at the top left");
     canvas->setZoom(1.0);
     expect(canvas->zoom() == 1.0, "Fit makes it larger again");
+
+    // Two LEDs of one lamp: one entry, the number of the original game, the LEDs below it;
+    // placing the entry places both, and the grid names the cell.
+    std::string shootAgain;
+    for (const model::Component* led : window.game()->ofKind(ComponentKind::Led)) {
+        if (model::intField(led->fields, "number") == 11) {
+            shootAgain = led->id;
+        }
+    }
+    std::string second;
+    window.applyEdit(edit::addComponent(*window.game(), ComponentKind::Led,
+                                        model::textField(window.game()->find(shootAgain)->fields, "string"),
+                                        &second));
+    window.applyEdit(edit::setField(*window.game(), second, "number", Value::integer(11)));
+    settle();
+    page()->setShow(app::PlayfieldPage::Show::Lamps);
+    QTreeWidget* tree = page()->devices();
+    QTreeWidgetItem* lamp = nullptr;
+    for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+        if (tree->topLevelItem(i)->childCount() == 2) {
+            lamp = tree->topLevelItem(i);
+        }
+    }
+    expect(lamp && lamp->text(0).startsWith(QStringLiteral("Lamp 11 Shoot Again")),
+           "lamp 11 with its two LEDs below: " + (lamp ? lamp->text(0).toStdString() : std::string()));
+    const std::string group = lamp->data(0, Qt::UserRole + 1).toString().toStdString();
+    page()->selectDevice(group);
+    Q_EMIT page()->canvas()->placeRequested(0.15, 0.05);
+    settle();
+    for (const std::string& id : {shootAgain, second}) {
+        expect(window.game()->find(id)->fields.find("playfield") != nullptr, "both LEDs placed");
+    }
+    lamp = nullptr;
+    for (int i = 0; i < page()->devices()->topLevelItemCount(); ++i) {
+        if (page()->devices()->topLevelItem(i)->childCount() == 2) {
+            lamp = page()->devices()->topLevelItem(i);
+        }
+    }
+    expect(lamp && lamp->text(0).endsWith(QStringLiteral("·  B2")), "in cell B2: " +
+                                                                     (lamp ? lamp->text(0).toStdString() : std::string()));
+    expect(std::count_if(page()->canvas()->dots().begin(), page()->canvas()->dots().end(),
+                         [&](const app::PlayfieldCanvas::Dot& dot) { return dot.id == group; }) == 1,
+           "one dot for the two");
+    expect(page()->grid() && page()->canvas()->gridShown() == page()->grid()->isChecked(), "the grid");
 
     // A document of the project, on Manual and Sources.
     window.selectPage("sources");

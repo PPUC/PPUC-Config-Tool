@@ -64,6 +64,14 @@ the switch closed, the lamp chosen or the one the walk is at.
 
 ## Placing
 
+The list has one entry per number of the original game: `Lamp 84 Left Jet 1`, `Flasher 21`,
+`Switch 15`. A number lit by several LEDs (for a brighter insert, or one lamp in five jets) shows
+them below it; placing the entry places all of them, and each can still be placed on its own.
+Behind an entry is its cell of the grid.
+
+`Grid` lays a grid over the playfield: columns A to J from the left, rows 1 to 22 from the top
+arch. A position can be named by its cell ("lamp 11 is in C3") and checked against the picture.
+
 - Choose a device in the list on the left (grey: not placed yet) and click the picture where it
   is. The next device not placed is chosen, so a row of them is placed click by click.
 - Drag a dot to move it.
