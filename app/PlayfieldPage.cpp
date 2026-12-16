@@ -12,6 +12,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSplitter>
 #include <QVBoxLayout>
 
@@ -682,9 +683,25 @@ void PlayfieldPage::fill()
             }
         }
         const Component& first = *entry.devices.front();
-        QString label = entry.kind
-                            ? QStringLiteral("%1 %2 %3").arg(numberedKind(*entry.kind)).arg(entry.number).arg(describe(first))
-                            : ComponentEditor::componentLabel(first);
+        // A number's devices by their names, a running number at the end left off: one lamp
+        // may light the left and the right jet ("Left Jet 1", "Right Jet 2" -> "Left Jet,
+        // Right Jet").
+        QStringList names;
+        for (const Component* device : entry.devices) {
+            QString name = describe(*device).trimmed();
+            static const QRegularExpression runningNumber(QStringLiteral("\\s+\\d+$"));
+            if (group) {
+                name.remove(runningNumber);
+            }
+            if (!name.isEmpty() && !names.contains(name)) {
+                names << name;
+            }
+        }
+        QString label = entry.kind ? QStringLiteral("%1 %2 %3")
+                                         .arg(numberedKind(*entry.kind))
+                                         .arg(entry.number)
+                                         .arg(names.join(QStringLiteral(", ")))
+                                   : ComponentEditor::componentLabel(first);
         if (group) {
             label += QLatin1Char(' ') + tr("(%1 devices)").arg(entry.devices.size());
         }

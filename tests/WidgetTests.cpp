@@ -1266,7 +1266,7 @@ void testPlayfield()
             lamp = tree->topLevelItem(i);
         }
     }
-    expect(lamp && lamp->text(0).startsWith(QStringLiteral("Lamp 11 Shoot Again")),
+    expect(lamp && lamp->text(0).startsWith(QStringLiteral("Lamp 11 Shoot Again, LED ")),
            "lamp 11 with its two LEDs below: " + (lamp ? lamp->text(0).toStdString() : std::string()));
     const std::string group = lamp->data(0, Qt::UserRole + 1).toString().toStdString();
     page()->selectDevice(group);
