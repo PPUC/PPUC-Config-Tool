@@ -1249,6 +1249,60 @@ void testPlayfield()
     expect(window.game()->find(coin)->fields.find("playfield") != nullptr, "and back with undo");
     expect(page()->canvas()->dots().size() == 1, "the page shows it again");
 
+    // Markers by what a device is: a switch a square, an opto (on an Opto_16) a diamond, a lamp
+    // a dot, a flasher a dot in a ring, a coil a hexagon; the list shows the same beside it.
+    {
+        using Marker = app::PlayfieldCanvas::Marker;
+        const model::Game& game = *window.game();
+        auto markerOf = [&window](const std::string& id) {
+            return app::PlayfieldPage::markerOf(*window.game(), *window.game()->find(id));
+        };
+        std::string lamp;
+        for (const model::Component* led : game.ofKind(ComponentKind::Led)) {
+            if (model::intField(led->fields, "number") == 11) {
+                lamp = led->id;
+            }
+        }
+        const std::string knocker = idOf(game, ComponentKind::Output, 7);
+        const std::string eos = idOf(game, ComponentKind::Switch, 111);
+        expect(markerOf(coin) == Marker::Switch && markerOf(eos) == Marker::Switch, "switches are squares");
+        expect(markerOf(lamp) == Marker::Lamp && markerOf(knocker) == Marker::Coil, "a lamp, a coil");
+        window.applyEdit(edit::setField(game, idOf(game, ComponentKind::Board, 1), "type",
+                                        Value::string("Opto_16")));
+        window.applyEdit(edit::setField(*window.game(), knocker, "type", Value::string("flasher")));
+        window.applyEdit(edit::setField(*window.game(), lamp, "ledRole", Value::string("flasher")));
+        settle();
+        expect(markerOf(coin) == Marker::Opto, "a switch on an Opto_16 is an opto");
+        expect(markerOf(eos) == Marker::Switch, "one on an IO_16_8_1 is not");
+        expect(markerOf(knocker) == Marker::Flasher && markerOf(lamp) == Marker::Flasher,
+               "a flasher output and a flasher LED are flashers");
+        expect(page()->canvas()->dots().size() == 1 && page()->canvas()->dots()[0].marker == Marker::Opto,
+               "the placed opto's dot is a diamond");
+        page()->setShow(app::PlayfieldPage::Show::Switches);
+        expect(!page()->devices()->topLevelItem(0)->icon(0).isNull(), "the list shows the marker");
+        auto image = [](Marker marker) {
+            return app::PlayfieldCanvas::markerIcon(marker).pixmap(32, 32).toImage();
+        };
+        expect(image(Marker::Lamp) != image(Marker::Flasher) && image(Marker::Switch) != image(Marker::Opto),
+               "a flasher looks unlike a lamp, an opto unlike a switch");
+        // The markers side by side, large, on a playfield's dark, for a look.
+        QImage strip(5 * 80, 80, QImage::Format_ARGB32);
+        strip.fill(QColor(0x30, 0x30, 0x40));
+        {
+            QPainter painter(&strip);
+            int i = 0;
+            for (const Marker marker : {Marker::Lamp, Marker::Flasher, Marker::Switch, Marker::Opto, Marker::Coil}) {
+                app::PlayfieldCanvas::paintMarker(painter, marker, QPointF(40 + 80 * i++, 40), 24);
+            }
+        }
+        strip.save(QString::fromStdString((std::filesystem::temp_directory_path() / "ppuc-config-markers.png").string()));
+        window.undo();
+        window.undo();
+        window.undo();
+        settle();
+        expect(markerOf(coin) == Marker::Switch && markerOf(lamp) == Marker::Lamp, "and back with undo");
+    }
+
     // Zoomed in, for reading a scanned page: the point under the pointer stays, a dot keeps its
     // place on the picture, and Fit shows all of it again.
     app::PlayfieldCanvas* canvas = page()->canvas();

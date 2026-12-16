@@ -72,6 +72,16 @@ Behind an entry is its cell of the grid.
 `Grid` lays a grid over the playfield: columns A to J from the left, rows 1 to 22 from the top
 arch. A position can be named by its cell ("lamp 11 is in C3") and checked against the picture.
 
+A device's marker, on the picture and beside it in the list, says what it is:
+
+- **Lamp:** an orange dot.
+- **Flasher:** a pale dot in a ring (an output of type `flasher`, or an LED with the role
+  `flasher`).
+- **Switch:** a blue square.
+- **Opto:** a blue diamond with a line through it: a switch on an `Opto_16` board. A matrix switch
+  says nothing of being an opto and shows as a switch.
+- **Coil:** a green hexagon.
+
 - Choose a device in the list on the left (grey: not placed yet) and click the picture where it
   is. The next device not placed is chosen, so a row of them is placed click by click.
 - Drag a dot to move it.
@@ -81,7 +91,8 @@ arch. A position can be named by its cell ("lamp 11 is in C3") and checked again
   zooms where the pointer is, from 25 % to 800 %; `+` and `−` above the picture zoom around its
   centre, `Fit` fits the whole picture again, larger or smaller. Below 100 % the picture sits at
   the top left. While zoomed, the wheel or a drag with the middle mouse button moves
-  the picture. The dots keep their size, so a device is placed as precisely as the scan allows.
+  the picture. The dots grow with the picture, as an insert does, so a device is placed as precisely as
+  the scan allows.
 
 Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a
 device's position.

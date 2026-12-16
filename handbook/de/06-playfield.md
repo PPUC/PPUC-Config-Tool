@@ -78,6 +78,16 @@ sich auch einzeln platzieren. Hinter einem Eintrag steht seine Zelle im Raster.
 oberen Bogen. Eine Position lässt sich so mit ihrer Zelle benennen („Lampe 11 ist in C3“) und
 mit dem Bild vergleichen.
 
+Die Markierung eines Geräts, im Bild und daneben in der Liste, sagt, was es ist:
+
+- **Lampe:** ein oranger Punkt.
+- **Flasher:** ein heller Punkt in einem Ring (ein Ausgang vom Typ `flasher` oder eine LED mit der
+  Rolle `flasher`).
+- **Schalter:** ein blaues Quadrat.
+- **Opto:** eine blaue Raute mit einem Strich darin: ein Schalter an einem `Opto_16`-Board. Ein
+  Matrixschalter sagt nicht, ob er ein Opto ist, und erscheint als Schalter.
+- **Spule:** ein grünes Sechseck.
+
 - Wähle links in der Liste ein Gerät (grau: noch nicht platziert) und klicke ins Bild, wo es
   ist. Das nächste nicht platzierte Gerät wird ausgewählt, so wird eine Reihe davon Klick für
   Klick platziert.
@@ -89,8 +99,8 @@ mit dem Bild vergleichen.
   Finger auf dem Trackpad zoomen dort, wo der Zeiger ist, von 25 % bis 800 %; `+` und `−` über
   dem Bild zoomen um seine Mitte, `Einpassen` passt das ganze Bild wieder ein, größer oder
   kleiner. Unter 100 % sitzt das Bild oben links. Vergrößert verschiebt das
-  Mausrad oder ein Ziehen mit der mittleren Maustaste das Bild. Die Punkte behalten ihre Größe, so
-  wird ein Gerät so genau platziert, wie der Scan es zulässt.
+  Mausrad oder ein Ziehen mit der mittleren Maustaste das Bild. Die Punkte wachsen mit dem Bild wie
+  ein Insert, so wird ein Gerät so genau platziert, wie der Scan es zulässt.
 
 Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersichten` zeigt die Spalte
 `Spielfeld` die Position eines Geräts.

@@ -241,6 +241,88 @@ void PlayfieldCanvas::paintGrid(QPainter& painter)
     painter.restore();
 }
 
+void PlayfieldCanvas::paintMarker(QPainter& painter, Marker marker, const QPointF& centre,
+                                  double radius, bool selected)
+{
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    const double pen = std::max(1.0, radius / 5);
+    QColor fill;
+    switch (marker) {
+    case Marker::Lamp:
+        fill = QColor(0xff, 0xb0, 0x20);
+        break;
+    case Marker::Flasher:
+        fill = QColor(0xff, 0xf0, 0x90);
+        break;
+    case Marker::Switch:
+    case Marker::Opto:
+        fill = QColor(0x40, 0xb8, 0xff);
+        break;
+    case Marker::Coil:
+        fill = QColor(0x90, 0xe0, 0x50);
+        break;
+    }
+    if (selected) {
+        fill = QColor(0xff, 0x40, 0x40);
+    }
+    painter.setPen(QPen(Qt::black, pen));
+    painter.setBrush(fill);
+    const double r = radius;
+    switch (marker) {
+    case Marker::Lamp:
+        painter.drawEllipse(centre, r, r);
+        break;
+    case Marker::Flasher: {
+        // A smaller dot in a ring: the light of a dome all around.
+        const double inner = r * 0.62;
+        painter.drawEllipse(centre, inner, inner);
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(Qt::black, pen * 2.6));
+        painter.drawEllipse(centre, r, r);
+        painter.setPen(QPen(fill, pen * 1.2));
+        painter.drawEllipse(centre, r, r);
+        break;
+    }
+    case Marker::Switch: {
+        const double side = r * 0.9;
+        painter.drawRoundedRect(QRectF(centre.x() - side, centre.y() - side, 2 * side, 2 * side),
+                                side * 0.25, side * 0.25);
+        break;
+    }
+    case Marker::Opto: {
+        // A diamond with a line through it: the light beam the ball breaks.
+        const double d = r * 1.2;
+        const QPointF points[] = {{centre.x(), centre.y() - d}, {centre.x() + d, centre.y()},
+                                  {centre.x(), centre.y() + d}, {centre.x() - d, centre.y()}};
+        painter.drawPolygon(points, 4);
+        painter.drawLine(QPointF(centre.x() - d * 0.55, centre.y()),
+                         QPointF(centre.x() + d * 0.55, centre.y()));
+        break;
+    }
+    case Marker::Coil: {
+        QPointF points[6];
+        for (int i = 0; i < 6; ++i) {
+            const double angle = M_PI / 3 * i;
+            points[i] = {centre.x() + r * 1.05 * std::cos(angle), centre.y() + r * 1.05 * std::sin(angle)};
+        }
+        painter.drawPolygon(points, 6);
+        break;
+    }
+    }
+    painter.restore();
+}
+
+QIcon PlayfieldCanvas::markerIcon(Marker marker)
+{
+    QPixmap pixmap(32, 32);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    paintMarker(painter, marker, QPointF(16, 16), 11);
+    painter.end();
+    return QIcon(pixmap);
+}
+
 void PlayfieldCanvas::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
@@ -257,10 +339,8 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
         const QPointF centre = toWidget(dot.x, dot.y);
         const bool selected =
             !m_selected.empty() && (dot.id == m_selected || dot.group == m_selected);
-        painter.setPen(QPen(Qt::black, std::max(1.0, radius / 5)));
-        painter.setBrush(selected ? QColor(0xff, 0x40, 0x40) : QColor(0xff, 0xb0, 0x20));
         const double r = selected ? radius * 1.35 : radius;
-        painter.drawEllipse(centre, r, r);
+        paintMarker(painter, dot.marker, centre, r, selected);
         const QRectF labelRect(centre.x() + r + 2, centre.y() - labelHeight / 2, 12 * labelHeight,
                                labelHeight);
         painter.setPen(Qt::black);
@@ -750,8 +830,10 @@ void PlayfieldPage::fill()
         if (!cells.isEmpty()) {
             label += QStringLiteral("  ·  ") + cells.join(QStringLiteral(", "));
         }
+        const PlayfieldCanvas::Marker marker = markerOf(*m_game, first);
         auto* item = new QTreeWidgetItem(m_devices, {label});
         item->setData(0, kIdRole, fromUtf8(entry.id));
+        item->setIcon(0, PlayfieldCanvas::markerIcon(marker));
         if (spots.empty()) {
             item->setForeground(0, QColor(0x90, 0x90, 0x90));
             item->setToolTip(0, tr("Not placed yet"));
@@ -774,6 +856,7 @@ void PlayfieldPage::fill()
                 }
                 auto* child = new QTreeWidgetItem(item, {text});
                 child->setData(0, kIdRole, fromUtf8(device->id));
+                child->setIcon(0, PlayfieldCanvas::markerIcon(markerOf(*m_game, *device)));
                 if (!placeOf(*device)) {
                     child->setForeground(0, QColor(0x90, 0x90, 0x90));
                 }
@@ -794,12 +877,12 @@ void PlayfieldPage::fill()
                     continue;
                 }
                 dots.push_back({together ? entry.id : device->id, number, onPicture.x, onPicture.y,
-                                entry.id});
+                                entry.id, together ? marker : markerOf(*m_game, *device)});
             }
         } else if (const std::optional<QPointF> position = placeOf(first)) {
             const wizard::Point onPicture =
                 wizard::playfieldToImage(m_corners, {position->x(), position->y()});
-            dots.push_back({entry.id, number, onPicture.x, onPicture.y, {}});
+            dots.push_back({entry.id, number, onPicture.x, onPicture.y, {}, marker});
         }
         if (entry.id == selected) {
             current = item;
@@ -814,6 +897,32 @@ void PlayfieldPage::fill()
         devices += static_cast<int>(entry.devices.size());
     }
     m_devices->setToolTip(tr("%1 of %2 placed").arg(placedCount).arg(devices));
+}
+
+PlayfieldCanvas::Marker PlayfieldPage::markerOf(const model::Game& game, const Component& component)
+{
+    using Marker = PlayfieldCanvas::Marker;
+    const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
+    if (!kind) {
+        return Marker::Lamp;
+    }
+    switch (*kind) {
+    case vpx::DeviceKind::Lamp:
+        return Marker::Lamp;
+    case vpx::DeviceKind::Flasher:
+        return Marker::Flasher;
+    case vpx::DeviceKind::Coil:
+        return Marker::Coil;
+    case vpx::DeviceKind::Switch:
+        break;
+    }
+    if (component.kind == ComponentKind::Switch) {
+        const Component* board = game.find(model::textField(component.fields, "board"));
+        if (board && model::textField(board->fields, "type").rfind("Opto", 0) == 0) {
+            return Marker::Opto;
+        }
+    }
+    return Marker::Switch;
 }
 
 int64_t PlayfieldPage::numberOf(const Component& component) const

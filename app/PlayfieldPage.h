@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QPixmap>
+#include <QIcon>
 #include <QWidget>
 
 #include <cstdint>
@@ -17,6 +18,8 @@
 #include "runtime/Library.h"
 #include "wizard/PlayfieldDiagram.h"
 
+class QPainter;
+
 class QComboBox;
 class QLabel;
 class QCheckBox;
@@ -32,6 +35,10 @@ class PlayfieldCanvas : public ZoomPicture {
     Q_OBJECT
 
 public:
+    // How a dot looks, by what it is: a lamp a round dot, a flasher a round dot with a ring
+    // around it, a switch a square, an opto a diamond, a coil a hexagon.
+    enum class Marker { Lamp, Flasher, Switch, Opto, Coil };
+
     struct Dot {
         std::string id;
         QString label;
@@ -40,7 +47,14 @@ public:
         // The list entry it belongs to when that is a number with several devices: chosen
         // there, the dot is chosen too.
         std::string group;
+        Marker marker = Marker::Lamp;
     };
+
+    // A marker around a centre, `radius` its size; chosen, it is red.
+    static void paintMarker(QPainter& painter, Marker marker, const QPointF& centre, double radius,
+                            bool selected = false);
+    // The marker as the list shows it beside a device.
+    [[nodiscard]] static QIcon markerIcon(Marker marker);
 
     explicit PlayfieldCanvas(QWidget* parent = nullptr);
 
@@ -125,6 +139,10 @@ public:
     // outputs) sharing it below it.
     [[nodiscard]] QTreeWidget* devices() const { return m_devices; }
     [[nodiscard]] QCheckBox* grid() const { return m_gridBox; }
+    // A device's marker: a flasher by its type or LED role, an opto by its board (an Opto_16);
+    // a matrix switch says nothing of being an opto and is a switch.
+    [[nodiscard]] static PlayfieldCanvas::Marker markerOf(const model::Game& game,
+                                                          const model::Component& component);
     // The entry of a number with several devices: "#<kind>:<number>".
     [[nodiscard]] static std::string groupId(int kind, int64_t number);
 
