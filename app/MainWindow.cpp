@@ -520,6 +520,7 @@ void MainWindow::watchDisk()
 
 MainWindow::DiskAnswer MainWindow::askAboutDisk(bool saving)
 {
+    ++m_diskQuestions;
     if (m_diskAnswer) {
         return *m_diskAnswer;
     }
@@ -567,7 +568,11 @@ MainWindow::DiskAnswer MainWindow::askAboutDisk(bool saving)
 
 void MainWindow::checkDisk()
 {
-    if (m_askingDisk || !m_game || !m_path || m_diskStamp.empty()) {
+    // Not while this window saves: its own writes are no other program's, and the folder's
+    // state is taken again once all of them, the table folders' too, are done (saveTo()). The
+    // save handles the events at each step, so the watcher's timer and the window coming to the
+    // front reach here meanwhile.
+    if (m_saving || m_askingDisk || !m_game || !m_path || m_diskStamp.empty()) {
         return;
     }
     const std::string now = project::diskStamp(*m_path);
@@ -1638,12 +1643,15 @@ bool MainWindow::saveTo(const std::filesystem::path& path)
     progress.setAutoReset(false);
     progress.setMinimumDuration(400);
     progress.setMinimumWidth(420);
-    options.progress = [&progress](const project::SaveProgress& step) {
+    options.progress = [this, &progress](const project::SaveProgress& step) {
         progress.setMaximum(std::max(step.total, 1));
         if (!step.step.empty()) {
             progress.setLabelText(translated(step.step));
         }
         progress.setValue(step.done);
+        if (m_saveStepHook) {
+            m_saveStepHook();
+        }
     };
     m_saving = true;
     const QSignalBlocker quiet(m_diskWatcher);

@@ -86,6 +86,11 @@ public:
     void checkDisk();
     // For the tests: the answer to the next questions, instead of asking.
     void setDiskAnswer(std::optional<DiskAnswer> answer) { m_diskAnswer = answer; }
+    // For the tests: how often the window asked about a change (or took the tests' answer).
+    [[nodiscard]] int diskQuestions() const { return m_diskQuestions; }
+    // For the tests: called at each step of a save, while its events are handled, as the
+    // watcher's timer or the window coming to the front can be.
+    void setSaveStepHook(std::function<void()> hook) { m_saveStepHook = std::move(hook); }
 
     // Applies an edit to the game, as the form, the tree's menu and the tests make them.
     void applyEdit(edit::Command command);
@@ -273,6 +278,8 @@ private:
     std::string m_ignoredStamp;
     bool m_askingDisk = false;
     std::optional<DiskAnswer> m_diskAnswer;
+    int m_diskQuestions = 0;
+    std::function<void()> m_saveStepHook;
     QFileSystemWatcher* m_diskWatcher = nullptr;
     QTimer* m_diskTimer = nullptr;
     // The folders of the active project the watcher watches.

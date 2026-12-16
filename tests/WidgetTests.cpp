@@ -3594,6 +3594,30 @@ void testChangedOnDisk()
     expect(window.saveTo(projectFolder), "saved as a project folder");
     expect(!window.changedOnDisk(), "nothing changed yet");
 
+    // The save's own writes, the table folders' too, are no other program's: the window does
+    // not ask about them, even when it checks in the middle of the save (its timer, or the
+    // window coming to the front, while the save handles the events).
+    {
+        window.applyEdit(edit::setField(*window.game(), idOf(*window.game(), ComponentKind::Switch, 22),
+                                        "description", value::Value::string("Coin Door (saved here)")));
+        int checks = 0;
+        window.setSaveStepHook([&] {
+            ++checks;
+            window.checkDisk();
+        });
+        window.setDiskAnswer(app::MainWindow::DiskAnswer::Keep);
+        const int asked = window.diskQuestions();
+        expect(window.saveTo(projectFolder), "saved again");
+        window.setSaveStepHook({});
+        settle();
+        window.checkDisk();
+        expect(checks > 0, "checked during the save");
+        expect(std::filesystem::is_directory(projectFolder / "tables"), "with its table folders");
+        expect(window.diskQuestions() == asked && !window.changedOnDisk(),
+               "the save's own writes are not asked about");
+        window.setDiskAnswer(std::nullopt);
+    }
+
     const auto changeOutside = [&](const std::string& description) {
         project::OpenResult opened = project::openProject(projectFolder);
         expect(opened.game.has_value(), "another program opens it");
@@ -3613,7 +3637,9 @@ void testChangedOnDisk()
     changeOutside("Start (changed outside)");
     expect(window.changedOnDisk(), "the window notices the change");
     window.setDiskAnswer(app::MainWindow::DiskAnswer::Keep);
+    const int beforeOutside = window.diskQuestions();
     window.checkDisk();
+    expect(window.diskQuestions() == beforeOutside + 1, "and asks about it");
     expect(description() != "Start (changed outside)", "kept: this window's version stays");
     window.setDiskAnswer(app::MainWindow::DiskAnswer::Cancel);
     expect(!window.saveTo(projectFolder), "Save asks first, and Cancel saves nothing");
