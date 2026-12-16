@@ -1,0 +1,842 @@
+#include "vpx/TableImport.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <map>
+#include <set>
+#include <system_error>
+#include <tuple>
+
+#include "io/Json.h"
+#include "io/Utf8Path.h"
+#include "io/Yaml.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+
+namespace ppucconfig::vpx {
+
+using value::Value;
+using wizard::Point;
+
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string lower(std::string text)
+{
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+bool isIdentifierChar(char c)
+{
+    return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+}
+
+bool isDigit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+// The number after one of the prefixes, when the name is a prefix, digits and maybe a suffix of
+// letters and digits that starts with a letter ("l62", "l62a", "sw45"). `suffix` says whether
+// there was one.
+std::optional<int> numberAfter(const std::string& name, std::initializer_list<const char*> prefixes,
+                               bool* suffix = nullptr, bool suffixAllowed = true)
+{
+    const std::string text = lower(name);
+    for (const char* prefix : prefixes) {
+        const std::string p = prefix;
+        if (text.size() <= p.size() || text.compare(0, p.size(), p) != 0 || !isDigit(text[p.size()])) {
+            continue;
+        }
+        std::size_t end = p.size();
+        while (end < text.size() && isDigit(text[end])) {
+            ++end;
+        }
+        if (end - p.size() > 4) {
+            continue;
+        }
+        const bool hasSuffix = end < text.size();
+        if (hasSuffix && (!suffixAllowed || !std::isalpha(static_cast<unsigned char>(text[end])))) {
+            continue;
+        }
+        if (hasSuffix && !std::all_of(text.begin() + static_cast<long>(end), text.end(), isIdentifierChar)) {
+            continue;
+        }
+        if (suffix) {
+            *suffix = hasSuffix;
+        }
+        return std::stoi(text.substr(p.size(), end - p.size()));
+    }
+    return std::nullopt;
+}
+
+bool isOneOf(const std::string& type, std::initializer_list<const char*> types)
+{
+    return std::any_of(types.begin(), types.end(), [&](const char* t) { return type == t; });
+}
+
+bool isLightType(const std::string& type)
+{
+    return isOneOf(type, {"light", "flasher"});
+}
+
+bool isSwitchType(const std::string& type)
+{
+    return isOneOf(type, {"trigger", "kicker", "hittarget", "spinner", "bumper", "gate"});
+}
+
+bool isCoilType(const std::string& type)
+{
+    return isOneOf(type, {"kicker", "gate", "bumper", "flipper", "plunger"});
+}
+
+// The script's statements, lower case, comments taken out, continued lines joined, one per
+// element: a line split at its colons (outside strings).
+std::vector<std::string> statements(const std::string& script)
+{
+    std::vector<std::string> lines;
+    std::string line;
+    auto finish = [&] {
+        lines.push_back(lower(line));
+        line.clear();
+    };
+    bool inString = false;
+    bool inComment = false;
+    for (std::size_t i = 0; i < script.size(); ++i) {
+        const char c = script[i];
+        if (c == '\n' || c == '\r') {
+            // "_" at the end of a line continues it.
+            std::size_t end = line.size();
+            while (end > 0 && (line[end - 1] == ' ' || line[end - 1] == '\t')) {
+                --end;
+            }
+            if (!inString && end > 0 && line[end - 1] == '_' &&
+                (end == 1 || line[end - 2] == ' ' || line[end - 2] == '\t')) {
+                line.resize(end - 1);
+                line += ' ';
+                inComment = false;
+                continue;
+            }
+            inString = false;
+            inComment = false;
+            finish();
+            continue;
+        }
+        if (inComment) {
+            continue;
+        }
+        if (c == '"') {
+            inString = !inString;
+        } else if (!inString && c == '\'') {
+            inComment = true;
+            continue;
+        } else if (!inString && c == ':') {
+            finish();
+            continue;
+        }
+        line += c;
+    }
+    finish();
+    for (std::string& statement : lines) {
+        const std::size_t first = statement.find_first_not_of(" \t");
+        statement = first == std::string::npos ? std::string() : statement.substr(first);
+        while (!statement.empty() && (statement.back() == ' ' || statement.back() == '\t')) {
+            statement.pop_back();
+        }
+    }
+    lines.erase(std::remove(lines.begin(), lines.end(), std::string()), lines.end());
+    return lines;
+}
+
+// The identifiers of a text, strings left out.
+std::vector<std::string> identifiers(const std::string& text)
+{
+    std::vector<std::string> result;
+    bool inString = false;
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const char c = text[i];
+        if (c == '"') {
+            inString = !inString;
+            ++i;
+            continue;
+        }
+        if (!inString && (std::isalpha(static_cast<unsigned char>(c)) || c == '_') &&
+            (i == 0 || !isIdentifierChar(text[i - 1]))) {
+            std::size_t end = i;
+            while (end < text.size() && isIdentifierChar(text[end])) {
+                ++end;
+            }
+            result.push_back(text.substr(i, end - i));
+            i = end;
+            continue;
+        }
+        ++i;
+    }
+    return result;
+}
+
+// The text after a prefix and blanks, when the statement starts with it.
+std::optional<std::string> after(const std::string& statement, const std::string& prefix)
+{
+    if (statement.compare(0, prefix.size(), prefix) != 0) {
+        return std::nullopt;
+    }
+    std::string rest = statement.substr(prefix.size());
+    const std::size_t first = rest.find_first_not_of(" \t");
+    return first == std::string::npos ? std::string() : rest.substr(first);
+}
+
+// "name(digits)" or "name (digits)" at the start: the number and what follows the ")".
+std::optional<std::pair<int, std::string>> indexed(const std::string& text, const std::string& name)
+{
+    const std::optional<std::string> rest = after(text, name);
+    if (!rest || rest->empty() || (*rest)[0] != '(') {
+        return std::nullopt;
+    }
+    std::size_t i = 1;
+    while (i < rest->size() && (*rest)[i] == ' ') {
+        ++i;
+    }
+    const std::size_t start = i;
+    while (i < rest->size() && isDigit((*rest)[i])) {
+        ++i;
+    }
+    if (i == start) {
+        return std::nullopt;
+    }
+    const int number = std::stoi(rest->substr(start, i - start));
+    while (i < rest->size() && (*rest)[i] == ' ') {
+        ++i;
+    }
+    if (i >= rest->size() || (*rest)[i] != ')') {
+        return std::nullopt;
+    }
+    return std::make_pair(number, rest->substr(i + 1));
+}
+
+// The value of "= value" at the start of a text.
+std::optional<std::string> assigned(const std::string& text)
+{
+    const std::size_t first = text.find_first_not_of(" \t");
+    if (first == std::string::npos || text[first] != '=') {
+        return std::nullopt;
+    }
+    const std::size_t value = text.find_first_not_of(" \t", first + 1);
+    return value == std::string::npos ? std::string() : text.substr(value);
+}
+
+struct Sub {
+    std::string name;
+    std::string body;
+};
+
+std::map<std::string, Sub> subs(const std::vector<std::string>& lines)
+{
+    std::map<std::string, Sub> result;
+    Sub* current = nullptr;
+    for (const std::string& line : lines) {
+        std::string header = line;
+        for (const char* scope : {"private ", "public "}) {
+            if (const std::optional<std::string> rest = after(header, scope)) {
+                header = *rest;
+            }
+        }
+        if (const std::optional<std::string> rest = after(header, "sub ")) {
+            std::size_t end = 0;
+            while (end < rest->size() && isIdentifierChar((*rest)[end])) {
+                ++end;
+            }
+            if (end > 0) {
+                current = &result[rest->substr(0, end)];
+                current->name = rest->substr(0, end);
+                continue;
+            }
+        }
+        if (line.rfind("end sub", 0) == 0) {
+            current = nullptr;
+            continue;
+        }
+        if (current) {
+            current->body += line;
+            current->body += '\n';
+        }
+    }
+    return result;
+}
+
+// The switch a handler's body closes: Controller.Switch(n) = 1 / True, vpmTimer.PulseSw n.
+std::optional<int> switchOf(const std::string& body)
+{
+    std::size_t at = 0;
+    while ((at = body.find("controller.switch", at)) != std::string::npos) {
+        const std::string rest = body.substr(at + std::string("controller.").size());
+        at += 1;
+        if (const auto index = indexed(rest, "switch")) {
+            const std::optional<std::string> value = assigned(index->second);
+            if (value && (value->rfind("1", 0) == 0 || value->rfind("true", 0) == 0)) {
+                return index->first;
+            }
+        }
+    }
+    at = 0;
+    while ((at = body.find("pulsesw", at)) != std::string::npos) {
+        std::size_t i = at + std::string("pulsesw").size();
+        at += 1;
+        while (i < body.size() && (body[i] == ' ' || body[i] == '(')) {
+            ++i;
+        }
+        const std::size_t start = i;
+        while (i < body.size() && isDigit(body[i])) {
+            ++i;
+        }
+        if (i > start) {
+            return std::stoi(body.substr(start, i - start));
+        }
+    }
+    return std::nullopt;
+}
+
+struct Key {
+    DeviceKind kind;
+    int number;
+    bool operator<(const Key& other) const
+    {
+        return std::tie(kind, number) < std::tie(other.kind, other.number);
+    }
+};
+
+Point middle(const std::vector<Point>& points)
+{
+    Point sum;
+    for (const Point& p : points) {
+        sum.x += p.x;
+        sum.y += p.y;
+    }
+    const double n = points.empty() ? 1.0 : static_cast<double>(points.size());
+    return {sum.x / n, sum.y / n};
+}
+
+std::optional<Point> pointOf(const Value* value)
+{
+    if (!value || !value->isMap()) {
+        return std::nullopt;
+    }
+    const Value* x = value->find("x");
+    const Value* y = value->find("y");
+    const std::optional<double> px = x ? x->toDouble() : std::nullopt;
+    const std::optional<double> py = y ? y->toDouble() : std::nullopt;
+    if (!px || !py || !std::isfinite(*px) || !std::isfinite(*py)) {
+        return std::nullopt;
+    }
+    return Point{*px, *py};
+}
+
+// Where a part is on the table, in VPX's units: its center or position, else the middle of its
+// drag points.
+std::optional<Point> tablePointOf(const Value& part)
+{
+    for (const char* key : {"center", "position"}) {
+        if (const std::optional<Point> p = pointOf(part.find(key))) {
+            return p;
+        }
+    }
+    const Value* points = part.find("dragpoints");
+    if (!points || !points->isList()) {
+        return std::nullopt;
+    }
+    std::vector<Point> all;
+    for (const Value& point : points->items()) {
+        if (const std::optional<Point> p = pointOf(point.find("center"))) {
+            all.push_back(*p);
+        }
+    }
+    if (all.empty()) {
+        return std::nullopt;
+    }
+    return middle(all);
+}
+
+std::optional<double> number(const Value& document, const char* key)
+{
+    const Value* value = document.find(key);
+    return value ? value->toDouble() : std::nullopt;
+}
+
+} // namespace
+
+const char* kindKey(DeviceKind kind)
+{
+    switch (kind) {
+    case DeviceKind::Switch:
+        return "switches";
+    case DeviceKind::Lamp:
+        return "lamps";
+    case DeviceKind::Flasher:
+        return "flashers";
+    case DeviceKind::Coil:
+        return "coils";
+    }
+    return "";
+}
+
+std::vector<TableDevice>
+findDevices(const std::vector<ScriptedPart>& parts, const std::string& script,
+            const std::vector<std::pair<std::string, std::vector<std::string>>>& collections)
+{
+    std::map<std::string, const ScriptedPart*> byName;
+    for (const ScriptedPart& part : parts) {
+        byName[lower(part.part.name)] = &part;
+    }
+    auto partNamed = [&](const std::string& name) -> const ScriptedPart* {
+        const auto it = byName.find(name);
+        return it == byName.end() ? nullptr : it->second;
+    };
+    // A part an identifier names: itself, or one of its events ("flasherflash3_timer").
+    auto partOf = [&](const std::string& identifier) -> const ScriptedPart* {
+        if (const ScriptedPart* part = partNamed(identifier)) {
+            return part;
+        }
+        const std::size_t underscore = identifier.rfind('_');
+        return underscore == std::string::npos ? nullptr : partNamed(identifier.substr(0, underscore));
+    };
+
+    std::map<Key, std::vector<const ScriptedPart*>> scripted;
+    std::set<std::string> taken;
+    auto assign = [&](DeviceKind kind, int number, const ScriptedPart* part) {
+        if (!part || number <= 0) {
+            return;
+        }
+        std::vector<const ScriptedPart*>& list = scripted[{kind, number}];
+        if (std::find(list.begin(), list.end(), part) == list.end()) {
+            list.push_back(part);
+        }
+        taken.insert(lower(part->part.name));
+    };
+
+    const std::vector<std::string> lines = statements(script);
+    const std::map<std::string, Sub> allSubs = subs(lines);
+
+    // Lamps.
+    std::vector<std::string> mapped;
+    for (const std::string& line : lines) {
+        std::string text = line;
+        if (const std::optional<std::string> rest = after(text, "set ")) {
+            text = *rest;
+        }
+        if (const auto index = indexed(text, "lights")) {
+            if (const std::optional<std::string> value = assigned(index->second)) {
+                for (const std::string& name : identifiers(*value)) {
+                    if (const ScriptedPart* part = partNamed(name); part && isLightType(part->part.type)) {
+                        assign(DeviceKind::Lamp, index->first, part);
+                    }
+                }
+            }
+            continue;
+        }
+        if (const std::optional<std::string> rest = after(text, "lampz.massassign")) {
+            const std::size_t comma = rest->find(',');
+            const std::string first = rest->substr(0, comma);
+            if (comma != std::string::npos && !first.empty() &&
+                std::all_of(first.begin(), first.end(), [](char c) { return isDigit(c) || c == ' '; })) {
+                const int lamp = std::stoi(first);
+                for (const std::string& name : identifiers(rest->substr(comma + 1))) {
+                    if (const ScriptedPart* part = partNamed(name); part && isLightType(part->part.type)) {
+                        assign(DeviceKind::Lamp, lamp, part);
+                    }
+                }
+            }
+            continue;
+        }
+        if (const std::optional<std::string> rest = after(text, "vpmmaplights")) {
+            const std::vector<std::string> names = identifiers(*rest);
+            if (!names.empty()) {
+                mapped.push_back(names.front());
+            }
+        }
+    }
+    // vpmMapLights: a light of the collection lights the lamp of its timer interval.
+    for (const std::string& collection : mapped) {
+        for (const auto& [name, members] : collections) {
+            if (name != collection) {
+                continue;
+            }
+            for (const std::string& member : members) {
+                const ScriptedPart* part = partNamed(lower(member));
+                if (part && isLightType(part->part.type) && part->timerInterval > 0 &&
+                    !taken.count(lower(member))) {
+                    assign(DeviceKind::Lamp, part->timerInterval, part);
+                }
+            }
+        }
+    }
+
+    // Switches: the handlers of the parts.
+    for (const auto& [name, sub] : allSubs) {
+        const std::size_t underscore = name.rfind('_');
+        if (underscore == std::string::npos) {
+            continue;
+        }
+        const std::string event = name.substr(underscore + 1);
+        if (!isOneOf(event, {"hit", "slingshot", "spin", "dropped"})) {
+            continue;
+        }
+        const ScriptedPart* part = partNamed(name.substr(0, underscore));
+        if (!part) {
+            continue;
+        }
+        if (const std::optional<int> number = switchOf(sub.body)) {
+            assign(DeviceKind::Switch, *number, part);
+        }
+    }
+
+    // Flashers and coils: the solenoids' callbacks.
+    for (const std::string& line : lines) {
+        std::optional<std::pair<int, std::string>> index = indexed(line, "solcallback");
+        if (!index) {
+            index = indexed(line, "solmodcallback");
+        }
+        const std::optional<std::string> value = index ? assigned(index->second) : std::nullopt;
+        if (!value || value->size() < 2 || (*value)[0] != '"') {
+            continue;
+        }
+        const std::size_t close = value->find('"', 1);
+        const std::string callback = value->substr(1, close == std::string::npos ? std::string::npos : close - 1);
+        const int solenoid = index->first;
+        std::vector<const ScriptedPart*> referenced;
+        auto refer = [&](const ScriptedPart* part) {
+            if (part && std::find(referenced.begin(), referenced.end(), part) == referenced.end()) {
+                referenced.push_back(part);
+            }
+        };
+        const std::vector<std::string> names = identifiers(callback);
+        if (!names.empty()) {
+            if (const ScriptedPart* part = partNamed(names.front())) {
+                // "Kicker.SolOut", "Gate.Open"
+                refer(part);
+            } else if (const auto sub = allSubs.find(names.front()); sub != allSubs.end()) {
+                for (const std::string& identifier : identifiers(sub->second.body)) {
+                    refer(partOf(identifier));
+                }
+            }
+            for (std::size_t i = 1; i < names.size(); ++i) {
+                refer(partNamed(names[i]));
+            }
+        }
+        bool lights = false;
+        for (const ScriptedPart* part : referenced) {
+            lights = lights || isLightType(part->part.type);
+        }
+        for (const ScriptedPart* part : referenced) {
+            if (lights ? isLightType(part->part.type) : part->part.type == "primitive") {
+                assign(DeviceKind::Flasher, solenoid, part);
+            }
+            if (isCoilType(part->part.type)) {
+                assign(DeviceKind::Coil, solenoid, part);
+            }
+        }
+    }
+
+    // The names of the parts the script did not take.
+    struct Named {
+        const ScriptedPart* part;
+        bool suffix;
+    };
+    std::map<Key, std::vector<Named>> named;
+    for (const ScriptedPart& part : parts) {
+        const std::string& type = part.part.type;
+        const std::string name = lower(part.part.name);
+        if (taken.count(name)) {
+            continue;
+        }
+        bool suffix = false;
+        if (isLightType(type)) {
+            if (const auto n = numberAfter(name, {"flasher", "f"}, &suffix)) {
+                named[{DeviceKind::Flasher, *n}].push_back({&part, suffix});
+            } else if (const auto n = numberAfter(name, {"light", "lamp", "l"}, &suffix)) {
+                named[{DeviceKind::Lamp, *n}].push_back({&part, suffix});
+            }
+        }
+        if (isSwitchType(type)) {
+            if (const auto n = numberAfter(name, {"switch", "sw", "s"}, &suffix)) {
+                named[{DeviceKind::Switch, *n}].push_back({&part, suffix});
+            }
+        }
+        if (isCoilType(type)) {
+            if (const auto n = numberAfter(name, {"solenoid", "coil", "sol"}, &suffix, false)) {
+                named[{DeviceKind::Coil, *n}].push_back({&part, suffix});
+            }
+        }
+    }
+
+    std::vector<TableDevice> devices;
+    for (const auto& [key, list] : scripted) {
+        TableDevice device{key.kind, key.number, {}, {}, true};
+        std::vector<Point> points;
+        for (const ScriptedPart* part : list) {
+            device.parts.push_back(part->part.name);
+            points.push_back(part->part.position);
+        }
+        device.position = middle(points);
+        devices.push_back(std::move(device));
+    }
+    for (const auto& [key, list] : named) {
+        if (scripted.count(key)) {
+            continue;
+        }
+        const bool plain = std::any_of(list.begin(), list.end(), [](const Named& n) { return !n.suffix; });
+        TableDevice device{key.kind, key.number, {}, {}, false};
+        std::vector<Point> points;
+        for (const Named& n : list) {
+            if (plain && n.suffix) {
+                continue;
+            }
+            device.parts.push_back(n.part->part.name);
+            points.push_back(n.part->part.position);
+        }
+        device.position = middle(points);
+        devices.push_back(std::move(device));
+    }
+    std::sort(devices.begin(), devices.end(), [](const TableDevice& a, const TableDevice& b) {
+        return std::tie(a.kind, a.number) < std::tie(b.kind, b.number);
+    });
+    return devices;
+}
+
+std::optional<UnpackedTable> readUnpackedTable(const fs::path& folder, text::Message* error)
+{
+    auto fail = [&](text::Message message) -> std::optional<UnpackedTable> {
+        if (error) {
+            *error = std::move(message);
+        }
+        return std::nullopt;
+    };
+    const std::optional<std::string> tableText = io::readTextFile(folder / "table.json");
+    if (!tableText) {
+        return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "%1 has no table.json: it is no table VPX "
+                                                    "unpacked"),
+                                  io::utf8FromPath(folder)));
+    }
+    const io::YamlParseResult tableJson = io::parseJson(*tableText);
+    if (!tableJson.error.empty() || !tableJson.document.isMap()) {
+        return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "table.json cannot be read: %1"),
+                                  tableJson.error));
+    }
+    UnpackedTable table;
+    const Value& document = tableJson.document;
+    table.left = number(document, "left").value_or(0);
+    table.top = number(document, "top").value_or(0);
+    table.right = number(document, "right").value_or(0);
+    table.bottom = number(document, "bottom").value_or(0);
+    const double width = table.right - table.left;
+    const double height = table.bottom - table.top;
+    if (!(width > 0) || !(height > 0)) {
+        return fail(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "the table has no playfield bounds in table.json")));
+    }
+    table.imageName = model::textField(document, "image");
+
+    // The picture: images/<name>.<extension>, its description <name>.json beside it.
+    std::error_code ec;
+    if (!table.imageName.empty()) {
+        for (const fs::directory_entry& entry : fs::directory_iterator(folder / "images", ec)) {
+            const fs::path& path = entry.path();
+            if (lower(path.extension().string()) != ".json" &&
+                lower(io::utf8FromPath(path.stem())) == lower(table.imageName)) {
+                table.image = path;
+                break;
+            }
+        }
+    }
+
+    std::vector<ScriptedPart> parts;
+    std::vector<fs::path> files;
+    for (const fs::directory_entry& entry : fs::directory_iterator(folder / "parts", ec)) {
+        if (lower(entry.path().extension().string()) == ".json") {
+            files.push_back(entry.path());
+        }
+    }
+    std::sort(files.begin(), files.end());
+    for (const fs::path& file : files) {
+        const std::optional<std::string> text = io::readTextFile(file);
+        if (!text) {
+            continue;
+        }
+        const io::YamlParseResult part = io::parseJson(*text);
+        if (!part.error.empty() || !part.document.isMap()) {
+            continue;
+        }
+        const std::string type = model::textField(part.document, "$type");
+        // Walls and rubbers are switches only through a handler in the script (a standup target
+        // made of a wall, a slingshot).
+        if (!isLightType(type) && !isSwitchType(type) && !isCoilType(type) &&
+            !isOneOf(type, {"primitive", "surface", "rubber"})) {
+            continue;
+        }
+        // A light of the backdrop is on the backglass, not on the playfield.
+        if (const Value* backdrop = part.document.find("desktop_backdrop");
+            backdrop && backdrop->toBool().value_or(false)) {
+            continue;
+        }
+        const std::optional<Point> at = tablePointOf(part.document);
+        if (!at) {
+            continue;
+        }
+        const Point position{(at->x - table.left) / width, (table.bottom - at->y) / height};
+        // A little past the edge is on it: a part at the rail.
+        if (position.x < -0.02 || position.x > 1.02 || position.y < -0.02 || position.y > 1.02) {
+            continue;
+        }
+        ScriptedPart scripted;
+        scripted.part.name = io::utf8FromPath(file.stem());
+        scripted.part.type = type;
+        scripted.part.position = {std::clamp(position.x, 0.0, 1.0), std::clamp(position.y, 0.0, 1.0)};
+        scripted.timerInterval = static_cast<int>(model::intField(part.document, "timer_interval", 0));
+        parts.push_back(std::move(scripted));
+    }
+
+    std::vector<std::pair<std::string, std::vector<std::string>>> collections;
+    for (const fs::directory_entry& entry : fs::directory_iterator(folder / "collections", ec)) {
+        if (lower(entry.path().extension().string()) != ".json") {
+            continue;
+        }
+        const std::optional<std::string> text = io::readTextFile(entry.path());
+        const io::YamlParseResult collection = text ? io::parseJson(*text) : io::YamlParseResult{};
+        const Value* members = collection.document.isMap() ? collection.document.find("parts") : nullptr;
+        std::vector<std::string> names;
+        for (const Value& member : members && members->isList() ? members->items() : std::vector<Value>()) {
+            names.push_back(member.text());
+        }
+        collections.emplace_back(lower(io::utf8FromPath(entry.path().stem())), std::move(names));
+    }
+
+    const std::string script = io::readTextFile(folder / "script.vbs").value_or(std::string());
+    table.devices = findDevices(parts, script, collections);
+
+    std::set<std::string> used;
+    for (const TableDevice& device : table.devices) {
+        used.insert(device.parts.begin(), device.parts.end());
+    }
+    for (const ScriptedPart& part : parts) {
+        table.parts.push_back(part.part);
+        if (part.part.type == "light" && !used.count(part.part.name)) {
+            table.unassignedLights.push_back(part.part.name);
+        }
+    }
+    return table;
+}
+
+std::optional<DeviceKind> deviceKind(const model::Component& component)
+{
+    using model::ComponentKind;
+    const std::string type = model::textField(component.fields, "type");
+    const std::string role = model::textField(component.fields, "ledRole");
+    switch (component.kind) {
+    case ComponentKind::Switch:
+    case ComponentKind::MatrixSwitch:
+        return DeviceKind::Switch;
+    case ComponentKind::MatrixLamp:
+        return DeviceKind::Lamp;
+    case ComponentKind::Led:
+        if (role.empty() || role == "lamp") {
+            return DeviceKind::Lamp;
+        }
+        if (role == "flasher") {
+            return DeviceKind::Flasher;
+        }
+        return std::nullopt;
+    case ComponentKind::Output:
+        if (type == "lamp") {
+            return DeviceKind::Lamp;
+        }
+        if (type == "flasher") {
+            return DeviceKind::Flasher;
+        }
+        return DeviceKind::Coil;
+    default:
+        return std::nullopt;
+    }
+}
+
+namespace {
+
+std::optional<Point> currentPosition(const model::Component& component)
+{
+    return pointOf(component.fields.find("playfield"));
+}
+
+} // namespace
+
+std::vector<Placement> placements(const model::Game& game, const UnpackedTable& table)
+{
+    std::map<Key, const TableDevice*> devices;
+    for (const TableDevice& device : table.devices) {
+        devices[{device.kind, device.number}] = &device;
+    }
+    std::vector<Placement> result;
+    for (const model::Component& component : game.components()) {
+        const std::optional<DeviceKind> kind = deviceKind(component);
+        if (!kind || !component.fields.find("number")) {
+            continue;
+        }
+        const int number = static_cast<int>(model::intField(component.fields, "number", -1));
+        const auto it = devices.find({*kind, number});
+        if (it == devices.end()) {
+            continue;
+        }
+        Placement placement;
+        placement.kind = *kind;
+        placement.number = number;
+        placement.componentId = component.id;
+        placement.current = currentPosition(component);
+        placement.position = it->second->position;
+        placement.parts = it->second->parts;
+        placement.fromScript = it->second->fromScript;
+        result.push_back(std::move(placement));
+    }
+    return result;
+}
+
+std::vector<TableDevice> unmatched(const model::Game& game, const UnpackedTable& table)
+{
+    std::set<Key> known;
+    for (const model::Component& component : game.components()) {
+        if (const std::optional<DeviceKind> kind = deviceKind(component)) {
+            known.insert({*kind, static_cast<int>(model::intField(component.fields, "number", -1))});
+        }
+    }
+    std::vector<TableDevice> result;
+    for (const TableDevice& device : table.devices) {
+        if (!known.count({device.kind, device.number})) {
+            result.push_back(device);
+        }
+    }
+    return result;
+}
+
+double distance(Point a, Point b)
+{
+    const double dx = a.x - b.x;
+    const double dy = (a.y - b.y) * 2.2;
+    return std::sqrt(dx * dx + dy * dy);
+}
+
+bool isPlayfieldPicture(const std::string& path)
+{
+    if (path == runtime::kPlayfieldPicture) {
+        return true;
+    }
+    const std::string prefix = runtime::kVariantFilesFolder;
+    if (path.rfind(prefix, 0) != 0) {
+        return false;
+    }
+    const std::size_t slash = path.find('/', prefix.size());
+    return slash != std::string::npos && path.substr(slash + 1) == runtime::kPlayfieldPicture;
+}
+
+} // namespace ppucconfig::vpx

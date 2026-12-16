@@ -11,6 +11,7 @@
 #include "io/Ini.h"
 #include "io/Yaml.h"
 #include "model/IniPages.h"
+#include "vpx/TableImport.h"
 
 namespace ppucconfig::runtime {
 
@@ -805,6 +806,59 @@ std::vector<DerivedIniKey> derivedIniKeys(const Game& game)
     return keys;
 }
 
+Value playfieldDocument(const Game& game)
+{
+    const bool picture =
+        std::any_of(game.assets().begin(), game.assets().end(),
+                    [](const model::Asset& asset) { return asset.path == kPlayfieldPicture; });
+    if (!picture) {
+        return Value();
+    }
+    std::map<vpx::DeviceKind, Value> lists;
+    for (const Component& component : game.components()) {
+        const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
+        const Value* position = component.fields.find("playfield");
+        if (!kind || !position || !position->isMap() || !component.fields.find("number") ||
+            !game.isActive(component)) {
+            continue;
+        }
+        const std::optional<double> x = position->find("x") ? position->find("x")->toDouble() : std::nullopt;
+        const std::optional<double> y = position->find("y") ? position->find("y")->toDouble() : std::nullopt;
+        if (!x || !y) {
+            continue;
+        }
+        Value device = Value::map();
+        device.set("number", Value::integer(model::intField(component.fields, "number")));
+        device.set("x", Value::plain(wizard::coordinateText(std::clamp(*x, 0.0, 1.0))));
+        device.set("y", Value::plain(wizard::coordinateText(std::clamp(*y, 0.0, 1.0))));
+        const std::string description = model::textField(component.fields, "description");
+        if (!description.empty()) {
+            device.set("description", Value::string(description));
+        }
+        Value& list = lists[*kind];
+        if (!list.isList()) {
+            list = Value::list();
+        }
+        list.items().push_back(std::move(device));
+    }
+    if (lists.empty()) {
+        return Value();
+    }
+    Value document = Value::map();
+    document.set("picture", Value::string("playfield.png"));
+    for (const vpx::DeviceKind kind : {vpx::DeviceKind::Switch, vpx::DeviceKind::Lamp,
+                                       vpx::DeviceKind::Flasher, vpx::DeviceKind::Coil}) {
+        if (const auto it = lists.find(kind); it != lists.end()) {
+            std::stable_sort(it->second.items().begin(), it->second.items().end(),
+                             [](const Value& a, const Value& b) {
+                                 return a.find("number")->toInteger() < b.find("number")->toInteger();
+                             });
+            document.set(vpx::kindKey(kind), std::move(it->second));
+        }
+    }
+    return document;
+}
+
 RuntimePart generateRuntimePart(const Game& game)
 {
     if (!variants(game).empty()) {
@@ -879,6 +933,15 @@ RuntimePart generateRuntimePart(const Game& game)
     if (!slides.isNull()) {
         part.files.push_back(
             {kSlidesFile, io::writeYaml(slides, generatedHeader(game, "The attract mode slides"))});
+    }
+
+    const Value playfield = playfieldDocument(game);
+    if (!playfield.isNull()) {
+        part.files.push_back(
+            {kPlayfieldFile,
+             io::writeYaml(playfield, generatedHeader(game, "Where the devices are on the playfield") +
+                                          "\nx runs from the left edge to the right, y from the "
+                                          "flipper end (0) to the top (1).")});
     }
 
     std::set<std::string> ruleFiles;

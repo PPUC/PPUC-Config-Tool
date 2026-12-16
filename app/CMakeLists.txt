@@ -34,6 +34,7 @@ add_library(ppuc_config_widgets STATIC
     PackEditor.cpp
     PackEditor.h
     PlayfieldPage.cpp
+    VpxTableImport.cpp
     PlayfieldPage.h
     Run.cpp
     Run.h

@@ -110,6 +110,8 @@ Q_SIGNALS:
 
 private:
     void fill();
+    // A picture's name in the list: the playfield pictures by whose they are.
+    [[nodiscard]] QString pictureLabel(const std::string& path) const;
     [[nodiscard]] bool shows(const model::Component& component) const;
     [[nodiscard]] std::string selectedDevice() const;
     void cornerClicked(double x, double y);

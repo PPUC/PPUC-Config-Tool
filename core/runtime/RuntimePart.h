@@ -39,6 +39,11 @@ inline constexpr const char* kMusicTracksFile = "music/tracks.yaml";
 // The slides of attract mode: their order and words, the pictures beside it.
 inline constexpr const char* kSlidesFolder = "slides";
 inline constexpr const char* kSlidesFile = "slides/slides.yaml";
+// The playfield: its picture (a file of the game folder, the machine's or a variant's own) and,
+// when there is one, where the devices are on it, for ppuc's switch, lamp, coil and flasher
+// tests (playfieldDocument()).
+inline constexpr const char* kPlayfieldPicture = "playfield/playfield.png";
+inline constexpr const char* kPlayfieldFile = "playfield/playfield.yaml";
 
 // The blocks that belong in game.yaml, not in io-boards.yaml; ppuc refuses one in both.
 [[nodiscard]] bool isGameBlock(const std::string& key);
@@ -123,6 +128,12 @@ struct DerivedIniKey {
 // title), each with a picture or words, then the music's credits, two tracks to a slide, as
 // config-tool's musicAttributionSlides() made them. Empty when there are none.
 [[nodiscard]] value::Value slidesDocument(const model::Game& game);
+// Where the devices are on the playfield picture, as playfield/playfield.yaml has it: the
+// picture's name beside it and, under switches, lamps, flashers and coils, a list of
+// {number, x, y, description} for every active device with a position (x across, y from the
+// flipper end up, 0 to 1). Null when the game folder has no playfield picture or no device a
+// position.
+[[nodiscard]] value::Value playfieldDocument(const model::Game& game);
 // The credit slides alone.
 [[nodiscard]] std::vector<value::Value> musicCreditSlides(const model::Game& game);
 

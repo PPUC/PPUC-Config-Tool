@@ -1,0 +1,403 @@
+#include "VpxTableImport.h"
+
+#include <QBuffer>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QEventLoop>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QImage>
+#include <QLabel>
+#include <QMessageBox>
+#include <QProcess>
+#include <QProgressDialog>
+#include <QPushButton>
+#include <QSettings>
+#include <QTableWidget>
+#include <QTemporaryDir>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <memory>
+
+#include "ComponentEditor.h"
+#include "Run.h"
+#include "io/Utf8Path.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+#include "wizard/PlayfieldDiagram.h"
+
+namespace ppucconfig::app {
+
+namespace {
+
+constexpr int kRowRole = Qt::UserRole + 1;
+
+QString fromUtf8(const std::string& text)
+{
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+
+QString kindLabel(vpx::DeviceKind kind)
+{
+    switch (kind) {
+    case vpx::DeviceKind::Switch:
+        return VpxTableImportDialog::tr("Switch");
+    case vpx::DeviceKind::Lamp:
+        return VpxTableImportDialog::tr("Lamp");
+    case vpx::DeviceKind::Flasher:
+        return VpxTableImportDialog::tr("Flasher");
+    case vpx::DeviceKind::Coil:
+        return VpxTableImportDialog::tr("Coil");
+    }
+    return {};
+}
+
+QString pointText(const wizard::Point& point)
+{
+    return QStringLiteral("%1 / %2").arg(point.x, 0, 'f', 2).arg(point.y, 0, 'f', 2);
+}
+
+void tell(QWidget* parent, const QString& title, const QString& text)
+{
+    QMessageBox::warning(parent, title, text);
+}
+
+} // namespace
+
+VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::UnpackedTable table,
+                                           QString tableFile, QWidget* parent)
+    : QDialog(parent)
+    , m_game(game)
+    , m_table(std::move(table))
+    , m_placements(vpx::placements(*game, m_table))
+    , m_target(new QComboBox(this))
+    , m_positions(new QCheckBox(tr("Take the positions of the devices ticked below"), this))
+    , m_devices(new QTableWidget(this))
+{
+    setObjectName(QStringLiteral("vpxTableImport"));
+    setWindowTitle(tr("From VPX Table"));
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(new QLabel(tr("Table: %1").arg(QFileInfo(tableFile).fileName()), this));
+
+    auto* row = new QHBoxLayout;
+    row->addWidget(new QLabel(tr("Playfield picture for"), this));
+    m_target->setObjectName(QStringLiteral("vpxPictureTarget"));
+    if (m_table.image.empty()) {
+        m_target->addItem(tr("(the table has no playfield picture)"), QString());
+        m_target->setEnabled(false);
+    } else {
+        m_target->addItem(tr("The machine: every variant"), QString());
+        for (const model::Component* variant : runtime::variants(*game)) {
+            m_target->addItem(tr("Only the variant %1")
+                                  .arg(fromUtf8(model::textField(variant->fields, "title"))),
+                              fromUtf8(variant->id));
+        }
+        m_target->addItem(tr("Nothing: positions only"), QStringLiteral("-"));
+    }
+    row->addWidget(m_target, 1);
+    layout->addLayout(row);
+
+    m_positions->setObjectName(QStringLiteral("vpxTakePositions"));
+    m_positions->setChecked(true);
+    layout->addWidget(m_positions);
+
+    m_devices->setObjectName(QStringLiteral("vpxDevices"));
+    m_devices->setColumnCount(5);
+    m_devices->setHorizontalHeaderLabels(
+        {tr("Device"), tr("Parts in the table"), tr("Now"), tr("In the table"), tr("Moved")});
+    m_devices->setRowCount(static_cast<int>(m_placements.size()));
+    m_devices->verticalHeader()->setVisible(false);
+    m_devices->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_devices->setSelectionBehavior(QAbstractItemView::SelectRows);
+    int suspicious = 0;
+    for (std::size_t i = 0; i < m_placements.size(); ++i) {
+        const vpx::Placement& placement = m_placements[i];
+        const int r = static_cast<int>(i);
+        const model::Component* component = game->find(placement.componentId);
+        auto* device = new QTableWidgetItem(
+            QStringLiteral("%1 %2: %3")
+                .arg(kindLabel(placement.kind))
+                .arg(placement.number)
+                .arg(component ? fromUtf8(model::textField(component->fields, "description"))
+                               : QString()));
+        device->setFlags(device->flags() | Qt::ItemIsUserCheckable);
+        device->setData(kRowRole, r);
+        QStringList parts;
+        for (const std::string& part : placement.parts) {
+            parts << fromUtf8(part);
+        }
+        auto* partsItem = new QTableWidgetItem(parts.join(QStringLiteral(", ")));
+        partsItem->setToolTip(placement.fromScript ? tr("Found in the table's script")
+                                                   : tr("Found by the parts' names"));
+        const double moved =
+            placement.current ? vpx::distance(*placement.current, placement.position) : 0.0;
+        const bool far = placement.current && moved > kSuspicious;
+        device->setCheckState(far ? Qt::Unchecked : Qt::Checked);
+        auto* movedItem = new QTableWidgetItem(
+            placement.current ? QStringLiteral("%1 %").arg(qRound(moved * 100)) : tr("new"));
+        if (far) {
+            ++suspicious;
+            for (QTableWidgetItem* item : {device, movedItem}) {
+                item->setForeground(QColor(0xd0, 0x60, 0x00));
+                item->setToolTip(tr("Far from where it is now: more likely another device of the "
+                                    "same number in the table than this one. Not ticked."));
+            }
+        }
+        m_devices->setItem(r, 0, device);
+        m_devices->setItem(r, 1, partsItem);
+        m_devices->setItem(r, 2, new QTableWidgetItem(placement.current ? pointText(*placement.current)
+                                                                         : tr("not placed")));
+        m_devices->setItem(r, 3, new QTableWidgetItem(pointText(placement.position)));
+        m_devices->setItem(r, 4, movedItem);
+    }
+    m_devices->resizeColumnsToContents();
+    m_devices->horizontalHeader()->setStretchLastSection(true);
+    connect(m_positions, &QCheckBox::toggled, m_devices, &QWidget::setEnabled);
+    layout->addWidget(m_devices, 1);
+    auto* ticks = new QHBoxLayout;
+    for (const bool all : {true, false}) {
+        auto* button = new QPushButton(all ? tr("Tick All") : tr("Tick None"), this);
+        connect(button, &QPushButton::clicked, this, [this, all] {
+            for (int r = 0; r < m_devices->rowCount(); ++r) {
+                m_devices->item(r, 0)->setCheckState(all ? Qt::Checked : Qt::Unchecked);
+            }
+        });
+        connect(m_positions, &QCheckBox::toggled, button, &QWidget::setEnabled);
+        ticks->addWidget(button);
+    }
+    ticks->addStretch(1);
+    layout->addLayout(ticks);
+
+    // What the table has that the game has not, and the lights without a number.
+    const std::vector<vpx::TableDevice> left = vpx::unmatched(*game, m_table);
+    QStringList notes;
+    notes << tr("%1 of the game's devices found in the table.").arg(m_placements.size());
+    if (suspicious > 0) {
+        notes << tr("%1 far from where they are now, not ticked.").arg(suspicious);
+    }
+    if (!left.empty()) {
+        QStringList names;
+        for (const vpx::TableDevice& device : left) {
+            names << QStringLiteral("%1 %2").arg(kindLabel(device.kind)).arg(device.number);
+        }
+        notes << tr("In the table, not in the game: %1.").arg(names.join(QStringLiteral(", ")));
+    }
+    if (!m_table.unassignedLights.empty()) {
+        QStringList names;
+        for (const std::string& name : m_table.unassignedLights) {
+            names << fromUtf8(name);
+        }
+        notes << tr("Lights of the table without a lamp number (GI, decoration): %1.")
+                     .arg(names.join(QStringLiteral(", ")));
+    }
+    auto* note = new QLabel(notes.join(QStringLiteral("\n")), this);
+    note->setObjectName(QStringLiteral("vpxNotes"));
+    note->setWordWrap(true);
+    note->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(note);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    buttons->button(QDialogButtonBox::Ok)->setText(tr("Take Over"));
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(buttons);
+    resize(880, 620);
+}
+
+std::string VpxTableImportDialog::picturePath() const
+{
+    if (m_table.image.empty()) {
+        return {};
+    }
+    const QString target = m_target->currentData().toString();
+    if (target == QStringLiteral("-")) {
+        return {};
+    }
+    if (target.isEmpty()) {
+        return runtime::kPlayfieldPicture;
+    }
+    const QByteArray id = target.toUtf8();
+    return runtime::variantFilesPrefix(std::string(id.constData(), static_cast<std::size_t>(id.size()))) +
+           runtime::kPlayfieldPicture;
+}
+
+edit::Command VpxTableImportDialog::command() const
+{
+    std::vector<edit::Command> commands;
+    const std::string picture = picturePath();
+    if (!picture.empty()) {
+        if (std::optional<std::string> png = playfieldPng(m_table.image)) {
+            model::Asset asset;
+            asset.bytes = std::make_shared<const std::string>(std::move(*png));
+            commands.push_back(edit::setAsset(*m_game, picture, std::move(asset)));
+        }
+    }
+    if (m_positions->isChecked()) {
+        for (int r = 0; r < m_devices->rowCount(); ++r) {
+            const QTableWidgetItem* item = m_devices->item(r, 0);
+            if (!item || item->checkState() != Qt::Checked) {
+                continue;
+            }
+            const vpx::Placement& placement = m_placements[static_cast<std::size_t>(item->data(kRowRole).toInt())];
+            commands.push_back(edit::setField(*m_game, placement.componentId, "playfield",
+                                              wizard::positionToValue(placement.position)));
+        }
+    }
+    if (commands.empty()) {
+        return {};
+    }
+    return edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                         "Playfield from a VPX table")),
+                         std::move(commands));
+}
+
+std::optional<std::string> playfieldPng(const std::filesystem::path& file)
+{
+    QImage image(fromUtf8(io::utf8FromPath(file)));
+    if (image.isNull()) {
+        return std::nullopt;
+    }
+    if (image.height() > kMaxPictureHeight) {
+        image = image.scaledToHeight(kMaxPictureHeight, Qt::SmoothTransformation);
+    }
+    // No alpha: VPX's playfield pictures often have one, for the holes; ppuc draws it on black.
+    if (image.hasAlphaChannel()) {
+        image = image.convertToFormat(QImage::Format_RGB32);
+    }
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    if (!image.save(&buffer, "PNG")) {
+        return std::nullopt;
+    }
+    return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));
+}
+
+std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent, QString* tableFile)
+{
+    QSettings settings;
+    const QString key = QStringLiteral("playfield/lastVpxFolder");
+    const QString file = QFileDialog::getOpenFileName(
+        parent, VpxTableImportDialog::tr("Choose a VPX Table"), settings.value(key).toString(),
+        VpxTableImportDialog::tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+    if (file.isEmpty()) {
+        return std::nullopt;
+    }
+    settings.setValue(key, QFileInfo(file).absolutePath());
+    if (tableFile) {
+        *tableFile = file;
+    }
+    const QString program = findVpx(loadRunSettings());
+    if (program.isEmpty() || !isRunnable(program)) {
+        tell(parent, VpxTableImportDialog::tr("No Visual Pinball X"),
+             VpxTableImportDialog::tr("Visual Pinball X unpacks the table, and none was found. "
+                                      "Choose it under Settings -> Run."));
+        return std::nullopt;
+    }
+    QTemporaryDir work;
+    if (!work.isValid() || !QDir(work.path()).mkpath(QStringLiteral("prefs")) ||
+        !QDir(work.path()).mkpath(QStringLiteral("unpacked"))) {
+        tell(parent, VpxTableImportDialog::tr("Cannot Unpack"),
+             VpxTableImportDialog::tr("No temporary folder for the table."));
+        return std::nullopt;
+    }
+    const QString unpacked = work.filePath(QStringLiteral("unpacked"));
+
+    // VPX's -Convert writes the table into a folder that exists: table.json, parts/, images/.
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    QProgressDialog progress(VpxTableImportDialog::tr("Visual Pinball X unpacks %1...")
+                                 .arg(QFileInfo(file).fileName()),
+                             VpxTableImportDialog::tr("Cancel"), 0, 0, parent);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(300);
+    QEventLoop loop;
+    QObject::connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&process, &QProcess::errorOccurred, &loop, &QEventLoop::quit);
+    QObject::connect(&progress, &QProgressDialog::canceled, &loop, &QEventLoop::quit);
+    process.start(program, {QStringLiteral("-PrefPath"), work.filePath(QStringLiteral("prefs")),
+                            QStringLiteral("-Convert"), file, unpacked});
+    if (process.state() != QProcess::NotRunning) {
+        loop.exec();
+    }
+    if (progress.wasCanceled()) {
+        process.kill();
+        process.waitForFinished(3000);
+        return std::nullopt;
+    }
+    progress.reset();
+    const bool ok = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0 &&
+                    QFileInfo::exists(QDir(unpacked).filePath(QStringLiteral("table.json")));
+    if (!ok) {
+        QString log = QString::fromLocal8Bit(process.readAll()).trimmed();
+        if (log.size() > 2000) {
+            log = QStringLiteral("...") + log.right(2000);
+        }
+        tell(parent, VpxTableImportDialog::tr("Cannot Unpack"),
+             VpxTableImportDialog::tr("Visual Pinball X could not unpack %1.\n\n%2")
+                 .arg(QFileInfo(file).fileName(), log));
+        return std::nullopt;
+    }
+    text::Message error;
+    const QByteArray folder = unpacked.toUtf8();
+    std::optional<vpx::UnpackedTable> table = vpx::readUnpackedTable(
+        io::pathFromUtf8(std::string(folder.constData(), static_cast<std::size_t>(folder.size()))),
+        &error);
+    if (!table) {
+        tell(parent, VpxTableImportDialog::tr("Cannot Read the Table"),
+             fromUtf8(text::render(error)));
+        return std::nullopt;
+    }
+    // The picture is read before the folder goes: kept as bytes beside a copy of its path.
+    if (!table->image.empty()) {
+        static QTemporaryDir pictures;
+        const QString copy = pictures.filePath(QFileInfo(fromUtf8(io::utf8FromPath(table->image))).fileName());
+        QFile::remove(copy);
+        if (pictures.isValid() && QFile::copy(fromUtf8(io::utf8FromPath(table->image)), copy)) {
+            const QByteArray path = copy.toUtf8();
+            table->image = io::pathFromUtf8(std::string(path.constData(), static_cast<std::size_t>(path.size())));
+        } else {
+            table->image.clear();
+        }
+    }
+    return table;
+}
+
+bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
+                    QWidget* parent, std::string* picture)
+{
+    QString tableFile;
+    std::optional<vpx::UnpackedTable> table = chooseAndReadTable(parent, &tableFile);
+    if (!table) {
+        return false;
+    }
+    if (table->devices.empty() && table->image.empty()) {
+        tell(parent, VpxTableImportDialog::tr("Nothing to Take"),
+             VpxTableImportDialog::tr("The table has neither a playfield picture nor parts with "
+                                      "switch, lamp or coil numbers."));
+        return false;
+    }
+    VpxTableImportDialog dialog(game, std::move(*table), tableFile, parent);
+    if (dialog.exec() != QDialog::Accepted) {
+        return false;
+    }
+    edit::Command command = dialog.command();
+    if (command.isEmpty()) {
+        return false;
+    }
+    if (picture) {
+        *picture = dialog.picturePath();
+    }
+    if (handler) {
+        handler(std::move(command));
+    }
+    return true;
+}
+
+} // namespace ppucconfig::app

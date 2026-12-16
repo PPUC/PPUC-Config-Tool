@@ -27,6 +27,38 @@ the playfield position under it. A picture without corners is taken for the play
 flippers at the bottom. The wizard and config-tool's import bring the corners along with the
 pictures.
 
+## From a VPX table
+
+`From VPX Table...` takes the playfield picture and the devices' positions from a finished Visual
+Pinball X table. Visual Pinball X unpacks the table for it (the one under `Settings -> Run`).
+
+- **The picture** covers exactly the table's playfield, flippers at the bottom, so it needs no
+  corners. It is at most 2048 pixels high, a PNG.
+- **Whose picture:** the machine's goes into every variant's game folder
+  (`playfield/playfield.png`). A variant with art of its own, a custom game on the same
+  playfield, gets its own instead, kept with the variant's files. `Nothing: positions only` takes
+  the positions alone.
+- **The positions** are the machine's: one playfield, the same for every variant. They come from
+  the table's script first (`Set Lights(62) = l62`, a part's `_Hit` that sets
+  `Controller.Switch(15)` or pulses switch 15, the lights a `SolCallback(17)` turns on), then
+  from the parts' names (`l62`, `sw15`, `f17`, `sol3`). A device of several parts is at their
+  middle.
+- **The list** shows every device of the game the table has: where it is now, where the table
+  has it, and how far that is. One far from where it is now is not ticked: more often a
+  different lamp of the same number (the jets' LEDs of one lamp) or a wrong match than a moved
+  device. `Tick All` and `Tick None` help with a game placed by hand before.
+- Under the list: the table's devices the game has nothing for, and the lights without a lamp
+  number (GI, decoration).
+
+`Take Over` is one step for `Edit -> Undo`. The picture shows first on the page from then on.
+
+## In ppuc's tests
+
+When a game folder has a playfield picture, the generator writes `playfield/playfield.yaml`
+beside it: every active switch, lamp, flasher and coil with a position. ppuc's switch, coil,
+lamp and flasher tests then show the playfield beside their list, with a dot on each device:
+the switch closed, the lamp chosen or the one the walk is at.
+
 ## Placing
 
 - Choose a device in the list on the left (grey: not placed yet) and click the picture where it

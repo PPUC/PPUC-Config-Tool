@@ -28,6 +28,42 @@ platziert ein Gerät an der Spielfeld-Position darunter. Ein Bild ohne Ecken gil
 Spielfeld, Flipper unten. Der Assistent und der Import aus config-tool bringen die Ecken mit den
 Bildern mit.
 
+## Aus einem VPX-Tisch
+
+`Aus VPX-Tisch...` übernimmt das Spielfeldbild und die Positionen der Geräte aus einem fertigen
+Visual-Pinball-X-Tisch. Visual Pinball X packt den Tisch dafür aus (das unter
+`Einstellungen -> Ausführen`).
+
+- **Das Bild** deckt genau das Spielfeld des Tisches ab, Flipper unten, und braucht deshalb keine
+  Ecken. Es ist höchstens 2048 Pixel hoch, ein PNG.
+- **Wessen Bild:** Das der Maschine kommt in den Spielordner jeder Variante
+  (`playfield/playfield.png`). Eine Variante mit eigener Grafik, ein eigenes Spiel auf demselben
+  Spielfeld, bekommt stattdessen ihr eigenes, bei den Dateien der Variante. `Keins: nur
+  Positionen` übernimmt nur die Positionen.
+- **Die Positionen** gehören der Maschine: ein Spielfeld, für jede Variante dasselbe. Sie kommen
+  zuerst aus dem Skript des Tisches (`Set Lights(62) = l62`, ein `_Hit` eines Teils, das
+  `Controller.Switch(15)` setzt oder Schalter 15 pulst, die Lichter, die ein `SolCallback(17)`
+  einschaltet), dann aus den Namen der Teile (`l62`, `sw15`, `f17`, `sol3`). Ein Gerät aus
+  mehreren Teilen liegt in ihrer Mitte.
+- **Die Liste** zeigt jedes Gerät des Spiels, das der Tisch hat: wo es jetzt ist, wo der Tisch es
+  hat und wie weit das auseinander ist. Eines, das weit von seiner jetzigen Position weg ist, ist
+  nicht angehakt: Das ist öfter eine andere Lampe mit derselben Nummer (die LEDs der Jets an einer
+  Lampe) oder eine falsche Zuordnung als ein verschobenes Gerät. `Alle anhaken` und `Keins
+  anhaken` helfen bei einem Spiel, das schon von Hand platziert wurde.
+- Unter der Liste: die Geräte des Tisches, zu denen das Spiel nichts hat, und die Lichter ohne
+  Lampennummer (GI, Dekoration).
+
+`Übernehmen` ist ein Schritt für `Bearbeiten -> Rückgängig`. Danach zeigt die Seite zuerst dieses
+Bild.
+
+## In den Tests von ppuc
+
+Hat ein Spielordner ein Spielfeldbild, schreibt der Generator daneben
+`playfield/playfield.yaml`: jeden aktiven Schalter, jede Lampe, jeden Flasher und jede Spule mit
+einer Position. Die Schalter-, Spulen-, Lampen- und Flashertests von ppuc zeigen dann neben
+ihrer Liste das Spielfeld, mit einem Punkt auf jedem Gerät: dem geschlossenen Schalter, der
+gewählten Lampe oder der, bei der der Durchlauf gerade ist.
+
 ## Platzieren
 
 - Wähle links in der Liste ein Gerät (grau: noch nicht platziert) und klicke ins Bild, wo es

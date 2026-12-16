@@ -135,6 +135,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - Project media (`model::kProjectMediaFolder`, `project/media/`): assets saved in the project
   file and left out of every export; manuals and location pictures from config-tool. The
   playfield page (`app/PlayfieldPage`) places devices (`playfield` {x, y}, authoring).
+- Playfield from a VPX table (`vpx/TableImport`, `app/VpxTableImport`): VPX's `-Convert` unpacks
+  the table, the script and the parts' names give the numbers, the dialog takes the positions
+  ticked and the picture as the machine's (`playfield/playfield.png`, a game folder file) or a
+  variant's own. With a playfield picture the generator writes `playfield/playfield.yaml` for
+  ppuc's tests.
 - AltSound and PUP packs (`runtime/Packs`, config-tool's extractReferencedArchives() rules):
   from a zip on disk as assets read on save, from config-tool's content unpacked into memory;
   `Settings -> Media`.

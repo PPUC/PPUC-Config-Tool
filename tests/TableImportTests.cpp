@@ -1,0 +1,265 @@
+// The playfield picture and the devices' positions from a VPX table (vpx/TableImport.h).
+
+#include "TestSupport.h"
+
+#include <cmath>
+#include <fstream>
+
+#include "io/Yaml.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+#include "vpx/TableImport.h"
+
+using namespace ppucconfig;
+using test::expect;
+
+namespace {
+
+namespace fs = std::filesystem;
+
+bool near(double a, double b)
+{
+    return std::fabs(a - b) < 0.001;
+}
+
+const vpx::TableDevice* deviceOf(const std::vector<vpx::TableDevice>& devices, vpx::DeviceKind kind,
+                                 int number)
+{
+    for (const vpx::TableDevice& device : devices) {
+        if (device.kind == kind && device.number == number) {
+            return &device;
+        }
+    }
+    return nullptr;
+}
+
+vpx::ScriptedPart part(const std::string& name, const std::string& type, double x, double y,
+                       int interval = 0)
+{
+    return {{name, type, {x, y}}, interval};
+}
+
+void scriptTests()
+{
+    using vpx::DeviceKind;
+    const std::vector<vpx::ScriptedPart> parts = {
+        part("l11", "light", 0.1, 0.1),
+        part("l62", "light", 0.2, 0.6),
+        part("l62a", "light", 0.9, 0.9),     // a bulb elsewhere: l62 alone is the insert
+        part("l84a", "light", 0.4, 0.4),     // only a suffixed one: it is the lamp
+        part("Light12", "light", 0.3, 0.3),
+        part("insertX", "light", 0.5, 0.5),  // Set Lights(13) names it
+        part("l121a", "light", 0.6, 0.8),    // flasher 21's lights, through Multi121
+        part("l121b", "light", 0.8, 0.8),
+        part("Flasherflash3", "flasher", 0.7, 0.9),
+        part("domesmall2", "primitive", 0.1, 0.5),
+        part("sw15", "trigger", 0.94, 0.12),
+        part("sw15wire", "primitive", 0.94, 0.12),
+        part("Standup27", "hittarget", 0.5, 0.7),
+        part("Bumper63", "bumper", 0.4, 0.8),
+        part("LeftSlingshot", "surface", 0.2, 0.2),
+        part("WarehousePopper", "kicker", 0.3, 0.9),
+        part("s99", "spinner", 0.5, 0.5),
+        part("sol5", "gate", 0.6, 0.6),
+        part("m1", "light", 0.1, 0.9, 77),   // vpmMapLights: lamp 77
+    };
+    const std::string script =
+        "Option Explicit\r\n"
+        "' Set Lights(11) = nothing (a comment)\r\n"
+        "Set Lights(13) = insertX\r\n"
+        "vpmMapLights AllLamps\r\n"
+        "SolCallback(4) = \"WarehousePopper.SolOut\"\r\n"
+        "SolCallback(17) = \"FlashOrange1\" ' a dome\r\n"
+        "SolCallback(21) = \"Multi121\"\r\n"
+        "SolCallBack(22) = \"FlashBlue3\"\r\n"
+        "Sub FlashOrange1(flstate)\r\n  domesmall2.Image = \"on\"\r\nEnd Sub\r\n"
+        "Sub Multi121(Enabled)\r\n  l121a.State = 1 : l121b.State = 1\r\nEnd Sub\r\n"
+        "Sub FlashBlue3(flstate)\r\n  FlasherFlash3_Timer\r\nEnd Sub\r\n"
+        "Sub sw15_Hit:Controller.Switch(15) = 1:sw15wire.RotX = 15:End Sub\r\n"
+        "Sub sw15_UnHit:Controller.Switch(15) = 0:End Sub\r\n"
+        "Sub Standup27_Hit:TargetBouncer Activeball, 1:vpmTimer.pulseSw 27:End Sub\r\n"
+        "Sub Bumper63_Hit\r\n\tvpmTimer.PulseSw(63)\r\nEnd Sub\r\n"
+        "Private Sub LeftSlingshot_Slingshot\r\n  vpmTimer.PulseSw 51 _\r\n  \r\nEnd Sub\r\n";
+    const std::vector<vpx::TableDevice> devices =
+        vpx::findDevices(parts, script, {{"alllamps", {"m1"}}});
+
+    const vpx::TableDevice* lamp62 = deviceOf(devices, DeviceKind::Lamp, 62);
+    expect(lamp62 && lamp62->parts == std::vector<std::string>{"l62"} && near(lamp62->position.x, 0.2),
+           "l62 is lamp 62, without the suffixed l62a");
+    const vpx::TableDevice* lamp84 = deviceOf(devices, DeviceKind::Lamp, 84);
+    expect(lamp84 && lamp84->parts == std::vector<std::string>{"l84a"}, "l84a alone is lamp 84");
+    expect(deviceOf(devices, DeviceKind::Lamp, 12) != nullptr, "Light12 is lamp 12");
+    const vpx::TableDevice* lamp13 = deviceOf(devices, DeviceKind::Lamp, 13);
+    expect(lamp13 && lamp13->fromScript && lamp13->parts == std::vector<std::string>{"insertX"},
+           "Set Lights(13) = insertX");
+    expect(deviceOf(devices, DeviceKind::Lamp, 77) != nullptr, "vpmMapLights takes the timer interval");
+    expect(deviceOf(devices, DeviceKind::Lamp, 121) == nullptr, "a flasher's lights are no lamp");
+
+    const vpx::TableDevice* flasher21 = deviceOf(devices, DeviceKind::Flasher, 21);
+    expect(flasher21 && flasher21->parts.size() == 2 && near(flasher21->position.x, 0.7) &&
+               near(flasher21->position.y, 0.8),
+           "Multi121's lights are flasher 21, at their middle");
+    const vpx::TableDevice* flasher22 = deviceOf(devices, DeviceKind::Flasher, 22);
+    expect(flasher22 && flasher22->parts == std::vector<std::string>{"Flasherflash3"},
+           "a part's event names the part: FlasherFlash3_Timer");
+    const vpx::TableDevice* flasher17 = deviceOf(devices, DeviceKind::Flasher, 17);
+    expect(flasher17 && flasher17->parts == std::vector<std::string>{"domesmall2"},
+           "without lights, the dome primitive is the flasher");
+    const vpx::TableDevice* coil4 = deviceOf(devices, DeviceKind::Coil, 4);
+    expect(coil4 && coil4->parts == std::vector<std::string>{"WarehousePopper"}, "Part.SolOut is the coil");
+    expect(deviceOf(devices, DeviceKind::Coil, 5) != nullptr, "a gate called sol5 is coil 5");
+
+    const vpx::TableDevice* switch15 = deviceOf(devices, DeviceKind::Switch, 15);
+    expect(switch15 && switch15->parts == std::vector<std::string>{"sw15"}, "sw15's handler, not its wire");
+    expect(deviceOf(devices, DeviceKind::Switch, 27) != nullptr, "Standup27 pulses switch 27");
+    expect(deviceOf(devices, DeviceKind::Switch, 63) != nullptr, "PulseSw(63) in parentheses");
+    expect(deviceOf(devices, DeviceKind::Switch, 51) != nullptr, "a slingshot's switch, continued line");
+    expect(deviceOf(devices, DeviceKind::Switch, 99) != nullptr, "a spinner called s99 by its name");
+    expect(deviceOf(devices, DeviceKind::Lamp, 11) != nullptr, "l11 by its name, the comment ignored");
+}
+
+void writeFile(const fs::path& path, const std::string& text)
+{
+    fs::create_directories(path.parent_path());
+    std::ofstream(path, std::ios::binary) << text;
+}
+
+void folderTests()
+{
+    const fs::path folder = fs::temp_directory_path() / "ppuc-config-table-import";
+    fs::remove_all(folder);
+    writeFile(folder / "table.json",
+              "{\"$type\": \"table\", \"left\": 0.0, \"top\": 0.0, \"right\": 1000.0, "
+              "\"bottom\": 2000.0, \"image\": \"PF Art\"}");
+    writeFile(folder / "images" / "PF Art.json", "{\"$type\": \"image\"}");
+    writeFile(folder / "images" / "pf art.png", "png");
+    writeFile(folder / "parts" / "l62.json",
+              "{\"$type\": \"light\", \"center\": {\"x\": 250.0, \"y\": 500.0}, "
+              "\"timer_interval\": 100, \"desktop_backdrop\": false}");
+    writeFile(folder / "parts" / "l70.json",
+              "{\"$type\": \"light\", \"center\": {\"x\": 250.0, \"y\": 500.0}, "
+              "\"desktop_backdrop\": true}");
+    writeFile(folder / "parts" / "l71.json",
+              "{\"$type\": \"light\", \"center\": {\"x\": 2500.0, \"y\": 500.0}}");
+    writeFile(folder / "parts" / "Insert9.json",
+              "{\"$type\": \"light\", \"center\": {\"x\": 10.0, \"y\": 10.0}}");
+    writeFile(folder / "parts" / "sw15.json",
+              "{\"$type\": \"hittarget\", \"position\": {\"x\": 900.0, \"y\": 1800.0, \"z\": 0}}");
+    writeFile(folder / "parts" / "Flasher1.json",
+              "{\"$type\": \"flasher\", \"dragpoints\": [{\"center\": {\"x\": 100.0, \"y\": 100.0}}, "
+              "{\"center\": {\"x\": 300.0, \"y\": 300.0}}]}");
+    writeFile(folder / "script.vbs", "Sub Nothing\r\nEnd Sub\r\n");
+
+    text::Message error;
+    const std::optional<vpx::UnpackedTable> table = vpx::readUnpackedTable(folder, &error);
+    expect(table.has_value(), "the unpacked table reads: " + text::render(error));
+    expect(table->image == folder / "images" / "pf art.png", "the picture is found, case aside");
+    const vpx::TableDevice* lamp = deviceOf(table->devices, vpx::DeviceKind::Lamp, 62);
+    expect(lamp && near(lamp->position.x, 0.25) && near(lamp->position.y, 0.75),
+           "a position is a fraction, y from the flipper end");
+    expect(!deviceOf(table->devices, vpx::DeviceKind::Lamp, 70), "a backdrop light is left out");
+    expect(!deviceOf(table->devices, vpx::DeviceKind::Lamp, 71), "a light off the table is left out");
+    expect(table->unassignedLights == std::vector<std::string>{"Insert9"},
+           "a light without a number is said");
+    const vpx::TableDevice* target = deviceOf(table->devices, vpx::DeviceKind::Switch, 15);
+    expect(target && near(target->position.x, 0.9) && near(target->position.y, 0.1),
+           "a target's position");
+    const vpx::TableDevice* flasher = deviceOf(table->devices, vpx::DeviceKind::Flasher, 1);
+    expect(flasher && near(flasher->position.x, 0.2) && near(flasher->position.y, 0.9),
+           "a flasher at the middle of its drag points");
+
+    // Matching: a lamp of two LEDs is two placements; a switch nothing has is unmatched.
+    model::Game game;
+    value::Value led = value::Value::map();
+    led.set("ledRole", value::Value::string("lamp"));
+    led.set("number", value::Value::integer(62));
+    game.add(model::ComponentKind::Led, led);
+    game.add(model::ComponentKind::Led, led);
+    value::Value gi = led;
+    gi.set("ledRole", value::Value::string("gi"));
+    game.add(model::ComponentKind::Led, gi);
+    value::Value flasherOutput = value::Value::map();
+    flasherOutput.set("type", value::Value::string("flasher"));
+    flasherOutput.set("number", value::Value::integer(1));
+    flasherOutput.set("playfield", wizard::positionToValue({0.5, 0.5}));
+    game.add(model::ComponentKind::Output, flasherOutput);
+    const std::vector<vpx::Placement> placements = vpx::placements(game, *table);
+    expect(placements.size() == 3, "two LEDs of lamp 62 and flasher 1: " +
+                                       std::to_string(placements.size()));
+    expect(placements[2].kind == vpx::DeviceKind::Flasher && placements[2].current &&
+               near(placements[2].current->x, 0.5),
+           "the flasher's current position");
+    const std::vector<vpx::TableDevice> left = vpx::unmatched(game, *table);
+    expect(left.size() == 1 && left[0].kind == vpx::DeviceKind::Switch, "switch 15 is unmatched");
+
+    // The generator: playfield/playfield.yaml only beside a playfield picture.
+    expect(runtime::playfieldDocument(game).isNull(), "no picture, no playfield.yaml");
+    model::Asset picture;
+    picture.path = runtime::kPlayfieldPicture;
+    picture.bytes = std::make_shared<const std::string>("png");
+    game.assets().push_back(picture);
+    const value::Value document = runtime::playfieldDocument(game);
+    const value::Value* flashers = document.find("flashers");
+    expect(flashers && flashers->isList() && flashers->items().size() == 1 &&
+               flashers->items()[0].find("number")->toInteger() == 1 &&
+               near(flashers->items()[0].find("x")->toDouble().value_or(0), 0.5),
+           "the flasher's position:\n" + io::writeYaml(document));
+    expect(!document.find("lamps"), "the LEDs without a position are left out");
+    expect(document.find("picture") && document.find("picture")->text() == "playfield.png",
+           "the picture beside it");
+    bool written = false;
+    for (const runtime::GeneratedFile& file : runtime::generateRuntimePart(game).files) {
+        written = written || file.path == runtime::kPlayfieldFile;
+    }
+    expect(written, "the game folder has playfield/playfield.yaml");
+
+    // A variant's own picture is the one in its game folder.
+    const std::string variantId =
+        game.add(model::ComponentKind::Variant, value::Value::map()).id;
+    model::Asset own = picture;
+    own.path = runtime::variantFilesPrefix(variantId) + runtime::kPlayfieldPicture;
+    own.bytes = std::make_shared<const std::string>("variant png");
+    game.assets().push_back(own);
+    const model::Game resolved = runtime::resolveVariant(game, variantId);
+    int pictures = 0;
+    for (const model::Asset& asset : resolved.assets()) {
+        if (asset.path == runtime::kPlayfieldPicture) {
+            ++pictures;
+            expect(*asset.bytes == "variant png", "the variant's picture over the machine's");
+        }
+    }
+    expect(pictures == 1, "one playfield picture in the variant's game folder");
+
+    expect(vpx::isPlayfieldPicture("playfield/playfield.png"), "the machine's picture");
+    expect(vpx::isPlayfieldPicture("project/media/variants/abc/playfield/playfield.png"),
+           "a variant's picture");
+    expect(!vpx::isPlayfieldPicture("project/media/locations/lamps.png"), "a location page is not");
+    fs::remove_all(folder);
+}
+
+// Dirty Harry's table as it is kept unpacked in its repository, when it is checked out beside.
+void stackTableTests()
+{
+    const fs::path folder = fs::path(PPUC_CONFIG_STACK_DIR) / "PPUC_Game_Dirty_Harry" / "vpx" / "table";
+    if (!fs::exists(folder / "table.json")) {
+        return;
+    }
+    const std::optional<vpx::UnpackedTable> table = vpx::readUnpackedTable(folder);
+    expect(table.has_value(), "Dirty Harry's table reads");
+    const vpx::TableDevice* lamp = deviceOf(table->devices, vpx::DeviceKind::Lamp, 62);
+    expect(lamp && std::fabs(lamp->position.x - 0.16) < 0.01 && std::fabs(lamp->position.y - 0.60) < 0.01,
+           "Dirty Harry's lamp 62");
+    const vpx::TableDevice* shooter = deviceOf(table->devices, vpx::DeviceKind::Switch, 15);
+    expect(shooter && std::fabs(shooter->position.x - 0.94) < 0.01, "Dirty Harry's shooter lane");
+    expect(deviceOf(table->devices, vpx::DeviceKind::Flasher, 21) != nullptr, "Dirty Harry's flasher 21");
+    expect(deviceOf(table->devices, vpx::DeviceKind::Switch, 27) != nullptr, "Dirty Harry's standup 27");
+}
+
+} // namespace
+
+void runTableImportTests()
+{
+    scriptTests();
+    folderTests();
+    stackTableTests();
+}

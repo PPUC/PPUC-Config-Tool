@@ -11,6 +11,7 @@ add_executable(ppuc_config_tests
     ProjectFileTests.cpp
     StackGameTests.cpp
     TableFolderTests.cpp
+    TableImportTests.cpp
     TextTests.cpp
     ValueTests.cpp
     VariantTests.cpp

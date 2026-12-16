@@ -74,6 +74,7 @@
 #include "MediaPage.h"
 #include "PackEditor.h"
 #include "PlayfieldPage.h"
+#include "VpxTableImport.h"
 #include "Run.h"
 #include "SettingsDialog.h"
 #include "SlideEditor.h"
@@ -3632,6 +3633,86 @@ void testSeveralProjects()
            "the last one closed: an empty window");
 }
 
+// From VPX Table... (app/VpxTableImport.h): the dialog lists the game's devices the table has,
+// leaves a far one unticked, and takes the picture and the positions as one step.
+void testVpxTableImport()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    test::TemporaryFolder folder;
+    const std::filesystem::path picture = folder.path() / "pf.png";
+    QImage image(100, 3000, QImage::Format_ARGB32);
+    image.fill(Qt::darkGreen);
+    expect(image.save(QString::fromStdString(picture.string())), "a picture of the playfield");
+
+    // Switch 111 is where the game has it; 112 far away.
+    std::string eosId;
+    for (const model::Component* sw : window.game()->ofKind(model::ComponentKind::Switch)) {
+        if (model::intField(sw->fields, "number") == 111) {
+            eosId = sw->id;
+        }
+        if (model::intField(sw->fields, "number") == 112) {
+            window.applyEdit(edit::setField(*window.game(), sw->id, "playfield",
+                                            wizard::positionToValue({0.1, 0.1})));
+        }
+    }
+    vpx::UnpackedTable table;
+    table.right = 1000;
+    table.bottom = 2000;
+    table.image = picture;
+    table.devices = {{vpx::DeviceKind::Switch, 111, {"sw111"}, {0.7, 0.2}, true},
+                     {vpx::DeviceKind::Switch, 112, {"sw112"}, {0.9, 0.9}, false},
+                     {vpx::DeviceKind::Lamp, 99, {"l99"}, {0.5, 0.5}, false}};
+    table.unassignedLights = {"gi1"};
+    app::VpxTableImportDialog dialog(window.game(), table, QStringLiteral("table.vpx"));
+    expect(dialog.devices()->rowCount() == 2, "the two switches the game has");
+    auto rowOf = [&](const QString& number) -> QTableWidgetItem* {
+        for (int r = 0; r < dialog.devices()->rowCount(); ++r) {
+            if (dialog.devices()->item(r, 0)->text().contains(number)) {
+                return dialog.devices()->item(r, 0);
+            }
+        }
+        return nullptr;
+    };
+    expect(rowOf(QStringLiteral(" 111:")) && rowOf(QStringLiteral(" 111:"))->checkState() == Qt::Checked,
+           "a new position is ticked");
+    expect(rowOf(QStringLiteral(" 112:")) && rowOf(QStringLiteral(" 112:"))->checkState() == Qt::Unchecked,
+           "a far one is not");
+    expect(dialog.pictureTarget()->count() == 2 + static_cast<int>(runtime::variants(*window.game()).size()),
+           "the machine, each variant, nothing");
+    expect(dialog.picturePath() == runtime::kPlayfieldPicture, "the machine's picture first");
+    dialog.pictureTarget()->setCurrentIndex(1);
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    expect(dialog.picturePath() == runtime::variantFilesPrefix(variant) + runtime::kPlayfieldPicture,
+           "a variant's own picture");
+    dialog.pictureTarget()->setCurrentIndex(0);
+
+    window.applyEdit(dialog.command());
+    const model::Component* eos = window.game()->find(eosId);
+    expect(eos && model::fieldAt(eos->fields, "playfield.x") &&
+               model::fieldAt(eos->fields, "playfield.x")->text() == "0.7",
+           "switch 111 placed");
+    const auto asset = std::find_if(window.game()->assets().begin(), window.game()->assets().end(),
+                                    [](const model::Asset& a) { return a.path == runtime::kPlayfieldPicture; });
+    expect(asset != window.game()->assets().end() && asset->bytes, "the machine's playfield picture");
+    QImage taken;
+    taken.loadFromData(reinterpret_cast<const uchar*>(asset->bytes->data()),
+                       static_cast<int>(asset->bytes->size()));
+    expect(taken.height() == app::kMaxPictureHeight && !taken.hasAlphaChannel(),
+           "scaled to 2048 high, without alpha: " + std::to_string(taken.height()));
+
+    // The playfield page shows it first.
+    app::PlayfieldPage page(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    });
+    expect(!page.pictures().empty() && page.pictures().front() == runtime::kPlayfieldPicture,
+           "the playfield picture is the page's first");
+    expect(runtime::playfieldDocument(runtime::resolveDefault(*window.game())).find("switches"),
+           "and playfield.yaml has the switch");
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -3685,6 +3766,7 @@ int main(int argc, char** argv)
     testRuleSidebar();
     testLuaLanguageServer();
     testRuleEditorWithLanguageServer();
+    testVpxTableImport();
     std::cout << "all widget tests passed\n";
     return 0;
 }

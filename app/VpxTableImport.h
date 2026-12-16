@@ -1,0 +1,73 @@
+#pragma once
+
+#include <QDialog>
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "edit/History.h"
+#include "model/Game.h"
+#include "vpx/TableImport.h"
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QTableWidget;
+
+namespace ppucconfig::app {
+
+// Playfield -> From VPX Table...: the playfield picture and the devices' positions of a finished
+// Visual Pinball X table (vpx/TableImport.h). VPX unpacks the table into a temporary folder
+// (-Convert, the VPX of Settings -> Run); the dialog shows what the table has for each device of
+// the game, where it is now and where the table has it, and takes what is ticked as one step.
+//
+// The picture is the machine's (playfield/playfield.png in every game folder) or a variant's own
+// (the same place under its files), so that a variant with art of its own, Trinity on Dirty
+// Harry's playfield, shows its own in its tests. The positions are the machine's.
+class VpxTableImportDialog : public QDialog {
+    Q_OBJECT
+
+public:
+    VpxTableImportDialog(const model::Game* game, vpx::UnpackedTable table, QString tableFile,
+                         QWidget* parent = nullptr);
+
+    // What to do: the picture and the positions ticked, one step. Empty when nothing is chosen.
+    [[nodiscard]] edit::Command command() const;
+    // Where the picture goes; empty when the table has none.
+    [[nodiscard]] std::string picturePath() const;
+
+    [[nodiscard]] QTableWidget* devices() const { return m_devices; }
+    [[nodiscard]] QComboBox* pictureTarget() const { return m_target; }
+    [[nodiscard]] QCheckBox* takePositions() const { return m_positions; }
+
+    // Above this distance (vpx::distance()) a device is not ticked: more likely a wrong match
+    // than a moved device.
+    static constexpr double kSuspicious = 0.12;
+
+private:
+    const model::Game* m_game;
+    vpx::UnpackedTable m_table;
+    std::vector<vpx::Placement> m_placements;
+    QComboBox* m_target = nullptr;
+    QCheckBox* m_positions = nullptr;
+    QTableWidget* m_devices = nullptr;
+};
+
+// The playfield picture of a table's file: read, at most kMaxPictureHeight high, as PNG. Nothing
+// when it cannot be read.
+inline constexpr int kMaxPictureHeight = 2048;
+[[nodiscard]] std::optional<std::string> playfieldPng(const std::filesystem::path& file);
+
+// Asks for a .vpx, has VPX unpack it and reads it; nothing (after telling why) when that fails or
+// is cancelled. `tableFile` receives the table chosen.
+[[nodiscard]] std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent,
+                                                                   QString* tableFile);
+
+// The whole of From VPX Table...: choose, unpack, the dialog, the step. `picture` receives the
+// picture's path when one was taken.
+bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
+                    QWidget* parent, std::string* picture = nullptr);
+
+} // namespace ppucconfig::app

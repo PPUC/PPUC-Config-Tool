@@ -21,7 +21,11 @@
 #include "ComponentEditor.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
+#include "VpxTableImport.h"
 #include "project/ProjectFile.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+#include "vpx/TableImport.h"
 
 namespace ppucconfig::app {
 
@@ -55,6 +59,9 @@ std::string lowerCase(std::string text)
 
 bool isPicture(const std::string& path)
 {
+    if (vpx::isPlayfieldPicture(path)) {
+        return true;
+    }
     if (!model::isProjectMedia(path)) {
         return false;
     }
@@ -271,6 +278,25 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         }
     });
     row->addWidget(add);
+    auto* fromTable = new QPushButton(tr("From VPX Table..."), this);
+    fromTable->setObjectName(QStringLiteral("playfieldFromVpx"));
+    fromTable->setToolTip(tr("The playfield picture and where the switches, lamps, flashers and "
+                             "coils are, from a finished Visual Pinball X table."));
+    connect(fromTable, &QPushButton::clicked, this, [this] {
+        importVpxTable(
+            m_game,
+            [this](edit::Command command) {
+                // The picture taken is the one shown when the page is built again.
+                for (const edit::AssetChange& change : command.assets) {
+                    if (vpx::isPlayfieldPicture(change.path)) {
+                        lastPicture() = change.path;
+                    }
+                }
+                emitEdit(std::move(command));
+            },
+            this);
+    });
+    row->addWidget(fromTable);
     auto* corners = new QPushButton(tr("Set Corners..."), this);
     corners->setObjectName(QStringLiteral("playfieldCorners"));
     corners->setToolTip(tr("Click the four corners of the playfield on the picture, so that "
@@ -336,10 +362,24 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         m_positions[component.id] = positionOf(component);
     }
     for (const std::string& path : pictures()) {
-        m_pictureBox->addItem(fromUtf8(path.substr(std::string(model::kProjectMediaFolder).size())),
-                              fromUtf8(path));
+        m_pictureBox->addItem(pictureLabel(path), fromUtf8(path));
     }
     fill();
+}
+
+QString PlayfieldPage::pictureLabel(const std::string& path) const
+{
+    if (path == runtime::kPlayfieldPicture) {
+        return tr("Playfield (the machine's)");
+    }
+    if (vpx::isPlayfieldPicture(path)) {
+        const std::string prefix = runtime::kVariantFilesFolder;
+        const std::string id = path.substr(prefix.size(), path.find('/', prefix.size()) - prefix.size());
+        const Component* variant = m_game->find(id);
+        return tr("Playfield (the variant %1)")
+            .arg(variant ? fromUtf8(model::textField(variant->fields, "title")) : fromUtf8(id));
+    }
+    return fromUtf8(path.substr(std::string(model::kProjectMediaFolder).size()));
 }
 
 std::vector<std::string> PlayfieldPage::pictures() const
@@ -350,7 +390,12 @@ std::vector<std::string> PlayfieldPage::pictures() const
             paths.push_back(asset.path);
         }
     }
-    std::sort(paths.begin(), paths.end());
+    // The playfield pictures first, the machine's ahead of the variants'.
+    std::sort(paths.begin(), paths.end(), [](const std::string& a, const std::string& b) {
+        const int ra = a == runtime::kPlayfieldPicture ? 0 : vpx::isPlayfieldPicture(a) ? 1 : 2;
+        const int rb = b == runtime::kPlayfieldPicture ? 0 : vpx::isPlayfieldPicture(b) ? 1 : 2;
+        return ra != rb ? ra < rb : a < b;
+    });
     return paths;
 }
 
@@ -410,13 +455,20 @@ void PlayfieldPage::usePicture(const std::string& path)
 
 void PlayfieldPage::fill()
 {
-    // The picture for what is shown: the location page of its kind, else the one chosen last.
+    // The picture for what is shown: a playfield picture chosen last, else the machine's, else
+    // the location page of its kind, else the one chosen last.
     const std::vector<std::string> paths = pictures();
     const char* wanted = m_show == Show::Lamps ? "lamps" : m_show == Show::Coils ? "solenoids"
                                                                                  : "switches";
     std::string picture;
+    if (vpx::isPlayfieldPicture(lastPicture()) &&
+        std::find(paths.begin(), paths.end(), lastPicture()) != paths.end()) {
+        picture = lastPicture();
+    } else if (std::find(paths.begin(), paths.end(), runtime::kPlayfieldPicture) != paths.end()) {
+        picture = runtime::kPlayfieldPicture;
+    }
     for (const std::string& path : paths) {
-        if (path.rfind(kLocations + wanted + ".", 0) == 0) {
+        if (picture.empty() && path.rfind(kLocations + wanted + ".", 0) == 0) {
             picture = path;
         }
     }
@@ -546,7 +598,7 @@ void PlayfieldPage::updateCornerNote()
     if (m_cornerStep >= 0) {
         m_cornerNote->setText(tr(steps[m_cornerStep]));
         m_cornerNote->setStyleSheet(QStringLiteral("font-weight: bold;"));
-    } else if (!m_picture.empty() && !m_hasCorners) {
+    } else if (!m_picture.empty() && !m_hasCorners && !vpx::isPlayfieldPicture(m_picture)) {
         m_cornerNote->setText(tr("This picture has no playfield corners: it is taken for the "
                                  "playfield itself, flippers at the bottom. For a manual page "
                                  "with margins or a sideways scan, use Set Corners."));

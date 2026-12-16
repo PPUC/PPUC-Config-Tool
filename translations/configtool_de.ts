@@ -3654,12 +3654,28 @@
         <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.webp);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>From VPX Table...</source>
+        <translation>Aus VPX-Tisch...</translation>
+    </message>
+    <message>
+        <source>The playfield picture and where the switches, lamps, flashers and coils are, from a finished Visual Pinball X table.</source>
+        <translation>Das Spielfeldbild und wo die Schalter, Lampen, Flasher und Spulen sind, aus einem fertigen Visual-Pinball-X-Tisch.</translation>
+    </message>
+    <message>
         <source>Set Corners...</source>
         <translation>Ecken setzen...</translation>
     </message>
     <message>
         <source>Click the four corners of the playfield on the picture, so that positions are drawn where they are on a scan of a manual page.</source>
         <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf dem Scan einer Seite der Anleitung an der richtigen Stelle erscheinen.</translation>
+    </message>
+    <message>
+        <source>Playfield (the machine&apos;s)</source>
+        <translation>Spielfeld (der Maschine)</translation>
+    </message>
+    <message>
+        <source>Playfield (the variant %1)</source>
+        <translation>Spielfeld (der Variante %1)</translation>
     </message>
     <message>
         <source>Not placed yet</source>
@@ -4737,6 +4753,177 @@
     <message>
         <source>Delete</source>
         <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::VpxTableImportDialog</name>
+    <message>
+        <source>Switch</source>
+        <translation type="unfinished">Schalter</translation>
+    </message>
+    <message>
+        <source>Lamp</source>
+        <translation type="unfinished">Lampe</translation>
+    </message>
+    <message>
+        <source>Flasher</source>
+        <translation type="unfinished">Flasher</translation>
+    </message>
+    <message>
+        <source>Coil</source>
+        <translation type="unfinished">Spule</translation>
+    </message>
+    <message>
+        <source>Take the positions of the devices ticked below</source>
+        <translation>Die Positionen der unten angehakten Geräte übernehmen</translation>
+    </message>
+    <message>
+        <source>From VPX Table</source>
+        <translation>Aus VPX-Tisch</translation>
+    </message>
+    <message>
+        <source>Table: %1</source>
+        <translation>Tisch: %1</translation>
+    </message>
+    <message>
+        <source>Playfield picture for</source>
+        <translation>Spielfeldbild für</translation>
+    </message>
+    <message>
+        <source>(the table has no playfield picture)</source>
+        <translation>(der Tisch hat kein Spielfeldbild)</translation>
+    </message>
+    <message>
+        <source>The machine: every variant</source>
+        <translation>Die Maschine: alle Varianten</translation>
+    </message>
+    <message>
+        <source>Only the variant %1</source>
+        <translation>Nur die Variante %1</translation>
+    </message>
+    <message>
+        <source>Nothing: positions only</source>
+        <translation>Keins: nur Positionen</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>Parts in the table</source>
+        <translation>Teile im Tisch</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>Jetzt</translation>
+    </message>
+    <message>
+        <source>In the table</source>
+        <translation>Im Tisch</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translation>Verschoben</translation>
+    </message>
+    <message>
+        <source>Found in the table&apos;s script</source>
+        <translation>Im Skript des Tisches gefunden</translation>
+    </message>
+    <message>
+        <source>Found by the parts&apos; names</source>
+        <translation>An den Namen der Teile erkannt</translation>
+    </message>
+    <message>
+        <source>new</source>
+        <translation>neu</translation>
+    </message>
+    <message>
+        <source>Far from where it is now: more likely another device of the same number in the table than this one. Not ticked.</source>
+        <translation>Weit weg von seiner jetzigen Position: eher ein anderes Gerät mit derselben Nummer im Tisch als dieses. Nicht angehakt.</translation>
+    </message>
+    <message>
+        <source>not placed</source>
+        <translation>nicht platziert</translation>
+    </message>
+    <message>
+        <source>Tick All</source>
+        <translation>Alle anhaken</translation>
+    </message>
+    <message>
+        <source>Tick None</source>
+        <translation>Keins anhaken</translation>
+    </message>
+    <message>
+        <source>%1 of the game&apos;s devices found in the table.</source>
+        <translation>%1 Geräte des Spiels im Tisch gefunden.</translation>
+    </message>
+    <message>
+        <source>%1 far from where they are now, not ticked.</source>
+        <translation>%1 davon weit weg von ihrer jetzigen Position, nicht angehakt.</translation>
+    </message>
+    <message>
+        <source>In the table, not in the game: %1.</source>
+        <translation>Im Tisch, nicht im Spiel: %1.</translation>
+    </message>
+    <message>
+        <source>Lights of the table without a lamp number (GI, decoration): %1.</source>
+        <translation>Lichter des Tisches ohne Lampennummer (GI, Dekoration): %1.</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>Choose a VPX Table</source>
+        <translation>VPX-Tisch wählen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
+        <translation type="unfinished">Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>No Visual Pinball X</source>
+        <translation>Kein Visual Pinball X</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X unpacks the table, and none was found. Choose it under Settings -&gt; Run.</source>
+        <translation>Visual Pinball X packt den Tisch aus, und es wurde keins gefunden. Wähle es unter Einstellungen -&gt; Ausführen.</translation>
+    </message>
+    <message>
+        <source>Cannot Unpack</source>
+        <translation>Auspacken nicht möglich</translation>
+    </message>
+    <message>
+        <source>No temporary folder for the table.</source>
+        <translation>Kein temporärer Ordner für den Tisch.</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X unpacks %1...</source>
+        <translation>Visual Pinball X packt %1 aus...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X could not unpack %1.
+
+%2</source>
+        <translation>Visual Pinball X konnte %1 nicht auspacken.
+
+%2</translation>
+    </message>
+    <message>
+        <source>Cannot Read the Table</source>
+        <translation>Tisch nicht lesbar</translation>
+    </message>
+    <message>
+        <source>Nothing to Take</source>
+        <translation>Nichts zu übernehmen</translation>
+    </message>
+    <message>
+        <source>The table has neither a playfield picture nor parts with switch, lamp or coil numbers.</source>
+        <translation>Der Tisch hat weder ein Spielfeldbild noch Teile mit Schalter-, Lampen- oder Spulennummern.</translation>
     </message>
 </context>
 <context>
@@ -6182,6 +6369,22 @@
     <message>
         <source>the variant %1 still uses the kit add-on %2</source>
         <translation>die Variante %1 nutzt das Kit-Add-on %2 noch</translation>
+    </message>
+    <message>
+        <source>%1 has no table.json: it is no table VPX unpacked</source>
+        <translation>%1 hat keine table.json: das ist kein von VPX ausgepackter Tisch</translation>
+    </message>
+    <message>
+        <source>table.json cannot be read: %1</source>
+        <translation>table.json ist nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>the table has no playfield bounds in table.json</source>
+        <translation>der Tisch hat in table.json keine Spielfeldgrenzen</translation>
+    </message>
+    <message>
+        <source>Playfield from a VPX table</source>
+        <translation>Spielfeld aus einem VPX-Tisch</translation>
     </message>
 </context>
 </TS>

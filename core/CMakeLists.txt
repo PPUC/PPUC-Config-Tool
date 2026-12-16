@@ -43,6 +43,7 @@ add_library(ppuc_config_core STATIC
     validate/LuaCheck.cpp
     validate/Validation.cpp
     vpx/PluginInstall.cpp
+    vpx/TableImport.cpp
     value/Value.cpp
     wizard/DeviceData.cpp
     wizard/ExtractionPrompt.cpp
