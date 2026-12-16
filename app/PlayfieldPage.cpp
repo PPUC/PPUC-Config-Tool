@@ -167,11 +167,17 @@ int PlayfieldCanvas::dotAt(const QPointF& point) const
     for (int i = static_cast<int>(m_dots.size()) - 1; i >= 0; --i) {
         const QPointF centre = toWidget(m_dots[static_cast<std::size_t>(i)].x,
                                         m_dots[static_cast<std::size_t>(i)].y);
-        if (std::hypot(point.x() - centre.x(), point.y() - centre.y()) <= 9) {
+        if (std::hypot(point.x() - centre.x(), point.y() - centre.y()) <= dotRadius() + 3) {
             return i;
         }
     }
     return -1;
+}
+
+double PlayfieldCanvas::dotRadius() const
+{
+    // About an insert's size: a playfield is some 20 inches wide, an insert one to two.
+    return std::clamp(pictureRect().width() * 0.012, 4.0, 40.0);
 }
 
 void PlayfieldCanvas::setGrid(bool shown, const wizard::Corners& corners)
@@ -208,11 +214,12 @@ void PlayfieldCanvas::paintGrid(QPainter& painter)
     }
     // The names: the columns' along the top and the bottom, the rows' along both sides.
     QFont font = painter.font();
-    font.setPixelSize(11);
+    font.setPixelSize(std::clamp(static_cast<int>(dotRadius() * 1.4), 9, 28));
     font.setBold(true);
     painter.setFont(font);
+    const double h = font.pixelSize() * 1.45;
     auto label = [&](const QPointF& centre, const QString& text) {
-        const QRectF box(centre.x() - 12, centre.y() - 8, 24, 16);
+        const QRectF box(centre.x() - h * 0.8, centre.y() - h / 2, h * 1.6, h);
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(0, 0, 0, 160));
         painter.drawRoundedRect(box, 3, 3);
@@ -238,18 +245,23 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
     QPainter painter(this);
     paintPicture(painter);
     paintGrid(painter);
+    // Dots and their numbers grow with the picture, as an insert does when zoomed in.
+    const double radius = dotRadius();
     QFont font = painter.font();
-    font.setPixelSize(10);
+    font.setPixelSize(std::clamp(static_cast<int>(radius * 1.5), 9, 32));
     font.setBold(true);
     painter.setFont(font);
+    const double labelHeight = font.pixelSize() * 1.6;
     for (const Dot& dot : m_dots) {
         const QPointF centre = toWidget(dot.x, dot.y);
         const bool selected =
             !m_selected.empty() && (dot.id == m_selected || dot.group == m_selected);
-        painter.setPen(QPen(Qt::black, 1.5));
+        painter.setPen(QPen(Qt::black, std::max(1.0, radius / 5)));
         painter.setBrush(selected ? QColor(0xff, 0x40, 0x40) : QColor(0xff, 0xb0, 0x20));
-        painter.drawEllipse(centre, selected ? 8.0 : 6.0, selected ? 8.0 : 6.0);
-        const QRectF labelRect(centre.x() + 8, centre.y() - 8, 120, 16);
+        const double r = selected ? radius * 1.35 : radius;
+        painter.drawEllipse(centre, r, r);
+        const QRectF labelRect(centre.x() + r + 2, centre.y() - labelHeight / 2, 12 * labelHeight,
+                               labelHeight);
         painter.setPen(Qt::black);
         painter.drawText(labelRect.translated(1, 1), Qt::AlignLeft | Qt::AlignVCenter, dot.label);
         painter.setPen(Qt::white);

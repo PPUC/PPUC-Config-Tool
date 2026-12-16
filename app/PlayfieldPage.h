@@ -52,6 +52,8 @@ public:
     [[nodiscard]] bool gridShown() const { return m_grid; }
     [[nodiscard]] const std::vector<Dot>& dots() const { return m_dots; }
 
+    // A dot's radius on the widget: in proportion to the picture as it is shown.
+    [[nodiscard]] double dotRadius() const;
     // The dot at a point of the widget, or -1.
     [[nodiscard]] int dotAt(const QPointF& point) const;
 
