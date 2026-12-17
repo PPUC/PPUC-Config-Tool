@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QPixmap>
+#include <QPolygonF>
 #include <QIcon>
 #include <QWidget>
 
@@ -48,6 +49,29 @@ public:
         // there, the dot is chosen too.
         std::string group;
         Marker marker = Marker::Lamp;
+        // Shown for where it is, not to be moved: the devices beside the boards seen from below.
+        bool faded = false;
+    };
+
+    // A board under the playfield, seen from below: its outline as points of the picture
+    // (fractions from its top left; the first two its top edge in KiCad), its centre.
+    struct BoardBox {
+        std::string id;
+        QString label;
+        QPolygonF outline;
+        QPointF centre;
+        // A note on it, as the last board's termination.
+        QString badge;
+    };
+    // A stop of the RS485 bus, in the cable's order: a board under the playfield at its centre,
+    // or one elsewhere (the bus master, the cabinet's and the backbox's boards) at the edge of
+    // the picture, with its name.
+    struct BusStop {
+        // The board's, empty for the bus master.
+        std::string id;
+        QPointF at;
+        QString label;
+        bool onPlayfield = false;
     };
 
     // A marker around a centre, `radius` its size; chosen, it is red.
@@ -59,6 +83,11 @@ public:
     explicit PlayfieldCanvas(QWidget* parent = nullptr);
 
     void setDots(std::vector<Dot> dots);
+    void setBoards(std::vector<BoardBox> boards, std::vector<BusStop> bus);
+    [[nodiscard]] const std::vector<BoardBox>& boards() const { return m_boards; }
+    [[nodiscard]] const std::vector<BusStop>& bus() const { return m_bus; }
+    // The board at a point of the widget, or -1.
+    [[nodiscard]] int boardAt(const QPointF& point) const;
     void setSelected(const std::string& id);
     // A grid over the playfield, through its corners on the picture: columns A to J from the
     // left, rows 1 to 22 from the top arch (gridCell()).
@@ -82,6 +111,10 @@ Q_SIGNALS:
     void placeRequested(double x, double y);
     void openRequested(const std::string& id);
     void removeRequested(const std::string& id);
+    // A board was dragged: its centre's new point of the picture.
+    void boardMoved(const std::string& id, double x, double y);
+    // A board turned by degrees (counter-clockwise, seen as shown), or to an angle.
+    void boardRotated(const std::string& id, double degrees, bool relative);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -93,6 +126,7 @@ protected:
 
 private:
     void paintGrid(QPainter& painter);
+    void paintBoards(QPainter& painter);
 
     std::vector<Dot> m_dots;
     std::string m_selected;
@@ -100,6 +134,10 @@ private:
     wizard::Corners m_gridCorners = wizard::uprightCorners();
     int m_dragging = -1;
     bool m_moved = false;
+    std::vector<BoardBox> m_boards;
+    std::vector<BusStop> m_bus;
+    int m_draggingBoard = -1;
+    QPointF m_dragFrom;
 };
 
 // Settings -> Playfield: the location pictures of the project (project/media/locations/) with the
@@ -109,7 +147,8 @@ class PlayfieldPage : public QWidget {
     Q_OBJECT
 
 public:
-    enum class Show { Switches, Lamps, Coils, All };
+    // Boards: the boards under the playfield, seen from below, with the RS485 bus.
+    enum class Show { Switches, Lamps, Coils, All, Boards };
 
     // On a variant's page (`variantId`), its own playfield picture is shown first, and
     // From VPX Table... takes a picture for it.
@@ -133,6 +172,13 @@ public:
     void startSettingCorners();
     [[nodiscard]] bool settingCorners() const { return m_cornerStep >= 0; }
     void selectDevice(const std::string& id);
+    // Places a board under the playfield with its centre at a point of the picture, keeping its
+    // turn; nothing takes it off.
+    void placeBoard(const std::string& id, std::optional<QPointF> position);
+    // Turns a placed board by degrees (counter-clockwise as seen from below), or to an angle.
+    void turnBoard(const std::string& id, double degrees, bool relative);
+    // The notes on the RS485 bus below the list, with the boards shown.
+    [[nodiscard]] QLabel* busNotes() const { return m_busNotes; }
 
     [[nodiscard]] PlayfieldCanvas* canvas() const { return m_canvas; }
     // The devices by their number in the original game: one entry per number, the LEDs (or
@@ -151,6 +197,8 @@ Q_SIGNALS:
 
 private:
     void fill();
+    // The boards and the bus, seen from below, after fill() has chosen the picture.
+    void fillBoards(const std::string& selected);
     // A picture's name in the list: the playfield pictures by whose they are.
     [[nodiscard]] QString pictureLabel(const std::string& path) const;
     // The variant's own playfield picture's path; empty on the machine's page.
@@ -182,6 +230,7 @@ private:
     int m_cornerStep = -1;
     wizard::Corners m_newCorners;
     QLabel* m_cornerNote = nullptr;
+    QLabel* m_busNotes = nullptr;
 
     QComboBox* m_pictureBox = nullptr;
     QComboBox* m_showBox = nullptr;

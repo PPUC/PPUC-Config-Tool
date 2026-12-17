@@ -96,6 +96,10 @@ public:
     // A component as the tree and the lists show it: "Switch 23 Left Outlane".
     [[nodiscard]] static QString componentLabel(const model::Component& component);
     [[nodiscard]] static QString kindTitle(model::ComponentKind kind);
+    // A board's PCB (its repository, linked, and size) and what to set on it for the RS485 bus,
+    // as rich text; empty for a virtual board.
+    [[nodiscard]] static QString boardHardwareText(const model::Game& game,
+                                                   const model::Component& board);
 
 Q_SIGNALS:
     // A page asks for a component to be shown in its form.
@@ -178,6 +182,7 @@ private:
     // A board's address switch beside its number; refreshed after each edit.
     class AddressSwitchView* m_address = nullptr;
     class BoardPicture* m_boardPicture = nullptr;
+    class QLabel* m_boardHardware = nullptr;
     void refreshAddressSwitch();
     QTableWidget* m_others = nullptr;
     LuaEditor* m_lua = nullptr;

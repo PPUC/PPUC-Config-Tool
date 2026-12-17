@@ -74,6 +74,7 @@
 #include "MediaPage.h"
 #include "PackEditor.h"
 #include "PlayfieldPage.h"
+#include "model/BoardHardware.h"
 #include "VpxTableImport.h"
 #include "Run.h"
 #include "SettingsDialog.h"
@@ -1211,6 +1212,142 @@ void testEffectForm()
     settle();
     window.grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-effect.png").string()));
+}
+
+// The boards under the playfield, seen from below, and the RS485 bus: where a board is built in,
+// its place on the bus, the jumpers to set (model/BoardHardware.h).
+void testPlayfieldBoards()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string cabinet = idOf(*window.game(), ComponentKind::Board, 1);
+    const std::string playfield = idOf(*window.game(), ComponentKind::Board, 2);
+    window.applyEdit(edit::setField(*window.game(), playfield, "mount", Value::plain("playfield")));
+    window.applyEdit(edit::setField(*window.game(), playfield, "busPosition", Value::integer(1)));
+    window.applyEdit(edit::setField(*window.game(), cabinet, "mount", Value::plain("cabinet")));
+    window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", Value::integer(2)));
+    Value rs485 = Value::map();
+    rs485.set("master", Value::plain("usb"));
+    rs485.set("adapterResistors", Value::plain("termination"));
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id, "rs485", rs485));
+    settle();
+
+    // The board's form: its PCB, linked, and what to set on it.
+    window.selectComponent(cabinet);
+    settle();
+    auto* hardware = window.editor()->findChild<QLabel*>(QStringLiteral("boardHardware"));
+    expect(hardware && hardware->text().contains(QLatin1String("github.com/PPUC/Hardware_IO_16_8_1")) &&
+               hardware->text().contains(QLatin1String("100")) &&
+               hardware->text().contains(QLatin1String("close JP2")),
+           "the form links the hardware and says to terminate the last board: " +
+               (hardware ? hardware->text().toStdString() : std::string("none")));
+    auto* mount = qobject_cast<QComboBox*>(window.editor()->fieldWidget("mount"));
+    expect(mount && mount->findText(QStringLiteral("Under the playfield")) >= 0,
+           "where it is built in, in words");
+
+    // The machine's wiring page: the master, and the notes for the whole bus.
+    window.selectComponent(window.game()->game().id);
+    settle();
+    window.selectPage("wiring");
+    settle();
+    expect(window.editor()->fieldWidget("rs485.master") != nullptr, "the bus master on the wiring page");
+    auto* notes = window.editor()->findChild<QLabel*>(QStringLiteral("busNotes"));
+    expect(notes && notes->text().contains(QLatin1String("adapter terminates the start")) &&
+               notes->text().contains(QLatin1String("Close JP1, JP3 on this board")),
+           "the wiring page says what to set on the bus");
+
+    // From below: the picture mirrored, the playfield's board placed by a click.
+    window.selectPage("playfield");
+    settle();
+    app::PlayfieldPage* page = nullptr;
+    for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+        if (!candidate->isHidden()) {
+            page = candidate;
+        }
+    }
+    expect(page != nullptr, "the playfield page");
+    expect(window.editor()->fieldWidget("playfieldSize.width") != nullptr,
+           "the playfield's size on its page");
+    // A playfield picture: the left half lighter, to see the mirror.
+    test::TemporaryFolder folder;
+    QImage image(200, 400, QImage::Format_RGB32);
+    image.fill(QColor(0x30, 0x30, 0x60));
+    for (int y = 0; y < 400; ++y) {
+        for (int x = 0; x < 100; ++x) {
+            image.setPixelColor(x, y, QColor(0x60, 0x60, 0xa0));
+        }
+    }
+    const std::filesystem::path png = folder.path() / "playfield.png";
+    expect(image.save(QString::fromStdString(png.string())), "a picture");
+    expect(page->addPicture(png), "added");
+    settle();
+    // The page is built again for the new picture.
+    page = nullptr;
+    for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+            page = candidate;
+        }
+    }
+    expect(page != nullptr, "the playfield page again");
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    app::PlayfieldCanvas* canvas = page->canvas();
+    canvas->resize(400, 800);
+    expect(canvas->mirrored() && canvas->toWidget(0.25, 0.5).x() > canvas->toWidget(0.75, 0.5).x(),
+           "seen from below, left and right change sides");
+    expect(page->devices()->topLevelItemCount() == 2 && !page->busNotes()->isHidden() && page->busNotes()->text().contains(QLatin1String("terminates the start")),
+           "both real boards listed, with the bus's notes");
+    page->selectDevice(cabinet);
+    Q_EMIT canvas->placeRequested(0.5, 0.5);
+    settle();
+    expect(!window.game()->find(cabinet)->fields.find("underside"),
+           "a board in the cabinet is not placed under the playfield");
+    page->selectDevice(playfield);
+    Q_EMIT canvas->placeRequested(0.3, 0.6);
+    settle();
+    std::optional<model::UndersidePlacement> at = model::undersidePlacement(*window.game()->find(playfield));
+    expect(at && std::abs(at->x - 0.3) < 1e-3 && std::abs(at->y - 0.4) < 1e-3 && at->rotation == 0,
+           "placed where clicked, as a playfield position");
+    expect(canvas->boards().size() == 1 && canvas->boards()[0].outline.size() == 4,
+           "the board in its size");
+    expect(canvas->bus().size() == 3 && !canvas->bus()[0].onPlayfield && canvas->bus()[1].onPlayfield &&
+               !canvas->bus()[2].onPlayfield,
+           "the bus: the adapter, the board below, the cabinet's board at the edge");
+
+    // Turned, and dragged with the mouse.
+    page->turnBoard(playfield, 90, true);
+    settle();
+    at = model::undersidePlacement(*window.game()->find(playfield));
+    expect(at && at->rotation == 90, "turned a quarter");
+    const QPointF from = canvas->toWidget(canvas->boards()[0].centre.x(), canvas->boards()[0].centre.y());
+    const QPointF to = from + QPointF(0, 40);
+    QMouseEvent press(QEvent::MouseButtonPress, from, canvas->mapToGlobal(from), Qt::LeftButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(canvas, &press);
+    QMouseEvent move(QEvent::MouseMove, to, canvas->mapToGlobal(to), Qt::NoButton, Qt::LeftButton,
+                     Qt::NoModifier);
+    QCoreApplication::sendEvent(canvas, &move);
+    QMouseEvent release(QEvent::MouseButtonRelease, to, canvas->mapToGlobal(to), Qt::LeftButton,
+                        Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(canvas, &release);
+    settle();
+    const std::optional<model::UndersidePlacement> dragged =
+        model::undersidePlacement(*window.game()->find(playfield));
+    expect(dragged && dragged->y < at->y - 0.01 && std::abs(dragged->x - at->x) < 1e-3 &&
+               dragged->rotation == 90,
+           "dragged towards the flippers, its turn kept");
+    canvas->grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-boards.png").string()));
+
+    // The cabinet's board last: its termination is the badge's when it is under the playfield.
+    window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", std::nullopt));
+    settle();
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    expect(canvas->boards().size() == 1 && canvas->boards()[0].badge.contains(QLatin1String("JP2")),
+           "the last board on the bus says to close its termination");
+    page->setShow(app::PlayfieldPage::Show::Switches);
+    expect(!canvas->mirrored() && canvas->boards().empty(), "the devices again from above");
 }
 
 void testPlayfield()
@@ -4015,6 +4152,7 @@ int main(int argc, char** argv)
     testAddressSwitch();
     testEffectForm();
     testPlayfield();
+    testPlayfieldBoards();
     testHandbook();
     testOldFeatures();
     testWizard();

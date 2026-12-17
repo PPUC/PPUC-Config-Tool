@@ -1,6 +1,7 @@
 add_executable(ppuc_config_tests
     main.cpp
     ArchiveTests.cpp
+    BoardHardwareTests.cpp
     ContentImportTests.cpp
     EditTests.cpp
     GameFolderImportTests.cpp

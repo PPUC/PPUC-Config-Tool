@@ -30,3 +30,39 @@ the boards are configured for, no more and no fewer. Disabled devices are not in
   devices to give them their colors at once (the column takes both, separated by a comma).
 
 A board without a type is shown as an IO_16_8_1, as libppuc reads it, and says so.
+
+## The RS485 bus
+
+The boards hang on one RS485 cable, one after the other. Which jumpers close the bus's ends is
+the tool's to say, once it knows the cable's order and what starts it. These are fields of the
+project only; the game folder and ppuc know nothing of them.
+
+- **Bus master:** on this page, `RS485 bus master`. The **PPUC/CPU** always starts the bus and
+  has all three resistors on board: the 120 Ohm termination and the two bias resistors. A
+  **USB-RS485 adapter** has at most one of them; say which in `Resistors on the USB adapter`.
+- **Place on the RS485 bus:** on each board's form, 1 for the first board after the master, in
+  the order the cable runs. It is not the board's number: the number is its address, the place
+  is where the cable goes.
+- **Built in:** on each board's form, under the playfield, in the cabinet bottom, or in the
+  backbox. The boards under the playfield can be placed on the playfield seen from below
+  ([Playfield](06-playfield.md)).
+
+The board's form shows its hardware, linked to its repository, with the size of the PCB. Below
+it, and for all boards together above the wiring here, the tool says what to set:
+
+- **The last board** terminates the bus: close its termination jumper. The others leave theirs
+  open.
+- **A USB adapter without termination:** the first board terminates the start too; keep the
+  cable from the adapter to it short.
+- **A USB adapter without bias:** one IO_16_8_1 biases the bus, the first one on it; every other
+  board leaves its bias jumpers open. With no IO_16_8_1 on the bus, the adapter must bias it.
+
+| Board | Termination (120 Ohm) | Bias | PCB |
+|---|---|---|---|
+| IO_16_8_1 | JP2 | JP1 and JP3 | 100 × 100 mm |
+| IO_16x8_matrix | JP1 | none | 97.6 × 67.3 mm |
+| Out_8x10 | JP1 | none | 97.6 × 67.3 mm |
+| Opto_16 | JP1 | none | 99.7 × 67.3 mm |
+
+The jumpers and sizes are from the boards' KiCad files at github.com/PPUC (the outline on
+Edge.Cuts; the terminal blocks stand a little over it).

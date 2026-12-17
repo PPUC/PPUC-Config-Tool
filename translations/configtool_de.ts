@@ -495,6 +495,10 @@
         <translation>Gemeinsame Dateien</translation>
     </message>
     <message>
+        <source>Hardware: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;, %3 × %4 mm</source>
+        <translation>Hardware: &lt;a href="%1"&gt;%2&lt;/a&gt;, %3 × %4 mm</translation>
+    </message>
+    <message>
         <source>Board</source>
         <translation>Board</translation>
     </message>
@@ -669,6 +673,30 @@
     <message>
         <source>Host-owned (not built)</source>
         <translation>Vom Host (nicht gebaut)</translation>
+    </message>
+    <message>
+        <source>Built in</source>
+        <translation>Eingebaut</translation>
+    </message>
+    <message>
+        <source>Place on the RS485 bus</source>
+        <translation>Platz am RS485-Bus</translation>
+    </message>
+    <message>
+        <source>RS485 bus master</source>
+        <translation>RS485-Bus-Master</translation>
+    </message>
+    <message>
+        <source>Resistors on the USB adapter</source>
+        <translation>Widerstände am USB-Adapter</translation>
+    </message>
+    <message>
+        <source>Playfield width (mm)</source>
+        <translation>Spielfeldbreite (mm)</translation>
+    </message>
+    <message>
+        <source>Playfield length (mm)</source>
+        <translation>Spielfeldlänge (mm)</translation>
     </message>
     <message>
         <source>LED type</source>
@@ -1693,6 +1721,30 @@
         <translation>Kabel zum Eingang</translation>
     </message>
     <message>
+        <source>Where the board is built in. A playfield board is placed on the playfield seen from below. Only the project&apos;s: not part of the game folder.</source>
+        <translation>Wo das Board eingebaut ist. Ein Spielfeld-Board wird auf dem Spielfeld von unten platziert. Nur im Projekt, nicht im Spielordner.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s place on the RS485 cable, 1 the first after the bus master. It is the cable&apos;s order, not the board&apos;s number (its address). The last board terminates the bus. Only the project&apos;s.</source>
+        <translation>Der Platz des Boards am RS485-Kabel, 1 das erste nach dem Bus-Master. Das ist die Reihenfolge des Kabels, nicht die Nummer des Boards (seine Adresse). Das letzte Board schließt den Bus ab. Nur im Projekt.</translation>
+    </message>
+    <message>
+        <source>What starts the RS485 bus: the PPUC/CPU, which terminates and biases it, or a USB-RS485 adapter. Only the project&apos;s.</source>
+        <translation>Was den RS485-Bus beginnt: die PPUC/CPU, die ihn abschließt und vorspannt, oder ein USB-RS485-Adapter. Nur im Projekt.</translation>
+    </message>
+    <message>
+        <source>Which of the resistors a USB-RS485 adapter has: none, the 120 Ohm termination, or the bias. The boards make up for the others.</source>
+        <translation>Welche Widerstände ein USB-RS485-Adapter hat: keine, den 120-Ohm-Abschluss oder die Vorspannung (Bias). Die Boards ergänzen die übrigen.</translation>
+    </message>
+    <message>
+        <source>The playfield&apos;s width in millimetres, for the boards&apos; size on it. Not set: a WPC playfield&apos;s, 514 mm (20.25 inches).</source>
+        <translation>Die Breite des Spielfelds in Millimetern, für die Größe der Boards darauf. Nicht gesetzt: die eines WPC-Spielfelds, 514 mm (20,25 Zoll).</translation>
+    </message>
+    <message>
+        <source>The playfield&apos;s length in millimetres. Not set: a WPC playfield&apos;s, 1067 mm (42 inches).</source>
+        <translation>Die Länge des Spielfelds in Millimetern. Nicht gesetzt: die eines WPC-Spielfelds, 1067 mm (42 Zoll).</translation>
+    </message>
+    <message>
         <source>The LED&apos;s lamp number in the variants named below, in place of its number: a custom game&apos;s own lamp where the ROM drives two by one number. Take one the ROM never drives (above 88 on WPC).</source>
         <translation>Die Lampennummer der LED in den unten genannten Varianten, an Stelle ihrer Nummer: eine eigene Lampe eines eigenen Spiels, wo das ROM zwei über eine Nummer schaltet. Nimm eine, die das ROM nie schaltet (bei WPC über 88).</translation>
     </message>
@@ -1887,6 +1939,10 @@
     <message>
         <source>GI string</source>
         <translation>GI-String</translation>
+    </message>
+    <message>
+        <source>RS485 bus</source>
+        <translation>RS485-Bus</translation>
     </message>
     <message>
         <source>Also the expert settings: paths the game folder implies, timings, debouncing, firmware updates, rendering details.</source>
@@ -2277,6 +2333,34 @@
     <message>
         <source>Not in ppuc&apos;s reference</source>
         <translation>Nicht in ppucs Referenz</translation>
+    </message>
+    <message>
+        <source>Under the playfield</source>
+        <translation>Unter dem Spielfeld</translation>
+    </message>
+    <message>
+        <source>Cabinet bottom</source>
+        <translation>Cabinet unten</translation>
+    </message>
+    <message>
+        <source>PPUC/CPU</source>
+        <translation>PPUC/CPU</translation>
+    </message>
+    <message>
+        <source>USB-RS485 adapter</source>
+        <translation>USB-RS485-Adapter</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Termination (120 Ohm)</source>
+        <translation>Abschluss (120 Ohm)</translation>
+    </message>
+    <message>
+        <source>Bias</source>
+        <translation>Vorspannung (Bias)</translation>
     </message>
     <message>
         <source>Number %1</source>
@@ -3667,6 +3751,26 @@
         <translation>Noch kein Bild des Spielfelds: Füge eines hinzu (einen Lageplan aus der Anleitung, ein Foto). Positionen bleiben auch ohne Bild erhalten.</translation>
     </message>
     <message>
+        <source>Turn Left (90°)</source>
+        <translation>Links drehen (90°)</translation>
+    </message>
+    <message>
+        <source>Turn Right (90°)</source>
+        <translation>Rechts drehen (90°)</translation>
+    </message>
+    <message>
+        <source>Turn to an Angle...</source>
+        <translation>Auf einen Winkel drehen …</translation>
+    </message>
+    <message>
+        <source>Turn Board</source>
+        <translation>Board drehen</translation>
+    </message>
+    <message>
+        <source>Angle in degrees, counter-clockwise as shown:</source>
+        <translation>Winkel in Grad, gegen den Uhrzeigersinn wie gezeigt:</translation>
+    </message>
+    <message>
         <source>Open in Form</source>
         <translation>Im Formular öffnen</translation>
     </message>
@@ -3716,6 +3820,10 @@
     <message>
         <source>Everything</source>
         <translation>Alles</translation>
+    </message>
+    <message>
+        <source>Boards, from below</source>
+        <translation>Boards, von unten</translation>
     </message>
     <message>
         <source>Picture</source>
@@ -3812,6 +3920,74 @@
     <message>
         <source>%1 cannot be read.</source>
         <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>under the playfield</source>
+        <translation>unter dem Spielfeld</translation>
+    </message>
+    <message>
+        <source>in the cabinet bottom</source>
+        <translation>im Cabinet unten</translation>
+    </message>
+    <message>
+        <source>in the backbox</source>
+        <translation>in der Backbox</translation>
+    </message>
+    <message>
+        <source>built in where not set</source>
+        <translation>Einbauort nicht gesetzt</translation>
+    </message>
+    <message>
+        <source>bus %1</source>
+        <translation>Bus %1</translation>
+    </message>
+    <message>
+        <source>Set in its form where it is built in; only the boards under the playfield are placed here.</source>
+        <translation>Im Formular des Boards setzen, wo es eingebaut ist; hier werden nur die Boards unter dem Spielfeld platziert.</translation>
+    </message>
+    <message>
+        <source>Not under the playfield: only on the bus.</source>
+        <translation>Nicht unter dem Spielfeld: nur am Bus.</translation>
+    </message>
+    <message>
+        <source>%1 · bus %2</source>
+        <translation>%1 · Bus %2</translation>
+    </message>
+    <message>
+        <source>End of the bus: close %1</source>
+        <translation>Ende des Busses: %1 schließen</translation>
+    </message>
+    <message>
+        <source>the termination</source>
+        <translation>den Abschluss</translation>
+    </message>
+    <message>
+        <source>PPUC/CPU</source>
+        <translation>PPUC/CPU</translation>
+    </message>
+    <message>
+        <source>USB-RS485 adapter</source>
+        <translation>USB-RS485-Adapter</translation>
+    </message>
+    <message>
+        <source>Bus master?</source>
+        <translation>Bus-Master?</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Playfield %1 × %2 mm (a WPC playfield&apos;s; set the size on this page if it differs).</source>
+        <translation>Spielfeld %1 × %2 mm (das eines WPC-Spielfelds; die Größe auf dieser Seite setzen, falls sie abweicht).</translation>
+    </message>
+    <message>
+        <source>Playfield %1 × %2 mm.</source>
+        <translation>Spielfeld %1 × %2 mm.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 boards under the playfield placed</source>
+        <translation>%1 von %2 Boards unter dem Spielfeld platziert</translation>
     </message>
 </context>
 <context>
@@ -6259,6 +6435,10 @@
         <translation>%1 platzieren</translation>
     </message>
     <message>
+        <source>Turn %1</source>
+        <translation>%1 drehen</translation>
+    </message>
+    <message>
         <source>Add slide picture</source>
         <translation>Folienbild hinzufügen</translation>
     </message>
@@ -6501,6 +6681,82 @@
     <message>
         <source>Playfield from a VPX table</source>
         <translation>Spielfeld aus einem VPX-Tisch</translation>
+    </message>
+    <message>
+        <source>board %1</source>
+        <translation>Board %1</translation>
+    </message>
+    <message>
+        <source>board %1 (%2)</source>
+        <translation>Board %1 (%2)</translation>
+    </message>
+    <message>
+        <source>No board has a place on the RS485 bus yet. Set each board&apos;s bus position, in the order the cable runs, to see which jumpers to set.</source>
+        <translation>Noch kein Board hat einen Platz am RS485-Bus. Setze für jedes Board seine Bus-Position, in der Reihenfolge des Kabels, um zu sehen, welche Jumper zu setzen sind.</translation>
+    </message>
+    <message>
+        <source>Not on the RS485 bus yet: %1. Set their bus position.</source>
+        <translation>Noch nicht am RS485-Bus: %1. Ihre Bus-Position setzen.</translation>
+    </message>
+    <message>
+        <source>The same bus position %1: %2. A bus has one board at each place.</source>
+        <translation>Dieselbe Bus-Position %1: %2. Ein Bus hat an jedem Platz ein Board.</translation>
+    </message>
+    <message>
+        <source>The PPUC/CPU starts the bus: it terminates and biases it. Only the last board terminates the other end.</source>
+        <translation>Die PPUC/CPU beginnt den Bus: Sie schließt ihn ab und spannt ihn vor. Nur das letzte Board schließt das andere Ende ab.</translation>
+    </message>
+    <message>
+        <source>The USB-RS485 adapter terminates the start of the bus.</source>
+        <translation>Der USB-RS485-Adapter schließt den Anfang des Busses ab.</translation>
+    </message>
+    <message>
+        <source>The USB-RS485 adapter does not terminate the bus, and its one board terminates the other end: put a 120 Ohm resistor across A and B at the adapter.</source>
+        <translation>Der USB-RS485-Adapter schließt den Bus nicht ab, und sein einziges Board schließt das andere Ende ab: einen 120-Ohm-Widerstand zwischen A und B am Adapter einsetzen.</translation>
+    </message>
+    <message>
+        <source>The USB-RS485 adapter biases the bus.</source>
+        <translation>Der USB-RS485-Adapter spannt den Bus vor.</translation>
+    </message>
+    <message>
+        <source>Set the bus master on the machine&apos;s Wiring page, the PPUC/CPU or a USB-RS485 adapter: it decides which jumpers start the bus.</source>
+        <translation>Den Bus-Master auf der Seite Verkabelung der Maschine setzen, die PPUC/CPU oder einen USB-RS485-Adapter: Er entscheidet, welche Jumper den Bus beginnen.</translation>
+    </message>
+    <message>
+        <source>Neither the USB-RS485 adapter nor a board on the bus biases it: use an adapter with bias resistors, or put an IO_16_8_1 on the bus and close its bias jumpers.</source>
+        <translation>Weder der USB-RS485-Adapter noch ein Board am Bus spannt ihn vor: einen Adapter mit Bias-Widerständen verwenden oder ein IO_16_8_1 an den Bus hängen und dessen Bias-Jumper schließen.</translation>
+    </message>
+    <message>
+        <source>its termination jumper</source>
+        <translation>seinen Abschluss-Jumper</translation>
+    </message>
+    <message>
+        <source>Last board on the RS485 bus: close %1, the termination (120 Ohm).</source>
+        <translation>Letztes Board am RS485-Bus: %1 schließen, den Abschluss (120 Ohm).</translation>
+    </message>
+    <message>
+        <source>First board after the USB-RS485 adapter, which does not terminate the bus: close %1 here, and keep the cable from the adapter short.</source>
+        <translation>Erstes Board nach dem USB-RS485-Adapter, der den Bus nicht abschließt: hier %1 schließen und das Kabel vom Adapter kurz halten.</translation>
+    </message>
+    <message>
+        <source>Not the last board on the RS485 bus: leave %1 open.</source>
+        <translation>Nicht das letzte Board am RS485-Bus: %1 offen lassen.</translation>
+    </message>
+    <message>
+        <source>Close %1 on this board and on no other: the USB-RS485 adapter does not bias the bus.</source>
+        <translation>%1 auf diesem Board schließen und auf keinem anderen: Der USB-RS485-Adapter spannt den Bus nicht vor.</translation>
+    </message>
+    <message>
+        <source>Leave %1 open: the PPUC/CPU biases the bus.</source>
+        <translation>%1 offen lassen: Die PPUC/CPU spannt den Bus vor.</translation>
+    </message>
+    <message>
+        <source>Leave %1 open: the USB-RS485 adapter biases the bus.</source>
+        <translation>%1 offen lassen: Der USB-RS485-Adapter spannt den Bus vor.</translation>
+    </message>
+    <message>
+        <source>Leave %1 open: %2 biases the bus.</source>
+        <translation>%1 offen lassen: %2 spannt den Bus vor.</translation>
     </message>
 </context>
 </TS>

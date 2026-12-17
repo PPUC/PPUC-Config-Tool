@@ -43,6 +43,7 @@
 #include "SlideEditor.h"
 #include "AddressSwitchView.h"
 #include "BoardPicture.h"
+#include "model/BoardHardware.h"
 #include "LedEffectPreview.h"
 #include "BlocklyEditor.h"
 #include "BlocklyLua.h"
@@ -205,6 +206,32 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
         {"virtual",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Declared, not built: the host owns its switches (the tilt inhibit).")},
+        {"mount",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Where the board is built in. A playfield board is placed on the "
+                           "playfield seen from below. Only the project's: not part of the game "
+                           "folder.")},
+        {"busPosition",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The board's place on the RS485 cable, 1 the first after the bus "
+                           "master. It is the cable's order, not the board's number (its "
+                           "address). The last board terminates the bus. Only the project's.")},
+        {"rs485.master",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "What starts the RS485 bus: the PPUC/CPU, which terminates and biases "
+                           "it, or a USB-RS485 adapter. Only the project's.")},
+        {"rs485.adapterResistors",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Which of the resistors a USB-RS485 adapter has: none, the 120 Ohm "
+                           "termination, or the bias. The boards make up for the others.")},
+        {"playfieldSize.width",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The playfield's width in millimetres, for the boards' size on it. "
+                           "Not set: a WPC playfield's, 514 mm (20.25 inches).")},
+        {"playfieldSize.length",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The playfield's length in millimetres. Not set: a WPC playfield's, "
+                           "1067 mm (42 inches).")},
         {"role",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "effect: runs beside the game, the ROM's or a custom game's (LED "
@@ -904,6 +931,33 @@ void ComponentEditor::refreshAddressSwitch()
     if (m_boardPicture) {
         m_boardPicture->setBoard(model::textField(board->fields, "type"), virtualBoard);
     }
+    if (m_boardHardware) {
+        m_boardHardware->setText(boardHardwareText(*m_game, *board));
+    }
+}
+
+QString ComponentEditor::boardHardwareText(const model::Game& game, const Component& board)
+{
+    QStringList lines;
+    const Value* isVirtual = board.fields.find("virtual");
+    if (isVirtual && isVirtual->toBool().value_or(false)) {
+        return {};
+    }
+    if (const model::BoardHardware* hardware =
+            model::boardHardware(model::textField(board.fields, "type"))) {
+        lines << tr("Hardware: <a href=\"%1\">%2</a>, %3 × %4 mm")
+                     .arg(fromView(hardware->url),
+                          fromView(hardware->url).section(QLatin1Char('/'), -1),
+                          QLocale().toString(hardware->widthMm, 'f', 1),
+                          QLocale().toString(hardware->heightMm, 'f', 1));
+    }
+    for (const model::BusNote& note : model::busNotes(game)) {
+        if (note.board == &board) {
+            const QString text = translated(note.text).toHtmlEscaped();
+            lines << (note.important ? QStringLiteral("<b>⚠ %1</b>").arg(text) : text);
+        }
+    }
+    return lines.join(QStringLiteral("<br>"));
 }
 
 QString ComponentEditor::kindTitle(ComponentKind kind)
@@ -1017,6 +1071,12 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"slowSwitches", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Slow switches")},
         {"firstInChain", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Polled as first in chain")},
         {"virtual", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Host-owned (not built)")},
+        {"mount", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Built in")},
+        {"busPosition", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Place on the RS485 bus")},
+        {"rs485.master", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "RS485 bus master")},
+        {"rs485.adapterResistors", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Resistors on the USB adapter")},
+        {"playfieldSize.width", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Playfield width (mm)")},
+        {"playfieldSize.length", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Playfield length (mm)")},
         {"ledType", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "LED type")},
         {"brightness", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Brightness")},
         {"amount", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Number of LEDs")},
@@ -1227,6 +1287,7 @@ void ComponentEditor::rebuild()
     m_form = nullptr;
     m_address = nullptr;
     m_boardPicture = nullptr;
+    m_boardHardware = nullptr;
     m_others = nullptr;
     m_lua = nullptr;
     m_fields = m_layout;
@@ -1439,6 +1500,13 @@ void ComponentEditor::addField(const FieldContext& context)
         layout->addWidget(widget);
         m_boardPicture = new BoardPicture(column);
         layout->addWidget(m_boardPicture);
+        // The board's PCB: its repository and size; and what to set on it for the bus.
+        m_boardHardware = new QLabel(column);
+        m_boardHardware->setObjectName(QStringLiteral("boardHardware"));
+        m_boardHardware->setOpenExternalLinks(true);
+        m_boardHardware->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        m_boardHardware->setWordWrap(true);
+        layout->addWidget(m_boardHardware);
         m_form->addRow(label, column);
         refreshAddressSwitch();
         return;
@@ -2339,6 +2407,23 @@ void ComponentEditor::addCoilGiMappings()
 
 void ComponentEditor::addWiring()
 {
+    // What to set on the RS485 bus: the master's end and each board's jumpers.
+    QStringList bus;
+    for (const model::BusNote& note : model::busNotes(*m_game)) {
+        QString text = translated(note.text).toHtmlEscaped();
+        if (note.board) {
+            text = QStringLiteral("%1: %2").arg(componentLabel(*note.board).toHtmlEscaped(), text);
+        }
+        bus << (note.important ? QStringLiteral("<b>⚠ %1</b>").arg(text) : text);
+    }
+    if (!bus.isEmpty()) {
+        auto* notes = new QLabel(QStringLiteral("<b>%1</b><br>%2").arg(tr("RS485 bus"), bus.join(QStringLiteral("<br>"))),
+                                 m_content);
+        notes->setObjectName(QStringLiteral("busNotes"));
+        notes->setWordWrap(true);
+        notes->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        m_layout->addWidget(notes);
+    }
     // wiring.md of the machine, as File -> Wiring saves it.
     auto* view = new QTextBrowser(m_content);
     view->setObjectName(QStringLiteral("wiring"));

@@ -31,7 +31,9 @@ const std::vector<KindInfo>& kinds()
     // and config-tool's Playfield X/Y have them).
     static const std::vector<KindInfo> table = {
         {K::Game, "game", "", "", {}, {}},
-        {K::Board, "board", "boards", "", {}, {}},
+        // mount, busPosition, underside: where it is built in and its place on the RS485 bus
+        // (model/BoardHardware.h), for the editor only.
+        {K::Board, "board", "boards", "", {}, {"mount", "busPosition", "underside"}},
         {K::Switch, "switch", "switches", "board", {{"board", K::Board}}, {}},
         {K::Output, "output", "outputs", "board",
          {{"board", K::Board}, {"fastFlipSwitch", K::Switch}, {"stopSwitches", K::Switch, true}},

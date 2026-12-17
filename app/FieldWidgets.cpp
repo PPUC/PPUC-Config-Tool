@@ -1,5 +1,6 @@
 #include "FieldWidgets.h"
 
+#include <map>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -10,6 +11,7 @@
 #include <QSpinBox>
 
 #include <algorithm>
+#include <map>
 
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
@@ -24,6 +26,25 @@ using model::FieldType;
 using value::Value;
 
 namespace {
+
+// A choice as the form shows it: the project's own fields in words, the runtime files' values as
+// they are written.
+QString choiceLabel(const std::string& key, std::string_view choice)
+{
+    static const std::map<std::pair<std::string_view, std::string_view>, const char*> labels = {
+        {{"mount", "playfield"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Under the playfield")},
+        {{"mount", "cabinet"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cabinet bottom")},
+        {{"mount", "backbox"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Backbox")},
+        {{"rs485.master", "cpu"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "PPUC/CPU")},
+        {{"rs485.master", "usb"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "USB-RS485 adapter")},
+        {{"rs485.adapterResistors", "none"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "None")},
+        {{"rs485.adapterResistors", "termination"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Termination (120 Ohm)")},
+        {{"rs485.adapterResistors", "bias"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Bias")},
+    };
+    const auto it = labels.find({key, choice});
+    return it == labels.end() ? QString::fromUtf8(choice.data(), static_cast<qsizetype>(choice.size()))
+                              : QCoreApplication::translate("ppucconfig::app::ComponentEditor", it->second);
+}
 
 QString fromUtf8(const std::string& text)
 {
@@ -448,7 +469,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         }
         const QString current = value && value->isScalar() ? fromUtf8(value->text()) : QString();
         for (const std::string_view choice : spec.choices) {
-            box->addItem(fromView(choice), fromView(choice));
+            box->addItem(choiceLabel(key, choice), fromView(choice));
         }
         if (!current.isEmpty() && box->findData(current) < 0) {
             // A value the tool does not offer is kept, not replaced by the first offer.

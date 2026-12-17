@@ -249,6 +249,12 @@ std::vector<FieldSpec> build(ComponentKind kind)
             integer("ioBoards.gameOnSolenoid", 0, number),
             flag("ioBoards.boardFlippers"),
             text("ioBoards.serialPort"),
+            // The RS485 bus's master and the playfield's size (model/BoardHardware.h): the
+            // project's, on the pages that use them.
+            authoring(on("wiring", choice("rs485.master", {"cpu", "usb"}, true))),
+            authoring(on("wiring", choice("rs485.adapterResistors", {"none", "termination", "bias"}, true))),
+            authoring(on("playfield", optionalInteger("playfieldSize.width", 200, 1500))),
+            authoring(on("playfield", optionalInteger("playfieldSize.length", 400, 2500))),
             authoring(longText("notes")),
             // The machine's monitors, [{screen, name, width, height}]: on the page "monitors",
             // for choosing a screen by name ([Translite] Screen, a variant's [VirtualDMD] Screen).
@@ -280,6 +286,11 @@ std::vector<FieldSpec> build(ComponentKind kind)
             expert(flag("slowSwitches")),
             expert(flag("firstInChain")),
             flag("virtual"),
+            // Where it is built in and its place on the RS485 bus (model/BoardHardware.h):
+            // the project's, for the playfield seen from below and the bus's jumpers.
+            authoring(choice("mount", {"playfield", "cabinet", "backbox"}, true)),
+            authoring(optionalInteger("busPosition", 1, 16)),
+            custom(authoring({"underside", T::Text})),
         };
         break;
     case K::Switch:

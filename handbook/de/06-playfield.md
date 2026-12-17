@@ -108,6 +108,30 @@ Die Markierung eines Geräts, im Bild und daneben in der Liste, sagt, was es ist
 Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersichten` zeigt die Spalte
 `Spielfeld` die Position eines Geräts.
 
+## Boards, von unten
+
+`Zeigen -> Boards, von unten` dreht das Spielfeld um: Das Bild ist gespiegelt, so wie es
+jemand sieht, der unter dem Spielfeld liegt, und die darunter eingebauten Boards sind in ihrer
+Größe gezeichnet.
+
+- **Welche Boards:** die, deren Formular `Eingebaut: Unter dem Spielfeld` sagt. Die anderen
+  stehen grau in der Liste, für den Bus.
+- **Platzieren:** ein Board in der Liste wählen und ins Bild klicken; ziehen, um es zu
+  verschieben.
+- **Drehen:** rechtsklicken, `Links drehen (90°)`, `Rechts drehen (90°)` oder `Auf einen Winkel
+  drehen …`. Die gelbe Kante ist die Oberkante des Boards, wie seine KiCad-Datei es zeichnet.
+- **Die Größe:** aus der Größe des Spielfelds auf dieser Seite, `Spielfeldbreite (mm)` und
+  `Spielfeldlänge (mm)`; nicht gesetzt, die eines WPC-Spielfelds, 514 × 1067 mm (20,25 × 42 Zoll).
+- **Die Geräte**, die auf dem Spielfeld platziert sind, erscheinen blass, um zu sehen, in wessen
+  Nähe ein Board liegt.
+- **Der RS485-Bus** ist vom Bus-Master durch die Boards gezogen, in der Reihenfolge ihres `Platz
+  am RS485-Bus`; Boards in der Backbox stehen am oberen Rand, Boards im Cabinet am unteren. Das
+  letzte Board sagt, welcher Jumper den Bus abschließt, und unter der Liste sagt das Tool, was auf
+  jedem Board zu setzen ist ([Verkabelung](05-wiring.md)).
+
+Wo ein Board sitzt, sein Platz am Bus und die Größe des Spielfelds gehören nur zum Projekt: nicht
+in den Spielordner.
+
 ## Dokumente
 
 `Maschine -> Handbuch und Quellen` bewahrt das Originalhandbuch, die Regelblätter und Tipps und

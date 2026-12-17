@@ -34,3 +34,41 @@ stehen nicht darin.
   Komma getrennt).
 
 Ein Board ohne Typ wird als IO_16_8_1 angezeigt, so wie libppuc es liest, und sagt das auch.
+
+## Der RS485-Bus
+
+Die Boards hängen an einem RS485-Kabel, eines nach dem anderen. Welche Jumper die Enden des
+Busses schließen, sagt das Tool, sobald es die Reihenfolge des Kabels kennt und weiß, was den Bus
+beginnt. Das sind nur Felder des Projekts; der Spielordner und ppuc wissen nichts davon.
+
+- **Bus-Master:** auf dieser Seite, `RS485-Bus-Master`. Die **PPUC/CPU** beginnt den Bus immer
+  und hat alle drei Widerstände an Bord: den 120-Ohm-Abschluss und die beiden Bias-Widerstände.
+  Ein **USB-RS485-Adapter** hat höchstens einen davon; welchen, sagt `Widerstände am
+  USB-Adapter`.
+- **Platz am RS485-Bus:** im Formular jedes Boards, 1 für das erste Board nach dem Master, in
+  der Reihenfolge des Kabels. Das ist nicht die Nummer des Boards: Die Nummer ist seine Adresse,
+  der Platz ist, wo das Kabel hingeht.
+- **Eingebaut:** im Formular jedes Boards, unter dem Spielfeld, im Cabinet unten oder in der
+  Backbox. Die Boards unter dem Spielfeld lassen sich auf dem Spielfeld von unten platzieren
+  ([Spielfeld](06-playfield.md)).
+
+Das Formular eines Boards zeigt seine Hardware, verlinkt mit ihrem Repository, mit der Größe der
+Platine. Darunter, und für alle Boards zusammen hier über der Verkabelung, sagt das Tool, was zu
+setzen ist:
+
+- **Das letzte Board** schließt den Bus ab: seinen Abschluss-Jumper schließen. Die anderen lassen
+  ihren offen.
+- **Ein USB-Adapter ohne Abschluss:** Das erste Board schließt auch den Anfang ab; das Kabel vom
+  Adapter zu ihm kurz halten.
+- **Ein USB-Adapter ohne Bias:** Ein IO_16_8_1 spannt den Bus vor, das erste daran; jedes andere
+  Board lässt seine Bias-Jumper offen. Ohne IO_16_8_1 am Bus muss der Adapter ihn vorspannen.
+
+| Board | Abschluss (120 Ohm) | Bias | Platine |
+|---|---|---|---|
+| IO_16_8_1 | JP2 | JP1 und JP3 | 100 × 100 mm |
+| IO_16x8_matrix | JP1 | keiner | 97,6 × 67,3 mm |
+| Out_8x10 | JP1 | keiner | 97,6 × 67,3 mm |
+| Opto_16 | JP1 | keiner | 99,7 × 67,3 mm |
+
+Jumper und Größen stammen aus den KiCad-Dateien der Boards auf github.com/PPUC (der Umriss auf
+Edge.Cuts; die Klemmenblöcke stehen ein wenig darüber).

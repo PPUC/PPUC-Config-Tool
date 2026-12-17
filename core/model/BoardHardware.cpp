@@ -1,0 +1,370 @@
+#include "model/BoardHardware.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <map>
+
+#include "model/Schema.h"
+
+namespace ppucconfig::model {
+
+using value::Value;
+
+namespace {
+
+// From the KiCad files of github.com/PPUC/Hardware_<type> (main, December 2026): the outline is
+// the one gr_rect on Edge.Cuts; the jumpers from the footprints and their nets (JPn with the
+// 120R between A and B; on an IO_16_8_1, JP1 to R3 at 5 V and JP3 to B: the bias). The
+// IO_16_8_1's README says so too: "short JP2 at the end of the RS485 bus", "short JP1 and JP3
+// exactly once at any point of the RS485 bus".
+constexpr std::array<BoardHardware, 4> kHardware = {{
+    {"IO_16_8_1", "https://github.com/PPUC/Hardware_IO_16_8_1", 100.0, 100.0, "JP2", "JP1, JP3"},
+    {"IO_16x8_matrix", "https://github.com/PPUC/Hardware_IO_16x8_matrix", 97.6, 67.3, "JP1", ""},
+    {"Out_8x10", "https://github.com/PPUC/Hardware_Out_8x10", 97.6, 67.3, "JP1", ""},
+    {"Opto_16", "https://github.com/PPUC/Hardware_Opto_16", 99.7, 67.3, "JP1", ""},
+}};
+
+std::string number(double value)
+{
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.4f", value);
+    std::string result = text;
+    while (!result.empty() && result.back() == '0') {
+        result.pop_back();
+    }
+    if (!result.empty() && result.back() == '.') {
+        result.pop_back();
+    }
+    return result.empty() ? "0" : result;
+}
+
+std::optional<double> numberAt(const Value& fields, std::string_view path)
+{
+    const Value* value = fieldAt(fields, path);
+    return value && value->isScalar() ? value->toDouble() : std::nullopt;
+}
+
+text::Message boardName(const Component& board)
+{
+    const std::string description = textField(board.fields, "description");
+    return description.empty()
+               ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "board %1"),
+                               intField(board.fields, "number"))
+               : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "board %1 (%2)"),
+                               intField(board.fields, "number"), description);
+}
+
+bool isRealBoard(const Component& board)
+{
+    const Value* isVirtual = board.fields.find("virtual");
+    return isEnabled(board.fields) && !(isVirtual && isVirtual->toBool().value_or(false));
+}
+
+} // namespace
+
+const BoardHardware* boardHardware(std::string_view type)
+{
+    for (const BoardHardware& hardware : kHardware) {
+        if (hardware.type == type) {
+            return &hardware;
+        }
+    }
+    return nullptr;
+}
+
+BoardMount boardMount(const Component& board)
+{
+    const std::string mount = textField(board.fields, "mount");
+    if (mount == "playfield") {
+        return BoardMount::Playfield;
+    }
+    if (mount == "cabinet") {
+        return BoardMount::Cabinet;
+    }
+    if (mount == "backbox") {
+        return BoardMount::Backbox;
+    }
+    return BoardMount::Unknown;
+}
+
+std::optional<int> busPosition(const Component& board)
+{
+    const Value* value = board.fields.find("busPosition");
+    if (!value || !value->isScalar()) {
+        return std::nullopt;
+    }
+    const std::optional<int64_t> position = value->toInteger();
+    if (!position || *position < 1) {
+        return std::nullopt;
+    }
+    return static_cast<int>(*position);
+}
+
+std::optional<UndersidePlacement> undersidePlacement(const Component& board)
+{
+    const Value* value = board.fields.find("underside");
+    if (!value || !value->isMap()) {
+        return std::nullopt;
+    }
+    const std::optional<double> x = numberAt(*value, "x");
+    const std::optional<double> y = numberAt(*value, "y");
+    if (!x || !y) {
+        return std::nullopt;
+    }
+    return UndersidePlacement{*x, *y, numberAt(*value, "rotation").value_or(0)};
+}
+
+Value undersideValue(const UndersidePlacement& placement)
+{
+    Value value = Value::map();
+    value.set("x", Value::plain(number(placement.x)));
+    value.set("y", Value::plain(number(placement.y)));
+    // Whole degrees, 0 up to 360.
+    double rotation = std::fmod(std::round(placement.rotation), 360.0);
+    if (rotation < 0) {
+        rotation += 360.0;
+    }
+    value.set("rotation", Value::integer(static_cast<int64_t>(rotation)));
+    return value;
+}
+
+PlayfieldSize playfieldSize(const Game& game)
+{
+    const std::optional<double> width = numberAt(game.game().fields, "playfieldSize.width");
+    const std::optional<double> length = numberAt(game.game().fields, "playfieldSize.length");
+    if (width && length && *width > 0 && *length > 0) {
+        return {*width, *length, false};
+    }
+    return {width && *width > 0 ? *width : kWpcPlayfieldWidthMm,
+            length && *length > 0 ? *length : kWpcPlayfieldLengthMm, !width && !length};
+}
+
+std::vector<std::pair<double, double>> boardOutline(const Game& game, const Component& board,
+                                                     const UndersidePlacement& at)
+{
+    const BoardHardware* hardware = boardHardware(textField(board.fields, "type"));
+    // A type the tool does not know: an IO_16_8_1's size.
+    const double width = hardware ? hardware->widthMm : 100.0;
+    const double height = hardware ? hardware->heightMm : 100.0;
+    const PlayfieldSize size = playfieldSize(game);
+    const double angle = at.rotation * 3.14159265358979323846 / 180.0;
+    // Seen from below, x to the right and y to the back; from above, x is mirrored.
+    const std::array<std::pair<double, double>, 4> corners = {
+        {{-width / 2, height / 2}, {width / 2, height / 2}, {width / 2, -height / 2},
+         {-width / 2, -height / 2}}};
+    std::vector<std::pair<double, double>> outline;
+    for (const auto& [cx, cy] : corners) {
+        const double below = cx * std::cos(angle) - cy * std::sin(angle);
+        const double back = cx * std::sin(angle) + cy * std::cos(angle);
+        outline.emplace_back(at.x - below / size.widthMm, at.y + back / size.lengthMm);
+    }
+    return outline;
+}
+
+BusMaster busMaster(const Game& game)
+{
+    const Value* value = fieldAt(game.game().fields, "rs485.master");
+    const std::string master = value && value->isScalar() ? value->text() : std::string();
+    if (master == "cpu") {
+        return BusMaster::Cpu;
+    }
+    if (master == "usb") {
+        return BusMaster::Usb;
+    }
+    return BusMaster::Unknown;
+}
+
+std::vector<const Component*> busChain(const Game& game)
+{
+    std::vector<const Component*> chain;
+    for (const Component* board : game.ofKind(ComponentKind::Board)) {
+        if (isRealBoard(*board) && busPosition(*board)) {
+            chain.push_back(board);
+        }
+    }
+    std::stable_sort(chain.begin(), chain.end(), [](const Component* a, const Component* b) {
+        return *busPosition(*a) < *busPosition(*b);
+    });
+    return chain;
+}
+
+std::vector<BusNote> busNotes(const Game& game)
+{
+    std::vector<BusNote> notes;
+    const std::vector<const Component*> chain = busChain(game);
+    std::vector<text::Message> missing;
+    for (const Component* board : game.ofKind(ComponentKind::Board)) {
+        if (isRealBoard(*board) && !busPosition(*board)) {
+            missing.push_back(boardName(*board));
+        }
+    }
+    if (chain.empty()) {
+        if (!missing.empty()) {
+            notes.push_back({nullptr,
+                             text::message(QT_TRANSLATE_NOOP(
+                                 "ppucconfig::core",
+                                 "No board has a place on the RS485 bus yet. Set each board's "
+                                 "bus position, in the order the cable runs, to see which "
+                                 "jumpers to set."))});
+        }
+        return notes;
+    }
+    if (!missing.empty()) {
+        notes.push_back(
+            {nullptr,
+             text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                             "Not on the RS485 bus yet: %1. Set their bus "
+                                             "position."),
+                           text::andList(missing)),
+             true});
+    }
+    std::map<int, std::vector<text::Message>> byPosition;
+    for (const Component* board : chain) {
+        byPosition[*busPosition(*board)].push_back(boardName(*board));
+    }
+    for (const auto& [position, names] : byPosition) {
+        if (names.size() > 1) {
+            notes.push_back({nullptr,
+                             text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                             "The same bus position %1: %2. A "
+                                                             "bus has one board at each place."),
+                                           position, text::andList(names)),
+                             true});
+        }
+    }
+
+    const BusMaster master = busMaster(game);
+    const Value* adapter = fieldAt(game.game().fields, "rs485.adapterResistors");
+    const std::string resistors = adapter && adapter->isScalar() ? adapter->text() : std::string();
+    const bool usb = master == BusMaster::Usb;
+    const bool startUnterminated = usb && resistors != "termination";
+    const bool unbiased = usb && resistors != "bias";
+    const Component* first = chain.front();
+    const Component* last = chain.back();
+
+    switch (master) {
+    case BusMaster::Cpu:
+        notes.push_back({nullptr, text::message(QT_TRANSLATE_NOOP(
+                                      "ppucconfig::core",
+                                      "The PPUC/CPU starts the bus: it terminates and biases "
+                                      "it. Only the last board terminates the other end."))});
+        break;
+    case BusMaster::Usb:
+        if (!startUnterminated) {
+            notes.push_back({nullptr, text::message(QT_TRANSLATE_NOOP(
+                                          "ppucconfig::core",
+                                          "The USB-RS485 adapter terminates the start of the "
+                                          "bus."))});
+        } else if (first == last) {
+            notes.push_back({nullptr,
+                             text::message(QT_TRANSLATE_NOOP(
+                                 "ppucconfig::core",
+                                 "The USB-RS485 adapter does not terminate the bus, and its one "
+                                 "board terminates the other end: put a 120 Ohm resistor "
+                                 "across A and B at the adapter.")),
+                             true});
+        }
+        if (!unbiased) {
+            notes.push_back({nullptr, text::message(QT_TRANSLATE_NOOP(
+                                          "ppucconfig::core",
+                                          "The USB-RS485 adapter biases the bus."))});
+        }
+        break;
+    case BusMaster::Unknown:
+        notes.push_back({nullptr,
+                         text::message(QT_TRANSLATE_NOOP(
+                             "ppucconfig::core",
+                             "Set the bus master on the machine's Wiring page, the PPUC/CPU or "
+                             "a USB-RS485 adapter: it decides which jumpers start the bus.")),
+                         true});
+        break;
+    }
+
+    // The board that biases the bus when the adapter does not: the first that can.
+    const Component* biasing = nullptr;
+    if (unbiased) {
+        for (const Component* board : chain) {
+            const BoardHardware* hardware = boardHardware(textField(board->fields, "type"));
+            if (hardware && !hardware->biasJumpers.empty()) {
+                biasing = board;
+                break;
+            }
+        }
+        if (!biasing) {
+            notes.push_back({nullptr,
+                             text::message(QT_TRANSLATE_NOOP(
+                                 "ppucconfig::core",
+                                 "Neither the USB-RS485 adapter nor a board on the bus biases "
+                                 "it: use an adapter with bias resistors, or put an IO_16_8_1 "
+                                 "on the bus and close its bias jumpers.")),
+                             true});
+        }
+    }
+
+    for (const Component* board : chain) {
+        const BoardHardware* hardware = boardHardware(textField(board->fields, "type"));
+        const text::Message termination =
+            hardware ? text::literal(std::string(hardware->terminationJumper))
+                     : text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                       "its termination jumper"));
+        if (board == last) {
+            notes.push_back({board,
+                             text::message(QT_TRANSLATE_NOOP(
+                                               "ppucconfig::core",
+                                               "Last board on the RS485 bus: close %1, the "
+                                               "termination (120 Ohm)."),
+                                           termination),
+                             true});
+        } else if (board == first && startUnterminated) {
+            notes.push_back({board,
+                             text::message(QT_TRANSLATE_NOOP(
+                                               "ppucconfig::core",
+                                               "First board after the USB-RS485 adapter, which "
+                                               "does not terminate the bus: close %1 here, and "
+                                               "keep the cable from the adapter short."),
+                                           termination),
+                             true});
+        } else {
+            notes.push_back({board,
+                             text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                             "Not the last board on the RS485 "
+                                                             "bus: leave %1 open."),
+                                           termination)});
+        }
+        if (!hardware || hardware->biasJumpers.empty()) {
+            continue;
+        }
+        const text::Message bias = text::literal(std::string(hardware->biasJumpers));
+        if (board == biasing) {
+            notes.push_back({board,
+                             text::message(QT_TRANSLATE_NOOP(
+                                               "ppucconfig::core",
+                                               "Close %1 on this board and on no other: the "
+                                               "USB-RS485 adapter does not bias the bus."),
+                                           bias),
+                             true});
+        } else if (master == BusMaster::Cpu) {
+            notes.push_back({board, text::message(QT_TRANSLATE_NOOP(
+                                                      "ppucconfig::core",
+                                                      "Leave %1 open: the PPUC/CPU biases the "
+                                                      "bus."),
+                                                  bias)});
+        } else if (usb && !unbiased) {
+            notes.push_back({board, text::message(QT_TRANSLATE_NOOP(
+                                                      "ppucconfig::core",
+                                                      "Leave %1 open: the USB-RS485 adapter "
+                                                      "biases the bus."),
+                                                  bias)});
+        } else if (biasing) {
+            notes.push_back({board,
+                             text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                             "Leave %1 open: %2 biases the bus."),
+                                           bias, boardName(*biasing))});
+        }
+    }
+    return notes;
+}
+
+} // namespace ppucconfig::model

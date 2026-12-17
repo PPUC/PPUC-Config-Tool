@@ -99,6 +99,27 @@ A device's marker, on the picture and beside it in the list, says what it is:
 Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a
 device's position.
 
+## Boards, from below
+
+`Show -> Boards, from below` turns the playfield over: the picture is mirrored, as someone sees
+it lying under the playfield, and the boards built in under it are drawn in their size.
+
+- **Which boards:** those whose form says `Built in: Under the playfield`. The others are in the
+  list, grey, for the bus.
+- **Placing:** choose a board in the list and click the picture; drag it to move it.
+- **Turning:** right-click it, `Turn Left (90°)`, `Turn Right (90°)`, or `Turn to an Angle...`.
+  The yellow edge is the board's top as its KiCad file draws it.
+- **The size:** from the playfield's size on this page, `Playfield width (mm)` and `Playfield
+  length (mm)`; not set, a WPC playfield's, 514 × 1067 mm (20.25 × 42 inches).
+- **The devices** placed on the playfield are shown pale, to see what a board is near.
+- **The RS485 bus** is drawn from the bus master through the boards in the order of their `Place
+  on the RS485 bus`; boards in the backbox are at the top edge, boards in the cabinet at the
+  bottom. The last board says which jumper terminates the bus, and below the list the tool says
+  what to set on each board ([Wiring](05-wiring.md)).
+
+Where a board is, its place on the bus and the playfield's size are the project's only: not in
+the game folder.
+
 ## Documents
 
 `Machine -> Manual and Sources` keeps the original manual, the rule sheets and tips, and the

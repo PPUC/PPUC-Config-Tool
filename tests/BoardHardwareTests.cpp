@@ -1,0 +1,216 @@
+// The boards' PCBs, where they are built in, the RS485 bus and its jumpers
+// (model/BoardHardware.h): the project's fields, never the game folder's.
+
+#include "TestSupport.h"
+
+#include <cmath>
+
+#include "model/BoardHardware.h"
+#include "runtime/GameFolderImport.h"
+#include "runtime/RuntimePart.h"
+
+using namespace ppucconfig;
+using model::BusNote;
+using model::Component;
+using model::ComponentKind;
+using test::expect;
+using value::Value;
+
+namespace {
+
+bool near(double a, double b)
+{
+    return std::fabs(a - b) < 1e-6;
+}
+
+std::string boardId(model::Game& game, const char* type, int number, int position,
+                    const char* mount = "playfield")
+{
+    Value fields = Value::map();
+    fields.set("description", Value::string("Board " + std::to_string(number)));
+    fields.set("number", Value::integer(number));
+    fields.set("type", Value::plain(type));
+    if (position > 0) {
+        fields.set("busPosition", Value::integer(position));
+    }
+    fields.set("mount", Value::plain(mount));
+    return game.add(ComponentKind::Board, std::move(fields)).id;
+}
+
+std::vector<std::string> notesOf(const model::Game& game, const std::string& id)
+{
+    std::vector<std::string> texts;
+    for (const BusNote& note : model::busNotes(game)) {
+        if ((note.board ? note.board->id : std::string()) == id) {
+            texts.push_back(text::render(note.text));
+        }
+    }
+    return texts;
+}
+
+bool has(const std::vector<std::string>& texts, const std::string& part)
+{
+    for (const std::string& text : texts) {
+        if (text.find(part) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void setMaster(model::Game& game, const char* master, const char* resistors = nullptr)
+{
+    Value rs485 = Value::map();
+    rs485.set("master", Value::plain(master));
+    if (resistors) {
+        rs485.set("adapterResistors", Value::plain(resistors));
+    }
+    game.game().fields.set("rs485", std::move(rs485));
+}
+
+void testHardware()
+{
+    const model::BoardHardware* io = model::boardHardware("IO_16_8_1");
+    expect(io && io->widthMm == 100.0 && io->heightMm == 100.0 && io->terminationJumper == "JP2" &&
+               io->biasJumpers == "JP1, JP3" &&
+               io->url == "https://github.com/PPUC/Hardware_IO_16_8_1",
+           "an IO_16_8_1: 100 x 100 mm, JP2 terminates, JP1 and JP3 bias");
+    for (const char* type : {"IO_16x8_matrix", "Out_8x10", "Opto_16"}) {
+        const model::BoardHardware* board = model::boardHardware(type);
+        expect(board && board->terminationJumper == "JP1" && board->biasJumpers.empty() &&
+                   board->heightMm == 67.3 &&
+                   board->url == "https://github.com/PPUC/Hardware_" + std::string(type),
+               std::string(type) + ": JP1 terminates, no bias");
+    }
+    expect(model::boardHardware("Opto_16")->widthMm == 99.7, "an Opto_16 is a little wider");
+    expect(!model::boardHardware("Unknown_Board"), "a type the tool does not know");
+}
+
+void testPlacement()
+{
+    model::Game game;
+    const std::string id = boardId(game, "Opto_16", 1, 1);
+    Component& board = *game.find(id);
+    expect(!model::undersidePlacement(board), "not placed yet");
+    board.fields.set("underside", model::undersideValue({0.5, 0.25, -90}));
+    const std::optional<model::UndersidePlacement> at = model::undersidePlacement(board);
+    expect(at && near(at->x, 0.5) && near(at->y, 0.25) && near(at->rotation, 270),
+           "placed, its turn in whole degrees from 0 up");
+
+    const model::PlayfieldSize size = model::playfieldSize(game);
+    expect(size.standard && near(size.widthMm, 514.35) && near(size.lengthMm, 1066.8),
+           "a WPC playfield when the machine has no size");
+    // Turned a quarter, the board is 67.3 mm across and 99.7 mm along the playfield.
+    const auto outline = model::boardOutline(game, board, *at);
+    double minX = 1;
+    double maxX = 0;
+    double minY = 1;
+    double maxY = 0;
+    for (const auto& [x, y] : outline) {
+        minX = std::min(minX, x);
+        maxX = std::max(maxX, x);
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+    }
+    expect(outline.size() == 4 && std::fabs((maxX - minX) * 514.35 - 67.3) < 1e-3 &&
+               std::fabs((maxY - minY) * 1066.8 - 99.7) < 1e-3,
+           "turned, in its size on the playfield");
+    Value sizeFields = Value::map();
+    sizeFields.set("width", Value::integer(500));
+    sizeFields.set("length", Value::integer(1000));
+    game.game().fields.set("playfieldSize", std::move(sizeFields));
+    expect(!model::playfieldSize(game).standard && near(model::playfieldSize(game).widthMm, 500),
+           "the machine's own size");
+}
+
+void testBusNotes()
+{
+    model::Game game;
+    const std::string first = boardId(game, "IO_16_8_1", 2, 1);
+    const std::string middle = boardId(game, "Opto_16", 4, 2, "cabinet");
+    const std::string last = boardId(game, "IO_16_8_1", 1, 3, "backbox");
+    expect(model::busChain(game).size() == 3 && model::busChain(game)[0]->id == first &&
+               model::busChain(game)[2]->id == last,
+           "the chain by bus position, not by number");
+
+    expect(has(notesOf(game, ""), "Set the bus master"), "without a master: set it");
+    setMaster(game, "cpu");
+    expect(has(notesOf(game, ""), "PPUC/CPU starts the bus"), "the PPUC/CPU starts it");
+    expect(has(notesOf(game, last), "Last board on the RS485 bus: close JP2"),
+           "the last board terminates: JP2 on an IO_16_8_1");
+    expect(has(notesOf(game, middle), "leave JP1 open") && has(notesOf(game, first), "leave JP2 open"),
+           "the others leave their termination open");
+    expect(has(notesOf(game, first), "Leave JP1, JP3 open: the PPUC/CPU biases"),
+           "and their bias, which the CPU does");
+
+    setMaster(game, "usb", "none");
+    expect(has(notesOf(game, first), "First board after the USB-RS485 adapter") &&
+               has(notesOf(game, first), "close JP2 here"),
+           "an adapter without termination: the first board terminates the start");
+    expect(has(notesOf(game, first), "Close JP1, JP3 on this board and on no other"),
+           "and biases the bus");
+    expect(has(notesOf(game, last), "Leave JP1, JP3 open: board 2 (Board 2) biases the bus."),
+           "the other IO_16_8_1 leaves its bias open");
+
+    setMaster(game, "usb", "termination");
+    expect(!has(notesOf(game, first), "First board after") &&
+               has(notesOf(game, ""), "adapter terminates the start"),
+           "an adapter with termination starts the bus itself");
+
+    setMaster(game, "usb", "bias");
+    expect(has(notesOf(game, first), "Leave JP1, JP3 open: the USB-RS485 adapter biases"),
+           "an adapter with bias: no board biases");
+
+    // An Opto_16 alone behind an adapter without bias: nothing can bias the bus.
+    model::Game optos;
+    boardId(optos, "Opto_16", 1, 1);
+    boardId(optos, "Opto_16", 2, 0);
+    setMaster(optos, "usb", "none");
+    expect(has(notesOf(optos, ""), "Neither the USB-RS485 adapter nor a board"),
+           "no bias anywhere is said");
+    expect(has(notesOf(optos, ""), "Not on the RS485 bus yet: board 2 (Board 2)"),
+           "a board without a bus position is named");
+    expect(has(notesOf(optos, ""), "its one board terminates the other end"),
+           "one board behind an adapter without termination: a resistor at the adapter");
+}
+
+void testNotInTheGameFolder()
+{
+    // A project from before the fields loads as it was: no mount, no bus, no notes but one.
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game& game = *imported.game;
+    for (const Component* board : game.ofKind(ComponentKind::Board)) {
+        expect(model::boardMount(*board) == model::BoardMount::Unknown && !model::busPosition(*board),
+               "an imported board has no mount and no bus position");
+    }
+    const Value before = runtime::ioBoardsDocument(game);
+    for (Component& board : game.components()) {
+        if (board.kind == ComponentKind::Board) {
+            board.fields.set("mount", Value::plain("playfield"));
+            board.fields.set("busPosition", Value::integer(1));
+            board.fields.set("underside", model::undersideValue({0.5, 0.5, 90}));
+        }
+    }
+    setMaster(game, "usb", "termination");
+    Value sizeFields = Value::map();
+    sizeFields.set("width", Value::integer(500));
+    game.game().fields.set("playfieldSize", std::move(sizeFields));
+    std::string where;
+    expect(test::sameDocument(runtime::ioBoardsDocument(game), before, &where),
+           "mount, bus position, placement, master and size stay in the project: " + where);
+    expect(model::isAuthoringKey(ComponentKind::Board, "mount") &&
+               model::isAuthoringKey(ComponentKind::Board, "busPosition") &&
+               model::isAuthoringKey(ComponentKind::Board, "underside"),
+           "authoring keys of a board");
+}
+
+} // namespace
+
+void runBoardHardwareTests()
+{
+    testHardware();
+    testPlacement();
+    testBusNotes();
+    testNotInTheGameFolder();
+}

@@ -74,16 +74,24 @@ void ZoomPicture::setAlignLeft(bool left)
     update();
 }
 
+void ZoomPicture::setMirrored(bool mirrored)
+{
+    m_mirrored = mirrored;
+    update();
+}
+
 QPointF ZoomPicture::toWidget(double x, double y) const
 {
     const QRectF picture = pictureRect();
-    return {picture.left() + x * picture.width(), picture.top() + y * picture.height()};
+    const double across = m_mirrored ? 1.0 - x : x;
+    return {picture.left() + across * picture.width(), picture.top() + y * picture.height()};
 }
 
 QPointF ZoomPicture::toPicture(const QPointF& point) const
 {
     const QRectF picture = pictureRect();
-    return {std::clamp((point.x() - picture.left()) / picture.width(), 0.0, 1.0),
+    const double across = std::clamp((point.x() - picture.left()) / picture.width(), 0.0, 1.0);
+    return {m_mirrored ? 1.0 - across : across,
             std::clamp((point.y() - picture.top()) / picture.height(), 0.0, 1.0)};
 }
 
@@ -141,7 +149,15 @@ void ZoomPicture::paintPicture(QPainter& painter)
                          m_emptyText);
     } else {
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawPixmap(picture, m_picture, QRectF(m_picture.rect()));
+        if (m_mirrored) {
+            painter.save();
+            painter.translate(picture.left() + picture.right(), 0);
+            painter.scale(-1, 1);
+            painter.drawPixmap(picture, m_picture, QRectF(m_picture.rect()));
+            painter.restore();
+        } else {
+            painter.drawPixmap(picture, m_picture, QRectF(m_picture.rect()));
+        }
     }
 }
 

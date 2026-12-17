@@ -29,6 +29,10 @@ public:
     // A picture narrower than the widget at its left edge instead of in the middle (a tall
     // playfield beside its list).
     void setAlignLeft(bool left);
+    // The picture mirrored left to right, as a playfield is seen from below. toWidget() and
+    // toPicture() mirror with it: a point of the picture stays the point it is.
+    void setMirrored(bool mirrored);
+    [[nodiscard]] bool mirrored() const { return m_mirrored; }
     // A drag with the left button moves the picture too.
     void setLeftButtonPans(bool pans) { m_leftPans = pans; }
 
@@ -77,6 +81,7 @@ private:
     QString m_emptyText;
     bool m_leftPans = false;
     bool m_alignLeft = false;
+    bool m_mirrored = false;
     double m_zoom = 1.0;
     QPointF m_offset;
     std::optional<QPointF> m_panFrom;

@@ -5,6 +5,17 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The boards under the playfield, seen from below: `Playfield -> Show -> Boards, from below`
+  mirrors the picture and draws each board `Built in: Under the playfield` in its size (from its
+  KiCad outline and the playfield's size, a WPC playfield's when not set), to place and turn in
+  quarters or to an angle. The RS485 bus is drawn from the bus master through the boards in the
+  order of their `Place on the RS485 bus`.
+- The RS485 bus's jumpers: a board's form links its hardware repository with the PCB's size and
+  says whether to close its termination (JP2 on an IO_16_8_1, JP1 on the others) and its bias
+  (JP1 and JP3 on an IO_16_8_1); the machine's `Wiring` page has the `RS485 bus master` (the
+  PPUC/CPU, or a USB-RS485 adapter and its resistors) and the notes for the whole bus. All of it
+  is the project's: nothing new in the game folder.
+
 - The machine's boards are under `Boards`, first below `Machine`, above its pages; the entry
   itself shows the boards as a table.
 - Sound, attract mode and media are a game's, not the machine's. `Sound` (`[Audio]` levels,

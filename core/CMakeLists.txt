@@ -14,6 +14,7 @@ add_library(ppuc_config_core STATIC
     io/Yaml.cpp
     io/Zip.cpp
     lsp/LuaWorkspace.cpp
+    model/BoardHardware.cpp
     model/BoardTypes.cpp
     model/Game.cpp
     model/IniKeys.cpp
