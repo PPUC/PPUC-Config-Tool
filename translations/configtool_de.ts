@@ -496,7 +496,7 @@
     </message>
     <message>
         <source>Hardware: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;, %3 × %4 mm</source>
-        <translation>Hardware: &lt;a href="%1"&gt;%2&lt;/a&gt;, %3 × %4 mm</translation>
+        <translation>Hardware: &lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;, %3 × %4 mm</translation>
     </message>
     <message>
         <source>Board</source>
@@ -3858,6 +3858,14 @@
         <translation>Klicke die vier Ecken des Spielfelds im Bild an, damit Positionen auch auf dem Scan einer Seite der Anleitung an der richtigen Stelle erscheinen.</translation>
     </message>
     <message>
+        <source>Underside from VPX Table...</source>
+        <translation>Unterseite aus VPX-Tisch …</translation>
+    </message>
+    <message>
+        <source>The playfield from below, its holes and inserts without the art, from a Visual Pinball X table. Nothing else of the table is taken.</source>
+        <translation>Das Spielfeld von unten, seine Löcher und Inserts ohne das Artwork, aus einem Visual-Pinball-X-Tisch. Sonst wird nichts aus dem Tisch übernommen.</translation>
+    </message>
+    <message>
         <source>Grid</source>
         <translation>Raster</translation>
     </message>
@@ -3976,6 +3984,10 @@
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>No holes and inserts yet: Underside from VPX Table... draws them from the table.</source>
+        <translation>Noch keine Löcher und Inserts: „Unterseite aus VPX-Tisch …“ zeichnet sie aus dem Tisch.</translation>
     </message>
     <message>
         <source>Playfield %1 × %2 mm (a WPC playfield&apos;s; set the size on this page if it differs).</source>
@@ -6433,6 +6445,10 @@
     <message>
         <source>Place %1</source>
         <translation>%1 platzieren</translation>
+    </message>
+    <message>
+        <source>Playfield from below</source>
+        <translation>Spielfeld von unten</translation>
     </message>
     <message>
         <source>Turn %1</source>

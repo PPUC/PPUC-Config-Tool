@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPolygonF>
 #include <QProcess>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -242,6 +243,12 @@ edit::Command VpxTableImportDialog::command() const
             asset.bytes = std::make_shared<const std::string>(std::move(*png));
             commands.push_back(edit::setAsset(*m_game, picture, std::move(asset)));
         }
+        // And the playfield from below, with its holes and inserts, for placing the boards.
+        if (std::optional<std::string> underside = undersidePng(m_table)) {
+            model::Asset asset;
+            asset.bytes = std::make_shared<const std::string>(std::move(*underside));
+            commands.push_back(edit::setAsset(*m_game, vpx::undersidePicture(picture), std::move(asset)));
+        }
     }
     if (m_positions->isChecked()) {
         for (int r = 0; r < m_devices->rowCount(); ++r) {
@@ -285,6 +292,65 @@ std::optional<std::string> playfieldPng(const std::filesystem::path& file)
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::WriteOnly);
     if (!image.save(&buffer, "PNG")) {
+        return std::nullopt;
+    }
+    return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));
+}
+
+QColor plywoodColor()
+{
+    return {0xc9, 0xa8, 0x72};
+}
+
+std::optional<std::string> undersidePng(const vpx::UnpackedTable& table)
+{
+    QImage art(fromUtf8(io::utf8FromPath(table.image)));
+    if (art.isNull()) {
+        return std::nullopt;
+    }
+    if (art.height() > kMaxPictureHeight) {
+        art = art.scaledToHeight(kMaxPictureHeight, Qt::SmoothTransformation);
+    }
+    QImage under(art.size(), QImage::Format_RGB32);
+    under.fill(plywoodColor());
+    // The holes: where the picture lets the ball (or a scoop, a ramp's entry) through.
+    if (art.hasAlphaChannel()) {
+        const QImage alpha = art.convertToFormat(QImage::Format_ARGB32);
+        const QRgb hole = qRgb(0x1c, 0x1c, 0x1c);
+        for (int y = 0; y < alpha.height(); ++y) {
+            const auto* from = reinterpret_cast<const QRgb*>(alpha.constScanLine(y));
+            auto* to = reinterpret_cast<QRgb*>(under.scanLine(y));
+            for (int x = 0; x < alpha.width(); ++x) {
+                if (qAlpha(from[x]) < 128) {
+                    to[x] = hole;
+                }
+            }
+        }
+    }
+    QPainter painter(&under);
+    painter.setRenderHint(QPainter::Antialiasing);
+    // The kickers' holes.
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0x1c, 0x1c, 0x1c));
+    for (const vpx::UnpackedTable::Hole& hole : table.holes) {
+        const double r = hole.radius * under.width();
+        painter.drawEllipse(QPointF(hole.centre.x * under.width(), (1.0 - hole.centre.y) * under.height()), r, r);
+    }
+    // The inserts, over the holes their plastic fills.
+    painter.setPen(QPen(QColor(0x6a, 0x52, 0x2a), std::max(1.0, under.width() / 400.0)));
+    painter.setBrush(QColor(0xf4, 0xf0, 0xe2));
+    for (const std::vector<wizard::Point>& insert : table.inserts) {
+        QPolygonF outline;
+        for (const wizard::Point& point : insert) {
+            outline << QPointF(point.x * under.width(), (1.0 - point.y) * under.height());
+        }
+        painter.drawPolygon(outline);
+    }
+    painter.end();
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    if (!under.save(&buffer, "PNG")) {
         return std::nullopt;
     }
     return std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()));

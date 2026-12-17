@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "model/BoardHardware.h"
+#include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 
@@ -207,8 +208,50 @@ void testNotInTheGameFolder()
 
 } // namespace
 
+// A field that applies only for another's value (model::fieldShown()).
+void testShownFields()
+{
+    const model::FieldSpec* resistors = model::fieldSpec(ComponentKind::Game, "rs485.adapterResistors");
+    Value fields = Value::map();
+    expect(resistors && !model::fieldShown(*resistors, fields), "no adapter's resistors without a master");
+    Value rs485 = Value::map();
+    rs485.set("master", Value::plain("usb"));
+    fields.set("rs485", rs485);
+    expect(model::fieldShown(*resistors, fields), "with a USB adapter");
+    expect(model::showsOtherFields(ComponentKind::Game, "rs485.master") &&
+               !model::showsOtherFields(ComponentKind::Game, "rs485.adapterResistors"),
+           "the master shows the resistors");
+
+    const model::FieldSpec* slow = model::fieldSpec(ComponentKind::Board, "slowSwitches");
+    Value board = Value::map();
+    expect(model::fieldShown(*slow, board), "a board polled when automatic");
+    board.set("pollEvents", Value::plain("false"));
+    expect(!model::fieldShown(*slow, board), "no polling's settings on a board nothing polls");
+    board.set("virtual", Value::boolean(true));
+    expect(!model::fieldShown(*model::fieldSpec(ComponentKind::Board, "busPosition"), board),
+           "a virtual board has no place on the bus");
+
+    const model::FieldSpec* altSound = model::fieldSpec(ComponentKind::Variant, "ini.Game.AltSoundHardware");
+    Value variant = Value::map();
+    Value ini = Value::map();
+    Value gameSection = Value::map();
+    gameSection.set("Engine", Value::string("pinmame"));
+    ini.set("Game", gameSection);
+    variant.set("ini", ini);
+    expect(!model::fieldShown(*altSound, variant), "AltSound hardware is the ROM's to say");
+    gameSection.set("Engine", Value::string("script"));
+    ini.set("Game", gameSection);
+    variant.set("ini", ini);
+    expect(model::fieldShown(*altSound, variant), "and the custom game's without one");
+
+    const model::FieldSpec* trigger = model::fieldSpec(ComponentKind::LedEffect, "simpleTrigger.number");
+    Value effect = Value::map();
+    expect(!model::fieldShown(*trigger, effect), "a trigger's number only with its source");
+}
+
 void runBoardHardwareTests()
 {
+    testShownFields();
     testHardware();
     testPlacement();
     testBusNotes();

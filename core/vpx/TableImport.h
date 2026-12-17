@@ -79,6 +79,19 @@ struct UnpackedTable {
     std::vector<TableDevice> devices;
     // Lights on the playfield that no lamp or flasher was found for.
     std::vector<std::string> unassignedLights;
+    // The inserts: the outlines of the lights that light the playfield picture from below (their
+    // image is the playfield's, or they are on a layer or in a group called Inserts), as
+    // playfield positions, for the playfield seen from below.
+    std::vector<std::vector<wizard::Point>> inserts;
+    // The holes a playfield picture's transparency does not show: the kickers on the playfield
+    // itself (not on a ramp or a wall), but the trough's (drain, ball release), which VPX keeps
+    // where there is no hole. Their centre as a playfield position, their radius a fraction of
+    // the playfield's width.
+    struct Hole {
+        wizard::Point centre;
+        double radius = 0;
+    };
+    std::vector<Hole> holes;
 };
 
 // Reads a table VPX unpacked into the folder. Nothing, with `error` set, when the folder has
@@ -132,6 +145,12 @@ struct Placement {
 // (runtime::kPlayfieldPicture), or a variant's own at the same place under its files
 // (runtime::variantFilesPrefix()).
 [[nodiscard]] bool isPlayfieldPicture(const std::string& path);
+// The playfield seen from below for a playfield picture: the plywood with its holes and inserts,
+// no art. Project media (project/media/underside/), never in a game folder: the machine's
+// playfield's is underside/playfield.png, a variant's underside/<variant ID>.png. Empty for a
+// picture that is not a playfield's.
+inline constexpr const char* kUndersideFolder = "project/media/underside/";
+[[nodiscard]] std::string undersidePicture(const std::string& playfieldPicture);
 
 [[nodiscard]] const char* kindKey(DeviceKind kind);
 

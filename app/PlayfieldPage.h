@@ -23,6 +23,7 @@ class QPainter;
 
 class QComboBox;
 class QLabel;
+class QPushButton;
 class QCheckBox;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -179,6 +180,9 @@ public:
     void turnBoard(const std::string& id, double degrees, bool relative);
     // The notes on the RS485 bus below the list, with the boards shown.
     [[nodiscard]] QLabel* busNotes() const { return m_busNotes; }
+    // Stores the playfield from below for the picture shown (vpx::undersidePicture()), PNG.
+    bool setUnderside(const std::string& png);
+    [[nodiscard]] QPushButton* undersideButton() const { return m_undersideButton; }
 
     [[nodiscard]] PlayfieldCanvas* canvas() const { return m_canvas; }
     // The devices by their number in the original game: one entry per number, the LEDs (or
@@ -231,6 +235,7 @@ private:
     wizard::Corners m_newCorners;
     QLabel* m_cornerNote = nullptr;
     QLabel* m_busNotes = nullptr;
+    QPushButton* m_undersideButton = nullptr;
 
     QComboBox* m_pictureBox = nullptr;
     QComboBox* m_showBox = nullptr;

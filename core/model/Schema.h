@@ -80,6 +80,12 @@ struct FieldSpec {
     bool oneBased = false;
     // Shown without `Show all settings` unless Expert (model/Tier.h).
     Tier tier = Tier::Optional;
+    // Shown only while another field of the component (its key, with dots for the game's) has
+    // one of the values, "" for not set; with shownUnless, while it has none of them. A field
+    // hidden so keeps its value: what it says does not apply (fieldShown()).
+    std::string_view shownWhen = {};
+    std::vector<std::string_view> shownValues = {};
+    bool shownUnless = false;
 };
 
 // An 8-bit level as a percentage and back; percentToByte(byteToPercent(b)) keeps every
@@ -120,6 +126,12 @@ struct FieldSpec {
 
 [[nodiscard]] const std::vector<FieldSpec>& fieldsOf(ComponentKind kind);
 [[nodiscard]] const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key);
+// Whether the form shows the field for the component's fields: a field that depends on another
+// (FieldSpec::shownWhen) only while that one says it applies.
+[[nodiscard]] bool fieldShown(const FieldSpec& spec, const value::Value& fields);
+// Whether other fields of the kind are shown by the field's value: a change to it changes the
+// form.
+[[nodiscard]] bool showsOtherFields(ComponentKind kind, std::string_view key);
 
 // The platforms libppuc knows (src/PPUC.cpp), and the LED types it accepts.
 [[nodiscard]] const std::vector<std::string_view>& platforms();

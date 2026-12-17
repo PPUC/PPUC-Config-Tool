@@ -675,6 +675,22 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                            "positions are drawn where they are on a scan of a manual page."));
     connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
     row->addWidget(corners);
+    // From below, the plywood with its holes and inserts instead of the art.
+    m_undersideButton = new QPushButton(tr("Underside from VPX Table..."), this);
+    m_undersideButton->setObjectName(QStringLiteral("playfieldUnderside"));
+    m_undersideButton->setToolTip(tr("The playfield from below, its holes and inserts without "
+                                     "the art, from a Visual Pinball X table. Nothing else of the "
+                                     "table is taken."));
+    m_undersideButton->hide();
+    connect(m_undersideButton, &QPushButton::clicked, this, [this] {
+        QString file;
+        if (const std::optional<vpx::UnpackedTable> table = chooseAndReadTable(this, &file)) {
+            if (const std::optional<std::string> png = undersidePng(*table)) {
+                setUnderside(*png);
+            }
+        }
+    });
+    row->addWidget(m_undersideButton);
     m_gridBox = new QCheckBox(tr("Grid"), this);
     m_gridBox->setObjectName(QStringLiteral("playfieldGrid"));
     m_gridBox->setToolTip(tr("A grid over the playfield: columns A to J from the left, rows 1 to "
@@ -814,7 +830,7 @@ std::vector<std::string> PlayfieldPage::pictures() const
     std::vector<std::string> paths;
     for (const Asset& asset : m_game->assets()) {
         // Another variant's playfield is not this one's.
-        if (isPicture(asset.path) &&
+        if (isPicture(asset.path) && asset.path.rfind(vpx::kUndersideFolder, 0) != 0 &&
             !(vpx::isPlayfieldPicture(asset.path) && asset.path != runtime::kPlayfieldPicture &&
               (m_variant.empty() || asset.path != ownPicture()))) {
             paths.push_back(asset.path);
@@ -932,6 +948,7 @@ void PlayfieldPage::fill()
     m_canvas->setMirrored(false);
     m_canvas->setBoards({}, {});
     m_busNotes->hide();
+    m_undersideButton->hide();
 
     // The entries: one per number of the original game, its devices below it when it has
     // several (an insert lit by two LEDs, a jet by five); devices without a number on their own.
@@ -1324,6 +1341,26 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     // From below: the picture mirrored, the boards under the playfield in their size, the bus
     // from the master through the boards in the cable's order.
     m_canvas->setMirrored(true);
+    m_undersideButton->show();
+    // Not the art: the playfield's plywood with its holes and inserts, or plain plywood.
+    const std::string undersidePath =
+        vpx::undersidePicture(vpx::isPlayfieldPicture(m_picture) ? m_picture : std::string(runtime::kPlayfieldPicture));
+    QPixmap underside;
+    const auto asset = std::find_if(m_game->assets().begin(), m_game->assets().end(),
+                                    [&](const Asset& a) { return a.path == undersidePath; });
+    if (asset != m_game->assets().end()) {
+        if (const std::optional<std::string> bytes = project::readAsset(*asset)) {
+            underside.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
+                                   static_cast<uint>(bytes->size()));
+        }
+    }
+    const bool hasUnderside = !underside.isNull();
+    if (!hasUnderside) {
+        const QSize size = m_canvas->picture().isNull() ? QSize(500, 1040) : m_canvas->picture().size();
+        underside = QPixmap(size);
+        underside.fill(plywoodColor());
+    }
+    m_canvas->setPicture(underside, true);
     const std::vector<const Component*> chain = model::busChain(*m_game);
     const model::BusMaster master = model::busMaster(*m_game);
     auto picturePoint = [this](double x, double y) {
@@ -1453,6 +1490,10 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     m_canvas->setBoards(std::move(boxes), std::move(stops));
 
     QStringList notes;
+    if (!hasUnderside) {
+        notes << tr("No holes and inserts yet: Underside from VPX Table... draws them from the "
+                    "table.");
+    }
     const model::PlayfieldSize size = model::playfieldSize(*m_game);
     notes << (size.standard ? tr("Playfield %1 × %2 mm (a WPC playfield's; set the size on this "
                                  "page if it differs).")
@@ -1468,6 +1509,22 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     m_busNotes->setText(notes.join(QStringLiteral("<br>")));
     m_busNotes->show();
     m_devices->setToolTip(tr("%1 of %2 boards under the playfield placed").arg(placedCount).arg(underPlayfield));
+}
+
+bool PlayfieldPage::setUnderside(const std::string& png)
+{
+    const std::string path =
+        vpx::undersidePicture(vpx::isPlayfieldPicture(m_picture) ? m_picture : std::string(runtime::kPlayfieldPicture));
+    if (path.empty()) {
+        return false;
+    }
+    model::Asset asset;
+    asset.bytes = std::make_shared<const std::string>(png);
+    edit::Command command = edit::setAsset(*m_game, path, std::move(asset));
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Playfield from below")));
+    emitEdit(std::move(command));
+    fill();
+    return true;
 }
 
 void PlayfieldPage::placeBoard(const std::string& id, std::optional<QPointF> position)

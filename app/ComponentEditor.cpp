@@ -26,6 +26,7 @@
 #include <QTableWidget>
 #include <QTextBrowser>
 #include <QToolButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -1353,6 +1354,10 @@ void ComponentEditor::rebuild()
         if (paged && spec.page != fieldPage) {
             continue;
         }
+        // A field that does not apply for another's value (FieldSpec::shownWhen).
+        if (!model::fieldShown(spec, component->fields)) {
+            continue;
+        }
         const Value* value = model::fieldAt(component->fields, spec.key);
         const bool set = value && !value->isEmpty() &&
                          !(value->isScalar() && value->text().empty());
@@ -1455,8 +1460,17 @@ void ComponentEditor::addField(const FieldContext& context)
     const Value* value = context.value;
     const std::string key(spec.key);
     const std::string id = component.id;
-    auto set = [this, id, key](std::optional<Value> newValue) {
+    // A field others depend on builds the form again, with them shown or not.
+    const bool showsOthers = model::showsOtherFields(component.kind, key);
+    auto set = [this, id, key, showsOthers](std::optional<Value> newValue) {
         emitEdit(edit::setField(*m_game, id, key, std::move(newValue)));
+        if (showsOthers) {
+            QTimer::singleShot(0, this, [this] {
+                if (!m_filling) {
+                    rebuild();
+                }
+            });
+        }
     };
     if (key == "cableColors") {
         addCableColors(component, value);

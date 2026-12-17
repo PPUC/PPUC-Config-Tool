@@ -104,6 +104,12 @@ device's position.
 `Show -> Boards, from below` turns the playfield over: the picture is mirrored, as someone sees
 it lying under the playfield, and the boards built in under it are drawn in their size.
 
+- **No art from below:** the plywood with its holes and its inserts, as it looks under the
+  playfield. `From VPX Table...` takes it with the picture; `Underside from VPX Table...` (shown
+  with the boards) takes only it, nothing else of the table. The inserts are the table's insert
+  lights, the holes where its picture is transparent and its kickers on the playfield (not the
+  trough's, not those on ramps). Without a table, plain plywood.
+
 - **Which boards:** those whose form says `Built in: Under the playfield`. The others are in the
   list, grey, for the bus.
 - **Placing:** choose a board in the list and click the picture; drag it to move it.

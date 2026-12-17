@@ -114,6 +114,12 @@ Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersic
 jemand sieht, der unter dem Spielfeld liegt, und die darunter eingebauten Boards sind in ihrer
 Größe gezeichnet.
 
+- **Kein Artwork von unten:** das Holz mit seinen Löchern und Inserts, so wie es unter dem
+  Spielfeld aussieht. `Aus VPX-Tisch …` übernimmt es mit dem Bild; `Unterseite aus VPX-Tisch …`
+  (bei den Boards) übernimmt nur das, sonst nichts aus dem Tisch. Die Inserts sind die
+  Insert-Lichter des Tischs, die Löcher die durchsichtigen Stellen seines Bilds und seine Kicker
+  auf dem Spielfeld (nicht die des Trogs, nicht die auf Rampen). Ohne Tisch: schlichtes Holz.
+
 - **Welche Boards:** die, deren Formular `Eingebaut: Unter dem Spielfeld` sagt. Die anderen
   stehen grau in der Liste, für den Bus.
 - **Platzieren:** ein Board in der Liste wählen und ins Bild klicken; ziehen, um es zu

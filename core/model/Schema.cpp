@@ -87,11 +87,28 @@ FieldSpec named(FieldSpec spec, const std::vector<std::pair<int64_t, std::string
 
 // What fires an effect on the board itself, without the host: a switch or a lamp going to a
 // value (libppuc's simpleTrigger). All three or none.
+// Shown only while the field `key` has one of the values ("" for not set).
+FieldSpec shownWhen(FieldSpec spec, std::string_view key, std::vector<std::string_view> values)
+{
+    spec.shownWhen = key;
+    spec.shownValues = std::move(values);
+    return spec;
+}
+
+// Shown only while the field `key` has none of the values.
+FieldSpec shownUnless(FieldSpec spec, std::string_view key, std::vector<std::string_view> values)
+{
+    spec = shownWhen(std::move(spec), key, std::move(values));
+    spec.shownUnless = true;
+    return spec;
+}
+
 void triggerFields(std::vector<FieldSpec>& fields)
 {
     fields.push_back(choice("simpleTrigger.source", {"switch", "lamp"}, true));
-    fields.push_back(optionalInteger("simpleTrigger.number", 0, 65535));
-    fields.push_back(optionalInteger("simpleTrigger.value", 0, 1));
+    // A trigger's number and value only with its source.
+    fields.push_back(shownUnless(optionalInteger("simpleTrigger.number", 0, 65535), "simpleTrigger.source", {""}));
+    fields.push_back(shownUnless(optionalInteger("simpleTrigger.value", 0, 1), "simpleTrigger.source", {""}));
 }
 
 // An 8-bit level, shown as a percentage.
@@ -252,7 +269,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             // The RS485 bus's master and the playfield's size (model/BoardHardware.h): the
             // project's, on the pages that use them.
             authoring(on("wiring", choice("rs485.master", {"cpu", "usb"}, true))),
-            authoring(on("wiring", choice("rs485.adapterResistors", {"none", "termination", "bias"}, true))),
+            shownWhen(authoring(on("wiring", choice("rs485.adapterResistors", {"none", "termination", "bias"}, true))),
+                      "rs485.master", {"usb"}),
             authoring(on("playfield", optionalInteger("playfieldSize.width", 200, 1500))),
             authoring(on("playfield", optionalInteger("playfieldSize.length", 400, 2500))),
             authoring(longText("notes")),
@@ -269,7 +287,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             important(text("title")),
             important(choice("ini.Game.Engine", {"pinmame", "script"})),
             important(text("ini.Game.Rom")),
-            expert(text("ini.Game.AltSoundHardware")),
+            // ppuc takes it only without a ROM: with one, PinMAME reports the sound hardware.
+            shownWhen(expert(text("ini.Game.AltSoundHardware")), "ini.Game.Engine", {"script"}),
             flag("gameYaml.kit"),
         };
         std::vector<FieldSpec> blocks = gameBlockFields();
@@ -283,13 +302,15 @@ std::vector<FieldSpec> build(ComponentKind kind)
             important(choice("type", {"IO_16_8_1", "IO_16x8_matrix", "Out_8x10", "Opto_16"}, true)),
             // Derived from the switches on the board when not set (runtime/RuntimePart.h).
             expert(choice("pollEvents", {"true", "false"}, true)),
-            expert(flag("slowSwitches")),
-            expert(flag("firstInChain")),
+            // How a polled board is polled: not written for a board nothing polls.
+            shownUnless(expert(flag("slowSwitches")), "pollEvents", {"false"}),
+            shownUnless(expert(flag("firstInChain")), "pollEvents", {"false"}),
             flag("virtual"),
             // Where it is built in and its place on the RS485 bus (model/BoardHardware.h):
-            // the project's, for the playfield seen from below and the bus's jumpers.
-            authoring(choice("mount", {"playfield", "cabinet", "backbox"}, true)),
-            authoring(optionalInteger("busPosition", 1, 16)),
+            // the project's, for the playfield seen from below and the bus's jumpers. A virtual
+            // board is not built.
+            shownUnless(authoring(choice("mount", {"playfield", "cabinet", "backbox"}, true)), "virtual", {"true"}),
+            shownUnless(authoring(optionalInteger("busPosition", 1, 16)), "virtual", {"true"}),
             custom(authoring({"underside", T::Text})),
         };
         break;
@@ -630,6 +651,25 @@ const FieldSpec* fieldSpec(ComponentKind kind, std::string_view key)
         }
     }
     return nullptr;
+}
+
+bool fieldShown(const FieldSpec& spec, const Value& fields)
+{
+    if (spec.shownWhen.empty()) {
+        return true;
+    }
+    const Value* other = fieldAt(fields, spec.shownWhen);
+    const std::string value = other && other->isScalar() ? other->text() : std::string();
+    const bool listed = std::find(spec.shownValues.begin(), spec.shownValues.end(), value) !=
+                        spec.shownValues.end();
+    return spec.shownUnless ? !listed : listed;
+}
+
+bool showsOtherFields(ComponentKind kind, std::string_view key)
+{
+    const std::vector<FieldSpec>& fields = fieldsOf(kind);
+    return std::any_of(fields.begin(), fields.end(),
+                       [key](const FieldSpec& spec) { return spec.shownWhen == key; });
 }
 
 const Value* fieldAt(const Value& fields, std::string_view path)

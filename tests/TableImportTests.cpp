@@ -149,6 +149,19 @@ void folderTests()
     writeFile(folder / "parts" / "Flasher1.json",
               "{\"$type\": \"flasher\", \"dragpoints\": [{\"center\": {\"x\": 100.0, \"y\": 100.0}}, "
               "{\"center\": {\"x\": 300.0, \"y\": 300.0}}]}");
+    // An insert: a light with the playfield's picture, its outline its drag points.
+    writeFile(folder / "parts" / "l63.json",
+              "{\"$type\": \"light\", \"center\": {\"x\": 500.0, \"y\": 1000.0}, "
+              "\"image\": \"pf art\", \"dragpoints\": [{\"center\": {\"x\": 480.0, \"y\": 980.0}}, "
+              "{\"center\": {\"x\": 520.0, \"y\": 980.0}}, {\"center\": {\"x\": 500.0, \"y\": 1020.0}}]}");
+    writeFile(folder / "parts" / "Saucer.json",
+              "{\"$type\": \"kicker\", \"center\": {\"x\": 100.0, \"y\": 1000.0}, \"radius\": 25.0, "
+              "\"surface\": \"\"}");
+    writeFile(folder / "parts" / "Drain.json",
+              "{\"$type\": \"kicker\", \"center\": {\"x\": 500.0, \"y\": 1990.0}, \"radius\": 25.0}");
+    writeFile(folder / "parts" / "RampKicker.json",
+              "{\"$type\": \"kicker\", \"center\": {\"x\": 700.0, \"y\": 500.0}, \"radius\": 25.0, "
+              "\"surface\": \"Ramp1\"}");
     writeFile(folder / "script.vbs", "Sub Nothing\r\nEnd Sub\r\n");
 
     text::Message error;
@@ -162,6 +175,17 @@ void folderTests()
     expect(!deviceOf(table->devices, vpx::DeviceKind::Lamp, 71), "a light off the table is left out");
     expect(table->unassignedLights == std::vector<std::string>{"Insert9"},
            "a light without a number is said");
+    expect(table->inserts.size() == 1 && table->inserts[0].size() == 3 &&
+               near(table->inserts[0][0].x, 0.48) && near(table->inserts[0][0].y, 0.51),
+           "the insert's outline, as playfield positions; a GI light is none");
+    expect(table->holes.size() == 1 && near(table->holes[0].centre.x, 0.1) &&
+               near(table->holes[0].centre.y, 0.5) && near(table->holes[0].radius, 0.025),
+           "a kicker on the playfield is a hole; the drain and one on a ramp are not");
+    expect(vpx::undersidePicture(runtime::kPlayfieldPicture) == "project/media/underside/playfield.png" &&
+               vpx::undersidePicture(runtime::variantFilesPrefix("v1") + runtime::kPlayfieldPicture) ==
+                   "project/media/underside/v1.png" &&
+               vpx::undersidePicture("project/media/locations/switches.png").empty(),
+           "the playfield from below is the project's, by whose playfield it is");
     const vpx::TableDevice* target = deviceOf(table->devices, vpx::DeviceKind::Switch, 15);
     expect(target && near(target->position.x, 0.9) && near(target->position.y, 0.1),
            "a target's position");
@@ -191,7 +215,9 @@ void folderTests()
                near(placements[2].current->x, 0.5),
            "the flasher's current position");
     const std::vector<vpx::TableDevice> left = vpx::unmatched(game, *table);
-    expect(left.size() == 1 && left[0].kind == vpx::DeviceKind::Switch, "switch 15 is unmatched");
+    expect(left.size() == 2 && left[0].kind == vpx::DeviceKind::Switch && left[1].kind == vpx::DeviceKind::Lamp &&
+               left[1].number == 63,
+           "switch 15 and the insert's lamp 63 are unmatched");
 
     // The generator: playfield/playfield.yaml only beside a playfield picture.
     expect(runtime::playfieldDocument(game).isNull(), "no picture, no playfield.yaml");

@@ -5,6 +5,14 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- From below, the playfield shows no art: the plywood with its holes and inserts, from the VPX
+  table (`From VPX Table...`, or only it with `Underside from VPX Table...`), kept as project
+  media. Without a table, plain plywood.
+- A field that applies only for another's value is shown only then: a USB adapter's resistors
+  with a USB adapter as the bus master, a board's polling settings on a polled board, its mount
+  and bus place on a real one, AltSound hardware for a custom game (with a ROM, PinMAME says it),
+  an effect trigger's number and value with its source. A hidden field keeps its value.
+
 - The boards under the playfield, seen from below: `Playfield -> Show -> Boards, from below`
   mirrors the picture and draws each board `Built in: Under the playfield` in its size (from its
   KiCad outline and the playfield's size, a WPC playfield's when not set), to place and turn in

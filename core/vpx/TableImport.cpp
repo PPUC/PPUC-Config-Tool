@@ -692,6 +692,38 @@ std::optional<UnpackedTable> readUnpackedTable(const fs::path& folder, text::Mes
         if (position.x < -0.02 || position.x > 1.02 || position.y < -0.02 || position.y > 1.02) {
             continue;
         }
+        if (type == "kicker" && model::textField(part.document, "surface").empty()) {
+            const std::string name = lower(io::utf8FromPath(file.stem()));
+            const bool trough = name.find("drain") != std::string::npos ||
+                                name.find("trough") != std::string::npos ||
+                                name.find("release") != std::string::npos;
+            const std::optional<Point> centre = pointOf(part.document.find("center"));
+            const std::optional<double> radius = number(part.document, "radius");
+            if (!trough && centre && radius && *radius > 0) {
+                table.holes.push_back({{(centre->x - table.left) / width, (table.bottom - centre->y) / height},
+                                       *radius / width});
+            }
+        }
+        if (type == "light") {
+            // An insert: a light under the playfield picture, its outline its drag points.
+            const std::string image = lower(model::textField(part.document, "image"));
+            const std::string layer = lower(model::textField(part.document, "named_layer")) + " " +
+                                      lower(model::textField(part.document, "part_group"));
+            const Value* points = part.document.find("dragpoints");
+            if (((!table.imageName.empty() && image == lower(table.imageName)) ||
+                 layer.find("insert") != std::string::npos) &&
+                points && points->isList() && points->items().size() >= 3) {
+                std::vector<Point> outline;
+                for (const Value& point : points->items()) {
+                    if (const std::optional<Point> p = pointOf(point.find("center"))) {
+                        outline.push_back({(p->x - table.left) / width, (table.bottom - p->y) / height});
+                    }
+                }
+                if (outline.size() >= 3) {
+                    table.inserts.push_back(std::move(outline));
+                }
+            }
+        }
         ScriptedPart scripted;
         scripted.part.name = io::utf8FromPath(file.stem());
         scripted.part.type = type;
@@ -824,6 +856,20 @@ double distance(Point a, Point b)
     const double dx = a.x - b.x;
     const double dy = (a.y - b.y) * 2.2;
     return std::sqrt(dx * dx + dy * dy);
+}
+
+std::string undersidePicture(const std::string& playfieldPicture)
+{
+    if (playfieldPicture == runtime::kPlayfieldPicture) {
+        return std::string(kUndersideFolder) + "playfield.png";
+    }
+    if (!isPlayfieldPicture(playfieldPicture)) {
+        return {};
+    }
+    const std::string prefix = runtime::kVariantFilesFolder;
+    const std::size_t slash = playfieldPicture.find('/', prefix.size());
+    return std::string(kUndersideFolder) + playfieldPicture.substr(prefix.size(), slash - prefix.size()) +
+           ".png";
 }
 
 bool isPlayfieldPicture(const std::string& path)

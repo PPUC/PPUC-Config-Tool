@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QDialog>
 
 #include <functional>
@@ -60,6 +61,13 @@ private:
 // when it cannot be read.
 inline constexpr int kMaxPictureHeight = 2048;
 [[nodiscard]] std::optional<std::string> playfieldPng(const std::filesystem::path& file);
+// The playfield of the table seen from above without its art, as PNG, as large as
+// playfieldPng(): plywood, the holes (where the picture is transparent) dark, the inserts light.
+// Shown mirrored, it is the playfield from below (vpx::undersidePicture()). Nothing when the
+// table has no picture.
+[[nodiscard]] std::optional<std::string> undersidePng(const vpx::UnpackedTable& table);
+// The plywood's colour, also of an underside without holes and inserts.
+[[nodiscard]] QColor plywoodColor();
 
 // Asks for a .vpx, has VPX unpack it and reads it; nothing (after telling why) when that fails or
 // is cancelled. `tableFile` receives the table chosen.

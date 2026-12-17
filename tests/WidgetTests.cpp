@@ -1253,6 +1253,21 @@ void testPlayfieldBoards()
     window.selectPage("wiring");
     settle();
     expect(window.editor()->fieldWidget("rs485.master") != nullptr, "the bus master on the wiring page");
+    expect(window.editor()->fieldWidget("rs485.adapterResistors") != nullptr,
+           "a USB adapter's resistors with a USB adapter");
+    {
+        // The adapter's resistors only with an adapter: the form follows the master's choice.
+        auto* master = qobject_cast<QComboBox*>(window.editor()->fieldWidget("rs485.master"));
+        master->setCurrentIndex(master->findData(QStringLiteral("cpu")));
+        settle();
+        expect(window.editor()->fieldWidget("rs485.adapterResistors") == nullptr,
+               "no adapter's resistors with the PPUC/CPU");
+        master = qobject_cast<QComboBox*>(window.editor()->fieldWidget("rs485.master"));
+        master->setCurrentIndex(master->findData(QStringLiteral("usb")));
+        settle();
+        expect(window.editor()->fieldWidget("rs485.adapterResistors") != nullptr,
+               "and back with the adapter");
+    }
     auto* notes = window.editor()->findChild<QLabel*>(QStringLiteral("busNotes"));
     expect(notes && notes->text().contains(QLatin1String("adapter terminates the start")) &&
                notes->text().contains(QLatin1String("Close JP1, JP3 on this board")),
@@ -1294,6 +1309,10 @@ void testPlayfieldBoards()
     page->setShow(app::PlayfieldPage::Show::Boards);
     app::PlayfieldCanvas* canvas = page->canvas();
     canvas->resize(400, 800);
+    // From below, no art: plain plywood until the table gives holes and inserts.
+    expect(canvas->picture().toImage().pixelColor(50, 200) == app::plywoodColor() &&
+               !page->undersideButton()->isHidden(),
+           "from below, plywood instead of the playfield's art");
     expect(canvas->mirrored() && canvas->toWidget(0.25, 0.5).x() > canvas->toWidget(0.75, 0.5).x(),
            "seen from below, left and right change sides");
     expect(page->devices()->topLevelItemCount() == 2 && !page->busNotes()->isHidden() && page->busNotes()->text().contains(QLatin1String("terminates the start")),
@@ -1347,7 +1366,37 @@ void testPlayfieldBoards()
     expect(canvas->boards().size() == 1 && canvas->boards()[0].badge.contains(QLatin1String("JP2")),
            "the last board on the bus says to close its termination");
     page->setShow(app::PlayfieldPage::Show::Switches);
-    expect(!canvas->mirrored() && canvas->boards().empty(), "the devices again from above");
+    expect(!canvas->mirrored() && canvas->boards().empty() && page->undersideButton()->isHidden(),
+           "the devices again from above");
+
+    // The playfield from below of a table: the project's, shown instead of the plywood.
+    QImage holes(200, 400, QImage::Format_RGB32);
+    holes.fill(QColor(0x12, 0x34, 0x56));
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    holes.save(&buffer, "PNG");
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    expect(page->setUnderside(std::string(bytes.constData(), static_cast<std::size_t>(bytes.size()))),
+           "the underside stored");
+    settle();
+    expect(hasAsset(*window.game(), "project/media/underside/playfield.png"),
+           "as project media, by the playfield it belongs to");
+    page = nullptr;
+    for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+            page = candidate;
+        }
+    }
+    expect(page != nullptr, "the playfield page once more");
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    expect(page->canvas()->picture().toImage().pixelColor(50, 200) == QColor(0x12, 0x34, 0x56),
+           "the underside shown from below");
+    const std::vector<std::string> offered = page->pictures();
+    expect(std::find(offered.begin(), offered.end(), std::string("project/media/underside/playfield.png")) ==
+               offered.end(),
+           "and not offered as a picture of its own");
+    page->setShow(app::PlayfieldPage::Show::Switches);
 }
 
 void testPlayfield()
