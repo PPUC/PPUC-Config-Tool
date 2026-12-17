@@ -145,6 +145,9 @@ public:
     // Sets the component's VPX table to the file (a path relative to the project folder where it
     // lies in it), or clears it.
     void setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file);
+    // Copies the file into the project (project::copyTableIntoProject()) and sets the
+    // component's VPX table to the copy; false, with a message, when it cannot.
+    bool copyVpxTable(const std::string& id, const std::filesystem::path& file);
 private:
     // A custom game's kit add-ons (project/KitAddons.h): the project's, each used by the variant
     // or not; added or updated from a folder or a zip, removed when no variant uses it.

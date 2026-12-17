@@ -480,6 +480,96 @@ void testRenamedTableFolder()
 
 } // namespace
 
+void writeFile(const fs::path& path, const std::string& text)
+{
+    fs::create_directories(path.parent_path());
+    expect(io::writeTextFile(path, text), "written: " + path.string());
+}
+
+// The VPX table a project takes its playfield from: copied into it, or referenced where it is,
+// and taken along or embedded when the project is saved to a new place.
+void testVpxTables()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    const std::string variant = runtime::variants(game).front()->id;
+    test::TemporaryFolder temporary;
+    const fs::path downloads = temporary.path() / "Downloads";
+    const fs::path congo = downloads / "Congo (Williams 1995).vpx";
+    const fs::path other = downloads / "other" / "Congo (Williams 1995).vpx";
+    writeFile(congo, "the table");
+    writeFile(other, "another table");
+    const fs::path folder = temporary.path() / "Congo";
+    fs::create_directories(folder);
+
+    // Values: relative in the project, absolute elsewhere.
+    expect(project::projectBase(folder) == folder &&
+               project::projectBase(temporary.path() / "Congo.ppuc") == temporary.path(),
+           "a project's folder, or the folder of its file");
+    expect(project::tableValue(congo, folder) == congo.generic_string() &&
+               project::tableValue(folder / "tables/vpx-tables/a.vpx", folder) == "tables/vpx-tables/a.vpx" &&
+               project::tableValue(congo, std::nullopt) == congo.generic_string(),
+           "a table's value: relative in the project, absolute outside it");
+    expect(project::tableFile("tables/a.vpx", folder) == folder / "tables/a.vpx" &&
+               !project::tableFile("tables/a.vpx", std::nullopt) &&
+               project::tableFile(congo.generic_string(), std::nullopt) == congo,
+           "and back to a file");
+
+    // Copied into the project: into tables/vpx-tables/, which git ignores.
+    text::Message error;
+    const std::optional<fs::path> copy = project::copyTableIntoProject(congo, folder, &error);
+    expect(copy && *copy == folder / "tables" / "vpx-tables" / "Congo (Williams 1995).vpx" &&
+               io::readTextFile(*copy) == "the table" && fs::exists(folder / "tables" / ".gitignore") &&
+               project::isCopiedTable(*copy, folder) && !project::isCopiedTable(congo, folder),
+           "a table copied into the project, beside nothing in git");
+    expect(project::copyTableIntoProject(congo, folder) == copy &&
+               project::copyTableIntoProject(*copy, folder) == copy,
+           "the same table again: the copy there");
+    const std::optional<fs::path> second = project::copyTableIntoProject(other, folder);
+    expect(second && second->filename() == "Congo (Williams 1995) (2).vpx" &&
+               io::readTextFile(*second) == "another table",
+           "another table of the name: a copy of its own");
+    expect(!project::copyTableIntoProject(downloads / "missing.vpx", folder, &error) &&
+               !error.pattern.empty(),
+           "a table not found is not copied");
+
+    // The machine's a copy, the variant's a reference.
+    apply(game, edit::setField(game, game.game().id, "vpxTable",
+                               Value::string(project::tableValue(*copy, folder))));
+    apply(game, edit::setField(game, variant, "vpxTable", Value::string(project::tableValue(congo, folder))));
+    std::vector<project::TableReference> references = project::tableReferences(game, folder);
+    expect(references.size() == 2 && references[0].inProject && references[0].found &&
+               !references[1].inProject && references[1].found,
+           "the machine's table in the project, the variant's referenced");
+
+    // Saved to a new place: the copy goes along; the reference stays, or is embedded.
+    const fs::path moved = temporary.path() / "Projects" / "Moved.ppuc";
+    project::TableMove move = project::moveTables(game, folder, moved, false);
+    expect(move.errors.empty() && move.values.size() == 1 && move.values[0].first == game.game().id &&
+               move.values[0].second == "Moved tables/vpx-tables/Congo (Williams 1995).vpx" &&
+               io::readTextFile(temporary.path() / "Projects/Moved tables/vpx-tables/Congo (Williams 1995).vpx") ==
+                   "the table",
+           "the project's copy goes along, the reference stays");
+    move = project::moveTables(game, folder, moved, true);
+    expect(move.errors.empty() && move.values.size() == 2 && move.values[1].first == variant &&
+               move.values[1].second == "Moved tables/vpx-tables/Congo (Williams 1995).vpx",
+           "embedded, the referenced table is a copy in the new place (the same table, once)");
+    // Never saved: a relative value has no file yet; an absolute one is embedded.
+    apply(game, edit::setField(game, game.game().id, "vpxTable", std::nullopt));
+    const fs::path fresh = temporary.path() / "Fresh";
+    move = project::moveTables(game, std::nullopt, fresh, true);
+    expect(move.errors.empty() && move.values.size() == 1 &&
+               move.values[0].second == "tables/vpx-tables/Congo (Williams 1995).vpx" &&
+               fs::exists(fresh / "tables/vpx-tables/Congo (Williams 1995).vpx"),
+           "a project saved the first time embeds what it references");
+    // A table in a variant's table folder: the save writes it there.
+    apply(game, edit::setField(game, variant, "vpxTable", Value::string("tables/minimal/minimal.vpx")));
+    move = project::moveTables(game, folder, temporary.path() / "Third", false);
+    expect(move.values.empty() && move.errors.empty(),
+           "a table in a table folder: the same relative path in the new place");
+}
+
 void runTableFolderTests()
 {
     testPaths();
@@ -490,4 +580,5 @@ void runTableFolderTests()
     testTableSettingsBesideTable();
     testScoreboardPriorities();
     testRenamedTableFolder();
+    testVpxTables();
 }

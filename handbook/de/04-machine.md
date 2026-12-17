@@ -18,9 +18,18 @@ Spielfeld-Seite ihr Bild, die Positionen und das Spielfeld von unten nimmt: `Aus
 `Unterseite zeichnen` nehmen ihn, ohne nach einer Datei zu fragen (in ihrem Menü: `Anderen Tisch
 wählen …`).
 
-- **Nur ein Pfad:** relativ zum Projektordner, wenn der Tisch darin liegt
-  (`tables/dirty-harry-dirty-harry-lua/...vpx`), sonst absolut. Der Tisch selbst ist nie eine
-  Datei des Projekts und nie in git.
+- **Kopie oder Verweis:** `Wählen …` fragt nach. `Ins Projekt kopieren` legt eine Kopie in den
+  Tisch-Ordner des Projekts (`tables/vpx-tables/`, neben einer Projektdatei `<Name>
+  tables/vpx-tables/`): Sie reist mit dem Projektordner und kommt, wie alles in `tables/`, nie
+  in git. `Dort verweisen, wo er liegt` merkt sich nur den Pfad zur Datei. Der Kasten sagt, was
+  von beidem es ist. Ein Verweis lässt sich später mit `Ins Projekt kopieren` hereinholen. Ein
+  noch nicht gespeichertes Projekt kann nur verweisen.
+- **Der Pfad:** relativ zum Projektordner, wenn der Tisch darin liegt (`tables/vpx-tables/...vpx`,
+  `tables/dirty-harry-dirty-harry-lua/...vpx`), sonst absolut. Der Tisch ist nie eine eigene
+  Datei des Projekts und nicht Teil seines Exports in einen Spielordner.
+- **Speichern unter:** Die Kopien des Projekts gehen mit an den neuen Ort. Ein außerhalb des
+  Projekts verwiesener Tisch lässt sich dort als Kopie einbetten (`Kopien einbetten`) oder
+  bleibt ein Verweis (`Verweise behalten`).
 - **Der eigene einer Variante:** Derselbe Kasten auf der Seite einer Variante setzt einen Tisch
   statt dem der Maschine, für eine Variante mit eigenem Spielfeld (Trinity).
 - **Keiner gesetzt:** Der Tisch einer Variante in ihrem Tisch-Ordner wird genommen; ohne jeden

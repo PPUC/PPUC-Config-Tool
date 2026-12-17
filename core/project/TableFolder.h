@@ -77,4 +77,56 @@ void readLocalFiles(model::Game& game, const std::filesystem::path& project);
 [[nodiscard]] SaveResult writeLocalFiles(model::Game& game, const std::filesystem::path& project,
                                          const std::function<void(text::Message)>& step = {});
 
+// VPX tables a project takes its playfield from (the machine's and a variant's field
+// vpxTable): either a copy in the project, in vpx-tables/ of its tables folder (ignored by git
+// as all of tables/, and not a table folder of its own: nothing is played or exported from it),
+// or a reference to a file where it is on the disk. The field holds a path relative to the
+// project's folder where the file is in it, else an absolute one.
+inline constexpr const char* kVpxTablesFolder = "vpx-tables";
+
+// The folder a project's relative paths start from: the project folder, or the folder of a
+// project file.
+[[nodiscard]] std::filesystem::path projectBase(const std::filesystem::path& project);
+// Where the project keeps its copies of VPX tables.
+[[nodiscard]] std::filesystem::path vpxTablesFolder(const std::filesystem::path& project);
+// The file a vpxTable value names; a relative one needs the project, else nothing.
+[[nodiscard]] std::optional<std::filesystem::path>
+tableFile(const std::string& value, const std::optional<std::filesystem::path>& project);
+// The vpxTable value for a file: relative to the project's folder when it is in it.
+[[nodiscard]] std::string tableValue(const std::filesystem::path& file,
+                                     const std::optional<std::filesystem::path>& project);
+// Whether a file is one of the project's copies (in vpx-tables/).
+[[nodiscard]] bool isCopiedTable(const std::filesystem::path& file,
+                                 const std::filesystem::path& project);
+// Copies a table into the project's vpx-tables/: the file there, or nothing and `error`. A
+// table of that name and size already there is taken as it is; another of that name is kept,
+// and the copy named "<name> (2).vpx".
+[[nodiscard]] std::optional<std::filesystem::path>
+copyTableIntoProject(const std::filesystem::path& file, const std::filesystem::path& project,
+                     text::Message* error = nullptr);
+
+// A component's vpxTable as the project at `project` has it.
+struct TableReference {
+    std::string id;
+    std::filesystem::path file;
+    // A copy in the project (vpx-tables/), or in another place of its tables folder (a
+    // variant's table folder, which every save writes).
+    bool inProject = false;
+    bool found = false;
+};
+[[nodiscard]] std::vector<TableReference>
+tableReferences(const model::Game& game, const std::optional<std::filesystem::path>& project);
+
+// For a project saved to a new place, `to`, from `from` (none: never saved): copies its own
+// tables (vpx-tables/) along and, with `embed`, a copy of each table referenced outside it; the
+// vpxTable values that change, by component. A reference not embedded is kept as an absolute
+// path. `errors` receives the tables that could not be copied: their values are left.
+struct TableMove {
+    std::vector<std::pair<std::string, std::string>> values;
+    std::vector<text::Message> errors;
+};
+[[nodiscard]] TableMove moveTables(const model::Game& game,
+                                   const std::optional<std::filesystem::path>& from,
+                                   const std::filesystem::path& to, bool embed);
+
 } // namespace ppucconfig::project

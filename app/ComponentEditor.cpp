@@ -19,6 +19,7 @@
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QDir>
+#include <QApplication>
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QMessageBox>
@@ -66,6 +67,7 @@
 #include "model/Schema.h"
 #include "model/Sources.h"
 #include "project/KitAddons.h"
+#include "project/TableFolder.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Handbooks.h"
 #include "runtime/Variants.h"
@@ -2742,25 +2744,31 @@ void ComponentEditor::addKitAddons(const Component& variant)
 
 void ComponentEditor::addVpxTable(const Component& component)
 {
-    // The VPX table the playfield's pictures, positions and underside come from: a path, never
-    // the file. A variant's own takes the machine's place.
+    // The VPX table the playfield's pictures, positions and underside come from: a copy in the
+    // project (in its tables folder, which git ignores), or a reference to the file where it is.
+    // A variant's own takes the machine's place.
     auto* box = new QGroupBox(tr("VPX Table"), m_content);
     box->setObjectName(QStringLiteral("vpxTable"));
     auto* layout = new QVBoxLayout(box);
     const bool variant = component.kind == ComponentKind::Variant;
     const std::string value = model::textField(component.fields, "vpxTable");
     const std::optional<std::filesystem::path> path = tableFieldPath(component);
+    const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
     std::error_code code;
+    const bool found = path && std::filesystem::is_regular_file(*path, code);
+    const bool copied = found && project && project::isCopiedTable(*path, *project);
     QString text;
     if (value.empty()) {
         const std::optional<std::filesystem::path> used = knownTable(*m_game, variant ? component.id : std::string());
         text = used ? tr("None set; the playfield buttons use %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
                : variant ? tr("None set: the machine's, if it has one.")
                          : tr("None set: the playfield buttons ask for a table.");
-    } else if (!path || !std::filesystem::is_regular_file(*path, code)) {
+    } else if (!found) {
         text = tr("<b>Not found:</b> %1").arg(fromUtf8(value).toHtmlEscaped());
+    } else if (copied) {
+        text = tr("%1<br><i>A copy in the project.</i>").arg(fromUtf8(value).toHtmlEscaped());
     } else {
-        text = fromUtf8(value).toHtmlEscaped();
+        text = tr("%1<br><i>Referenced where it is, not in the project.</i>").arg(fromUtf8(value).toHtmlEscaped());
     }
     auto* shown = new QLabel(text, box);
     shown->setObjectName(QStringLiteral("vpxTablePath"));
@@ -2770,9 +2778,10 @@ void ComponentEditor::addVpxTable(const Component& component)
     auto* note = new QLabel(variant ? tr("The variant's own table, in place of the machine's: for "
                                          "its playfield picture, the positions and the underside.")
                                     : tr("The table From VPX Table, Draw Underside and the other "
-                                         "playfield buttons take, without asking for a file. Only "
-                                         "its path is kept: the table itself stays out of the "
-                                         "project and git."),
+                                         "playfield buttons take, without asking for a file. A "
+                                         "copy in the project travels with its folder, never into "
+                                         "git; a reference points at the file where it is, and "
+                                         "Save As can embed a copy."),
                             box);
     note->setWordWrap(true);
     note->setEnabled(false);
@@ -2782,23 +2791,64 @@ void ComponentEditor::addVpxTable(const Component& component)
     choose->setObjectName(QStringLiteral("chooseVpxTable"));
     const std::string id = component.id;
     connect(choose, &QPushButton::clicked, this, [this, id, path] {
+        const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
         const QString start = path ? fromUtf8(io::utf8FromPath(path->parent_path()))
                                    : fromUtf8(io::utf8FromPath(MainWindow::currentProjectFolder().value_or(std::filesystem::path())));
-        const QString file = QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
+        const QString name = QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
                                                           tr("Visual Pinball X tables (*.vpx);;All files (*)"));
-        if (!file.isEmpty()) {
-            const QByteArray utf8 = file.toUtf8();
-            setVpxTable(id, io::pathFromUtf8(std::string(utf8.constData(), static_cast<std::size_t>(utf8.size()))));
+        if (name.isEmpty()) {
+            return;
+        }
+        const QByteArray utf8 = name.toUtf8();
+        const std::filesystem::path file =
+            io::pathFromUtf8(std::string(utf8.constData(), static_cast<std::size_t>(utf8.size())));
+        // In the project already, or no project folder to copy it to: referenced.
+        const bool inProject = project && project::tableValue(file, project) != io::utf8FromPath(file.generic_string());
+        if (!project || inProject) {
+            setVpxTable(id, file);
+            return;
+        }
+        QMessageBox ask(QMessageBox::Question, tr("Copy or Reference?"),
+                        tr("Copy %1 into the project, or reference it where it is?\n\nA copy "
+                           "travels with the project folder (in its tables folder, which git "
+                           "ignores). A reference keeps the file where it is; Save As can still "
+                           "embed a copy.")
+                            .arg(QFileInfo(name).fileName()),
+                        QMessageBox::Cancel, this);
+        QPushButton* copy = ask.addButton(tr("Copy Into the Project"), QMessageBox::AcceptRole);
+        QPushButton* reference = ask.addButton(tr("Reference Where It Is"), QMessageBox::AcceptRole);
+        ask.setDefaultButton(copy);
+        ask.exec();
+        if (ask.clickedButton() == copy) {
+            copyVpxTable(id, file);
+        } else if (ask.clickedButton() == reference) {
+            setVpxTable(id, file);
         }
     });
     buttons->addWidget(choose);
+    if (found && !copied && project && !path->empty() &&
+        project::tableValue(*path, project) == io::utf8FromPath(path->generic_string())) {
+        // A reference outside the project: copied in at any time.
+        auto* copyIn = new QPushButton(tr("Copy Into the Project"), box);
+        copyIn->setObjectName(QStringLiteral("copyVpxTable"));
+        const std::filesystem::path file = *path;
+        connect(copyIn, &QPushButton::clicked, this, [this, id, file] { copyVpxTable(id, file); });
+        buttons->addWidget(copyIn);
+    }
     auto* clear = new QPushButton(tr("Clear"), box);
     clear->setObjectName(QStringLiteral("clearVpxTable"));
     clear->setEnabled(!value.empty());
+    clear->setToolTip(tr("Takes the table off; a copy in the project stays in its tables folder."));
     connect(clear, &QPushButton::clicked, this, [this, id] { setVpxTable(id, std::nullopt); });
     buttons->addWidget(clear);
     buttons->addStretch(1);
     layout->addLayout(buttons);
+    if (!project) {
+        auto* unsaved = new QLabel(tr("Save the project to copy a table into it."), box);
+        unsaved->setWordWrap(true);
+        unsaved->setEnabled(false);
+        layout->addWidget(unsaved);
+    }
     m_fields->addWidget(box);
 }
 
@@ -2814,6 +2864,24 @@ void ComponentEditor::setVpxTable(const std::string& id, const std::optional<std
             rebuild();
         }
     });
+}
+
+bool ComponentEditor::copyVpxTable(const std::string& id, const std::filesystem::path& file)
+{
+    const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
+    if (!m_game || !project) {
+        return false;
+    }
+    text::Message error;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const std::optional<std::filesystem::path> copy = project::copyTableIntoProject(file, *project, &error);
+    QApplication::restoreOverrideCursor();
+    if (!copy) {
+        QMessageBox::warning(this, tr("Table Not Copied"), translated(error));
+        return false;
+    }
+    setVpxTable(id, *copy);
+    return true;
 }
 
 void ComponentEditor::addHandbooks(const Component& component)

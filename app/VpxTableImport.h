@@ -88,7 +88,7 @@ inline constexpr int kMaxPictureHeight = 2048;
 // when the field is empty.
 [[nodiscard]] std::optional<std::filesystem::path> tableFieldPath(const model::Component& component);
 // The value a table field takes for the file: relative to the project folder where the file lies
-// in it, else absolute. Only the path: the table itself stays out of the project.
+// in it (a copy in the project, project::copyTableIntoProject()), else absolute.
 [[nodiscard]] std::string tableFieldValue(const std::filesystem::path& file);
 
 // The whole of From VPX Table...: choose, unpack, the dialog, the step. `picture` receives the

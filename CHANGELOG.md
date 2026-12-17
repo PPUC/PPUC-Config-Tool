@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A VPX table is imported for real: `Choose...` copies it into the project (`tables/vpx-tables/`,
+  ignored by git like all of `tables/`) or references it where it is; a reference can be copied
+  in later. Save As takes the project's copies along and offers to embed a copy of each table
+  referenced outside the project.
+
 - A VPX or ppuc-pinmame chosen as a folder (`/Applications/VPinballX_BGFX.app/`, with its
   slash) is found: `From VPX Table` said no Visual Pinball X was set.
 

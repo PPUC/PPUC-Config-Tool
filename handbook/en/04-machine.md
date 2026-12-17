@@ -17,9 +17,17 @@ unless it names some.
 picture, the positions and the playfield from below from: `From VPX Table` and `Draw Underside`
 use it without asking for a file (their menus: `Choose Another Table...`).
 
-- **Only a path:** relative to the project folder where the table lies in it
-  (`tables/dirty-harry-dirty-harry-lua/...vpx`), else absolute. The table itself is never a file
-  of the project, and never in git.
+- **Copy or reference:** `Choose...` asks. `Copy Into the Project` puts a copy in the project's
+  tables folder (`tables/vpx-tables/`, beside a project file `<name> tables/vpx-tables/`): it
+  travels with the project folder and, as all of `tables/`, never goes into git.
+  `Reference Where It Is` keeps only the path to the file. The box says which it is. A reference
+  can be copied in later with `Copy Into the Project`. An unsaved project can only reference.
+- **The path:** relative to the project folder where the table lies in it
+  (`tables/vpx-tables/...vpx`, `tables/dirty-harry-dirty-harry-lua/...vpx`), else absolute. The
+  table is never a file of the project's own, nor of its export to a game folder.
+- **Save As:** the project's copies go along to the new place. A table referenced outside the
+  project can be embedded there as a copy (`Embed Copies`), or stay a reference
+  (`Keep References`).
 - **A variant's own:** the same box on a variant's page sets a table in place of the machine's,
   for a variant with a playfield of its own (Trinity).
 - **None set:** a variant's table in its table folder is taken; with none at all, the buttons ask.

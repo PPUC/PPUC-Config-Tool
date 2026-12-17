@@ -2009,12 +2009,20 @@
         <translation>&lt;b&gt;Nicht gefunden:&lt;/b&gt; %1</translation>
     </message>
     <message>
+        <source>%1&lt;br&gt;&lt;i&gt;A copy in the project.&lt;/i&gt;</source>
+        <translation>%1&lt;br&gt;&lt;i&gt;Eine Kopie im Projekt.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>%1&lt;br&gt;&lt;i&gt;Referenced where it is, not in the project.&lt;/i&gt;</source>
+        <translation>%1&lt;br&gt;&lt;i&gt;Dort verwiesen, wo er liegt, nicht im Projekt.&lt;/i&gt;</translation>
+    </message>
+    <message>
         <source>The variant&apos;s own table, in place of the machine&apos;s: for its playfield picture, the positions and the underside.</source>
         <translation>Der eigene Tisch der Variante, statt dem der Maschine: für ihr Spielfeldbild, die Positionen und die Unterseite.</translation>
     </message>
     <message>
         <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. Only its path is kept: the table itself stays out of the project and git.</source>
-        <translation>Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Nur sein Pfad wird gespeichert: Der Tisch selbst bleibt außerhalb des Projekts und von git.</translation>
+        <translation type="vanished">Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Nur sein Pfad wird gespeichert: Der Tisch selbst bleibt außerhalb des Projekts und von git.</translation>
     </message>
     <message>
         <source>Choose a VPX Table</source>
@@ -2025,8 +2033,40 @@
         <translation>Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>Copy or Reference?</source>
+        <translation>Kopieren oder verweisen?</translation>
+    </message>
+    <message>
+        <source>Copy %1 into the project, or reference it where it is?
+
+A copy travels with the project folder (in its tables folder, which git ignores). A reference keeps the file where it is; Save As can still embed a copy.</source>
+        <translation>%1 ins Projekt kopieren oder dort verweisen, wo er liegt?
+
+Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignoriert). Ein Verweis lässt die Datei, wo sie ist; „Speichern unter“ kann trotzdem eine Kopie einbetten.</translation>
+    </message>
+    <message>
+        <source>Copy Into the Project</source>
+        <translation>Ins Projekt kopieren</translation>
+    </message>
+    <message>
+        <source>Reference Where It Is</source>
+        <translation>Dort verweisen, wo er liegt</translation>
+    </message>
+    <message>
         <source>Clear</source>
         <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Takes the table off; a copy in the project stays in its tables folder.</source>
+        <translation>Nimmt den Tisch heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+    </message>
+    <message>
+        <source>Save the project to copy a table into it.</source>
+        <translation>Speichere das Projekt, um einen Tisch hineinzukopieren.</translation>
+    </message>
+    <message>
+        <source>Table Not Copied</source>
+        <translation>Tisch nicht kopiert</translation>
     </message>
     <message>
         <source>Handbooks</source>
@@ -2240,6 +2280,10 @@
     <message>
         <source>PinDMD3</source>
         <translation>PinDMD3</translation>
+    </message>
+    <message>
+        <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
+        <translation>Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
     </message>
     <message numerus="yes">
         <source>%n error(s)</source>
@@ -3027,6 +3071,32 @@
     <message>
         <source>Save As Project Folder (an empty folder, or a project folder)</source>
         <translation>Als Projektordner speichern (ein leerer Ordner oder ein Projektordner)</translation>
+    </message>
+    <message>
+        <source>Embed VPX Tables?</source>
+        <translation>VPX-Tische einbetten?</translation>
+    </message>
+    <message>
+        <source>The project references VPX tables outside it:&lt;ul&gt;%1&lt;/ul&gt;Embed a copy of them in the saved project (in its tables folder, which git ignores), or keep referencing them where they are?</source>
+        <translation>Das Projekt verweist auf VPX-Tische außerhalb von ihm:&lt;ul&gt;%1&lt;/ul&gt;Eine Kopie davon im gespeicherten Projekt einbetten (in seinem Tisch-Ordner, den git ignoriert), oder weiter dorthin verweisen, wo sie liegen?</translation>
+    </message>
+    <message>
+        <source>Embed Copies</source>
+        <translation>Kopien einbetten</translation>
+    </message>
+    <message>
+        <source>Keep References</source>
+        <translation>Verweise behalten</translation>
+    </message>
+    <message>
+        <source>VPX Tables Not Copied</source>
+        <translation>VPX-Tische nicht kopiert</translation>
+    </message>
+    <message>
+        <source>These VPX tables could not be copied; the project keeps referencing them:
+%1</source>
+        <translation>Diese VPX-Tische ließen sich nicht kopieren; das Projekt verweist weiter auf sie:
+%1</translation>
     </message>
     <message>
         <source>Saving</source>
@@ -6563,6 +6633,14 @@
         <translation>Entferne, was das Projekt nicht mehr hat</translation>
     </message>
     <message>
+        <source>%1 is not found</source>
+        <translation>%1 wurde nicht gefunden</translation>
+    </message>
+    <message>
+        <source>cannot copy %1 to %2: %3</source>
+        <translation>%1 lässt sich nicht nach %2 kopieren: %3</translation>
+    </message>
+    <message>
         <source>the project has no enabled variant</source>
         <translation>das Projekt hat keine aktive Variante</translation>
     </message>
@@ -6601,6 +6679,10 @@
     <message>
         <source>Add variant %1</source>
         <translation>Variante %1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>VPX tables in the new place</source>
+        <translation>VPX-Tische am neuen Ort</translation>
     </message>
     <message>
         <source>the import&apos;s wiring is the same as the project&apos;s</source>

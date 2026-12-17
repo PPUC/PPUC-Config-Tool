@@ -734,4 +734,198 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project,
     return result;
 }
 
+std::filesystem::path projectBase(const std::filesystem::path& project)
+{
+    return hasProjectExtension(project) ? project.parent_path() : project;
+}
+
+std::filesystem::path vpxTablesFolder(const std::filesystem::path& project)
+{
+    return tablesFolder(project) / kVpxTablesFolder;
+}
+
+std::optional<std::filesystem::path> tableFile(const std::string& value,
+                                               const std::optional<std::filesystem::path>& project)
+{
+    if (value.empty()) {
+        return std::nullopt;
+    }
+    const std::filesystem::path path = io::pathFromUtf8(value);
+    if (path.is_absolute()) {
+        return path;
+    }
+    if (!project) {
+        return std::nullopt;
+    }
+    return projectBase(*project) / path;
+}
+
+namespace {
+
+// `file` relative to `folder` when it is in it.
+std::optional<std::filesystem::path> under(const std::filesystem::path& file,
+                                           const std::filesystem::path& folder)
+{
+    std::error_code code;
+    const std::filesystem::path base = std::filesystem::weakly_canonical(folder, code);
+    if (code) {
+        return std::nullopt;
+    }
+    const std::filesystem::path target = std::filesystem::weakly_canonical(file, code);
+    if (code) {
+        return std::nullopt;
+    }
+    const std::filesystem::path relative = target.lexically_relative(base);
+    if (relative.empty() || relative == "." || *relative.begin() == "..") {
+        return std::nullopt;
+    }
+    return relative;
+}
+
+} // namespace
+
+std::string tableValue(const std::filesystem::path& file,
+                       const std::optional<std::filesystem::path>& project)
+{
+    if (project) {
+        if (const std::optional<std::filesystem::path> relative = under(file, projectBase(*project))) {
+            return io::utf8FromPath(relative->generic_string());
+        }
+    }
+    return io::utf8FromPath(file.generic_string());
+}
+
+bool isCopiedTable(const std::filesystem::path& file, const std::filesystem::path& project)
+{
+    return under(file, vpxTablesFolder(project)).has_value();
+}
+
+std::optional<std::filesystem::path> copyTableIntoProject(const std::filesystem::path& file,
+                                                          const std::filesystem::path& project,
+                                                          text::Message* error)
+{
+    auto fail = [&](text::Message message) -> std::optional<std::filesystem::path> {
+        if (error) {
+            *error = std::move(message);
+        }
+        return std::nullopt;
+    };
+    std::error_code code;
+    if (!std::filesystem::is_regular_file(file, code)) {
+        return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not found"),
+                                  io::utf8FromPath(file)));
+    }
+    if (isCopiedTable(file, project)) {
+        return file;
+    }
+    const std::filesystem::path folder = vpxTablesFolder(project);
+    std::filesystem::create_directories(folder, code);
+    // The tables folder ignores itself for git, whether a save made it yet or not.
+    const std::filesystem::path tables = tablesFolder(project);
+    if (!std::filesystem::exists(tables / ".gitignore", code)) {
+        io::writeTextFile(tables / ".gitignore",
+                          "# Local files of the PPUC config tool: tables, backglasses, packs, "
+                          "music.\n*\n");
+    }
+    const std::uintmax_t size = std::filesystem::file_size(file, code);
+    const std::filesystem::path stem = file.stem();
+    const std::filesystem::path extension = file.extension();
+    std::filesystem::path target = folder / file.filename();
+    for (int n = 2; std::filesystem::exists(target, code); ++n) {
+        std::error_code sizeCode;
+        if (std::filesystem::file_size(target, sizeCode) == size && !sizeCode) {
+            return target;
+        }
+        std::filesystem::path name = stem;
+        name += " (" + std::to_string(n) + ")";
+        name += extension;
+        target = folder / name;
+    }
+    std::filesystem::path temporary = target;
+    temporary += ".copying";
+    std::filesystem::copy_file(file, temporary, std::filesystem::copy_options::overwrite_existing,
+                               code);
+    if (!code) {
+        std::filesystem::rename(temporary, target, code);
+    }
+    if (code) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot copy %1 to %2: %3"),
+                                  io::utf8FromPath(file), io::utf8FromPath(folder), code.message()));
+    }
+    return target;
+}
+
+std::vector<TableReference> tableReferences(const Game& game,
+                                            const std::optional<std::filesystem::path>& project)
+{
+    std::vector<TableReference> references;
+    std::vector<const Component*> components = {&game.game()};
+    for (const Component* variant : runtime::variants(game)) {
+        components.push_back(variant);
+    }
+    for (const Component* component : components) {
+        const std::optional<std::filesystem::path> file =
+            tableFile(model::textField(component->fields, "vpxTable"), project);
+        if (!file) {
+            continue;
+        }
+        TableReference reference;
+        reference.id = component->id;
+        reference.file = *file;
+        std::error_code code;
+        reference.found = std::filesystem::is_regular_file(*file, code);
+        reference.inProject = project && under(*file, tablesFolder(*project)).has_value();
+        references.push_back(std::move(reference));
+    }
+    return references;
+}
+
+TableMove moveTables(const Game& game, const std::optional<std::filesystem::path>& from,
+                     const std::filesystem::path& to, bool embed)
+{
+    TableMove move;
+    for (const TableReference& reference : tableReferences(game, from)) {
+        std::filesystem::path file = reference.file;
+        if (reference.inProject && from) {
+            const std::optional<std::filesystem::path> relative = under(file, tablesFolder(*from));
+            const std::filesystem::path there = tablesFolder(to) / *relative;
+            if (isCopiedTable(file, *from)) {
+                // The project's own copy: it goes along.
+                std::error_code code;
+                if (!std::filesystem::equivalent(file, there, code)) {
+                    text::Message error;
+                    const std::optional<std::filesystem::path> copied =
+                        reference.found ? copyTableIntoProject(file, to, &error) : std::optional<std::filesystem::path>(there);
+                    if (!copied) {
+                        move.errors.push_back(std::move(error));
+                        continue;
+                    }
+                    file = *copied;
+                } else {
+                    file = there;
+                }
+            } else {
+                // In a variant's table folder: the save writes it there.
+                file = there;
+            }
+        } else if (embed && reference.found) {
+            text::Message error;
+            const std::optional<std::filesystem::path> copied = copyTableIntoProject(file, to, &error);
+            if (!copied) {
+                move.errors.push_back(std::move(error));
+                continue;
+            }
+            file = *copied;
+        }
+        const std::string value = tableValue(file, to);
+        const Component* component = game.find(reference.id);
+        if (component && model::textField(component->fields, "vpxTable") != value) {
+            move.values.emplace_back(reference.id, value);
+        }
+    }
+    return move;
+}
+
 } // namespace ppucconfig::project

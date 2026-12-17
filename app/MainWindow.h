@@ -49,6 +49,9 @@ public:
     // The folder the active project's paths are relative to: a project folder itself, the folder
     // of a project file; nothing for a project not saved yet. Of the window made last.
     [[nodiscard]] static std::optional<std::filesystem::path> currentProjectFolder();
+    // The active project's file or folder, as saved; nothing for a project not saved yet. Of the
+    // window made last.
+    [[nodiscard]] static std::optional<std::filesystem::path> currentProjectPath();
 
     // Opens a project file, a zipped game folder, a game folder, a content folder or a
     // config-tool download (.tar.gz) as another project in the tree; a project file that is
@@ -76,6 +79,10 @@ public:
     [[nodiscard]] std::filesystem::path runFolder(const std::string& variantId) const;
     // Saves to the file and makes it the project's file; false (with a message) when it fails.
     bool saveTo(const std::filesystem::path& path);
+    // Save As: saves to a new place, taking the project's own copies of VPX tables along and,
+    // with `embed`, embedding a copy of each table it references outside itself (asked when
+    // not given and there is one). False when it was not saved.
+    bool saveToNewPlace(const std::filesystem::path& path, std::optional<bool> embed = std::nullopt);
     [[nodiscard]] bool isModified() const;
 
     // Another program (Claude Code, git, ppuc-config, an editor) may change the project's file or

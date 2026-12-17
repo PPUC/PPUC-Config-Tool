@@ -918,8 +918,17 @@ SaveResult saveProjectFolder(Game& game, const std::filesystem::path& folder,
         return result;
     }
     const bool isProject = std::filesystem::exists(folder / io::pathFromUtf8(kManifest), code);
-    if (!isProject && std::filesystem::is_directory(folder, code) &&
-        !FolderEntrySource(folder).entryNames().empty()) {
+    // Its tables folder alone (VPX tables Save As copied there first) does not make it taken.
+    auto foreign = [&folder] {
+        const std::string tables = std::string(kTablesFolder) + "/";
+        for (const std::string& name : FolderEntrySource(folder).entryNames()) {
+            if (name.compare(0, tables.size(), tables) != 0) {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (!isProject && std::filesystem::is_directory(folder, code) && foreign()) {
         result.setError(text::message(
             QT_TRANSLATE_NOOP("ppucconfig::core",
                               "%1 holds files but no project: choose an empty folder or a "

@@ -186,6 +186,14 @@ std::optional<std::filesystem::path> MainWindow::currentProjectFolder()
     return std::filesystem::is_directory(path, code) ? path : path.parent_path();
 }
 
+std::optional<std::filesystem::path> MainWindow::currentProjectPath()
+{
+    if (!g_lastWindow) {
+        return std::nullopt;
+    }
+    return g_lastWindow->m_path;
+}
+
 MainWindow::MainWindow()
 {
     g_lastWindow = this;
@@ -1614,7 +1622,7 @@ bool MainWindow::saveAs()
     if (!project::hasProjectExtension(toPath(path))) {
         path += QLatin1String(project::kProjectExtension);
     }
-    return saveTo(toPath(path));
+    return saveToNewPlace(toPath(path));
 }
 
 bool MainWindow::saveAsFolder()
@@ -1627,7 +1635,77 @@ bool MainWindow::saveAsFolder()
     if (path.isEmpty()) {
         return false;
     }
-    return saveTo(toPath(path));
+    return saveToNewPlace(toPath(path));
+}
+
+bool MainWindow::saveToNewPlace(const std::filesystem::path& path, std::optional<bool> embed)
+{
+    if (!m_game || m_saving) {
+        return false;
+    }
+    std::error_code code;
+    if (m_path && std::filesystem::equivalent(*m_path, path, code)) {
+        return saveTo(path);
+    }
+    // VPX tables the project references outside itself: embedded in the new place, or kept as
+    // references.
+    if (!embed) {
+        QStringList outside;
+        for (const project::TableReference& reference : project::tableReferences(*m_game, m_path)) {
+            if (!reference.inProject && reference.found) {
+                outside << QStringLiteral("<li>%1</li>").arg(fromPath(reference.file).toHtmlEscaped());
+            }
+        }
+        embed = false;
+        if (!outside.isEmpty()) {
+            QMessageBox box(QMessageBox::Question, tr("Embed VPX Tables?"),
+                            tr("The project references VPX tables outside it:<ul>%1</ul>Embed a "
+                               "copy of them in the saved project (in its tables folder, which "
+                               "git ignores), or keep referencing them where they are?")
+                                .arg(outside.join(QString())),
+                            QMessageBox::Cancel, this);
+            box.setTextFormat(Qt::RichText);
+            QPushButton* copies = box.addButton(tr("Embed Copies"), QMessageBox::AcceptRole);
+            QPushButton* keep = box.addButton(tr("Keep References"), QMessageBox::RejectRole);
+            box.setDefaultButton(copies);
+            box.exec();
+            if (box.clickedButton() == copies) {
+                embed = true;
+            } else if (box.clickedButton() != keep) {
+                return false;
+            }
+        }
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const project::TableMove move = project::moveTables(*m_game, m_path, path, *embed);
+    QApplication::restoreOverrideCursor();
+    if (!move.errors.empty()) {
+        QStringList errors;
+        for (const text::Message& error : move.errors) {
+            errors << translated(error);
+        }
+        QMessageBox::warning(this, tr("VPX Tables Not Copied"),
+                             tr("These VPX tables could not be copied; the project keeps "
+                                "referencing them:\n%1").arg(errors.join(QLatin1Char('\n'))));
+    }
+    bool changed = false;
+    if (!move.values.empty()) {
+        std::vector<edit::Command> commands;
+        for (const auto& [id, value] : move.values) {
+            commands.push_back(edit::setField(*m_game, id, "vpxTable", Value::string(value)));
+        }
+        applyEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                                "VPX tables in the new place")),
+                                std::move(commands)));
+        changed = true;
+    }
+    if (saveTo(path)) {
+        return true;
+    }
+    if (changed) {
+        undo();
+    }
+    return false;
 }
 
 bool MainWindow::saveTo(const std::filesystem::path& path)

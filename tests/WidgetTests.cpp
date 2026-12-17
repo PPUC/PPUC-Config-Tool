@@ -1538,6 +1538,41 @@ void testPlayfieldBoards()
             listed = listed || asset.path.find("Machine.vpx") != std::string::npos;
         }
         expect(!listed, "the table is no file of the project");
+
+        // A table elsewhere: copied into the project, or referenced where it is.
+        const std::string machine = window.game()->game().id;
+        expect(window.editor()->copyVpxTable(machine, outside), "copied into the project");
+        settle();
+        expect(model::textField(window.game()->game().fields, "vpxTable") == "tables/vpx-tables/Elsewhere.vpx" &&
+                   std::filesystem::exists(projectFolder / "tables/vpx-tables/Elsewhere.vpx") &&
+                   std::filesystem::exists(outside),
+               "a copy in the project's tables folder, the file left where it was");
+        shown = window.editor()->findChild<QLabel*>(QStringLiteral("vpxTablePath"));
+        expect(shown && shown->text().contains(QLatin1String("A copy in the project")) &&
+                   !window.editor()->findChild<QPushButton*>(QStringLiteral("copyVpxTable")),
+               "the page says it is a copy");
+        window.editor()->setVpxTable(machine, outside);
+        settle();
+        shown = window.editor()->findChild<QLabel*>(QStringLiteral("vpxTablePath"));
+        auto* copyIn = window.editor()->findChild<QPushButton*>(QStringLiteral("copyVpxTable"));
+        expect(shown && shown->text().contains(QLatin1String("Referenced where it is")) && copyIn,
+               "a reference, which can be copied in");
+
+        // Save As: the reference embedded as a copy in the new place.
+        const std::filesystem::path moved = folder.path() / "Moved";
+        expect(window.saveToNewPlace(moved, true), "saved to a new place");
+        settle();
+        expect(model::textField(window.game()->game().fields, "vpxTable") == "tables/vpx-tables/Elsewhere.vpx" &&
+                   std::filesystem::exists(moved / "tables/vpx-tables/Elsewhere.vpx") && !window.isModified(),
+               "the referenced table embedded in the saved project");
+        // Saved again elsewhere, keeping references: the project's copy goes along all the same.
+        const std::filesystem::path third = folder.path() / "Third.ppuc";
+        expect(window.saveToNewPlace(third, false), "saved as a project file");
+        settle();
+        expect(model::textField(window.game()->game().fields, "vpxTable") ==
+                       "Third tables/vpx-tables/Elsewhere.vpx" &&
+                   std::filesystem::exists(folder.path() / "Third tables/vpx-tables/Elsewhere.vpx"),
+               "the project's copy beside the project file");
     }
 }
 

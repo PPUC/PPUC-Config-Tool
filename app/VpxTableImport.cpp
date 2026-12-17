@@ -31,6 +31,7 @@
 #include "MainWindow.h"
 #include "Run.h"
 #include "io/Utf8Path.h"
+#include "project/TableFolder.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "wizard/PlayfieldDiagram.h"
@@ -454,33 +455,13 @@ std::optional<vpx::UnpackedTable> readTableFile(QWidget* parent, const QString& 
 
 std::optional<std::filesystem::path> tableFieldPath(const model::Component& component)
 {
-    const std::string value = model::textField(component.fields, "vpxTable");
-    if (value.empty()) {
-        return std::nullopt;
-    }
-    std::filesystem::path path = io::pathFromUtf8(value);
-    if (path.is_relative()) {
-        const std::optional<std::filesystem::path> folder = MainWindow::currentProjectFolder();
-        if (!folder) {
-            return std::nullopt;
-        }
-        path = *folder / path;
-    }
-    return path;
+    return project::tableFile(model::textField(component.fields, "vpxTable"),
+                              MainWindow::currentProjectPath());
 }
 
 std::string tableFieldValue(const std::filesystem::path& file)
 {
-    if (const std::optional<std::filesystem::path> folder = MainWindow::currentProjectFolder()) {
-        std::error_code code;
-        const std::filesystem::path base = std::filesystem::weakly_canonical(*folder, code);
-        const std::filesystem::path target = std::filesystem::weakly_canonical(file, code);
-        const std::filesystem::path relative = target.lexically_relative(base);
-        if (!code && !relative.empty() && *relative.begin() != "..") {
-            return io::utf8FromPath(relative.generic_string());
-        }
-    }
-    return io::utf8FromPath(file.generic_string());
+    return project::tableValue(file, MainWindow::currentProjectPath());
 }
 
 std::optional<std::filesystem::path> knownTable(const model::Game& game, const std::string& variantId)
