@@ -309,6 +309,13 @@ private:
             master = "Bus master (not set)";
             masterNote = "set the RS485 bus master on the Wiring page";
         }
+        switch (model::masterMount(m_game)) {
+        case model::MasterMount::Playfield: master += ", under the playfield"; break;
+        case model::MasterMount::Cabinet: master += ", in the cabinet"; break;
+        case model::MasterMount::Backbox: master += ", in the backbox"; break;
+        case model::MasterMount::Outside: master += ", outside the machine"; break;
+        default: break;
+        }
         items.push_back(rect(boxLeft, y, boxRight, y + 18, "#eef3fb"));
         items.push_back(label(boxLeft + 3, y + 7, master, 4, Item::Anchor::Start, true));
         items.push_back(label(boxLeft + 3, y + 13, masterNote, 2.8));
