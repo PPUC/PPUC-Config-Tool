@@ -83,10 +83,9 @@ struct UnpackedTable {
     // image is the playfield's, or they are on a layer or in a group called Inserts), as
     // playfield positions, for the playfield seen from below.
     std::vector<std::vector<wizard::Point>> inserts;
-    // The holes a playfield picture's transparency does not show: the kickers on the playfield
-    // itself (not on a ramp or a wall), but the trough's (drain, ball release), which VPX keeps
-    // where there is no hole. Their centre as a playfield position, their radius a fraction of
-    // the playfield's width.
+    // The holes a playfield picture's transparency does not show: its kickers (saucers, scoops,
+    // poppers behind walls, the outhole and the trough), not an autoplunger. Their centre as a
+    // playfield position, their radius a fraction of the playfield's width.
     struct Hole {
         wizard::Point centre;
         double radius = 0;

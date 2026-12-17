@@ -6,8 +6,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 ## Next version
 
 - From below, the playfield shows no art: the plywood with its holes and inserts, from the VPX
-  table (`From VPX Table...`, or only it with `Underside from VPX Table...`), kept as project
-  media. Without a table, plain plywood.
+  table (`From VPX Table...`, `Draw Underside` from the project's own table, or `Underside from
+  VPX Table...` from another), kept as project media. The holes are the picture's transparent
+  parts and every kicker but an autoplunger. Without a table, plain plywood. Boards built in
+  nowhere yet show where their names suggest (`Take Likely Mounts` sets it), and a board placed
+  under the playfield is built in there.
 - A field that applies only for another's value is shown only then: a USB adapter's resistors
   with a USB adapter as the bus master, a board's polling settings on a polled board, its mount
   and bus place on a real one, AltSound hardware for a custom game (with a ROM, PinMAME says it),

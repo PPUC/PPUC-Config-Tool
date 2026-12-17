@@ -1224,9 +1224,8 @@ void testPlayfieldBoards()
     settle();
     const std::string cabinet = idOf(*window.game(), ComponentKind::Board, 1);
     const std::string playfield = idOf(*window.game(), ComponentKind::Board, 2);
-    window.applyEdit(edit::setField(*window.game(), playfield, "mount", Value::plain("playfield")));
+    // Where the boards are built in is set below, from their names.
     window.applyEdit(edit::setField(*window.game(), playfield, "busPosition", Value::integer(1)));
-    window.applyEdit(edit::setField(*window.game(), cabinet, "mount", Value::plain("cabinet")));
     window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", Value::integer(2)));
     Value rs485 = Value::map();
     rs485.set("master", Value::plain("usb"));
@@ -1243,6 +1242,8 @@ void testPlayfieldBoards()
                hardware->text().contains(QLatin1String("close JP2")),
            "the form links the hardware and says to terminate the last board: " +
                (hardware ? hardware->text().toStdString() : std::string("none")));
+    window.applyEdit(edit::setField(*window.game(), cabinet, "mount", Value::plain("cabinet")));
+    settle();
     auto* mount = qobject_cast<QComboBox*>(window.editor()->fieldWidget("mount"));
     expect(mount && mount->findText(QStringLiteral("Under the playfield")) >= 0,
            "where it is built in, in words");
@@ -1309,6 +1310,30 @@ void testPlayfieldBoards()
     page->setShow(app::PlayfieldPage::Show::Boards);
     app::PlayfieldCanvas* canvas = page->canvas();
     canvas->resize(400, 800);
+    // Board 2 is built in nowhere yet: its name suggests the playfield, a step takes it.
+    expect(!page->suggestButton()->isHidden() &&
+               page->busNotes()->text().contains(QLatin1String("No board is built in under the playfield yet")),
+           "no board under the playfield yet, and a suggestion for it");
+    page->takeSuggestedMounts();
+    settle();
+    expect(model::boardMount(*window.game()->find(playfield)) == model::BoardMount::Playfield &&
+               model::boardMount(*window.game()->find(cabinet)) == model::BoardMount::Cabinet,
+           "Playfield 2 is under the playfield now, the cabinet's board stays");
+    window.undo();
+    settle();
+    expect(model::boardMount(*window.game()->find(playfield)) == model::BoardMount::Unknown,
+           "one step, undone");
+    // Undo builds the page again.
+    page = nullptr;
+    for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+        if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+            page = candidate;
+        }
+    }
+    expect(page != nullptr, "the playfield page after undo");
+    canvas = page->canvas();
+    canvas->resize(400, 800);
+    page->setShow(app::PlayfieldPage::Show::Boards);
     // From below, no art: plain plywood until the table gives holes and inserts.
     expect(canvas->picture().toImage().pixelColor(50, 200) == app::plywoodColor() &&
                !page->undersideButton()->isHidden(),
@@ -1325,6 +1350,8 @@ void testPlayfieldBoards()
     page->selectDevice(playfield);
     Q_EMIT canvas->placeRequested(0.3, 0.6);
     settle();
+    expect(model::boardMount(*window.game()->find(playfield)) == model::BoardMount::Playfield,
+           "a board built in nowhere is under the playfield once placed there");
     std::optional<model::UndersidePlacement> at = model::undersidePlacement(*window.game()->find(playfield));
     expect(at && std::abs(at->x - 0.3) < 1e-3 && std::abs(at->y - 0.4) < 1e-3 && at->rotation == 0,
            "placed where clicked, as a playfield position");
@@ -1397,6 +1424,28 @@ void testPlayfieldBoards()
                offered.end(),
            "and not offered as a picture of its own");
     page->setShow(app::PlayfieldPage::Show::Switches);
+
+    // The project's own table: a variant's <Table>.vpx, for its playfield or the machine's.
+    {
+        model::Game game;
+        Value fields = Value::map();
+        fields.set("title", Value::string("Lua"));
+        const std::string lua = game.add(ComponentKind::Variant, fields).id;
+        expect(!app::knownTable(game, "") && !app::knownTable(game, lua), "no table yet");
+        const std::filesystem::path vpx = folder.path() / "Table.vpx";
+        expect(io::writeTextFile(vpx, "vpx"), "a table file");
+        model::Asset table;
+        table.path = runtime::variantFilesPrefix(lua) + "Table.vpx";
+        table.sourceFile = vpx;
+        game.assets().push_back(table);
+        expect(app::knownTable(game, lua) == vpx && app::knownTable(game, "") == vpx,
+               "the variant's table, for its playfield and for the machine's it shows");
+        model::Asset own;
+        own.path = runtime::variantFilesPrefix(lua) + runtime::kPlayfieldPicture;
+        own.bytes = std::make_shared<const std::string>("png");
+        game.assets().push_back(own);
+        expect(!app::knownTable(game, ""), "not for the machine's when it has a playfield of its own");
+    }
 }
 
 void testPlayfield()

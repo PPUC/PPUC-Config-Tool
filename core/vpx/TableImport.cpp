@@ -692,14 +692,19 @@ std::optional<UnpackedTable> readUnpackedTable(const fs::path& folder, text::Mes
         if (position.x < -0.02 || position.x > 1.02 || position.y < -0.02 || position.y > 1.02) {
             continue;
         }
-        if (type == "kicker" && model::textField(part.document, "surface").empty()) {
+        if (type == "kicker") {
+            // Every kicker is a hole the ball falls into: a saucer, a scoop, a popper behind a
+            // wall (a kicker on another surface), the outhole (the drain) and the trough's. Not
+            // an autoplunger in the shooter lane, which kicks a ball lying on the playfield.
             const std::string name = lower(io::utf8FromPath(file.stem()));
-            const bool trough = name.find("drain") != std::string::npos ||
-                                name.find("trough") != std::string::npos ||
-                                name.find("release") != std::string::npos;
+            const bool plunger = name.find("autokick") != std::string::npos ||
+                                 name.find("plunger") != std::string::npos;
             const std::optional<Point> centre = pointOf(part.document.find("center"));
             const std::optional<double> radius = number(part.document, "radius");
-            if (!trough && centre && radius && *radius > 0) {
+            const Point at = centre ? Point{(centre->x - table.left) / width, (table.bottom - centre->y) / height}
+                                    : Point{-1, -1};
+            if (!plunger && centre && radius && *radius > 0 && at.x >= 0 && at.x <= 1 && at.y >= 0 &&
+                at.y <= 1) {
                 table.holes.push_back({{(centre->x - table.left) / width, (table.bottom - centre->y) / height},
                                        *radius / width});
             }

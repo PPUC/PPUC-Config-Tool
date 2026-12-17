@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -87,6 +88,42 @@ BoardMount boardMount(const Component& board)
         return BoardMount::Backbox;
     }
     return BoardMount::Unknown;
+}
+
+BoardMount suggestedMount(const Component& board)
+{
+    std::string name = textField(board.fields, "description");
+    std::transform(name.begin(), name.end(), name.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    auto has = [&name](std::initializer_list<const char*> words) {
+        return std::any_of(words.begin(), words.end(),
+                           [&name](const char* word) { return name.find(word) != std::string::npos; });
+    };
+    if (has({"playfield", "spielfeld"})) {
+        return BoardMount::Playfield;
+    }
+    if (has({"cabinet", "kabinett", "gehäuse"})) {
+        return BoardMount::Cabinet;
+    }
+    if (has({"backbox", "head", "kopf"})) {
+        return BoardMount::Backbox;
+    }
+    return BoardMount::Unknown;
+}
+
+std::string_view mountValue(BoardMount mount)
+{
+    switch (mount) {
+    case BoardMount::Playfield:
+        return "playfield";
+    case BoardMount::Cabinet:
+        return "cabinet";
+    case BoardMount::Backbox:
+        return "backbox";
+    case BoardMount::Unknown:
+        break;
+    }
+    return {};
 }
 
 std::optional<int> busPosition(const Component& board)

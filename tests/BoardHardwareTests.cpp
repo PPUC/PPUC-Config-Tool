@@ -249,8 +249,27 @@ void testShownFields()
     expect(!model::fieldShown(*trigger, effect), "a trigger's number only with its source");
 }
 
+void testSuggestedMount()
+{
+    model::Game game;
+    auto named = [&game](const char* name) -> const Component& {
+        Value fields = Value::map();
+        fields.set("description", Value::string(name));
+        return game.add(ComponentKind::Board, std::move(fields));
+    };
+    expect(model::suggestedMount(named("Playfield 2")) == model::BoardMount::Playfield &&
+               model::suggestedMount(named("Cabinet 1")) == model::BoardMount::Cabinet &&
+               model::suggestedMount(named("Head")) == model::BoardMount::Backbox &&
+               model::suggestedMount(named("Board 7")) == model::BoardMount::Unknown,
+           "a board's likely mount by its name");
+    expect(model::mountValue(model::BoardMount::Cabinet) == "cabinet" &&
+               model::mountValue(model::BoardMount::Unknown).empty(),
+           "and its field's value");
+}
+
 void runBoardHardwareTests()
 {
+    testSuggestedMount();
     testShownFields();
     testHardware();
     testPlacement();

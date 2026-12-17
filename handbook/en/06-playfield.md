@@ -105,14 +105,21 @@ device's position.
 it lying under the playfield, and the boards built in under it are drawn in their size.
 
 - **No art from below:** the plywood with its holes and its inserts, as it looks under the
-  playfield. `From VPX Table...` takes it with the picture; `Underside from VPX Table...` (shown
-  with the boards) takes only it, nothing else of the table. The inserts are the table's insert
-  lights, the holes where its picture is transparent and its kickers on the playfield (not the
-  trough's, not those on ramps). Without a table, plain plywood.
-
+  playfield. `From VPX Table...` takes it with the picture. When the project has the table
+  already (a variant's `.vpx` in its table folder), `Draw Underside` takes it from there without
+  asking; `Underside from VPX Table...` from another table. Neither takes anything else of the
+  table, the positions least of all. Without a table, plain plywood.
+- **What the table says:** the inserts are its insert lights (their image is the playfield's,
+  or they are on a layer called Inserts), the holes where its picture is transparent and its
+  kickers (saucers, scoops, poppers behind walls, the outhole and the trough; not an
+  autoplunger). What a table has only as a 3D model, a hole cut into a primitive, a ramp's
+  opening, is not drawn.
 - **Which boards:** those whose form says `Built in: Under the playfield`. The others are in the
-  list, grey, for the bus.
-- **Placing:** choose a board in the list and click the picture; drag it to move it.
+  list, grey, for the bus. A board built in nowhere yet shows where its name suggests it is
+  (`Playfield 2`: likely under the playfield); `Take Likely Mounts` sets that for all of them in
+  one step.
+- **Placing:** choose a board in the list and click the picture; drag it to move it. A board
+  built in nowhere yet is then under the playfield.
 - **Turning:** right-click it, `Turn Left (90°)`, `Turn Right (90°)`, or `Turn to an Angle...`.
   The yellow edge is the board's top as its KiCad file draws it.
 - **The size:** from the playfield's size on this page, `Playfield width (mm)` and `Playfield

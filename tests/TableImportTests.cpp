@@ -159,9 +159,11 @@ void folderTests()
               "\"surface\": \"\"}");
     writeFile(folder / "parts" / "Drain.json",
               "{\"$type\": \"kicker\", \"center\": {\"x\": 500.0, \"y\": 1990.0}, \"radius\": 25.0}");
-    writeFile(folder / "parts" / "RampKicker.json",
-              "{\"$type\": \"kicker\", \"center\": {\"x\": 700.0, \"y\": 500.0}, \"radius\": 25.0, "
-              "\"surface\": \"Ramp1\"}");
+    writeFile(folder / "parts" / "PopperBehindWall.json",
+              "{\"$type\": \"kicker\", \"center\": {\"x\": 700.0, \"y\": 500.0}, \"radius\": 28.0, "
+              "\"surface\": \"PopperWall\"}");
+    writeFile(folder / "parts" / "AutoKicker.json",
+              "{\"$type\": \"kicker\", \"center\": {\"x\": 950.0, \"y\": 1900.0}, \"radius\": 25.0}");
     writeFile(folder / "script.vbs", "Sub Nothing\r\nEnd Sub\r\n");
 
     text::Message error;
@@ -178,9 +180,13 @@ void folderTests()
     expect(table->inserts.size() == 1 && table->inserts[0].size() == 3 &&
                near(table->inserts[0][0].x, 0.48) && near(table->inserts[0][0].y, 0.51),
            "the insert's outline, as playfield positions; a GI light is none");
-    expect(table->holes.size() == 1 && near(table->holes[0].centre.x, 0.1) &&
-               near(table->holes[0].centre.y, 0.5) && near(table->holes[0].radius, 0.025),
-           "a kicker on the playfield is a hole; the drain and one on a ramp are not");
+    expect(table->holes.size() == 3, "the kickers are holes, the drain and a popper behind a wall "
+                                     "too, the autoplunger not: " + std::to_string(table->holes.size()));
+    bool saucer = false;
+    for (const vpx::UnpackedTable::Hole& hole : table->holes) {
+        saucer = saucer || (near(hole.centre.x, 0.1) && near(hole.centre.y, 0.5) && near(hole.radius, 0.025));
+    }
+    expect(saucer, "a hole at its centre, its radius a fraction of the width");
     expect(vpx::undersidePicture(runtime::kPlayfieldPicture) == "project/media/underside/playfield.png" &&
                vpx::undersidePicture(runtime::variantFilesPrefix("v1") + runtime::kPlayfieldPicture) ==
                    "project/media/underside/v1.png" &&

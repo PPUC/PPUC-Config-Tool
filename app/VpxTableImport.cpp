@@ -370,6 +370,11 @@ std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent, QString* t
     if (tableFile) {
         *tableFile = file;
     }
+    return readTableFile(parent, file);
+}
+
+std::optional<vpx::UnpackedTable> readTableFile(QWidget* parent, const QString& file)
+{
     const QString program = findVpx(loadRunSettings());
     if (program.isEmpty() || !isRunnable(program)) {
         tell(parent, VpxTableImportDialog::tr("No Visual Pinball X"),
@@ -444,6 +449,46 @@ std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent, QString* t
         }
     }
     return table;
+}
+
+std::optional<std::filesystem::path> knownTable(const model::Game& game, const std::string& variantId)
+{
+    // A variant's table: <Table>.vpx at the top of its files, kept in its table folder.
+    auto tableOf = [&game](const std::string& id) -> std::optional<std::filesystem::path> {
+        const std::string prefix = runtime::variantFilesPrefix(id);
+        for (const model::Asset& asset : game.assets()) {
+            if (asset.path.rfind(prefix, 0) != 0) {
+                continue;
+            }
+            const std::string name = asset.path.substr(prefix.size());
+            std::string lower = name;
+            std::transform(lower.begin(), lower.end(), lower.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            std::error_code code;
+            if (name.find('/') == std::string::npos && lower.size() > 4 &&
+                lower.compare(lower.size() - 4, 4, ".vpx") == 0 && !asset.sourceFile.empty() &&
+                std::filesystem::is_regular_file(asset.sourceFile, code)) {
+                return asset.sourceFile;
+            }
+        }
+        return std::nullopt;
+    };
+    if (!variantId.empty()) {
+        return tableOf(variantId);
+    }
+    // The machine's playfield: the table of a variant that shows it, one without a playfield
+    // picture of its own.
+    for (const model::Component* variant : runtime::variants(game)) {
+        const std::string own = runtime::variantFilesPrefix(variant->id) + runtime::kPlayfieldPicture;
+        const bool ownPicture = std::any_of(game.assets().begin(), game.assets().end(),
+                                            [&own](const model::Asset& a) { return a.path == own; });
+        if (!ownPicture) {
+            if (std::optional<std::filesystem::path> table = tableOf(variant->id)) {
+                return table;
+            }
+        }
+    }
+    return std::nullopt;
 }
 
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,

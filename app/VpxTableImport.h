@@ -74,6 +74,15 @@ inline constexpr int kMaxPictureHeight = 2048;
 [[nodiscard]] std::optional<vpx::UnpackedTable> chooseAndReadTable(QWidget* parent,
                                                                    QString* tableFile);
 
+// Has VPX unpack the table file and reads it, as chooseAndReadTable() after the choice.
+[[nodiscard]] std::optional<vpx::UnpackedTable> readTableFile(QWidget* parent, const QString& file);
+
+// The table the project already has for a playfield: a variant's <Table>.vpx in its table
+// folder; for the machine's playfield (empty `variantId`), the table of the first variant that
+// shows it (has no playfield picture of its own). Nothing when there is none on disk.
+[[nodiscard]] std::optional<std::filesystem::path> knownTable(const model::Game& game,
+                                                              const std::string& variantId);
+
 // The whole of From VPX Table...: choose, unpack, the dialog, the step. `picture` receives the
 // picture's path when one was taken.
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,

@@ -101,6 +101,10 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 [[nodiscard]] Command setField(const model::Game& game, const std::string& id,
                                std::string_view path, std::optional<value::Value> value);
 // An attachment of a component (a rule's Lua).
+// Several fields of one component in one step: what one setField() each, combined, cannot do,
+// since a component's change is the whole of it.
+[[nodiscard]] Command setFields(const model::Game& game, const std::string& id,
+                                const std::vector<std::pair<std::string, std::optional<value::Value>>>& values);
 [[nodiscard]] Command setAttachment(const model::Game& game, const std::string& id,
                                     const std::string& name, const std::string& text);
 // Attachments of a component in one step (a rule's blocks and the Lua made from them); steps

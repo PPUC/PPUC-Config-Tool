@@ -3866,6 +3866,18 @@
         <translation>Das Spielfeld von unten, seine Löcher und Inserts ohne das Artwork, aus einem Visual-Pinball-X-Tisch. Sonst wird nichts aus dem Tisch übernommen.</translation>
     </message>
     <message>
+        <source>Draw Underside</source>
+        <translation>Unterseite zeichnen</translation>
+    </message>
+    <message>
+        <source>Take Likely Mounts</source>
+        <translation>Vorgeschlagene Einbauorte übernehmen</translation>
+    </message>
+    <message>
+        <source>Sets Built in on the boards built in nowhere yet as their names suggest (Playfield, Cabinet, Backbox), in one step.</source>
+        <translation>Setzt „Eingebaut“ bei den Boards ohne Einbauort so, wie ihre Namen es nahelegen (Playfield, Cabinet, Backbox), in einem Schritt.</translation>
+    </message>
+    <message>
         <source>Grid</source>
         <translation>Raster</translation>
     </message>
@@ -3946,12 +3958,24 @@
         <translation>Einbauort nicht gesetzt</translation>
     </message>
     <message>
+        <source>(likely %1)</source>
+        <translation>(vermutlich %1)</translation>
+    </message>
+    <message>
         <source>bus %1</source>
         <translation>Bus %1</translation>
     </message>
     <message>
+        <source>Not built in anywhere yet: click the picture to place it under the playfield, or set Built in in its form.</source>
+        <translation>Noch nirgends eingebaut: ins Bild klicken, um es unter dem Spielfeld zu platzieren, oder „Eingebaut“ in seinem Formular setzen.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 boards under the playfield placed; %3 built in nowhere yet</source>
+        <translation>%1 von %2 Boards unter dem Spielfeld platziert; %3 noch ohne Einbauort</translation>
+    </message>
+    <message>
         <source>Set in its form where it is built in; only the boards under the playfield are placed here.</source>
-        <translation>Im Formular des Boards setzen, wo es eingebaut ist; hier werden nur die Boards unter dem Spielfeld platziert.</translation>
+        <translation type="vanished">Im Formular des Boards setzen, wo es eingebaut ist; hier werden nur die Boards unter dem Spielfeld platziert.</translation>
     </message>
     <message>
         <source>Not under the playfield: only on the bus.</source>
@@ -3990,6 +4014,14 @@
         <translation>Noch keine Löcher und Inserts: „Unterseite aus VPX-Tisch …“ zeichnet sie aus dem Tisch.</translation>
     </message>
     <message>
+        <source>No holes and inserts yet: Draw Underside takes them from %1, the project&apos;s table.</source>
+        <translation>Noch keine Löcher und Inserts: „Unterseite zeichnen“ nimmt sie aus %1, dem Tisch des Projekts.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;No board is built in under the playfield yet.&lt;/b&gt; Choose a board and click the picture: a board built in nowhere yet is then under the playfield.</source>
+        <translation>&lt;b&gt;Noch kein Board ist unter dem Spielfeld eingebaut.&lt;/b&gt; Ein Board wählen und ins Bild klicken: Ein Board ohne Einbauort ist dann unter dem Spielfeld.</translation>
+    </message>
+    <message>
         <source>Playfield %1 × %2 mm (a WPC playfield&apos;s; set the size on this page if it differs).</source>
         <translation>Spielfeld %1 × %2 mm (das eines WPC-Spielfelds; die Größe auf dieser Seite setzen, falls sie abweicht).</translation>
     </message>
@@ -3999,7 +4031,7 @@
     </message>
     <message>
         <source>%1 of %2 boards under the playfield placed</source>
-        <translation>%1 von %2 Boards unter dem Spielfeld platziert</translation>
+        <translation type="vanished">%1 von %2 Boards unter dem Spielfeld platziert</translation>
     </message>
 </context>
 <context>
@@ -6445,6 +6477,10 @@
     <message>
         <source>Place %1</source>
         <translation>%1 platzieren</translation>
+    </message>
+    <message>
+        <source>Set where the boards are built in</source>
+        <translation>Einbauorte der Boards setzen</translation>
     </message>
     <message>
         <source>Playfield from below</source>

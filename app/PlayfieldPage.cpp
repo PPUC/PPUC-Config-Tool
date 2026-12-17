@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
@@ -691,6 +692,24 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         }
     });
     row->addWidget(m_undersideButton);
+    m_knownTableButton = new QPushButton(tr("Draw Underside"), this);
+    m_knownTableButton->setObjectName(QStringLiteral("playfieldUndersideKnown"));
+    m_knownTableButton->hide();
+    connect(m_knownTableButton, &QPushButton::clicked, this, [this] {
+        if (const std::optional<vpx::UnpackedTable> table = readTableFile(this, m_knownTable)) {
+            if (const std::optional<std::string> png = undersidePng(*table)) {
+                setUnderside(*png);
+            }
+        }
+    });
+    row->addWidget(m_knownTableButton);
+    m_suggestButton = new QPushButton(tr("Take Likely Mounts"), this);
+    m_suggestButton->setObjectName(QStringLiteral("playfieldSuggestMounts"));
+    m_suggestButton->setToolTip(tr("Sets Built in on the boards built in nowhere yet as their "
+                                   "names suggest (Playfield, Cabinet, Backbox), in one step."));
+    m_suggestButton->hide();
+    connect(m_suggestButton, &QPushButton::clicked, this, &PlayfieldPage::takeSuggestedMounts);
+    row->addWidget(m_suggestButton);
     m_gridBox = new QCheckBox(tr("Grid"), this);
     m_gridBox->setObjectName(QStringLiteral("playfieldGrid"));
     m_gridBox->setToolTip(tr("A grid over the playfield: columns A to J from the left, rows 1 to "
@@ -949,6 +968,8 @@ void PlayfieldPage::fill()
     m_canvas->setBoards({}, {});
     m_busNotes->hide();
     m_undersideButton->hide();
+    m_knownTableButton->hide();
+    m_suggestButton->hide();
 
     // The entries: one per number of the original game, its devices below it when it has
     // several (an insert lit by two LEDs, a jet by five); devices without a number on their own.
@@ -1342,6 +1363,16 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     // from the master through the boards in the cable's order.
     m_canvas->setMirrored(true);
     m_undersideButton->show();
+    // The table the project has for this playfield, to draw the underside from without asking.
+    const std::string pictureVariant = vpx::isPlayfieldPicture(m_picture) && m_picture != runtime::kPlayfieldPicture
+                                           ? m_picture.substr(std::string(runtime::kVariantFilesFolder).size(),
+                                                              m_picture.find('/', std::string(runtime::kVariantFilesFolder).size()) -
+                                                                  std::string(runtime::kVariantFilesFolder).size())
+                                           : std::string();
+    const std::optional<std::filesystem::path> known = knownTable(*m_game, pictureVariant);
+    m_knownTable = known ? fromUtf8(io::utf8FromPath(*known)) : QString();
+    m_knownTableButton->setVisible(!m_knownTable.isEmpty());
+    m_knownTableButton->setToolTip(m_knownTable);
     // Not the art: the playfield's plywood with its holes and inserts, or plain plywood.
     const std::string undersidePath =
         vpx::undersidePicture(vpx::isPlayfieldPicture(m_picture) ? m_picture : std::string(runtime::kPlayfieldPicture));
@@ -1385,6 +1416,8 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     QTreeWidgetItem* current = nullptr;
     int placedCount = 0;
     int underPlayfield = 0;
+    int unmounted = 0;
+    int suggestions = 0;
     for (const Component* board : m_game->ofKind(ComponentKind::Board)) {
         const Value* isVirtual = board->fields.find("virtual");
         if (isVirtual && isVirtual->toBool().value_or(false)) {
@@ -1394,6 +1427,12 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         const std::optional<int> bus = model::busPosition(*board);
         const QString name = ComponentEditor::componentLabel(*board);
         QString label = name + QStringLiteral("  ·  ") + mountText(mount);
+        const model::BoardMount suggested =
+            mount == model::BoardMount::Unknown ? model::suggestedMount(*board) : model::BoardMount::Unknown;
+        if (suggested != model::BoardMount::Unknown) {
+            label += QStringLiteral(" ") + tr("(likely %1)").arg(mountText(suggested));
+            ++suggestions;
+        }
         if (bus) {
             label += QStringLiteral("  ·  ") + tr("bus %1").arg(*bus);
         }
@@ -1403,9 +1442,12 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         if (mount != model::BoardMount::Playfield) {
             item->setForeground(0, QColor(0x90, 0x90, 0x90));
             item->setToolTip(0, mount == model::BoardMount::Unknown
-                                    ? tr("Set in its form where it is built in; only the boards "
-                                         "under the playfield are placed here.")
+                                    ? tr("Not built in anywhere yet: click the picture to place "
+                                         "it under the playfield, or set Built in in its form.")
                                     : tr("Not under the playfield: only on the bus."));
+            if (mount == model::BoardMount::Unknown) {
+                ++unmounted;
+            }
         } else {
             ++underPlayfield;
             if (!at) {
@@ -1491,9 +1533,18 @@ void PlayfieldPage::fillBoards(const std::string& selected)
 
     QStringList notes;
     if (!hasUnderside) {
-        notes << tr("No holes and inserts yet: Underside from VPX Table... draws them from the "
-                    "table.");
+        notes << (m_knownTable.isEmpty()
+                      ? tr("No holes and inserts yet: Underside from VPX Table... draws them from "
+                           "the table.")
+                      : tr("No holes and inserts yet: Draw Underside takes them from %1, the "
+                           "project's table.")
+                            .arg(QFileInfo(m_knownTable).fileName().toHtmlEscaped()));
     }
+    if (underPlayfield == 0) {
+        notes << tr("<b>No board is built in under the playfield yet.</b> Choose a board and click "
+                    "the picture: a board built in nowhere yet is then under the playfield.");
+    }
+    m_suggestButton->setVisible(suggestions > 0);
     const model::PlayfieldSize size = model::playfieldSize(*m_game);
     notes << (size.standard ? tr("Playfield %1 × %2 mm (a WPC playfield's; set the size on this "
                                  "page if it differs).")
@@ -1508,7 +1559,32 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     }
     m_busNotes->setText(notes.join(QStringLiteral("<br>")));
     m_busNotes->show();
-    m_devices->setToolTip(tr("%1 of %2 boards under the playfield placed").arg(placedCount).arg(underPlayfield));
+    m_devices->setToolTip(tr("%1 of %2 boards under the playfield placed; %3 built in nowhere yet")
+                              .arg(placedCount)
+                              .arg(underPlayfield)
+                              .arg(unmounted));
+}
+
+void PlayfieldPage::takeSuggestedMounts()
+{
+    std::vector<edit::Command> commands;
+    for (const Component* board : m_game->ofKind(ComponentKind::Board)) {
+        const Value* isVirtual = board->fields.find("virtual");
+        if ((isVirtual && isVirtual->toBool().value_or(false)) ||
+            model::boardMount(*board) != model::BoardMount::Unknown) {
+            continue;
+        }
+        const std::string_view mount = model::mountValue(model::suggestedMount(*board));
+        if (!mount.empty()) {
+            commands.push_back(edit::setField(*m_game, board->id, "mount", Value::plain(std::string(mount))));
+        }
+    }
+    if (commands.empty()) {
+        return;
+    }
+    emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Set where the boards are built in")),
+                           std::move(commands)));
+    fill();
 }
 
 bool PlayfieldPage::setUnderside(const std::string& png)
@@ -1534,8 +1610,13 @@ void PlayfieldPage::placeBoard(const std::string& id, std::optional<QPointF> pos
         return;
     }
     std::optional<Value> value;
+    std::vector<std::pair<std::string, std::optional<Value>>> fields;
     if (position) {
-        if (model::boardMount(*board) != model::BoardMount::Playfield) {
+        // A board built in nowhere yet is under the playfield once placed there; one elsewhere
+        // is not.
+        if (model::boardMount(*board) == model::BoardMount::Unknown) {
+            fields.emplace_back("mount", Value::plain("playfield"));
+        } else if (model::boardMount(*board) != model::BoardMount::Playfield) {
             return;
         }
         const std::optional<wizard::Point> playfield =
@@ -1548,11 +1629,13 @@ void PlayfieldPage::placeBoard(const std::string& id, std::optional<QPointF> pos
         at.y = std::clamp(playfield->y, 0.0, 1.0);
         value = model::undersideValue(at);
     }
-    edit::Command command = edit::setField(*m_game, id, "underside", value);
+    fields.emplace_back("underside", value);
+    const text::Message label = text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
+                                              model::kindNoun(ComponentKind::Board));
+    edit::Command command = edit::setFields(*m_game, id, fields);
     static int placing = 0;
     command.mergeKey = id + "/underside/" + std::to_string(++placing);
-    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
-                                   model::kindNoun(ComponentKind::Board)));
+    command.setLabel(label);
     emitEdit(std::move(command));
     fill();
     selectDevice(id);

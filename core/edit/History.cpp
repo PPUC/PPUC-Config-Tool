@@ -229,6 +229,21 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
         });
 }
 
+Command setFields(const Game& game, const std::string& id,
+                  const std::vector<std::pair<std::string, std::optional<Value>>>& values)
+{
+    std::string keys;
+    for (const auto& [key, value] : values) {
+        keys += (keys.empty() ? "" : ",") + key;
+    }
+    return replaceWith(game, id, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1"), keys),
+                       id + "/" + keys, [&](Component& component) {
+                           for (const auto& [key, value] : values) {
+                               model::setFieldAt(component.fields, key, value);
+                           }
+                       });
+}
+
 Command setAttachment(const Game& game, const std::string& id, const std::string& name,
                       const std::string& text)
 {

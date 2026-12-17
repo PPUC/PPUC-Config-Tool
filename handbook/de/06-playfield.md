@@ -115,15 +115,21 @@ jemand sieht, der unter dem Spielfeld liegt, und die darunter eingebauten Boards
 Größe gezeichnet.
 
 - **Kein Artwork von unten:** das Holz mit seinen Löchern und Inserts, so wie es unter dem
-  Spielfeld aussieht. `Aus VPX-Tisch …` übernimmt es mit dem Bild; `Unterseite aus VPX-Tisch …`
-  (bei den Boards) übernimmt nur das, sonst nichts aus dem Tisch. Die Inserts sind die
-  Insert-Lichter des Tischs, die Löcher die durchsichtigen Stellen seines Bilds und seine Kicker
-  auf dem Spielfeld (nicht die des Trogs, nicht die auf Rampen). Ohne Tisch: schlichtes Holz.
-
+  Spielfeld aussieht. `Aus VPX-Tisch …` übernimmt es mit dem Bild. Hat das Projekt den Tisch
+  schon (die `.vpx` einer Variante in ihrem Tisch-Ordner), nimmt `Unterseite zeichnen` ihn ohne
+  Nachfrage; `Unterseite aus VPX-Tisch …` nimmt einen anderen Tisch. Keiner von beiden übernimmt
+  sonst etwas aus dem Tisch, schon gar nicht die Positionen. Ohne Tisch: schlichtes Holz.
+- **Was der Tisch sagt:** Die Inserts sind seine Insert-Lichter (ihr Bild ist das des Spielfelds,
+  oder sie liegen auf einer Ebene namens Inserts), die Löcher die durchsichtigen Stellen seines
+  Bilds und seine Kicker (Saucers, Scoops, Popper hinter Wänden, das Outhole und der Trog; kein
+  Autoplunger). Was ein Tisch nur als 3D-Modell hat, ein in ein Primitive geschnittenes Loch,
+  die Öffnung einer Rampe, wird nicht gezeichnet.
 - **Welche Boards:** die, deren Formular `Eingebaut: Unter dem Spielfeld` sagt. Die anderen
-  stehen grau in der Liste, für den Bus.
+  stehen grau in der Liste, für den Bus. Ein Board ohne Einbauort zeigt, wo sein Name es
+  vermuten lässt (`Playfield 2`: vermutlich unter dem Spielfeld); `Vorgeschlagene Einbauorte
+  übernehmen` setzt das für alle in einem Schritt.
 - **Platzieren:** ein Board in der Liste wählen und ins Bild klicken; ziehen, um es zu
-  verschieben.
+  verschieben. Ein Board ohne Einbauort ist dann unter dem Spielfeld.
 - **Drehen:** rechtsklicken, `Links drehen (90°)`, `Rechts drehen (90°)` oder `Auf einen Winkel
   drehen …`. Die gelbe Kante ist die Oberkante des Boards, wie seine KiCad-Datei es zeichnet.
 - **Die Größe:** aus der Größe des Spielfelds auf dieser Seite, `Spielfeldbreite (mm)` und

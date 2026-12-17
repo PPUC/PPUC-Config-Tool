@@ -32,6 +32,11 @@ struct BoardHardware {
 // Project fields of a board, never written to the game folder: mount, busPosition, underside.
 enum class BoardMount { Unknown, Playfield, Cabinet, Backbox };
 [[nodiscard]] BoardMount boardMount(const Component& board);
+// Where a board whose mount is not set is likely built in, by its name: "Playfield 2" under the
+// playfield, "Cabinet" in the cabinet, "Backbox" or "Head" in the backbox; Unknown otherwise. A
+// suggestion to show, not a value the project has.
+[[nodiscard]] BoardMount suggestedMount(const Component& board);
+[[nodiscard]] std::string_view mountValue(BoardMount mount);
 // The board's place on the RS485 bus, 1 the first after the bus master; nothing when not set.
 // It is the cable's order, which need not be the board's number (its address).
 [[nodiscard]] std::optional<int> busPosition(const Component& board);
