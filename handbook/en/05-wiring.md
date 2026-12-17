@@ -77,14 +77,21 @@ exploded drawing: every board taken apart, with everything wired to it. It is dr
 same `io-boards.yaml` as `wiring.md`.
 
 - **First sheet, the overview:** the bus master, the boards in the cable's order on the RS485 bus
-  (A, B and GND), and the power supply with each board's power and ground. Each board says where
+  (A, B and GND), and the 5 V logic supply with each board's 5 V and ground. Each board says where
   it is built in, how its ADDRESS switch is set and which jumpers to close.
 - **Then a sheet per board:** every connector, from the top, with what is on it. A free one says
   `free`. Virtual boards have no sheet; there is nothing to wire.
 - **Switches** go from their connector to the switch, and from the switch to one **common
   ground**: a single rail that starts at the board's GND. No switch has a return wire of its own.
-- **Coils, lamps, flashers and motors** go from their connector (the driver) to the device, and
-  from the device to the **supply (+)** rail, the machine's power supply.
+- **Coils, flashers, motors and lamps on the high power outputs** have **two wires of their own**,
+  both back to the board: one from the output's own **+48V** terminal, one from the output (the
+  driver). On an IO_16_8_1 each output has its +48V terminal right beside it (J11.3 and J11.4 for
+  connector 17, J9.5 and J9.6 for connector 24); the sheet names them. The coil power comes into
+  the board at J11.1 (48 V in) and J11.2 (GND power), never to the coils.
+- **Never bridge** the coils' supply or return wires, not to each other and not to a common
+  rail: each coil's pair keeps its current loop small, which keeps the interference (EMI) down.
+  The drawing has no supply rail for that reason. A device on an input used as an output has
+  no +48V terminal on the board; its supply wire is drawn to its own feed.
 - **Matrices** show their column and row lines on the connectors, and a grid with each switch or
   lamp in its cell.
 - **LED strings** show every position in the order the data runs, from the first LED on.

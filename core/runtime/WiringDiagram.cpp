@@ -375,7 +375,7 @@ private:
             items.push_back(circle(290, mid - 2, 0.7, kSupply));
             items.push_back(circle(296, mid + 2, 0.7));
             lastPower = mid + 2;
-            items.push_back(label(boxRight + 2, mid - 3, "power in", 2.2));
+            items.push_back(label(boxRight + 2, mid - 3, "5 V in", 2.2));
             items.push_back(label(boxRight + 2, mid + 5.2, "GND", 2.2));
         };
         m_notes = model::busNotes(m_game);
@@ -417,7 +417,7 @@ private:
         const double railBottom = lastPower;
         items.push_back(rect(275, 32, 330, 50, "#fbeeee"));
         items.push_back(label(278, 39, "Power supply", 4, Item::Anchor::Start, true));
-        items.push_back(label(278, 45, "the boards' logic power", 2.8));
+        items.push_back(label(278, 45, "5 V logic for the boards", 2.8));
         items.push_back(line(290, 50, 290, std::max(railBottom, 50.0), kSupply, 0.5));
         items.push_back(line(296, 50, 296, std::max(railBottom, 50.0), kGround, 0.5));
 
@@ -430,8 +430,8 @@ private:
             }
         }
         items.push_back(label(kMargin, y + 2,
-                              "Common ground: every board's GND, the switches' ground and the ground of the "
-                              "coil and lamp supply are one.",
+                              "Switches share one common ground per board, from its GND. Every coil has two "
+                              "wires of its own to its own pair of terminals: never bridge them (EMI).",
                               3, Item::Anchor::Start, true));
         for (const Value& board : listOf(m_yaml, "boards")) {
             if (flag(board, "virtual")) {
@@ -481,9 +481,28 @@ private:
         int pinWireIndex = -1;
         std::string railWire;
         int railWireIndex = -1;
+        // Ground: the switches' common ground. Supply: the device's own supply wire, to its own
+        // +48V terminal beside its output where the board has one, else to its own feed.
         enum class Rail { None, Ground, Supply } rail = Rail::None;
         bool colorsKnownHere = true;
+        // The terminal on the board, where the tool knows it (J11.4).
+        std::string terminal;
+        // A +48V terminal: the output connector it belongs to.
+        int supplyOf = 0;
     };
+
+    // The terminal blocks of an IO_16_8_1's high power outputs (Hardware_IO_16_8_1, OUT8 sheet):
+    // each output has a +48V terminal of its own beside it, so that every coil is wired back and
+    // forth with its own two wires. Connector 17 is Out_1. J11.1 and J11.2 feed the 48 V in.
+    static const std::map<int, std::pair<std::string, std::string>>& io1681OutputTerminals()
+    {
+        static const std::map<int, std::pair<std::string, std::string>> terminals = {
+            {17, {"J11.3", "J11.4"}}, {18, {"J11.5", "J11.6"}}, {19, {"J10.1", "J10.2"}},
+            {20, {"J10.3", "J10.4"}}, {21, {"J10.5", "J10.6"}}, {22, {"J9.1", "J9.2"}},
+            {23, {"J9.3", "J9.4"}},   {24, {"J9.5", "J9.6"}},
+        };
+        return terminals;
+    }
 
     std::vector<Pin> pinsOf(const model::BoardType* type) const
     {
@@ -609,13 +628,26 @@ private:
         items.push_back(label(kMargin, 25, subtitle, 2.8, Item::Anchor::Start, false, kGrey));
 
         // Every connector of the board, and what is wired to it.
+        // Keyed by twice the connector, so that an output's +48V terminal comes right before it.
         std::map<int, Row> rows;
+        const bool io1681 = type && type->name == "IO_16_8_1";
         for (const Pin& pin : pinsOf(type)) {
             Row row;
             row.connector = pin.connector;
             row.pinLabel = std::to_string(pin.connector);
             row.role = pin.role;
-            rows[pin.connector] = row;
+            if (io1681 && pin.role == "out") {
+                const auto& [supply, output] = io1681OutputTerminals().at(pin.connector);
+                row.terminal = output;
+                Row plus;
+                plus.connector = pin.connector;
+                plus.pinLabel = "+48V";
+                plus.role = "+48V " + supply;
+                plus.supplyOf = pin.connector;
+                rows[2 * pin.connector - 1] = plus;
+                row.role = "out " + output;
+            }
+            rows[2 * pin.connector] = row;
         }
         auto connectorOf = [&](const Value& device) -> int {
             const std::optional<int64_t> gpio = device.find("port") ? device.find("port")->toInteger()
@@ -623,12 +655,12 @@ private:
             if (type && gpio) {
                 for (const model::BoardPin& pin : type->pins) {
                     if (pin.gpio == *gpio) {
-                        return pin.connector;
+                        return 2 * pin.connector;
                     }
                 }
             }
             // Not on a connector of the board: listed after its connectors by GPIO.
-            const int key = 1000 + static_cast<int>(gpio.value_or(0));
+            const int key = 2000 + 2 * static_cast<int>(gpio.value_or(0));
             rows[key].connector = key;
             rows[key].pinLabel = "GPIO " + std::to_string(gpio.value_or(0));
             return key;
@@ -693,7 +725,7 @@ private:
         if (switchMatrix) {
             for (const auto& [connector, which] :
                  switchMatrixLines(type ? type->name : typeName, matrixRows(*switchMatrix))) {
-                Row& row = rows[connector];
+                Row& row = rows[2 * connector];
                 row.what = std::string("Switch matrix ") + (which.first ? "column " : "row ") +
                            std::to_string(which.second + 1) + (which.first ? " (strobe)" : " (return)");
                 row.id = m_switchMatrixId;
@@ -704,7 +736,7 @@ private:
         if (lampMatrix) {
             for (const auto& [connector, which] :
                  lampMatrixLines(type ? type->name : typeName, matrixRows(*lampMatrix))) {
-                Row& row = rows[connector];
+                Row& row = rows[2 * connector];
                 row.what = std::string("Lamp matrix ") + (which.first ? "column " : "row ") +
                            std::to_string(which.second + 1) + (which.first ? " (high side)" : " (low side)");
                 row.id = m_lampMatrixId;
@@ -713,25 +745,24 @@ private:
         }
 
         // The board on the left, its connectors on its right edge; the devices in a column; the
-        // switches' common ground and the outputs' supply as rails on the right.
+        // switches' common ground as a rail on the right. An output has no rail: its two wires
+        // go to its own two terminals.
         const double top = 36;
         const double boardLeft = kMargin + 4;
         const double boardRight = 62;
         const double deviceLeft = 135;
         const double deviceRight = 225;
         const double groundX = 290;
-        const double supplyX = 340;
-        const double count = static_cast<double>(rows.size()) + 1;
+        const double feedX = 255;
+        const double count = static_cast<double>(rows.size()) + 1 + (io1681 ? 2 : 0);
         const double bottom = top + (count - 1) * kRow + 4;
         items.push_back(rect(boardLeft, top - 4, boardRight, bottom, "#e8f1e4", kInk, 0.5));
         items.push_back(label((boardLeft + boardRight) / 2, top - 6, type ? type->name : "board", 3,
                               Item::Anchor::Middle, true));
         items.push_back(label(deviceLeft, top - 6, "Wired to it", 3, Item::Anchor::Start, true));
         bool anySwitch = false;
-        bool anySupply = false;
-        double firstSupply = 0;
+        bool anyOutput = false;
         double lastSwitch = 0;
-        double lastSupply = 0;
         // The board's own ground terminal first, so that the switches' common ground runs from it
         // down to the last switch and crosses no output's wire.
         const double groundY = top;
@@ -739,7 +770,18 @@ private:
         items.push_back(circle(boardRight - 2.5, groundY, 1));
         double y = top + kRow;
         for (const auto& [key, row] : rows) {
-            (void)key;
+            if (row.supplyOf) {
+                // An output's own +48V terminal: wired when its output is, with the output's
+                // supply wire (drawn with the output, below).
+                const auto output = rows.find(key + 1);
+                const bool used = output != rows.end() && !output->second.what.empty();
+                items.push_back(label(boardRight - 6, y + 1, row.pinLabel, 2.4, Item::Anchor::End, used,
+                                      used ? kSupply : kGrey));
+                items.push_back(label(boardLeft + 2, y + 1, row.role, 2.2, Item::Anchor::Start, false, kGrey));
+                items.push_back(circle(boardRight - 2.5, y, 1, used ? kSupply : "#ffffff"));
+                y += kRow;
+                continue;
+            }
             const bool used = !row.what.empty();
             items.push_back(label(boardRight - 6, y + 1, row.pinLabel, 2.8, Item::Anchor::End, used));
             items.push_back(label(boardLeft + 2, y + 1, row.role, 2.2, Item::Anchor::Start, false, kGrey));
@@ -755,10 +797,18 @@ private:
                 // A matrix line's color, from its switches: shown, but entered on the switches.
                 items.back().componentId.clear();
             }
-            Item box = rect(deviceLeft, y - 2.8, deviceRight, y + 2.8, "#ffffff");
+            // An output beside its own +48V terminal: the device spans both rows, the supply wire
+            // from the terminal above, the driver's from the output.
+            const auto above = rows.find(key - 1);
+            const bool paired = row.rail == Row::Rail::Supply && above != rows.end() &&
+                                above->second.supplyOf == row.connector;
+            if (paired) {
+                wire(sheet, boardRight - 1.5, deviceLeft, y - kRow, row.railWire, row.id, row.railWireIndex);
+            }
+            Item box = rect(deviceLeft, y - 2.8 - (paired ? kRow : 0), deviceRight, y + 2.8, "#ffffff");
             box.componentId = row.id;
             items.push_back(box);
-            Item what = label(deviceLeft + 1.5, y + 1, row.what, 2.7);
+            Item what = label(deviceLeft + 1.5, y + 1 - (paired ? kRow / 2 : 0), row.what, 2.7);
             what.componentId = row.id;
             items.push_back(what);
             if (row.rail == Row::Rail::Ground) {
@@ -766,13 +816,15 @@ private:
                 items.push_back(circle(groundX, y, 0.8));
                 lastSwitch = y;
                 anySwitch = true;
-            } else if (row.rail == Row::Rail::Supply) {
-                wire(sheet, deviceRight, supplyX, y, row.railWire, row.id, row.railWireIndex);
-                items.push_back(circle(supplyX, y, 0.8, kSupply));
-                firstSupply = anySupply ? firstSupply : y;
-                lastSupply = y;
-                anySupply = true;
+            } else if (row.rail == Row::Rail::Supply && !paired) {
+                // No supply terminal of its own on the board (an input used as an output): the
+                // device's supply wire goes to its own feed, bridged with no other device.
+                wire(sheet, deviceRight, feedX, y, row.railWire, row.id, row.railWireIndex);
+                items.push_back(circle(feedX, y, 0.8, kSupply));
+                items.push_back(label(feedX + 2, y + 1, "+ its own supply wire", 2.4, Item::Anchor::Start,
+                                      false, kSupply));
             }
+            anyOutput = anyOutput || row.rail == Row::Rail::Supply;
             y += kRow;
         }
         if (anySwitch) {
@@ -784,14 +836,34 @@ private:
             items.push_back(line(boardRight - 1.5, groundY, boardRight + 20, groundY, kGround, 0.8));
             items.push_back(label(boardRight + 22, groundY + 1, "to the machine's ground", 2.4));
         }
-        if (anySupply) {
-            items.push_back(line(supplyX, firstSupply, supplyX, lastSupply + 4, kSupply, 0.8));
-            items.push_back(label(supplyX + 2, firstSupply - 4, "Supply (+)", 3, Item::Anchor::Start, true,
-                                  kSupply));
-            items.push_back(label(supplyX + 2, firstSupply - 0.8, "from the machine's", 2.4));
-            items.push_back(label(supplyX + 2, firstSupply + 2.6, "power supply", 2.4));
+        if (io1681) {
+            // The coils' power comes into the board, not to the coils: 48 V nominal, up to 60 V.
+            items.push_back(label(boardRight - 6, y + 1, "48V in", 2.8, Item::Anchor::End, true, kSupply));
+            items.push_back(label(boardLeft + 2, y + 1, "J11.1", 2.2, Item::Anchor::Start, false, kGrey));
+            items.push_back(circle(boardRight - 2.5, y, 1, kSupply));
+            items.push_back(line(boardRight - 1.5, y, deviceLeft, y, kSupply, 0.8));
+            items.push_back(label(boardRight - 6, y + kRow + 1, "GND pwr", 2.8, Item::Anchor::End, true));
+            items.push_back(label(boardLeft + 2, y + kRow + 1, "J11.2", 2.2, Item::Anchor::Start, false, kGrey));
+            items.push_back(circle(boardRight - 2.5, y + kRow, 1));
+            items.push_back(line(boardRight - 1.5, y + kRow, deviceLeft, y + kRow, kGround, 0.8));
+            items.push_back(rect(deviceLeft, y - 2.8, deviceRight, y + kRow + 2.8, "#fbeeee"));
+            items.push_back(label(deviceLeft + 1.5, y + 1, "Coil power supply, 48 V (up to 60 V)", 2.7,
+                                  Item::Anchor::Start, true));
+            items.push_back(label(deviceLeft + 1.5, y + kRow + 1, "feeds the board's +48V terminals", 2.4));
+            y += 2 * kRow;
         }
         y += 5;
+        if (anyOutput) {
+            items.push_back(label(kMargin, y,
+                                  "Every coil, flasher and motor has two wires of its own, both back to its "
+                                  "own terminals on the board (+48V and its output).",
+                                  2.8, Item::Anchor::Start, true, kWarn));
+            items.push_back(label(kMargin, y + 4.5,
+                                  "Never bridge their supplies or returns between devices: the pairs keep the "
+                                  "current loops small, against interference (EMI).",
+                                  2.8, Item::Anchor::Start, true, kWarn));
+            y += 11;
+        }
 
         items.push_back(label(kMargin, y,
                               "Wire colors as the manual writes them, base color first. A blank "

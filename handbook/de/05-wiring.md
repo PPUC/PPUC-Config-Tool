@@ -83,15 +83,24 @@ Verkabelung als Explosionszeichnung: jedes Board für sich, mit allem, was daran
 ist. Er wird aus derselben `io-boards.yaml` gezeichnet wie `wiring.md`.
 
 - **Erstes Blatt, die Übersicht:** der Bus-Master, die Boards in der Reihenfolge des Kabels am
-  RS485-Bus (A, B und GND), dazu das Netzteil mit Versorgung und Masse jedes Boards. Jedes Board
+  RS485-Bus (A, B und GND), dazu die 5-V-Logikversorgung mit 5 V und Masse jedes Boards. Jedes Board
   sagt, wo es eingebaut ist, wie sein ADDRESS-Schalter steht und welche Jumper zu schließen sind.
 - **Dann ein Blatt pro Board:** jeder Anschluss von oben nach unten, mit dem, was daran hängt.
   Ein freier sagt `free`. Virtuelle Boards haben kein Blatt; da ist nichts zu verkabeln.
 - **Schalter** gehen vom Anschluss zum Schalter und vom Schalter auf eine **gemeinsame Masse**:
   eine einzige Schiene, die an GND des Boards beginnt. Kein Schalter hat ein eigenes
   Rückleitungskabel.
-- **Spulen, Lampen, Flasher und Motoren** gehen vom Anschluss (dem Treiber) zum Gerät und vom
-  Gerät auf die Schiene **Versorgung (+)**, das Netzteil der Maschine.
+- **Spulen, Flasher, Motoren und Lampen an den Leistungsausgängen** haben **zwei eigene
+  Kabel**, beide zurück zum Board: eines vom eigenen **+48V**-Anschluss des Ausgangs, eines vom
+  Ausgang selbst (dem Treiber). Auf einem IO_16_8_1 liegt der +48V-Anschluss jedes Ausgangs
+  direkt daneben (J11.3 und J11.4 für Anschluss 17, J9.5 und J9.6 für Anschluss 24); das Blatt
+  nennt sie. Die Spulenspannung kommt an J11.1 (48 V in) und J11.2 (GND power) ins Board, nie an
+  die Spulen.
+- **Niemals brücken:** Versorgungs- und Rückleitungen der Spulen werden weder untereinander noch
+  auf eine gemeinsame Schiene gebrückt. Das eigene Kabelpaar jeder Spule hält ihre Stromschleife
+  klein und damit die Störungen (EMV). Deshalb hat die Zeichnung keine Versorgungsschiene. Ein
+  Gerät an einem Eingang, der als Ausgang dient, hat keinen +48V-Anschluss am Board; sein
+  Versorgungskabel ist zu seiner eigenen Einspeisung gezeichnet.
 - **Matrizen** zeigen ihre Spalten- und Zeilenleitungen an den Anschlüssen und ein Raster mit
   jedem Schalter oder jeder Lampe in ihrem Feld.
 - **LED-Strings** zeigen jede Position in der Reihenfolge, in der die Daten laufen, ab der ersten

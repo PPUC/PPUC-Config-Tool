@@ -1,5 +1,6 @@
 // wiring.md: what is on which connector of which board, as config-tool's WiringDocument wrote it.
 
+#include <algorithm>
 #include <string>
 
 #include "TestSupport.h"
@@ -238,14 +239,38 @@ void diagram()
     std::vector<runtime::DiagramSheet> sheets = runtime::wiringDiagram(game);
     // The overview, boards 1 and 2; the virtual board 6 has nothing to wire.
     expect(sheets.size() == 3, "an overview and a sheet per real board: " + std::to_string(sheets.size()));
-    expect(findText(sheets[0], "Wiring: minimal") && findText(sheets[0], "Common ground"),
-           "the overview says the grounds are one");
+    expect(findText(sheets[0], "Wiring: minimal") && findText(sheets[0], "one common ground per board") &&
+               findText(sheets[0], "never bridge them"),
+           "the overview says the switches share a ground and the coils are never bridged");
     expect(findText(sheets[0], "is virtual"), "and that the virtual board is not wired");
     expect(findText(sheets[0], "Not placed on the bus yet"), "boards without a bus place are named");
     const runtime::DiagramSheet& cabinet = sheets[1];
     expect(cabinet.title == "Board 1" && findText(cabinet, "Switch 22  Coin Door Closed"),
            "switch 22 on board 1");
     expect(findText(cabinet, "Common ground"), "the switches share a ground rail");
+    // A coil has two wires of its own, both from its own pair of terminals on the board: the
+    // IO_16_8_1's +48V beside its output (J11.3 and J11.4 for connector 17); never a supply rail
+    // the coils share.
+    const std::string knocker = idOf(game, ComponentKind::Output, 7);
+    std::vector<const runtime::DiagramItem*> coilWires;
+    for (const runtime::DiagramItem& item : cabinet.items) {
+        if (item.kind == runtime::DiagramItem::Kind::Wire && item.componentId == knocker) {
+            coilWires.push_back(&item);
+        }
+    }
+    std::sort(coilWires.begin(), coilWires.end(),
+              [](const runtime::DiagramItem* a, const runtime::DiagramItem* b) { return a->wire < b->wire; });
+    expect(coilWires.size() == 2 && coilWires[0]->wire == 0 && coilWires[1]->wire == 1 &&
+               coilWires[0]->x1 == coilWires[1]->x1 && coilWires[0]->x2 == coilWires[1]->x2 &&
+               coilWires[0]->y1 < coilWires[1]->y1,
+           "the knocker's supply and driver wires both run from the board to it");
+    expect(findText(cabinet, "+48V J11.3") && findText(cabinet, "out J11.4"),
+           "from its own +48V terminal and its output");
+    expect(findText(cabinet, "48V in") && findText(cabinet, "never bridge") == nullptr &&
+               findText(cabinet, "Never bridge"),
+           "the 48 V feed comes into the board, and the sheet says not to bridge the coils");
+    expect(!findText(cabinet, "Supply (+)") && !findText(cabinet, "own supply wire"),
+           "there is no supply rail");
     // Every connector of an IO_16_8_1, free or not.
     expect(findText(cabinet, "free") != nullptr, "free connectors are drawn");
 

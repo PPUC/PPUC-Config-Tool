@@ -12,8 +12,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 - The wiring as an exploded drawing: `File -> Wiring Diagram...` (and a button on the Wiring
   page) draws the bus and the power between the boards, then every board with each connector
-  and what is wired to it, in the wires' colors. The switches share one common ground rail, the
-  outputs one supply rail; matrices are a grid, LED strings a chain. A wire without a color is
+  and what is wired to it, in the wires' colors. The switches share one common ground rail; every
+  coil has its own two wires back to its own pair of terminals (on an IO_16_8_1 the +48V beside
+  each output, J9 to J11), never bridged, against interference; the 48 V feed comes into the
+  board. Matrices are a grid, LED strings a chain. A wire without a color is
   a blank: click it to enter the color on the device. Per variant; exported as a PDF of one page
   per sheet or as SVG, and on the command line with `ppuc-config wiring-diagram`.
 
