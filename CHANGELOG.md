@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A project folder that was moved away is passed over at the next start, and the status bar
+  names it; it was imported as a game folder and said only "no io-boards.yaml in the folder".
+
 - A VPX table is imported for real: `Choose...` copies it into the project (`tables/vpx-tables/`,
   ignored by git like all of `tables/`) or references it where it is; a reference can be copied
   in later. Save As takes the project's copies along and offers to embed a copy of each table

@@ -256,7 +256,9 @@ Projekts schließt das aktive Projekt und nimmt es aus dem Baum, nachdem es nach
 
 Die Projektdateien, die beim Beenden offen sind, öffnet das Tool beim nächsten Start wieder, das
 aktive wieder aktiv. Ein importiertes oder neues Spiel, das nie gespeichert wurde, hat noch keine
-Datei; beim Beenden wird gefragt, ob es gespeichert werden soll.
+Datei; beim Beenden wird gefragt, ob es gespeichert werden soll. Ein Projektordner, der nicht
+mehr dort ist (in den Unterordner eines Repositorys verschoben), wird nicht wieder geöffnet; die
+Statusleiste nennt ihn.
 
 ## Import aus config-tool
 

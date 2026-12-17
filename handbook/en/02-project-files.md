@@ -240,7 +240,9 @@ the active project and takes it out of the tree, after asking about unsaved chan
 
 The project files open when the tool is quit are opened again at its next start, the active one
 active again. A game that was imported or made new and never saved has no file yet; quitting
-asks whether to save it.
+asks whether to save it. A project folder that is no
+longer where it was (moved into a repository's subfolder) is not opened again; the status bar
+names it.
 
 ## Importing from config-tool
 

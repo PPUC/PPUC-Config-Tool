@@ -3481,6 +3481,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Tischpaket exportieren</translation>
     </message>
     <message>
+        <source>Not opened again, no project there any more: %1</source>
+        <translation>Nicht wieder geöffnet, dort ist kein Projekt mehr: %1</translation>
+    </message>
+    <message>
         <source>Boards</source>
         <translation>Boards</translation>
     </message>

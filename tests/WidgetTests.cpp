@@ -43,7 +43,9 @@
 #include <QTableWidget>
 #include <QToolButton>
 #include <QSplitter>
+#include <QMessageBox>
 #include <QSettings>
+#include <QStatusBar>
 #include <QSpinBox>
 #include <QTreeWidget>
 
@@ -4247,6 +4249,32 @@ void testSeveralProjects()
         next.setSessionEnabled(true);
         next.restoreSession();
         expect(next.projectCount() == 1, "the closed one is not opened again");
+    }
+    // A project folder moved away (into a repository's subfolder): what is left at the old
+    // place is no project, and the next start passes over it instead of importing it as a game
+    // folder that has no io-boards.yaml.
+    {
+        test::TemporaryFolder moved;
+        expect(io::writeTextFile(moved.path() / "README.md", "# A repository\n"), "written");
+        QSettings settings;
+        const QVariant before = settings.value(QStringLiteral("session/projects"));
+        settings.setValue(QStringLiteral("session/projects"),
+                          QStringList{QString::fromStdString(moved.path().string())});
+        app::MainWindow next;
+        next.setSessionEnabled(true);
+        next.restoreSession();
+        settle();
+        bool complained = false;
+        for (const QMessageBox* box : next.findChildren<QMessageBox*>()) {
+            complained = complained || box->isVisible();
+        }
+        expect(next.projectCount() == 0 && !complained &&
+                   next.statusBar()->currentMessage().contains(
+                       QString::fromStdString(moved.path().filename().string())),
+               "a project folder moved away is passed over, and the status bar names it");
+        expect(settings.value(QStringLiteral("session/projects")).toStringList().isEmpty(),
+               "and forgotten");
+        settings.setValue(QStringLiteral("session/projects"), before);
     }
     expect(window.closeProject(0, false) && window.projectCount() == 0 && !window.game() &&
                window.tree()->topLevelItemCount() == 0,

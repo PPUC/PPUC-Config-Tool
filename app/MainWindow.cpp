@@ -2720,8 +2720,16 @@ void MainWindow::restoreSession()
     const QStringList paths = settings.value(kSessionProjectsKey).toStringList();
     const int active = settings.value(kSessionActiveKey, -1).toInt();
     int activeIndex = -1;
+    QStringList gone;
     for (int i = 0; i < paths.size(); ++i) {
-        if (!QFileInfo::exists(paths.at(i))) {
+        // Only projects are remembered. A folder that is no project any more was moved away (into
+        // a repository's subfolder, say): opening what is left there would import it as a game
+        // folder and say it has no io-boards.yaml, without naming the project that went.
+        const QFileInfo remembered(paths.at(i));
+        const QString manifest =
+            QDir(paths.at(i)).filePath(QStringLiteral("project/manifest.json"));
+        if (!remembered.exists() || (remembered.isDir() && !QFileInfo::exists(manifest))) {
+            gone << QDir::toNativeSeparators(paths.at(i));
             continue;
         }
         if (openPath(paths.at(i)) && i == active) {
@@ -2730,6 +2738,11 @@ void MainWindow::restoreSession()
     }
     if (activeIndex >= 0) {
         activateProject(activeIndex);
+    }
+    if (!gone.isEmpty()) {
+        statusBar()->showMessage(tr("Not opened again, no project there any more: %1")
+                                     .arg(gone.join(QStringLiteral(", "))),
+                                 15000);
     }
     saveSession();
 }
