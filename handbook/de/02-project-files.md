@@ -55,7 +55,9 @@ lesbarer Diff erscheint und eine Regel eine eigene `.lua`-Datei in `project/rule
 
 - `Datei -> Als Projektordner speichern...` speichert in einen leeren Ordner oder erneut in einen
   Projektordner. `Speichern` schreibt danach in den Ordner.
-- `Datei -> Projektordner öffnen...` öffnet ihn (den Ordner mit `project/manifest.json`).
+- `Datei -> Projektordner öffnen...` öffnet ihn (den Ordner mit `project/manifest.json`), oder
+  den einen Projektordner direkt im gewählten Ordner: Ein Spiel-Repository mit seinem Projekt in
+  einem Unterordner (`PPUC_Game_Congo/Congo`) öffnet sich mit der Wahl des Repositorys.
 - Das Tool erkennt seine eigenen Dateien an der Liste in `project/manifest.json` und nimmt alles in
   `project/media/` ebenfalls als Teil des Projekts (ein Handbuch oder eine Datei einer Variante, von
   Hand oder per Skript dort abgelegt). Alles andere im Ordner bleibt unberührt: README und Werkzeuge eines Repositorys, `.git`, versteckte Dateien. Was

@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `File -> Open Project Folder...` takes a game repository too and opens the one project
+  folder in it (`PPUC_Game_Congo` opens `PPUC_Game_Congo/Congo`).
+
 - A project folder that was moved away is passed over at the next start, and the status bar
   names it; it was imported as a game folder and said only "no io-boards.yaml in the folder".
 

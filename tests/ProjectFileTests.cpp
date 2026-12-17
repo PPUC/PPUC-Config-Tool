@@ -243,6 +243,21 @@ void testProjectFolder()
                opened.components().size() == imported.components().size() &&
                opened.assets().size() == imported.assets().size(),
            "it opens as the project it is");
+
+    // A game repository holds its project one folder down, beside its README and tools: choosing
+    // the repository opens the project in it.
+    const std::filesystem::path repository = folder.path() / "repo";
+    std::filesystem::create_directories(repository / "bootstrap");
+    expect(io::writeTextFile(repository / "README.md", "# A game\n"), "written");
+    expect(project::projectFolderIn(project) == project, "a project folder is itself");
+    expect(project::projectFolderIn(repository) == project,
+           "a repository's one project folder is found below it");
+    expect(!project::projectFolderIn(repository / "bootstrap"), "a folder without one has none");
+    std::filesystem::create_directories(repository / "second" / "project");
+    expect(io::writeTextFile(repository / "second" / "project" / "manifest.json", "{}"),
+           "written");
+    expect(!project::projectFolderIn(repository), "two below it: no guess");
+    std::filesystem::remove_all(repository / "second");
     for (std::size_t i = 0; i < opened.components().size(); ++i) {
         expect(opened.components()[i].fields == imported.components()[i].fields &&
                    opened.components()[i].attachments == imported.components()[i].attachments,

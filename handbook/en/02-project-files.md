@@ -54,7 +54,9 @@ is a `.lua` file of its own in `project/rules/`.
 
 - `File -> Save As Project Folder...` saves into an empty folder, or into a project folder again.
   `Save` then writes into the folder.
-- `File -> Open Project Folder...` opens it (the folder with `project/manifest.json`).
+- `File -> Open Project Folder...` opens it (the folder with `project/manifest.json`), or the
+  one project folder right inside the folder chosen: a game repository with its project in a
+  subfolder (`PPUC_Game_Congo/Congo`) opens by choosing the repository.
 - The tool knows its own files by the list in `project/manifest.json`, and takes everything in
   `project/media/` as the project's too (a manual or a variant's file added there by hand or by a
   script). Everything else in the folder is left alone: a repository's README and tools, `.git`, hidden files. What the project no

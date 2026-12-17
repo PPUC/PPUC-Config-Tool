@@ -723,6 +723,25 @@ void ExportResult::addIssue(text::Message message)
     addResultIssue(*this, std::move(message));
 }
 
+std::optional<std::filesystem::path> projectFolderIn(const std::filesystem::path& folder)
+{
+    std::error_code code;
+    if (std::filesystem::is_regular_file(folder / kManifest, code)) {
+        return folder;
+    }
+    std::optional<std::filesystem::path> found;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, code)) {
+        if (entry.is_directory(code) &&
+            std::filesystem::is_regular_file(entry.path() / kManifest, code)) {
+            if (found) {
+                return std::nullopt;
+            }
+            found = entry.path();
+        }
+    }
+    return found;
+}
+
 bool hasProjectExtension(const std::filesystem::path& path)
 {
     std::string extension = path.extension().string();

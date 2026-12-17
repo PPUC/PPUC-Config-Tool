@@ -1474,14 +1474,16 @@ void MainWindow::openProjectFolder()
     if (path.isEmpty()) {
         return;
     }
-    if (!QFileInfo::exists(QDir(path).filePath(QStringLiteral("project/manifest.json")))) {
+    // A game repository (PPUC_Game_Congo) holds its project one folder down (Congo/).
+    const std::optional<std::filesystem::path> project = project::projectFolderIn(toPath(path));
+    if (!project) {
         QMessageBox::warning(this, tr("Cannot Open"),
-                             tr("%1 is no project folder. A game folder is imported with "
-                                "File -> Import Game Folder.")
+                             tr("%1 is no project folder, and holds none. A game folder is "
+                                "imported with File -> Import Game Folder.")
                                  .arg(QDir::toNativeSeparators(path)));
         return;
     }
-    openPath(path);
+    openPath(fromPath(*project));
 }
 
 void MainWindow::importGameFolder()

@@ -141,6 +141,12 @@ ExportResult exportForDistribution(const model::Game& game, const std::filesyste
 
 [[nodiscard]] bool hasProjectExtension(const std::filesystem::path& path);
 
+// The project folder a chosen folder means: the folder itself when it holds project/, else the
+// one folder right below it that does (a game repository: PPUC_Game_Congo/Congo). Nothing when
+// there is none, or more than one below it.
+[[nodiscard]] std::optional<std::filesystem::path>
+projectFolderIn(const std::filesystem::path& folder);
+
 // What a project looks like on disk, to notice that another program changed it since it was
 // opened or saved (Claude Code, git, ppuc-config, an editor): for a project file its size and
 // time, for a project folder the name, size and time of every file under project/. Empty when

@@ -3018,7 +3018,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>%1 is no project folder. A game folder is imported with File -&gt; Import Game Folder.</source>
-        <translation>%1 ist kein Projektordner. Einen Spielordner importiert Datei -&gt; Spielordner importieren.</translation>
+        <translation type="vanished">%1 ist kein Projektordner. Einen Spielordner importiert Datei -&gt; Spielordner importieren.</translation>
     </message>
     <message>
         <source>Import Game Folder (the folder with io-boards.yaml)</source>
@@ -3427,6 +3427,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Choose the Visual Pinball X Table</source>
         <translation>Tisch für Visual Pinball X wählen</translation>
+    </message>
+    <message>
+        <source>%1 is no project folder, and holds none. A game folder is imported with File -&gt; Import Game Folder.</source>
+        <translation>%1 ist kein Projektordner und enthält keinen. Einen Spielordner importiert Datei -&gt; Spielordner importieren.</translation>
     </message>
     <message>
         <source>Not found: choose ppuc-pinmame</source>
