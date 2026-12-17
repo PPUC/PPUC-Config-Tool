@@ -69,3 +69,44 @@ it, and for all boards together above the wiring here, the tool says what to set
 
 The jumpers and sizes are from the boards' KiCad files at github.com/PPUC (the outline on
 Edge.Cuts; the terminal blocks stand a little over it).
+
+## The wiring diagram
+
+`File -> Wiring Diagram...`, or `Wiring Diagram...` on this page, draws the wiring as an
+exploded drawing: every board taken apart, with everything wired to it. It is drawn from the
+same `io-boards.yaml` as `wiring.md`.
+
+- **First sheet, the overview:** the bus master, the boards in the cable's order on the RS485 bus
+  (A, B and GND), and the power supply with each board's power and ground. Each board says where
+  it is built in, how its ADDRESS switch is set and which jumpers to close.
+- **Then a sheet per board:** every connector, from the top, with what is on it. A free one says
+  `free`. Virtual boards have no sheet; there is nothing to wire.
+- **Switches** go from their connector to the switch, and from the switch to one **common
+  ground**: a single rail that starts at the board's GND. No switch has a return wire of its own.
+- **Coils, lamps, flashers and motors** go from their connector (the driver) to the device, and
+  from the device to the **supply (+)** rail, the machine's power supply.
+- **Matrices** show their column and row lines on the connectors, and a grid with each switch or
+  lamp in its cell.
+- **LED strings** show every position in the order the data runs, from the first LED on.
+
+**Wire colors** are drawn in their colors, base color with the tracer as a stripe, and named
+above the wire: the colors entered on the devices (see Cable colors above). A wire without a color
+is a grey dashed line with a blank, `________`, to write on.
+
+- **Click a wire** to enter its color. It goes onto the device as its cable color, and can be
+  undone like any other edit.
+- **Click a device or a board** to open it in the editor.
+- The top line counts the wires still without a color.
+
+The names are as the manuals write them, abbreviated or in full: Blk, Brn, Red, Org, Yel, Grn,
+Blu, Vio, Gry, Wht, Pnk, Tan.
+
+**Variants:** with more than one, choose the variant at the top. The drawing is the machine with
+that variant laid over it, as its `io-boards.yaml` is generated.
+
+**To take it to the machine:**
+
+- `Export PDF...` writes a PDF with one page per sheet, each page as large as its sheet (A3 wide).
+- `Export SVG...` writes all sheets into one SVG.
+- The command line writes the SVG too:
+  `ppuc-config wiring-diagram <project> wiring.svg [--variant TITLE|ID]`.

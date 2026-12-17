@@ -2453,6 +2453,13 @@ void ComponentEditor::addCoilGiMappings()
 
 void ComponentEditor::addWiring()
 {
+    // The exploded drawing of the wiring, to print and take to the machine.
+    auto* diagram = new QPushButton(tr("Wiring Diagram..."), m_content);
+    diagram->setObjectName(QStringLiteral("wiringDiagramButton"));
+    diagram->setToolTip(tr("Every board with what is wired to it, in the wires' colors, the RS485 "
+                           "bus and the power between the boards; to export as SVG or PDF."));
+    connect(diagram, &QPushButton::clicked, this, &ComponentEditor::wiringDiagramRequested);
+    m_layout->addWidget(diagram, 0, Qt::AlignLeft);
     // What to set on the RS485 bus: the master's end and each board's jumpers.
     QStringList bus;
     for (const model::BusNote& note : model::busNotes(*m_game)) {

@@ -75,3 +75,48 @@ setzen ist:
 
 Jumper und Größen stammen aus den KiCad-Dateien der Boards auf github.com/PPUC (der Umriss auf
 Edge.Cuts; die Klemmenblöcke stehen ein wenig darüber).
+
+## Der Verkabelungsplan
+
+`Datei -> Verkabelungsplan...` oder `Verkabelungsplan...` auf dieser Seite zeichnet die
+Verkabelung als Explosionszeichnung: jedes Board für sich, mit allem, was daran angeschlossen
+ist. Er wird aus derselben `io-boards.yaml` gezeichnet wie `wiring.md`.
+
+- **Erstes Blatt, die Übersicht:** der Bus-Master, die Boards in der Reihenfolge des Kabels am
+  RS485-Bus (A, B und GND), dazu das Netzteil mit Versorgung und Masse jedes Boards. Jedes Board
+  sagt, wo es eingebaut ist, wie sein ADDRESS-Schalter steht und welche Jumper zu schließen sind.
+- **Dann ein Blatt pro Board:** jeder Anschluss von oben nach unten, mit dem, was daran hängt.
+  Ein freier sagt `free`. Virtuelle Boards haben kein Blatt; da ist nichts zu verkabeln.
+- **Schalter** gehen vom Anschluss zum Schalter und vom Schalter auf eine **gemeinsame Masse**:
+  eine einzige Schiene, die an GND des Boards beginnt. Kein Schalter hat ein eigenes
+  Rückleitungskabel.
+- **Spulen, Lampen, Flasher und Motoren** gehen vom Anschluss (dem Treiber) zum Gerät und vom
+  Gerät auf die Schiene **Versorgung (+)**, das Netzteil der Maschine.
+- **Matrizen** zeigen ihre Spalten- und Zeilenleitungen an den Anschlüssen und ein Raster mit
+  jedem Schalter oder jeder Lampe in ihrem Feld.
+- **LED-Strings** zeigen jede Position in der Reihenfolge, in der die Daten laufen, ab der ersten
+  LED.
+
+**Kabelfarben** werden in ihren Farben gezeichnet, die Grundfarbe mit der Kennfarbe als Streifen,
+und über dem Kabel benannt: die Farben, die bei den Geräten eingetragen sind (siehe Kabelfarben
+oben). Ein Kabel ohne Farbe ist eine graue gestrichelte Linie mit einer Lücke, `________`, zum
+Hineinschreiben.
+
+- **Ein Klick auf ein Kabel** trägt seine Farbe ein. Sie landet als Kabelfarbe beim Gerät und
+  lässt sich wie jede andere Änderung rückgängig machen.
+- **Ein Klick auf ein Gerät oder ein Board** öffnet es im Editor.
+- Die obere Zeile zählt die Kabel, die noch keine Farbe haben.
+
+Die Namen sind die der Anleitungen, abgekürzt oder ausgeschrieben (englisch): Blk, Brn, Red,
+Org, Yel, Grn, Blu, Vio, Gry, Wht, Pnk, Tan.
+
+**Varianten:** Gibt es mehrere, wähle oben die Variante. Die Zeichnung ist die Maschine mit dieser
+Variante darüber, so wie ihre `io-boards.yaml` erzeugt wird.
+
+**Zum Mitnehmen an die Maschine:**
+
+- `Als PDF exportieren...` schreibt ein PDF mit einer Seite pro Blatt, jede Seite so groß wie ihr
+  Blatt (A3 breit).
+- `Als SVG exportieren...` schreibt alle Blätter in ein SVG.
+- Die Kommandozeile schreibt das SVG auch:
+  `ppuc-config wiring-diagram <project> wiring.svg [--variant TITLE|ID]`.

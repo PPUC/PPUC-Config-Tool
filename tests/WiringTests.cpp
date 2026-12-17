@@ -7,6 +7,7 @@
 #include "model/BoardTypes.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/Wiring.h"
+#include "runtime/WiringDiagram.h"
 #include "text/Message.h"
 #include "validate/Validation.h"
 
@@ -205,6 +206,86 @@ void addressSwitches()
     contains(document, "- Address: 12\n- **Virtual:**");
 }
 
+
+// The colors as manuals write them: base color first, a tracer after it.
+void wireColors()
+{
+    const runtime::WireColor whiteOrange = runtime::wireColor("Wht-Org");
+    expect(whiteOrange.known && whiteOrange.base == "#ffffff" && whiteOrange.tracer == "#f08a00",
+           "Wht-Org is white with an orange tracer");
+    expect(runtime::wireColor(" red / blk ").tracer == "#1a1a1a", "written out, with slashes");
+    expect(runtime::wireColor("Grn").known && runtime::wireColor("Grn").tracer.empty(),
+           "a plain wire");
+    expect(!runtime::wireColor("").known, "nothing entered");
+    expect(!runtime::wireColor("Mauve-Red").known && !runtime::wireColor("Red-Blk-Yel").known,
+           "a color it does not know, or three, is not drawn as one");
+}
+
+const runtime::DiagramItem* findText(const runtime::DiagramSheet& sheet, const std::string& part)
+{
+    for (const runtime::DiagramItem& item : sheet.items) {
+        if (item.kind == runtime::DiagramItem::Kind::Text && item.text.find(part) != std::string::npos) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
+
+// The exploded drawing: the bus and the power first, then every real board with its connectors.
+void diagram()
+{
+    model::Game game = minimal();
+    std::vector<runtime::DiagramSheet> sheets = runtime::wiringDiagram(game);
+    // The overview, boards 1 and 2; the virtual board 6 has nothing to wire.
+    expect(sheets.size() == 3, "an overview and a sheet per real board: " + std::to_string(sheets.size()));
+    expect(findText(sheets[0], "Wiring: minimal") && findText(sheets[0], "Common ground"),
+           "the overview says the grounds are one");
+    expect(findText(sheets[0], "is virtual"), "and that the virtual board is not wired");
+    expect(findText(sheets[0], "Not placed on the bus yet"), "boards without a bus place are named");
+    const runtime::DiagramSheet& cabinet = sheets[1];
+    expect(cabinet.title == "Board 1" && findText(cabinet, "Switch 22  Coin Door Closed"),
+           "switch 22 on board 1");
+    expect(findText(cabinet, "Common ground"), "the switches share a ground rail");
+    // Every connector of an IO_16_8_1, free or not.
+    expect(findText(cabinet, "free") != nullptr, "free connectors are drawn");
+
+    // A switch's wires: the input from the connector, the ground to the rail; blank until
+    // entered, then in their colors, and the device to enter them on.
+    const std::string coin = idOf(game, ComponentKind::Switch, 22);
+    auto wiresOf = [&](const runtime::DiagramSheet& sheet) {
+        std::vector<const runtime::DiagramItem*> wires;
+        for (const runtime::DiagramItem& item : sheet.items) {
+            if (item.kind == runtime::DiagramItem::Kind::Wire && item.componentId == coin) {
+                wires.push_back(&item);
+            }
+        }
+        return wires;
+    };
+    std::vector<const runtime::DiagramItem*> wires = wiresOf(cabinet);
+    expect(wires.size() == 2 && !wires[0]->color.known && wires[0]->wire == 0 && wires[1]->wire == 1,
+           "two blank wires, the input's and the ground's");
+    edit::History history;
+    Value colors = Value::list();
+    colors.push(Value::string("Wht-Red"));
+    colors.push(Value::string("Blk"));
+    history.apply(game, edit::setField(game, coin, "cableColors", colors));
+    sheets = runtime::wiringDiagram(game);
+    wires = wiresOf(sheets[1]);
+    expect(wires.size() == 2 && wires[0]->color.name == "Wht-Red" && wires[0]->color.tracer == "#d0201a" &&
+               wires[1]->color.base == "#1a1a1a",
+           "in their colors once entered");
+
+    const std::string svg = runtime::wiringDiagramSvg(sheets);
+    contains(svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420mm\"");
+    contains(svg, "<title>Board 1</title>");
+    contains(svg, ">Wht-Red</text>");
+    contains(svg, "stroke=\"#d0201a\"");
+    expect(svg.compare(svg.size() - 7, 7, "</svg>\n") == 0, "the SVG is closed");
+    // A description is text, not markup.
+    history.apply(game, edit::setField(game, coin, "description", Value::string("Coin <Door> & co")));
+    contains(runtime::wiringDiagramSvg(runtime::wiringDiagram(game)), "Coin &lt;Door&gt; &amp; co");
+}
+
 } // namespace
 
 void runWiringTests()
@@ -212,5 +293,7 @@ void runWiringTests()
     boardsAndDevices();
     matrices();
     addressSwitches();
-    std::cout << "checked: wiring.md\n";
+    wireColors();
+    diagram();
+    std::cout << "checked: wiring.md, the wiring diagram\n";
 }

@@ -52,6 +52,8 @@ add_library(ppuc_config_widgets STATIC
     Translations.cpp
     Translations.h
     WheelGuard.cpp
+    WiringDiagramWindow.cpp
+    WiringDiagramWindow.h
     WheelGuard.h
     WizardDialog.cpp
     WizardDialog.h

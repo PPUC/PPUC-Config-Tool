@@ -65,6 +65,7 @@
 #include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
+#include "WiringDiagramWindow.h"
 #include "WizardDialog.h"
 #include "import/Archive.h"
 #include "import/ContentImport.h"
@@ -268,6 +269,8 @@ MainWindow::MainWindow()
             [this](const std::string& id) { selectComponent(id); });
     connect(m_editor, &ComponentEditor::openRequested, this,
             [this](const std::string& id) { selectComponent(id); });
+    connect(m_editor, &ComponentEditor::wiringDiagramRequested, this,
+            &MainWindow::showWiringDiagram);
     connect(m_editor, &ComponentEditor::openPageRequested, this,
             [this](const std::string& id, const std::string& page) {
                 // A page of the machine or of a variant; the component itself without one.
@@ -369,6 +372,7 @@ void MainWindow::createMenus()
     m_exportStick =
         file->addAction(tr("Export To USB &Stick..."), this, &MainWindow::exportToStick);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
+    file->addAction(tr("Wiring &Diagram..."), this, &MainWindow::showWiringDiagram);
     file->addSeparator();
     // On macOS Qt moves it to the application menu, by its role (set below).
     QAction* settings = file->addAction(tr("Se&ttings..."), QKeySequence::Preferences, this,
@@ -697,6 +701,9 @@ void MainWindow::afterEdit(const std::string& changedKey)
     // The form is rebuilt for an edit it did not make itself (undo, the tree's menu), or one
     // that changes what it offers (another board has other connectors). Later, not from inside
     // the signal of the widget that made the edit.
+    if (m_wiringDiagram) {
+        m_wiringDiagram->refresh();
+    }
     if (changedKey == "*") {
         QTimer::singleShot(0, this, [this] { refreshEditor(); });
     } else {
@@ -1811,6 +1818,27 @@ void MainWindow::showWiring()
     dialog->show();
 }
 
+void MainWindow::showWiringDiagram()
+{
+    if (!m_game) {
+        return;
+    }
+    if (!m_wiringDiagram) {
+        m_wiringDiagram = new WiringDiagramWindow(
+            [this]() -> const model::Game* { return m_game ? &*m_game : nullptr; }, this);
+        m_wiringDiagram->setEditHandler([this](edit::Command command) { applyEdit(std::move(command)); });
+        connect(m_wiringDiagram, &WiringDiagramWindow::openRequested, this,
+                [this](const std::string& id) {
+                    selectComponent(id);
+                    raise();
+                    activateWindow();
+                });
+    }
+    m_wiringDiagram->show();
+    m_wiringDiagram->raise();
+    m_wiringDiagram->activateWindow();
+}
+
 bool MainWindow::saveWiring(const std::filesystem::path& path)
 {
     if (!m_game) {
@@ -2572,6 +2600,10 @@ void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> 
 
 void MainWindow::parkActive()
 {
+    // The diagram is the active project's.
+    if (m_wiringDiagram) {
+        m_wiringDiagram->close();
+    }
     if (m_active < 0 || m_active >= projectCount()) {
         return;
     }
@@ -2666,6 +2698,9 @@ bool MainWindow::closeProject(int index, bool ask)
         delete rootOf(index);
         m_projects.erase(m_projects.begin() + index);
         m_active = -1;
+        if (m_wiringDiagram) {
+            m_wiringDiagram->close();
+        }
         m_game.reset();
         m_path.reset();
         m_history = edit::History();

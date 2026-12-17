@@ -108,6 +108,8 @@ Q_SIGNALS:
     void allSettingsChanged();
     // The overview asks for a page of a component (the machine's "machine", ...).
     void openPageRequested(const std::string& id, const std::string& page);
+    // The wiring page asks for the wiring diagram.
+    void wiringDiagramRequested();
     // The overview's test run: ppuc-pinmame, or Visual Pinball X.
     void playRequested(bool vpx);
     // The overview's count of a step's errors, or warnings: the Issues list shows just those.

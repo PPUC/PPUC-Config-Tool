@@ -34,6 +34,7 @@ namespace ppucconfig::app {
 class ComponentEditor;
 class TableEditor;
 class HandbookWindow;
+class WiringDiagramWindow;
 
 // The editor's window: the open projects as a tree on the left, a root each (boards with what is
 // wired to them, then the DIP switches and the rules), the selected one's fields on the right,
@@ -209,6 +210,8 @@ private:
     void exportToStick();
     void addVariantFrom();
     void showWiring();
+    // The wiring as an exploded drawing, to print (app/WiringDiagramWindow.h).
+    void showWiringDiagram();
     // Runs an export after asking about errors, and says how it went.
     void runExport(const std::function<project::ExportResult()>& exporter,
                    const std::filesystem::path& target);
@@ -310,6 +313,7 @@ private:
     ComponentEditor* m_editor = nullptr;
     TableEditor* m_tableEditor = nullptr;
     QPointer<HandbookWindow> m_handbook;
+    QPointer<WiringDiagramWindow> m_wiringDiagram;
     QListWidget* m_issueList = nullptr;
     QDockWidget* m_issuesDock = nullptr;
     QWidget* m_issueFilterBar = nullptr;

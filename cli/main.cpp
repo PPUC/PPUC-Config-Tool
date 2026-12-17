@@ -10,6 +10,7 @@
 //   ppuc-config table <project> [<package.zip | table folder>] [--variant TITLE|ID]
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
+//   ppuc-config wiring-diagram <project> <wiring.svg> [--variant TITLE|ID]
 //   ppuc-config save <project file | project folder> [--author NAME]
 //   ppuc-config add-variant <project file | project folder> <game> [--title TITLE]
 //                           [--author NAME]
@@ -54,6 +55,7 @@
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
+#include "runtime/WiringDiagram.h"
 #include "validate/Validation.h"
 #include "vpx/PluginInstall.h"
 #include "wizard/DeviceData.h"
@@ -81,6 +83,7 @@ int usage()
                  "[--variant TITLE|ID]\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
                  "  ppuc-config wiring <project> [wiring.md]\n"
+                 "  ppuc-config wiring-diagram <project> <wiring.svg> [--variant TITLE|ID]\n"
                  "  ppuc-config save <project file | project folder> [--author NAME]\n"
                  "  ppuc-config add-variant <project file | project folder> <game> "
                  "[--title TITLE]\n"
@@ -885,6 +888,28 @@ int main(int argc, char** argv)
         }
         std::string error;
         if (!io::writeTextFile(path(2), markdown, &error)) {
+            std::cerr << "error: " << error << '\n';
+            return 1;
+        }
+        std::cout << "wrote " << io::utf8FromPath(path(2)) << '\n';
+        return 0;
+    }
+    if (command == "wiring-diagram" && positional.size() == 3) {
+        const std::optional<model::Game> game = open(path(1));
+        if (!game) {
+            return 1;
+        }
+        std::string variantId;
+        if (!variant.empty()) {
+            variantId = variantNamed(*game, variant);
+            if (variantId.empty()) {
+                return 1;
+            }
+        }
+        std::string error;
+        if (!io::writeTextFile(path(2),
+                               runtime::wiringDiagramSvg(runtime::wiringDiagram(*game, variantId)),
+                               &error)) {
             std::cerr << "error: " << error << '\n';
             return 1;
         }

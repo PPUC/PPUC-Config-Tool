@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The wiring as an exploded drawing: `File -> Wiring Diagram...` (and a button on the Wiring
+  page) draws the bus and the power between the boards, then every board with each connector
+  and what is wired to it, in the wires' colors. The switches share one common ground rail, the
+  outputs one supply rail; matrices are a grid, LED strings a chain. A wire without a color is
+  a blank: click it to enter the color on the device. Per variant; exported as a PDF of one page
+  per sheet or as SVG, and on the command line with `ppuc-config wiring-diagram`.
+
 - Boards, from below shows the cabinet beside the playfield: a simple sketch with the cabinet
   bottom and the backbox, where boards built in there are placed and turned as under the
   playfield. Put into another area, a board is built in there. The bus master (PPUC/CPU or

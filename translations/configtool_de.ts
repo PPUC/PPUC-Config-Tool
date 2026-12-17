@@ -1725,6 +1725,14 @@
         <translation>Abkühlzeit (ms)</translation>
     </message>
     <message>
+        <source>Wiring Diagram...</source>
+        <translation>Verkabelungsplan …</translation>
+    </message>
+    <message>
+        <source>Every board with what is wired to it, in the wires&apos; colors, the RS485 bus and the power between the boards; to export as SVG or PDF.</source>
+        <translation>Jedes Board mit allem, was daran angeschlossen ist, in den Kabelfarben, dazu der RS485-Bus und die Stromversorgung zwischen den Boards; als SVG oder PDF zu exportieren.</translation>
+    </message>
+    <message>
         <source>Kit Add-on</source>
         <translation>Kit-Add-on</translation>
     </message>
@@ -2859,6 +2867,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Export To USB &amp;Stick...</source>
         <translation>Auf USB-&amp;Stick exportieren...</translation>
+    </message>
+    <message>
+        <source>Wiring &amp;Diagram...</source>
+        <translation>Verkabelungs&amp;plan …</translation>
     </message>
     <message>
         <source>&amp;Run</source>
@@ -5494,6 +5506,84 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>The table has neither a playfield picture nor parts with switch, lamp or coil numbers.</source>
         <translation>Der Tisch hat weder ein Spielfeldbild noch Teile mit Schalter-, Lampen- oder Spulennummern.</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::WiringDiagramWindow</name>
+    <message>
+        <source>Click to enter the wire&apos;s color</source>
+        <translation>Klicken, um die Kabelfarbe einzutragen</translation>
+    </message>
+    <message>
+        <source>Click to change the wire&apos;s color</source>
+        <translation>Klicken, um die Kabelfarbe zu ändern</translation>
+    </message>
+    <message>
+        <source>Click to open it</source>
+        <translation>Klicken, um es zu öffnen</translation>
+    </message>
+    <message>
+        <source>The variant laid over the machine, as its io-boards.yaml is generated.</source>
+        <translation>Die Variante über der Maschine, so wie ihre io-boards.yaml erzeugt wird.</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>Verkleinern</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>Vergrößern</translation>
+    </message>
+    <message>
+        <source>Export SVG...</source>
+        <translation>Als SVG exportieren …</translation>
+    </message>
+    <message>
+        <source>Export PDF...</source>
+        <translation>Als PDF exportieren …</translation>
+    </message>
+    <message>
+        <source>Export Wiring Diagram</source>
+        <translation>Verkabelungsplan exportieren</translation>
+    </message>
+    <message>
+        <source>SVG (*.svg)</source>
+        <translation>SVG (*.svg)</translation>
+    </message>
+    <message>
+        <source>PDF (*.pdf)</source>
+        <translation>PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Wiring Diagram of %1</source>
+        <translation>Verkabelungsplan von %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n wire color(s) to enter: click a blank wire.</source>
+        <translation>
+            <numerusform>%n Kabelfarbe einzutragen: ein leeres Kabel anklicken.</numerusform>
+            <numerusform>%n Kabelfarben einzutragen: ein leeres Kabel anklicken.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Every wire has its color.</source>
+        <translation>Jedes Kabel hat seine Farbe.</translation>
+    </message>
+    <message>
+        <source>Wire Color</source>
+        <translation>Kabelfarbe</translation>
+    </message>
+    <message>
+        <source>The wire&apos;s color as the manual writes it, base color first (Gry-Yel); empty for none:</source>
+        <translation>Die Kabelfarbe, wie das Handbuch sie schreibt, Grundfarbe zuerst (Gry-Yel); leer für keine:</translation>
+    </message>
+    <message>
+        <source>Cannot Save</source>
+        <translation>Speichern nicht möglich</translation>
+    </message>
+    <message>
+        <source>Cannot write %1.</source>
+        <translation>%1 kann nicht geschrieben werden.</translation>
     </message>
 </context>
 <context>

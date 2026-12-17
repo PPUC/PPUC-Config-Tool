@@ -61,6 +61,7 @@
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "LuaLanguageServer.h"
+#include "WiringDiagramWindow.h"
 #include "MainWindow.h"
 #include "HandbookWindow.h"
 #include "ProjectDocument.h"
@@ -1071,6 +1072,60 @@ void testWiring()
     expect(window.saveWiring(folder.path() / "wiring.md"), "wiring.md is saved");
     const std::optional<std::string> saved = io::readTextFile(folder.path() / "wiring.md");
     expect(saved && saved->rfind("# Wiring: minimal", 0) == 0, "as Markdown");
+}
+
+// The wiring diagram: opened from the wiring page, a wire's color entered on its device, the
+// sheets exported as SVG and PDF.
+void testWiringDiagram()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.selectPage("wiring");
+    settle();
+    auto* button = window.editor()->findChild<QPushButton*>(QStringLiteral("wiringDiagramButton"));
+    expect(button != nullptr, "the wiring page offers the diagram");
+    button->click();
+    settle();
+    auto* diagram = window.findChild<app::WiringDiagramWindow*>(QStringLiteral("wiringDiagram"));
+    expect(diagram && diagram->isVisible() && diagram->sheets().size() == 3,
+           "the diagram shows the overview and the two real boards");
+    auto* missing = diagram->findChild<QLabel*>(QStringLiteral("wiringMissing"));
+    expect(missing && missing->text().contains(QLatin1String("to enter")), "it counts the blank wires");
+    diagram->grab();
+
+    std::string coin;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Switch)) {
+        if (model::intField(device->fields, "number") == 22) {
+            coin = device->id;
+        }
+    }
+    diagram->setWireColor(coin, 1, QStringLiteral("Blk"));
+    settle();
+    const value::Value* wires = window.game()->find(coin)->fields.find("cableColors");
+    expect(wires && wires->isList() && wires->items().size() == 2 && wires->items()[0].text().empty() &&
+               wires->items()[1].text() == "Blk",
+           "a ground wire's color is the device's second, the first left empty");
+    bool drawn = false;
+    for (const runtime::DiagramItem& item : diagram->sheets()[1].items) {
+        drawn = drawn || (item.componentId == coin && item.wire == 1 && item.color.known);
+    }
+    expect(drawn, "and the diagram is drawn again with it");
+    window.undo();
+    settle();
+    expect(window.game()->find(coin)->fields.find("cableColors") == nullptr, "undone as any edit");
+
+    test::TemporaryFolder folder;
+    const QString svg = QString::fromStdString((folder.path() / "wiring.svg").string());
+    const QString pdf = QString::fromStdString((folder.path() / "wiring.pdf").string());
+    expect(diagram->exportSvg(svg) && diagram->exportPdf(pdf), "exported");
+    const std::optional<std::string> saved = io::readTextFile(folder.path() / "wiring.svg");
+    expect(saved && saved->find("<title>Board 2</title>") != std::string::npos, "the SVG has the sheets");
+    QFile file(pdf);
+    expect(file.open(QIODevice::ReadOnly) && file.read(5) == "%PDF-" && file.size() > 2000,
+           "the PDF is written");
+    diagram->close();
 }
 
 // A board's address switch beside its number, as it must be set, following the number and the
@@ -4496,6 +4551,7 @@ int main(int argc, char** argv)
     testMedia();
     testSlides();
     testWiring();
+    testWiringDiagram();
     testAddressSwitch();
     testEffectForm();
     testPlayfield();

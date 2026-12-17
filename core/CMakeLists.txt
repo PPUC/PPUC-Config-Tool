@@ -39,6 +39,7 @@ add_library(ppuc_config_core STATIC
     runtime/Scoreboard.cpp
     runtime/Variants.cpp
     runtime/Wiring.cpp
+    runtime/WiringDiagram.cpp
     text/Message.cpp
     validate/Checklist.cpp
     validate/LuaCheck.cpp
