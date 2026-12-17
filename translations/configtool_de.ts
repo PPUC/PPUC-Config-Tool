@@ -3287,6 +3287,10 @@
         <translation>Tischpaket exportieren</translation>
     </message>
     <message>
+        <source>Boards</source>
+        <translation>Boards</translation>
+    </message>
+    <message>
         <source>Not active</source>
         <translation>Nicht aktiv</translation>
     </message>

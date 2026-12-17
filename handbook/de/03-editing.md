@@ -8,10 +8,11 @@ oben, ist seine Übersicht ([Erste Schritte](01-getting-started.md)). Darunter h
 Teile:
 
 - `Maschine`: was alle Spiele der Maschine gemeinsam haben. Ihr eigener Eintrag hat Titel,
-  Plattform, Münztür und seriellen Port; darunter stehen ihre Einstellungen nach Aufgaben
-  (Anzeigen, Ton, Attract-Modus, Betrieb), das Spielfeld, die Verkabelung (`wiring.md`) und die Medien, dann die Boards mit jedem Schalter, Ausgang, LED-String
-  und jeder Matrix darauf, die Attract-Folien und `Übersichten`: alle Teile einer Art in einer
-  Tabelle. LEDs und Effekte stehen unter ihrem String oder
+  Plattform, Münztür und seriellen Port. Darunter kommen zuerst `Boards`, mit jedem Schalter,
+  Ausgang, LED-String und jeder Matrix darauf (der Eintrag selbst zeigt die Boards als Tabelle);
+  dann ihre Einstellungen nach Aufgaben (Anzeigen, Betrieb), das Spielfeld, die Verkabelung
+  (`wiring.md`), die gemeinsamen Dateien und Handbuch und Quellen; dann die Attract-Folien und
+  `Übersichten`: alle Teile einer Art in einer Tabelle. LEDs und Effekte stehen unter ihrem String oder
   Ausgang, Matrix-Schalter und Lampen unter ihrer Matrix.
 - `Varianten`: die Spiele, die die Maschine laufen lässt, das Original-ROM und Custom Games, jedes
   mit seinen Seiten, DIP-Schaltern und Regeln ([Spiele](07-games.md),

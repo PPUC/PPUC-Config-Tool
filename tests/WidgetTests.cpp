@@ -192,14 +192,23 @@ void testEditThroughTheForm()
                effects->child(0)->text(0).contains(QLatin1String("attract")),
            "the rule is under the variant's effects");
     QTreeWidgetItem* machine = root->child(0);
+    // The boards first, under Boards; then the machine's pages, then its summaries.
+    QTreeWidgetItem* boardsNode = machine->child(0);
     int boards = 0;
-    for (int i = 0; i < machine->childCount(); ++i) {
-        const QString id = machine->child(i)->data(0, Qt::UserRole).toString();
+    for (int i = 0; boardsNode && i < boardsNode->childCount(); ++i) {
+        const QString id = boardsNode->child(i)->data(0, Qt::UserRole).toString();
         const model::Component* component = window.game()->find(id.toStdString());
         boards += component && component->kind == ComponentKind::Board ? 1 : 0;
     }
-    expect(machine->childCount() == static_cast<int>(model::gamePages().size()) + 4 && boards == 3,
+    expect(boardsNode && boardsNode->text(0) == QLatin1String("Boards") && boards == 3 &&
+               boardsNode->childCount() == 3 &&
+               machine->child(1)->text(0) == QLatin1String("Displays") &&
+               machine->childCount() == static_cast<int>(model::gamePages().size()) + 2,
            "the machine's pages, its three boards and its summaries");
+    // Boards shows the boards as a table.
+    window.tree()->setCurrentItem(boardsNode);
+    settle();
+    expect(window.tableEditor()->isVisibleTo(&window), "Boards shows the boards as a table");
     expect(window.issueList()->count() == 0, "the minimal game has no issues");
     // An imported folder has no project file yet: it counts as not saved.
     const bool importedUnsaved = window.isModified();

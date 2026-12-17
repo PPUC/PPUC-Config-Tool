@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The machine's boards are under `Boards`, first below `Machine`, above its pages; the entry
+  itself shows the boards as a table.
 - Sound, attract mode and media are a game's, not the machine's. `Sound` (`[Audio]` levels,
   the music's gap, `[Speech]`) and `Attract Mode` (`[Attract]`) are pages of each variant now,
   beside its `Media` with the translites, the music list and the packs. The machine keeps the

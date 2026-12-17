@@ -7,9 +7,11 @@ The window shows each open project on the left. Its own entry, the project's nam
 its overview ([Getting Started](01-getting-started.md)). Below it, a project has three parts:
 
 - `Machine`: what every game of the machine shares. Its own entry has the title, platform, coin
-  door and serial port; below it are its settings by task (displays, sound, attract mode,
-  operation), the playfield, the wiring (`wiring.md`) and the media, then the boards with every switch, output, LED string and matrix on them, the
-  attract slides, and `Summaries`: every part of a kind in one table. LEDs and effects are under their string or output, matrix switches and lamps
+  door and serial port. Below it come first `Boards`, with every switch, output, LED string and
+  matrix on them (the entry itself shows the boards as a table); then its settings by task
+  (displays, operation), the playfield, the wiring (`wiring.md`), the shared files and the
+  manual and sources; then the attract slides, and `Summaries`: every part of a kind in one
+  table. LEDs and effects are under their string or output, matrix switches and lamps
   under their matrix.
 - `Variants`: the games the machine runs, the original ROM and custom games, each with its pages,
   its DIP switches and its rules ([Games](07-games.md), [Rules](08-rules.md)),

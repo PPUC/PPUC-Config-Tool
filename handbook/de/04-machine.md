@@ -7,8 +7,8 @@ Spiel klingt, sein Attract-Modus und seine Medien gehören dem Spiel ([Spiele](0
 
 `Maschine` oben im Baum hat selbst die wichtigsten Einstellungen: Titel, Plattform, den Schalter
 der Münztür, die Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen Port.
-Darunter stehen ihre Seiten, die Boards mit allem darauf ([Verkabelung](05-wiring.md),
-[Spielfeld](06-playfield.md)) und die Attract-Folien ([Folien](11-slides.md)), jede in allen
+Darunter stehen `Boards`, die Boards mit allem darauf ([Verkabelung](05-wiring.md),
+[Spielfeld](06-playfield.md)), dann ihre Seiten und die Attract-Folien ([Folien](11-slides.md)), jede in allen
 Spielen, sofern sie keine nennt.
 
 ## Anzeigen, Betrieb

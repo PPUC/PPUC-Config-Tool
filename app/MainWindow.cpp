@@ -820,6 +820,11 @@ void MainWindow::selectTable(ComponentKind kind)
 std::optional<ComponentKind> MainWindow::currentTable() const
 {
     const QTreeWidgetItem* item = m_tree->currentItem();
+    // The machine's Boards: its boards as a table.
+    if (item && item->data(0, kHeadingRole).isValid() &&
+        static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt()) == ComponentKind::Board) {
+        return ComponentKind::Board;
+    }
     if (!item || !item->data(0, kTableRole).isValid()) {
         return std::nullopt;
     }
@@ -2660,6 +2665,11 @@ void MainWindow::rebuildTree()
     const std::string selectedPage = selectionHere ? currentPage() : std::string();
     const std::optional<ComponentKind> selectedTable =
         selectionHere ? currentTable() : std::nullopt;
+    // A heading (Boards, Rules) is found again by its place.
+    const std::string selectedHeading =
+        selectionHere && m_tree->currentItem()->data(0, kHeadingRole).isValid()
+            ? placeOf(m_tree->currentItem())
+            : std::string();
 
     const QSignalBlocker blocker(m_tree);
     const int position = oldRoot ? m_tree->indexOfTopLevelItem(oldRoot) : m_tree->topLevelItemCount();
@@ -2707,6 +2717,18 @@ void MainWindow::rebuildTree()
     machine->setData(0, kPageRole, QStringLiteral("machine"));
     pages[m_game->game().id + "/machine"] = machine;
     pages[m_game->game().id + "/overview"] = root;
+    std::map<ComponentKind, QTreeWidgetItem*> headings;
+    auto heading = [&](ComponentKind kind, const QString& title, QTreeWidgetItem* under) {
+        QTreeWidgetItem*& item = headings[kind];
+        if (!item) {
+            item = new QTreeWidgetItem(under, {title});
+            item->setData(0, kHeadingRole, static_cast<int>(kind));
+        }
+        return item;
+    };
+    // The boards first, under a heading of their own: the machine's pages below them. The
+    // heading shows the boards as a table.
+    heading(ComponentKind::Board, tr("Boards"), machine);
     // A variant's expert pages with Show all settings.
     const bool allSettings = ComponentEditor::showAllSettings();
     for (const std::string_view page : model::gamePages()) {
@@ -2755,15 +2777,6 @@ void MainWindow::rebuildTree()
     // string), in the project's order. One whose parent is not in the project goes under a
     // heading of its own, so that nothing disappears from view.
     std::map<std::string, QTreeWidgetItem*> items;
-    std::map<ComponentKind, QTreeWidgetItem*> headings;
-    auto heading = [&](ComponentKind kind, const QString& title, QTreeWidgetItem* under) {
-        QTreeWidgetItem*& item = headings[kind];
-        if (!item) {
-            item = new QTreeWidgetItem(under, {title});
-            item->setData(0, kHeadingRole, static_cast<int>(kind));
-        }
-        return item;
-    };
     // The games of the machine are there even when there is none, to add to.
     heading(ComponentKind::Variant, tr("Variants"), root);
     QTreeWidgetItem* orphans = nullptr;
@@ -2790,6 +2803,8 @@ void MainWindow::rebuildTree()
                     parent = heading(ComponentKind::Slide, tr("Slides"), machine);
                 } else if (component->kind == ComponentKind::Variant) {
                     parent = heading(ComponentKind::Variant, tr("Variants"), root);
+                } else if (component->kind == ComponentKind::Board) {
+                    parent = heading(ComponentKind::Board, tr("Boards"), machine);
                 } else {
                     parent = machine;
                 }
@@ -2957,9 +2972,25 @@ void MainWindow::rebuildTree()
     if (fresh) {
         root->setExpanded(true);
         machine->setExpanded(true);
+        headings[ComponentKind::Board]->setExpanded(true);
         headings[ComponentKind::Variant]->setExpanded(true);
     }
-    if (selectedTable && tableItems.count(*selectedTable)) {
+    // In this project's subtree: another project has the same headings.
+    QTreeWidgetItem* again = nullptr;
+    const std::function<void(QTreeWidgetItem*)> findHeading = [&](QTreeWidgetItem* item) {
+        if (!again && item->data(0, kHeadingRole).isValid() && placeOf(item) == selectedHeading) {
+            again = item;
+        }
+        for (int i = 0; i < item->childCount() && !again; ++i) {
+            findHeading(item->child(i));
+        }
+    };
+    if (!selectedHeading.empty()) {
+        findHeading(root);
+    }
+    if (again) {
+        m_tree->setCurrentItem(again);
+    } else if (selectedTable && tableItems.count(*selectedTable)) {
         m_tree->setCurrentItem(tableItems[*selectedTable]);
     } else if (!selectedPage.empty() && pages.count(selected + "/" + selectedPage)) {
         m_tree->setCurrentItem(pages[selected + "/" + selectedPage]);

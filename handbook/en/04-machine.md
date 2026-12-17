@@ -7,8 +7,8 @@ mode and its media are the game's ([Games](07-games.md)).
 
 `Machine` at the top of the tree has the main settings itself: the title, the platform, the coin
 door switch, the game-on solenoid, whether the boards drive the flippers, and the serial port.
-Below it are its pages, the boards with everything on them ([Wiring](05-wiring.md),
-[Playfield](06-playfield.md)) and the attract slides ([Slides](11-slides.md)), each in every game
+Below it are `Boards`, the boards with everything on them ([Wiring](05-wiring.md),
+[Playfield](06-playfield.md)), then its pages and the attract slides ([Slides](11-slides.md)), each in every game
 unless it names some.
 
 ## Displays, Operation
