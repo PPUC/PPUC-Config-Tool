@@ -12,6 +12,7 @@
 #include "vpx/TableImport.h"
 
 using namespace ppucconfig;
+using value::Value;
 using test::expect;
 
 namespace {
@@ -293,6 +294,86 @@ void folderTests()
     fs::remove_all(folder);
 }
 
+// The GI: strings from the script's Select Case on the WPC GI number, bulbs and their glow as one,
+// effects told apart, and the game's GI LEDs given the bulbs.
+void giTests()
+{
+    auto light = [](const std::string& name, double x, double y, double radius = 110) {
+        vpx::ScriptedPart p = part(name, "light", x, y);
+        p.radius = radius;
+        return p;
+    };
+    const std::vector<vpx::ScriptedPart> parts = {
+        light("gi1", 0.10, 0.10), light("Gi28", 0.101, 0.101, 200), light("gi2", 0.30, 0.10),
+        light("Glow", 0.50, 0.50, 400), light("gi8", 0.10, 0.60), light("gi9", 0.90, 0.60),
+        light("gi50", 0.70, 0.90), light("l62", 0.40, 0.40),
+    };
+    const std::string script =
+        "Set GiCallback2 = GetRef(\"UpdateGI\")\n"
+        "Sub UpdateGI(no, step)\n"
+        "    Select Case no\n"
+        "        'Bottom String\n"
+        "        Case 4\n"
+        "            For each xx in GIString1:xx.IntensityScale = step:next\n"
+        "        Case 1\n"
+        "            For each xx in GIString2:xx.IntensityScale = step:next\n"
+        "        Case Else\n"
+        "            For each xx in Others:xx.State = 0:next\n"
+        "    End Select\n"
+        "End Sub\n"
+        "Select Case ch(ii, 0)\n"
+        "    Case 0: For Each xx In GIString3: LampColourLight xx, 1: Next\n"
+        "End Select\n";
+    const std::vector<std::pair<std::string, std::vector<std::string>>> collections = {
+        {"gistring1", {"gi1", "Gi28", "gi2", "Glow"}},
+        {"gistring2", {"gi8"}},
+        {"gistring3", {"gi9"}},
+        {"others", {"l62"}},
+    };
+    const auto numbers = vpx::giStringsOfScript(script, {"gistring1", "gistring2", "gistring3", "others"});
+    expect(numbers.size() == 3 && numbers[0] == std::pair<std::string, int>{"gistring1", 4} &&
+               numbers[1] == std::pair<std::string, int>{"gistring2", 1} &&
+               numbers[2] == std::pair<std::string, int>{"gistring3", 0},
+           "the WPC GI number of each string from the script's Select Case, not Case Else");
+    const std::vector<vpx::GiGroup> gi = vpx::findGi(parts, script, collections);
+    expect(gi.size() == 4 && gi[0].wpc == 0 && gi[1].wpc == 1 && gi[2].wpc == 4 && !gi[3].wpc,
+           "the strings by their number, the loose gi lights last");
+    const vpx::GiGroup& bottom = gi[2];
+    expect(bottom.bulbs.size() == 3 && bottom.bulbs[0].parts.size() == 2 && !bottom.bulbs[0].effect &&
+               std::fabs(bottom.bulbs[0].position.x - 0.1005) < 1e-9 && !bottom.bulbs[1].effect &&
+               bottom.bulbs[2].effect,
+           "a bulb and its glow one bulb, a light of a wide reach an effect");
+    expect(gi[3].bulbs.size() == 1 && gi[3].bulbs[0].parts[0] == "gi50", "gi50 in no string");
+
+    // The game's GI LEDs of the bottom string (ppuc's 5): the one placed keeps the nearest
+    // bulb, the others take the rest in order, by their place on the LED string.
+    model::Game game;
+    Value string = Value::map();
+    string.set("description", Value::string("GI"));
+    const std::string ledString = game.add(model::ComponentKind::LedString, string).id;
+    std::vector<std::string> leds;
+    for (int i = 0; i < 3; ++i) {
+        Value fields = Value::map();
+        fields.set("string", Value::string(ledString));
+        fields.set("ledRole", Value::string("gi"));
+        fields.set("number", Value::integer(5));
+        fields.set("ledNumber", Value::integer(10 - i));
+        if (i == 0) {
+            fields.set("playfield", wizard::positionToValue({0.29, 0.11}));
+        }
+        leds.push_back(game.add(model::ComponentKind::Led, fields).id);
+    }
+    Value other = Value::map();
+    other.set("ledRole", Value::string("gi"));
+    other.set("number", Value::integer(2));
+    game.add(model::ComponentKind::Led, other);
+    const std::vector<vpx::GiPlacement> placed =
+        vpx::giPlacements(game, 5, {{0.10, 0.10}, {0.30, 0.10}});
+    expect(placed.size() == 2 && placed[0].componentId == leds[2] && placed[0].bulb == 0 &&
+               placed[1].componentId == leds[0] && placed[1].bulb == 1 && placed[1].current,
+           "the placed LED keeps its bulb, the first on the string takes the next");
+}
+
 // Dirty Harry's table as it is kept unpacked in its repository, when it is checked out beside.
 void stackTableTests()
 {
@@ -309,6 +390,10 @@ void stackTableTests()
     expect(shooter && std::fabs(shooter->position.x - 0.94) < 0.01, "Dirty Harry's shooter lane");
     expect(deviceOf(table->devices, vpx::DeviceKind::Flasher, 21) != nullptr, "Dirty Harry's flasher 21");
     expect(deviceOf(table->devices, vpx::DeviceKind::Switch, 27) != nullptr, "Dirty Harry's standup 27");
+    // Its GI: three strings the script switches, WPC 0 (right), 1 (left) and 4 (bottom).
+    expect(table->gi.size() >= 3 && table->gi[0].wpc == 0 && table->gi[1].wpc == 1 && table->gi[2].wpc == 4 &&
+               table->gi[0].name == "gistring3" && table->gi[2].bulbs.size() >= 10,
+           "Dirty Harry's GI strings: " + std::to_string(table->gi.size()));
 }
 
 } // namespace
@@ -316,6 +401,7 @@ void stackTableTests()
 void runTableImportTests()
 {
     scriptTests();
+    giTests();
     folderTests();
     stackTableTests();
 }

@@ -4076,6 +4076,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Unterseite zeichnen</translation>
     </message>
     <message>
+        <source>GI</source>
+        <translation>GI</translation>
+    </message>
+    <message>
         <source>Choose Another Table...</source>
         <translation>Anderen Tisch wählen …</translation>
     </message>
@@ -4110,6 +4114,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>The playfield picture and where the switches, lamps, flashers and coils are, from a finished Visual Pinball X table: the project&apos;s when it has one, else one to choose.</source>
         <translation>Das Spielfeldbild und wo Schalter, Lampen, Flasher und Spulen sind, aus einem fertigen Visual-Pinball-X-Tisch: dem des Projekts, wenn es einen hat, sonst einem zu wählenden.</translation>
+    </message>
+    <message>
+        <source>GI string %1 (WPC GI %2): %3</source>
+        <translation>GI-String %1 (WPC-GI %2): %3</translation>
     </message>
     <message>
         <source>(%1 devices)</source>
@@ -5484,12 +5492,64 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>nicht platziert</translation>
     </message>
     <message>
+        <source>Devices</source>
+        <translation>Geräte</translation>
+    </message>
+    <message>
         <source>Tick All</source>
         <translation>Alle anhaken</translation>
     </message>
     <message>
         <source>Tick None</source>
         <translation>Keins anhaken</translation>
+    </message>
+    <message>
+        <source>The table&apos;s GI strings and their bulbs. Each bulb ticked gives its place to a GI LED of the game&apos;s string chosen (an LED in the role GI, its number the string): one placed already the bulb nearest to it, the others the bulbs left, in order. Effects (a light of a wide reach) are not ticked.</source>
+        <translation>Die GI-Strings des Tisches und ihre Lampen. Jede angehakte Lampe gibt ihren Platz an eine GI-LED des gewählten Strings des Spiels (eine LED in der Rolle GI, ihre Nummer der String): eine schon platzierte bekommt die nächstgelegene Lampe, die anderen die übrigen, der Reihe nach. Effekte (ein Licht mit großer Reichweite) sind nicht angehakt.</translation>
+    </message>
+    <message>
+        <source>Not taken</source>
+        <translation>Nicht übernehmen</translation>
+    </message>
+    <message>
+        <source>GI string %1 (WPC GI %2)</source>
+        <translation>GI-String %1 (WPC-GI %2)</translation>
+    </message>
+    <message>
+        <source>gi lights in no collection</source>
+        <translation>gi-Lichter in keiner Sammlung</translation>
+    </message>
+    <message>
+        <source>the script switches it as WPC GI %1</source>
+        <translation>das Skript schaltet ihn als WPC-GI %1</translation>
+    </message>
+    <message>
+        <source>no number in the script: a proposal</source>
+        <translation>keine Nummer im Skript: ein Vorschlag</translation>
+    </message>
+    <message>
+        <source>%1 (%2 bulbs; %3)</source>
+        <translation>%1 (%2 Lampen; %3)</translation>
+    </message>
+    <message>
+        <source>Bulb</source>
+        <translation>Lampe</translation>
+    </message>
+    <message>
+        <source>Table string</source>
+        <translation>String im Tisch</translation>
+    </message>
+    <message>
+        <source>GI LED</source>
+        <translation>GI-LED</translation>
+    </message>
+    <message>
+        <source>A light of a wide reach: more likely an effect than a bulb. Not ticked.</source>
+        <translation>Ein Licht mit großer Reichweite: eher ein Effekt als eine Lampe. Nicht angehakt.</translation>
+    </message>
+    <message>
+        <source>GI</source>
+        <translation>GI</translation>
     </message>
     <message>
         <source>%1 of the game&apos;s devices found in the table.</source>
@@ -5510,6 +5570,26 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Take Over</source>
         <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>GI %1: LED %2, %3</source>
+        <translation>GI %1: LED %2, %3</translation>
+    </message>
+    <message>
+        <source>no GI LED left</source>
+        <translation>keine GI-LED mehr frei</translation>
+    </message>
+    <message>
+        <source>GI string %1: the game has no GI LED of it; add them with Add GI Run... on an LED string.</source>
+        <translation>GI-String %1: Das Spiel hat keine GI-LED dafür; lege sie mit GI-Reihe hinzufügen... an einem LED-String an.</translation>
+    </message>
+    <message>
+        <source>GI string %1: %2 bulbs, %3 GI LEDs; %4 placed.</source>
+        <translation>GI-String %1: %2 Lampen, %3 GI-LEDs; %4 platziert.</translation>
+    </message>
+    <message>
+        <source>The order in a string is the table&apos;s: drag the bulbs where they are on the playfield page, under GI.</source>
+        <translation>Die Reihenfolge in einem String ist die des Tisches: Ziehe die Lampen auf der Spielfeld-Seite unter GI dorthin, wo sie sitzen.</translation>
     </message>
     <message>
         <source>Choose a VPX Table</source>

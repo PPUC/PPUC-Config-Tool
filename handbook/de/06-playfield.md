@@ -55,6 +55,23 @@ Visual-Pinball-X-Tisch. Visual Pinball X packt den Tisch dafür aus (das unter
   anhaken` helfen bei einem Spiel, das schon von Hand platziert wurde.
 - Unter der Liste: die Geräte des Tisches, zu denen das Spiel nichts hat, und die Lichter ohne
   Lampennummer (GI, Dekoration).
+- **Der Reiter GI** des Dialogs übernimmt die Grundbeleuchtung des Tisches für die GI-LEDs des
+  Spiels (LEDs in der Rolle `GI`, ihre Nummer der GI-String).
+  - **Die Strings des Tisches:** die Sammlungen, die sein Skript mit der WPC-GI-Nummer schaltet
+    (`GiCallback2 = GetRef("UpdateGI")`, `Case 4: For Each xx In GIString1`). Sammlungen mit GI
+    im Namen und `gi12`-Lichter in keiner Sammlung kommen ohne Nummer: ein Vorschlag.
+  - **Der String des Spiels** für jeden: WPC-GI 4 ist GI-String 5, wie ppuc zählt. `Nicht
+    übernehmen` lässt einen String aus.
+  - **Die Lampen:** Eine Lampe und ihr Schein an einer Stelle sind eine Lampe. Ein Licht mit
+    großer Reichweite ist eher ein Effekt und nicht angehakt; anhaken oder abhaken, wie der
+    Tisch es braucht.
+  - **Welche LED welche Lampe bekommt:** Eine schon platzierte LED die nächstgelegene, die anderen
+    die übrigen in der Reihenfolge des Tisches. Die Reihenfolge ist ein Vorschlag: die Lampen
+    unter `Zeigen -> GI` dorthin ziehen, wo sie sitzen.
+  - Die GI-Lichter des Tisches platzieren nur die GI-LEDs des Spiels: LEDs eines LED-Strings
+    werden hier nie hinzugefügt oder entfernt. Hat das Spiel für einen String keine GI-LEDs, sagt
+    der Dialog das; `GI-Reihe hinzufügen...` an einem LED-String legt sie an
+    ([Bearbeiten](03-editing.md)).
 
 `Übernehmen` ist ein Schritt für `Bearbeiten -> Rückgängig`. Danach zeigt die Seite zuerst dieses
 Bild.
@@ -107,6 +124,17 @@ Die Markierung eines Geräts, im Bild und daneben in der Liste, sagt, was es ist
 
 Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersichten` zeigt die Spalte
 `Spielfeld` die Position eines Geräts.
+
+## GI
+
+`Zeigen -> GI` zeigt die GI-LEDs, die Lampen der Grundbeleuchtung:
+
+- **Die Liste:** ein Eintrag je GI-String (`GI-String 5 (WPC-GI 4)`), seine LEDs darunter.
+- **Die Marker:** eine kleine Sonne je Lampe, in der Farbe ihres Strings, mit ihrem Platz im
+  LED-String.
+- **Platzieren:** einen String wählen und klicken: Seine nächste noch nicht platzierte Lampe
+  kommt dorthin, und der String bleibt für die nächste gewählt. Eine gewählte Lampe kommt selbst
+  dorthin. Ziehen verschiebt eine Lampe.
 
 ## Boards, von unten
 

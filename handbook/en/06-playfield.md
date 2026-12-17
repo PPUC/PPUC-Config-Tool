@@ -52,6 +52,21 @@ Pinball X table. Visual Pinball X unpacks the table for it (the one under `Setti
   device. `Tick All` and `Tick None` help with a game placed by hand before.
 - Under the list: the table's devices the game has nothing for, and the lights without a lamp
   number (GI, decoration).
+- **The GI page** of the dialog takes the table's general illumination for the game's GI LEDs
+  (LEDs in the role `GI`, their number the GI string).
+  - **The table's strings:** the collections its script switches with the WPC GI number
+    (`GiCallback2 = GetRef("UpdateGI")`, `Case 4: For Each xx In GIString1`). Collections with GI
+    in their name, and `gi12` lights in none, come without a number: a proposal.
+  - **The game's string** for each: WPC GI 4 is GI string 5, as ppuc counts. `Not taken`
+    leaves a string out.
+  - **The bulbs:** a bulb and its glow at one place are one bulb. A light of a wide reach is
+    likely an effect and not ticked; tick it, or untick a bulb, as the table needs.
+  - **Which LED gets which bulb:** an LED placed already the bulb nearest to it, the others the
+    bulbs left, in the table's order. The order is a proposal: drag the bulbs where they are
+    under `Show -> GI`.
+  - The table's GI lights only place the game's GI LEDs: an LED string's LEDs are never added
+    or removed here. A string the game has no GI LEDs for says so; `Add GI Run...` on an LED
+    string adds them ([Editing](03-editing.md)).
 
 `Take Over` is one step for `Edit -> Undo`. The picture shows first on the page from then on.
 
@@ -98,6 +113,16 @@ A device's marker, on the picture and beside it in the list, says what it is:
 
 Each placing is one step for `Edit -> Undo`. In `Summaries`, the `Playfield` column shows a
 device's position.
+
+## GI
+
+`Show -> GI` shows the GI LEDs, the general illumination's bulbs:
+
+- **The list:** one entry per GI string (`GI string 5 (WPC GI 4)`), its LEDs below it.
+- **The markers:** a small sun for each bulb, in its string's colour, with its place on the LED
+  string.
+- **Placing:** choose a string and click: its next bulb not placed yet goes there, and the
+  string stays chosen for the next. A bulb chosen goes there itself. Drag a bulb to move it.
 
 ## Boards, from below
 

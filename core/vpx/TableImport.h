@@ -64,6 +64,29 @@ struct TableDevice {
     bool fromScript = false;
 };
 
+// The general illumination of a table, for placing a game's GI LEDs (LEDs in the role gi, their
+// number the GI string: the WPC GI number + 1, as ppuc counts them).
+//
+// - The table's GI strings are its collections the GI callback switches (GiCallback,
+//   GiCallback2): a Select Case on the WPC GI number whose cases name a collection ("Case 4: For
+//   Each xx In GIString1"); collections with GI in their name are GI strings without a number;
+//   lights called gi12 in no such collection are a group of their own, without a number.
+// - A bulb is a light of a string on the playfield; the lights of one string closer than a bulb's
+//   width (vpx::distance() 0.016) are one bulb, at their middle: a bulb and its glow.
+// - An effect, not a bulb: a light of 300 table units' reach or more, unless a bulb's light is
+//   at its place. Flashers (VPX's image parts) are never bulbs.
+struct GiBulb {
+    std::vector<std::string> parts;
+    wizard::Point position;
+    bool effect = false;
+};
+struct GiGroup {
+    // The collection's name as the table spells it; empty for the gi lights in none.
+    std::string name;
+    // The WPC GI number the script switches it with; nothing when it was not found.
+    std::optional<int> wpc;
+    std::vector<GiBulb> bulbs;
+};
 struct UnpackedTable {
     double left = 0;
     double top = 0;
@@ -91,7 +114,23 @@ struct UnpackedTable {
         double radius = 0;
     };
     std::vector<Hole> holes;
+    // The general illumination: its strings as the table groups its lights (GiStrings below).
+    std::vector<GiGroup> gi;
 };
+
+// A GI LED of the game and the bulb of the table it takes the place of.
+struct GiPlacement {
+    std::string componentId;
+    // The bulb's index in the list given.
+    std::size_t bulb = 0;
+    wizard::Point position;
+    std::optional<wizard::Point> current;
+};
+// The game's GI LEDs of a string (number: ppuc's, the WPC GI number + 1) for a table's bulbs of
+// it: an LED placed already takes the bulb nearest to it, the others the bulbs left in the
+// table's order, by their place on their LED string. LEDs beyond the bulbs stay as they are.
+[[nodiscard]] std::vector<GiPlacement> giPlacements(const model::Game& game, int number,
+                                                    const std::vector<wizard::Point>& bulbs);
 
 // Reads a table VPX unpacked into the folder. Nothing, with `error` set, when the folder has
 // no table.json or the table has no playfield bounds.
@@ -104,10 +143,22 @@ struct ScriptedPart {
     TablePart part;
     // A light's timer interval, for vpmMapLights.
     int timerInterval = 0;
+    // A light's reach (its radius), for telling a GI bulb from an effect.
+    double radius = 0;
 };
 [[nodiscard]] std::vector<TableDevice>
 findDevices(const std::vector<ScriptedPart>& parts, const std::string& script,
             const std::vector<std::pair<std::string, std::vector<std::string>>>& collections = {});
+
+// The WPC GI number of each collection a script's Select Case names (lower-case names).
+[[nodiscard]] std::vector<std::pair<std::string, int>>
+giStringsOfScript(const std::string& script, const std::vector<std::string>& collections);
+// The GI strings of a table whose parts, collections and script are given, for
+// readUnpackedTable() and the tests. A part's `radius` is a light's reach.
+[[nodiscard]] std::vector<GiGroup>
+findGi(const std::vector<ScriptedPart>& parts, const std::string& script,
+       const std::vector<std::pair<std::string, std::vector<std::string>>>& collections);
+
 
 // A device of the game a device of the table places.
 struct Placement {

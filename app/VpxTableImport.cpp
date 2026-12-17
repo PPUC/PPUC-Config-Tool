@@ -3,6 +3,7 @@
 #include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFormLayout>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QEventLoop>
@@ -20,11 +21,14 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QSettings>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <map>
+#include <set>
 #include <memory>
 
 #include "ComponentEditor.h"
@@ -167,7 +171,14 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
     m_devices->resizeColumnsToContents();
     m_devices->horizontalHeader()->setStretchLastSection(true);
     connect(m_positions, &QCheckBox::toggled, m_devices, &QWidget::setEnabled);
-    layout->addWidget(m_devices, 1);
+    // The devices, and the GI on a page of its own.
+    auto* tabs = new QTabWidget(this);
+    tabs->setObjectName(QStringLiteral("vpxTabs"));
+    auto* devicesPage = new QWidget(tabs);
+    auto* devicesLayout = new QVBoxLayout(devicesPage);
+    devicesLayout->addWidget(m_devices, 1);
+    tabs->addTab(devicesPage, tr("Devices"));
+    layout->addWidget(tabs, 1);
     auto* ticks = new QHBoxLayout;
     for (const bool all : {true, false}) {
         auto* button = new QPushButton(all ? tr("Tick All") : tr("Tick None"), this);
@@ -180,7 +191,112 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
         ticks->addWidget(button);
     }
     ticks->addStretch(1);
-    layout->addLayout(ticks);
+    devicesLayout->addLayout(ticks);
+
+    if (!m_table.gi.empty()) {
+        auto* giPage = new QWidget(tabs);
+        auto* giLayout = new QVBoxLayout(giPage);
+        auto* giNote = new QLabel(tr("The table's GI strings and their bulbs. Each bulb ticked "
+                                     "gives its place to a GI LED of the game's string chosen "
+                                     "(an LED in the role GI, its number the string): one placed "
+                                     "already the bulb nearest to it, the others the bulbs left, "
+                                     "in order. Effects (a light of a wide reach) are not ticked."),
+                                  giPage);
+        giNote->setWordWrap(true);
+        giLayout->addWidget(giNote);
+        // A string of the game for each of the table's: the script's number, else the first of
+        // the game's strings no other takes.
+        std::set<int> numbered;
+        for (const vpx::GiGroup& group : m_table.gi) {
+            if (group.wpc) {
+                numbered.insert(*group.wpc + 1);
+            }
+        }
+        std::set<int> gameStrings;
+        for (const model::Component& component : game->components()) {
+            if (component.kind == model::ComponentKind::Led &&
+                model::textField(component.fields, "ledRole") == "gi") {
+                gameStrings.insert(static_cast<int>(model::intField(component.fields, "number", 0)));
+            }
+        }
+        auto* strings = new QFormLayout;
+        for (std::size_t g = 0; g < m_table.gi.size(); ++g) {
+            const vpx::GiGroup& group = m_table.gi[g];
+            auto* box = new QComboBox(giPage);
+            box->setObjectName(QStringLiteral("vpxGiString%1").arg(g));
+            box->addItem(tr("Not taken"), 0);
+            for (int n = 1; n <= 5; ++n) {
+                box->addItem(tr("GI string %1 (WPC GI %2)").arg(n).arg(n - 1), n);
+            }
+            int proposed = group.wpc ? *group.wpc + 1 : 0;
+            if (!group.wpc) {
+                for (const int n : gameStrings) {
+                    if (!numbered.count(n)) {
+                        proposed = n;
+                        numbered.insert(n);
+                        break;
+                    }
+                }
+            }
+            box->setCurrentIndex(box->findData(proposed));
+            const QString name = group.name.empty() ? tr("gi lights in no collection") : fromUtf8(group.name);
+            const QString found = group.wpc ? tr("the script switches it as WPC GI %1").arg(*group.wpc)
+                                            : tr("no number in the script: a proposal");
+            strings->addRow(tr("%1 (%2 bulbs; %3)").arg(name).arg(group.bulbs.size()).arg(found), box);
+            m_giStrings.push_back(box);
+            connect(box, &QComboBox::currentIndexChanged, this, [this] { updateGi(); });
+        }
+        giLayout->addLayout(strings);
+        m_gi = new QTableWidget(giPage);
+        m_gi->setObjectName(QStringLiteral("vpxGi"));
+        m_gi->setColumnCount(4);
+        m_gi->setHorizontalHeaderLabels({tr("Bulb"), tr("Table string"), tr("GI LED"), tr("In the table")});
+        m_gi->verticalHeader()->setVisible(false);
+        m_gi->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        m_gi->setSelectionBehavior(QAbstractItemView::SelectRows);
+        for (std::size_t g = 0; g < m_table.gi.size(); ++g) {
+            for (std::size_t b = 0; b < m_table.gi[g].bulbs.size(); ++b) {
+                m_giRows.emplace_back(g, b);
+            }
+        }
+        m_gi->setRowCount(static_cast<int>(m_giRows.size()));
+        for (std::size_t r = 0; r < m_giRows.size(); ++r) {
+            const vpx::GiGroup& group = m_table.gi[m_giRows[r].first];
+            const vpx::GiBulb& bulb = group.bulbs[m_giRows[r].second];
+            QStringList parts;
+            for (const std::string& part : bulb.parts) {
+                parts << fromUtf8(part);
+            }
+            auto* item = new QTableWidgetItem(parts.join(QStringLiteral(", ")));
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(bulb.effect ? Qt::Unchecked : Qt::Checked);
+            if (bulb.effect) {
+                item->setToolTip(tr("A light of a wide reach: more likely an effect than a bulb. "
+                                    "Not ticked."));
+                item->setForeground(QColor(0xd0, 0x60, 0x00));
+            }
+            const int row = static_cast<int>(r);
+            m_gi->setItem(row, 0, item);
+            m_gi->setItem(row, 1, new QTableWidgetItem(group.name.empty() ? QStringLiteral("-") : fromUtf8(group.name)));
+            m_gi->setItem(row, 2, new QTableWidgetItem());
+            m_gi->setItem(row, 3, new QTableWidgetItem(pointText(bulb.position)));
+        }
+        connect(m_gi, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
+            if (item->column() == 0) {
+                updateGi();
+            }
+        });
+        connect(m_positions, &QCheckBox::toggled, m_gi, &QWidget::setEnabled);
+        giLayout->addWidget(m_gi, 1);
+        m_giNotes = new QLabel(giPage);
+        m_giNotes->setObjectName(QStringLiteral("vpxGiNotes"));
+        m_giNotes->setWordWrap(true);
+        giLayout->addWidget(m_giNotes);
+        tabs->addTab(giPage, tr("GI"));
+        updateGi();
+        m_gi->resizeColumnsToContents();
+        m_gi->horizontalHeader()->setStretchLastSection(true);
+    }
 
     // What the table has that the game has not, and the lights without a number.
     const std::vector<vpx::TableDevice> left = vpx::unmatched(*game, m_table);
@@ -216,6 +332,75 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
     resize(880, 620);
+}
+
+QComboBox* VpxTableImportDialog::giString(int group) const
+{
+    return group >= 0 && group < static_cast<int>(m_giStrings.size()) ? m_giStrings[static_cast<std::size_t>(group)]
+                                                                       : nullptr;
+}
+
+void VpxTableImportDialog::updateGi()
+{
+    if (!m_gi) {
+        return;
+    }
+    // The bulbs ticked for each of the game's strings, in the table's order.
+    std::map<int, std::vector<std::size_t>> rowsOf;
+    for (std::size_t r = 0; r < m_giRows.size(); ++r) {
+        const int n = m_giStrings[m_giRows[r].first]->currentData().toInt();
+        if (n > 0 && m_gi->item(static_cast<int>(r), 0)->checkState() == Qt::Checked) {
+            rowsOf[n].push_back(r);
+        }
+    }
+    m_giPlacements.clear();
+    const QSignalBlocker quiet(m_gi);
+    for (int r = 0; r < m_gi->rowCount(); ++r) {
+        m_gi->item(r, 2)->setText(QString());
+    }
+    QStringList notes;
+    for (const auto& [n, rows] : rowsOf) {
+        std::vector<wizard::Point> bulbs;
+        for (const std::size_t r : rows) {
+            bulbs.push_back(m_table.gi[m_giRows[r].first].bulbs[m_giRows[r].second].position);
+        }
+        const std::vector<vpx::GiPlacement> placed = vpx::giPlacements(*m_game, n, bulbs);
+        int leds = 0;
+        for (const model::Component& component : m_game->components()) {
+            leds += component.kind == model::ComponentKind::Led &&
+                    model::textField(component.fields, "ledRole") == "gi" &&
+                    model::intField(component.fields, "number", -1) == n;
+        }
+        for (const vpx::GiPlacement& placement : placed) {
+            const int row = static_cast<int>(rows[placement.bulb]);
+            const model::Component* led = m_game->find(placement.componentId);
+            m_gi->item(row, 2)->setText(
+                led ? tr("GI %1: LED %2, %3")
+                          .arg(n)
+                          .arg(model::intField(led->fields, "ledNumber") + 1)
+                          .arg(fromUtf8(model::textField(led->fields, "description")))
+                    : QString());
+            m_giPlacements.push_back(placement);
+        }
+        for (const std::size_t r : rows) {
+            if (m_gi->item(static_cast<int>(r), 2)->text().isEmpty()) {
+                m_gi->item(static_cast<int>(r), 2)->setText(tr("no GI LED left"));
+            }
+        }
+        if (leds == 0) {
+            notes << tr("GI string %1: the game has no GI LED of it; add them with Add GI Run... "
+                        "on an LED string.").arg(n);
+        } else {
+            notes << tr("GI string %1: %2 bulbs, %3 GI LEDs; %4 placed.")
+                         .arg(n)
+                         .arg(bulbs.size())
+                         .arg(leds)
+                         .arg(placed.size());
+        }
+    }
+    notes << tr("The order in a string is the table's: drag the bulbs where they are on the "
+                "playfield page, under GI.");
+    m_giNotes->setText(notes.join(QLatin1Char('\n')));
 }
 
 std::string VpxTableImportDialog::picturePath() const
@@ -259,6 +444,10 @@ edit::Command VpxTableImportDialog::command() const
                 continue;
             }
             const vpx::Placement& placement = m_placements[static_cast<std::size_t>(item->data(kRowRole).toInt())];
+            commands.push_back(edit::setField(*m_game, placement.componentId, "playfield",
+                                              wizard::positionToValue(placement.position)));
+        }
+        for (const vpx::GiPlacement& placement : m_giPlacements) {
             commands.push_back(edit::setField(*m_game, placement.componentId, "playfield",
                                               wizard::positionToValue(placement.position)));
         }
@@ -538,7 +727,7 @@ bool importVpxTable(const model::Game* game, const std::function<void(edit::Comm
     if (!table) {
         return false;
     }
-    if (table->devices.empty() && table->image.empty()) {
+    if (table->devices.empty() && table->image.empty() && table->gi.empty()) {
         tell(parent, VpxTableImportDialog::tr("Nothing to Take"),
              VpxTableImportDialog::tr("The table has neither a playfield picture nor parts with "
                                       "switch, lamp or coil numbers."));

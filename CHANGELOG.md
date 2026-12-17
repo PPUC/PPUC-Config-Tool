@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The GI from a VPX table: `From VPX Table` has a GI page with the table's GI strings (the
+  collections the script's GI callback switches by WPC GI number, a proposal where it has none),
+  their bulbs (a bulb and its glow as one, effects not ticked) and the game's GI LEDs each gets.
+  The playfield page shows the GI LEDs under `Show -> GI`, a sun in its string's colour each,
+  placed one after another.
+
 - Boards, from below labels each board with its number only, its place on the bus in a small
   circle, and the last board's termination jumper below it; name, type and jumper hints are in
   the tooltip and the list.

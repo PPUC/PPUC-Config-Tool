@@ -43,6 +43,12 @@ public:
     [[nodiscard]] QTableWidget* devices() const { return m_devices; }
     [[nodiscard]] QComboBox* pictureTarget() const { return m_target; }
     [[nodiscard]] QCheckBox* takePositions() const { return m_positions; }
+    // The GI: a GI string of the game for each of the table's strings (0: not taken), and its
+    // bulbs, ticked unless they are an effect; each bulb ticked goes to a GI LED of that string.
+    [[nodiscard]] QTableWidget* giBulbs() const { return m_gi; }
+    [[nodiscard]] QComboBox* giString(int group) const;
+    // What the GI LEDs get: their ID and position, as the ticks and strings stand.
+    [[nodiscard]] const std::vector<vpx::GiPlacement>& giPlacements() const { return m_giPlacements; }
 
     // Above this distance (vpx::distance()) a device is not ticked: more likely a wrong match
     // than a moved device.
@@ -55,6 +61,13 @@ private:
     QComboBox* m_target = nullptr;
     QCheckBox* m_positions = nullptr;
     QTableWidget* m_devices = nullptr;
+    QTableWidget* m_gi = nullptr;
+    QLabel* m_giNotes = nullptr;
+    std::vector<QComboBox*> m_giStrings;
+    std::vector<vpx::GiPlacement> m_giPlacements;
+    // The GI bulbs' rows: their group and index there.
+    std::vector<std::pair<std::size_t, std::size_t>> m_giRows;
+    void updateGi();
 };
 
 // The playfield picture of a table's file: read, at most kMaxPictureHeight high, as PNG. Nothing

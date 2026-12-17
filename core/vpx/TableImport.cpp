@@ -734,6 +734,7 @@ std::optional<UnpackedTable> readUnpackedTable(const fs::path& folder, text::Mes
         scripted.part.type = type;
         scripted.part.position = {std::clamp(position.x, 0.0, 1.0), std::clamp(position.y, 0.0, 1.0)};
         scripted.timerInterval = static_cast<int>(model::intField(part.document, "timer_interval", 0));
+        scripted.radius = number(part.document, "radius").value_or(0);
         parts.push_back(std::move(scripted));
     }
 
@@ -754,6 +755,7 @@ std::optional<UnpackedTable> readUnpackedTable(const fs::path& folder, text::Mes
 
     const std::string script = io::readTextFile(folder / "script.vbs").value_or(std::string());
     table.devices = findDevices(parts, script, collections);
+    table.gi = findGi(parts, script, collections);
 
     std::set<std::string> used;
     for (const TableDevice& device : table.devices) {
@@ -888,6 +890,265 @@ bool isPlayfieldPicture(const std::string& path)
     }
     const std::size_t slash = path.find('/', prefix.size());
     return slash != std::string::npos && path.substr(slash + 1) == runtime::kPlayfieldPicture;
+}
+
+namespace {
+
+// A script's statements, lower case, without comments: a line split at its colons.
+std::vector<std::string> statementsOf(const std::string& script)
+{
+    std::vector<std::string> statements;
+    std::size_t start = 0;
+    while (start <= script.size()) {
+        std::size_t end = script.find('\n', start);
+        if (end == std::string::npos) {
+            end = script.size();
+        }
+        std::string line = lower(script.substr(start, end - start));
+        // A comment from its apostrophe on, outside a string.
+        bool quoted = false;
+        for (std::size_t i = 0; i < line.size(); ++i) {
+            if (line[i] == '"') {
+                quoted = !quoted;
+            } else if (line[i] == '\'' && !quoted) {
+                line.resize(i);
+                break;
+            }
+        }
+        std::size_t from = 0;
+        quoted = false;
+        for (std::size_t i = 0; i <= line.size(); ++i) {
+            if (i < line.size() && line[i] == '"') {
+                quoted = !quoted;
+            }
+            if (i == line.size() || (line[i] == ':' && !quoted)) {
+                std::string statement = line.substr(from, i - from);
+                const std::size_t first = statement.find_first_not_of(" \t\r");
+                if (first != std::string::npos) {
+                    const std::size_t last = statement.find_last_not_of(" \t\r");
+                    statements.push_back(statement.substr(first, last - first + 1));
+                }
+                from = i + 1;
+            }
+        }
+        start = end + 1;
+    }
+    return statements;
+}
+
+bool hasWord(const std::string& text, const std::string& word)
+{
+    for (std::size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+        const bool before = at == 0 || !(std::isalnum(static_cast<unsigned char>(text[at - 1])) || text[at - 1] == '_');
+        const std::size_t after = at + word.size();
+        const bool behind = after >= text.size() ||
+                            !(std::isalnum(static_cast<unsigned char>(text[after])) || text[after] == '_');
+        if (before && behind) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+std::vector<std::pair<std::string, int>> giStringsOfScript(const std::string& script,
+                                                           const std::vector<std::string>& collections)
+{
+    std::vector<std::pair<std::string, int>> found;
+    auto known = [&found](const std::string& name) {
+        return std::any_of(found.begin(), found.end(), [&name](const auto& f) { return f.first == name; });
+    };
+    // The case of each Select being read, innermost last; nothing in a case not a GI number.
+    std::vector<std::optional<int>> cases;
+    for (const std::string& statement : statementsOf(script)) {
+        if (statement.rfind("select case", 0) == 0) {
+            cases.emplace_back();
+            continue;
+        }
+        if (statement.rfind("end select", 0) == 0) {
+            if (!cases.empty()) {
+                cases.pop_back();
+            }
+            continue;
+        }
+        if (cases.empty()) {
+            continue;
+        }
+        if (statement.rfind("case ", 0) == 0) {
+            // "Case 4": a GI number, 0 to 7; "Case Else", "Case 1, 2", a name: none.
+            const std::string rest = statement.substr(5);
+            const bool digits = !rest.empty() && rest.size() <= 1 &&
+                                std::all_of(rest.begin(), rest.end(), [](unsigned char c) { return std::isdigit(c); });
+            cases.back() = digits ? std::optional<int>(rest[0] - '0') : std::nullopt;
+            continue;
+        }
+        if (!cases.back()) {
+            continue;
+        }
+        for (const std::string& collection : collections) {
+            if (!known(collection) && hasWord(statement, collection)) {
+                found.emplace_back(collection, *cases.back());
+            }
+        }
+    }
+    return found;
+}
+
+std::vector<GiGroup> findGi(const std::vector<ScriptedPart>& parts, const std::string& script,
+                            const std::vector<std::pair<std::string, std::vector<std::string>>>& collections)
+{
+    std::map<std::string, const ScriptedPart*> lights;
+    for (const ScriptedPart& part : parts) {
+        if (part.part.type == "light") {
+            lights[lower(part.part.name)] = &part;
+        }
+    }
+    // The collections of lights, and which of them the script switches with a GI number.
+    std::vector<std::string> names;
+    for (const auto& [name, members] : collections) {
+        if (std::any_of(members.begin(), members.end(),
+                        [&lights](const std::string& m) { return lights.count(lower(m)) > 0; })) {
+            names.push_back(name);
+        }
+    }
+    const std::vector<std::pair<std::string, int>> numbers = giStringsOfScript(script, names);
+    auto numberOf = [&numbers](const std::string& name) -> std::optional<int> {
+        for (const auto& [collection, wpc] : numbers) {
+            if (collection == name) {
+                return wpc;
+            }
+        }
+        return std::nullopt;
+    };
+
+    std::vector<GiGroup> groups;
+    std::set<std::string> taken;
+    auto addBulbs = [&](GiGroup& group, const std::vector<std::string>& members) {
+        for (const std::string& member : members) {
+            const auto it = lights.find(lower(member));
+            if (it == lights.end() || !taken.insert(it->first).second) {
+                continue;
+            }
+            const ScriptedPart& light = *it->second;
+            const bool effect = light.radius >= 300;
+            // A bulb's other lights at its place: its glow, its reflection.
+            GiBulb* same = nullptr;
+            for (GiBulb& bulb : group.bulbs) {
+                if (distance(bulb.position, light.part.position) < 0.016) {
+                    same = &bulb;
+                    break;
+                }
+            }
+            if (same) {
+                const double n = static_cast<double>(same->parts.size());
+                same->position = {(same->position.x * n + light.part.position.x) / (n + 1),
+                                  (same->position.y * n + light.part.position.y) / (n + 1)};
+                same->parts.push_back(light.part.name);
+                same->effect = same->effect && effect;
+            } else {
+                group.bulbs.push_back({{light.part.name}, light.part.position, effect});
+            }
+        }
+    };
+    for (const auto& [name, members] : collections) {
+        const std::optional<int> wpc = numberOf(name);
+        if (!wpc && name.find("gi") == std::string::npos) {
+            continue;
+        }
+        if (std::find(names.begin(), names.end(), name) == names.end()) {
+            continue;
+        }
+        GiGroup group;
+        group.wpc = wpc;
+        // The name as the table spells it: the collection's file is lower case here.
+        group.name = name;
+        addBulbs(group, members);
+        if (!group.bulbs.empty()) {
+            groups.push_back(std::move(group));
+        }
+    }
+    // The gi lights in no GI collection.
+    std::vector<std::string> loose;
+    for (const auto& [name, light] : lights) {
+        if (!taken.count(name) && name.size() > 2 && name.compare(0, 2, "gi") == 0 &&
+            std::isdigit(static_cast<unsigned char>(name[2]))) {
+            loose.push_back(light->part.name);
+        }
+    }
+    if (!loose.empty()) {
+        GiGroup group;
+        addBulbs(group, loose);
+        groups.push_back(std::move(group));
+    }
+    // Numbered strings first, by their number.
+    std::stable_sort(groups.begin(), groups.end(), [](const GiGroup& a, const GiGroup& b) {
+        return a.wpc.value_or(99) < b.wpc.value_or(99);
+    });
+    return groups;
+}
+
+std::vector<GiPlacement> giPlacements(const model::Game& game, int number,
+                                      const std::vector<wizard::Point>& bulbs)
+{
+    std::vector<const model::Component*> leds;
+    for (const model::Component& component : game.components()) {
+        if (component.kind == model::ComponentKind::Led &&
+            model::textField(component.fields, "ledRole") == "gi" &&
+            model::intField(component.fields, "number", -1) == number) {
+            leds.push_back(&component);
+        }
+    }
+    // By their string, then their place on it.
+    std::stable_sort(leds.begin(), leds.end(), [](const model::Component* a, const model::Component* b) {
+        const std::string sa = model::textField(a->fields, "string");
+        const std::string sb = model::textField(b->fields, "string");
+        return sa != sb ? sa < sb
+                        : model::intField(a->fields, "ledNumber") < model::intField(b->fields, "ledNumber");
+    });
+    std::vector<GiPlacement> result;
+    std::vector<bool> used(bulbs.size(), false);
+    std::vector<bool> done(leds.size(), false);
+    // The LEDs placed already keep to their bulbs: the nearest pairs first.
+    struct Pair {
+        double distance;
+        std::size_t led;
+        std::size_t bulb;
+    };
+    std::vector<Pair> pairs;
+    for (std::size_t l = 0; l < leds.size(); ++l) {
+        if (const std::optional<Point> current = currentPosition(*leds[l])) {
+            for (std::size_t b = 0; b < bulbs.size(); ++b) {
+                pairs.push_back({distance(*current, bulbs[b]), l, b});
+            }
+        }
+    }
+    std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.distance < b.distance; });
+    for (const Pair& pair : pairs) {
+        if (done[pair.led] || used[pair.bulb]) {
+            continue;
+        }
+        done[pair.led] = true;
+        used[pair.bulb] = true;
+        result.push_back({leds[pair.led]->id, pair.bulb, bulbs[pair.bulb], currentPosition(*leds[pair.led])});
+    }
+    std::size_t next = 0;
+    for (std::size_t l = 0; l < leds.size(); ++l) {
+        if (done[l]) {
+            continue;
+        }
+        while (next < bulbs.size() && used[next]) {
+            ++next;
+        }
+        if (next >= bulbs.size()) {
+            break;
+        }
+        used[next] = true;
+        result.push_back({leds[l]->id, next, bulbs[next], std::nullopt});
+    }
+    std::sort(result.begin(), result.end(),
+              [](const GiPlacement& a, const GiPlacement& b) { return a.bulb < b.bulb; });
+    return result;
 }
 
 } // namespace ppucconfig::vpx

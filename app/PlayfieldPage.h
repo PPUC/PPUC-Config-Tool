@@ -41,7 +41,10 @@ class PlayfieldCanvas : public ZoomPicture {
 public:
     // How a dot looks, by what it is: a lamp a round dot, a flasher a round dot with a ring
     // around it, a switch a square, an opto a diamond, a coil a hexagon.
-    enum class Marker { Lamp, Flasher, Switch, Opto, Coil };
+    // A GI bulb a small sun, in its string's colour (giColor()).
+    enum class Marker { Lamp, Flasher, Switch, Opto, Coil, Gi };
+    // The colour of a GI string's bulbs (ppuc's number, 1 to 5).
+    [[nodiscard]] static QColor giColor(int64_t string);
 
     struct Dot {
         std::string id;
@@ -54,6 +57,8 @@ public:
         Marker marker = Marker::Lamp;
         // Shown for where it is, not to be moved: the devices beside the boards seen from below.
         bool faded = false;
+        // Its fill in place of its kind's: a GI bulb's string colour.
+        QColor color = QColor();
     };
 
     // A board under the playfield, seen from below: its outline as points of the picture
@@ -98,9 +103,9 @@ public:
 
     // A marker around a centre, `radius` its size; chosen, it is red.
     static void paintMarker(QPainter& painter, Marker marker, const QPointF& centre, double radius,
-                            bool selected = false);
+                            bool selected = false, const QColor& color = {});
     // The marker as the list shows it beside a device.
-    [[nodiscard]] static QIcon markerIcon(Marker marker);
+    [[nodiscard]] static QIcon markerIcon(Marker marker, const QColor& color = {});
 
     explicit PlayfieldCanvas(QWidget* parent = nullptr);
 
@@ -213,7 +218,7 @@ class PlayfieldPage : public QWidget {
 
 public:
     // Boards: the boards under the playfield, seen from below, with the RS485 bus.
-    enum class Show { Switches, Lamps, Coils, All, Boards };
+    enum class Show { Switches, Lamps, Coils, All, Boards, Gi };
 
     // On a variant's page (`variantId`), its own playfield picture is shown first, and
     // From VPX Table... takes a picture for it.

@@ -124,6 +124,9 @@ bool& lastGrid()
 constexpr int kGridColumns = 10;
 constexpr int kGridRows = 22;
 
+// The group of a GI string's bulbs in the list, beside the device kinds' numbers.
+constexpr int kGiGroup = 100;
+
 QString gridCell(const QPointF& playfield)
 {
     const int column = std::clamp(static_cast<int>(playfield.x() * kGridColumns), 0, kGridColumns - 1);
@@ -252,8 +255,15 @@ void PlayfieldCanvas::paintGrid(QPainter& painter)
     painter.restore();
 }
 
+QColor PlayfieldCanvas::giColor(int64_t string)
+{
+    static const QColor colors[] = {QColor(0xff, 0x8a, 0x3d), QColor(0x3d, 0xd6, 0xff), QColor(0xc0, 0x80, 0xff),
+                                    QColor(0x7d, 0xe3, 0x6a), QColor(0xff, 0xd2, 0x3d)};
+    return string >= 1 && string <= 5 ? colors[string - 1] : QColor(0xe0, 0xe0, 0xe0);
+}
+
 void PlayfieldCanvas::paintMarker(QPainter& painter, Marker marker, const QPointF& centre,
-                                  double radius, bool selected)
+                                  double radius, bool selected, const QColor& color)
 {
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
@@ -273,6 +283,12 @@ void PlayfieldCanvas::paintMarker(QPainter& painter, Marker marker, const QPoint
     case Marker::Coil:
         fill = QColor(0x90, 0xe0, 0x50);
         break;
+    case Marker::Gi:
+        fill = QColor(0xff, 0xf4, 0xd0);
+        break;
+    }
+    if (color.isValid()) {
+        fill = color;
     }
     if (selected) {
         fill = QColor(0xff, 0x40, 0x40);
@@ -320,16 +336,36 @@ void PlayfieldCanvas::paintMarker(QPainter& painter, Marker marker, const QPoint
         painter.drawPolygon(points, 6);
         break;
     }
+    case Marker::Gi: {
+        // A small sun: a bulb and its light around it.
+        painter.setPen(QPen(Qt::black, pen * 2.2, Qt::SolidLine, Qt::RoundCap));
+        for (int i = 0; i < 8; ++i) {
+            const double angle = M_PI / 4 * i;
+            const QPointF from(centre.x() + r * 0.6 * std::cos(angle), centre.y() + r * 0.6 * std::sin(angle));
+            const QPointF to(centre.x() + r * 1.15 * std::cos(angle), centre.y() + r * 1.15 * std::sin(angle));
+            painter.drawLine(from, to);
+        }
+        painter.setPen(QPen(fill, pen * 1.0, Qt::SolidLine, Qt::RoundCap));
+        for (int i = 0; i < 8; ++i) {
+            const double angle = M_PI / 4 * i;
+            const QPointF from(centre.x() + r * 0.6 * std::cos(angle), centre.y() + r * 0.6 * std::sin(angle));
+            const QPointF to(centre.x() + r * 1.1 * std::cos(angle), centre.y() + r * 1.1 * std::sin(angle));
+            painter.drawLine(from, to);
+        }
+        painter.setPen(QPen(Qt::black, pen));
+        painter.drawEllipse(centre, r * 0.55, r * 0.55);
+        break;
+    }
     }
     painter.restore();
 }
 
-QIcon PlayfieldCanvas::markerIcon(Marker marker)
+QIcon PlayfieldCanvas::markerIcon(Marker marker, const QColor& color)
 {
     QPixmap pixmap(32, 32);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
-    paintMarker(painter, marker, QPointF(16, 16), 11);
+    paintMarker(painter, marker, QPointF(16, 16), 11, false, color);
     painter.end();
     return QIcon(pixmap);
 }
@@ -728,7 +764,7 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
         }
         // Beside the boards: where the devices are, small and pale.
         painter.setOpacity(0.55);
-        paintMarker(painter, dot.marker, toWidget(dot.x, dot.y), radius * 0.6);
+        paintMarker(painter, dot.marker, toWidget(dot.x, dot.y), radius * 0.6, false, dot.color);
         painter.setOpacity(1.0);
     }
     paintBoards(painter);
@@ -741,7 +777,7 @@ void PlayfieldCanvas::paintEvent(QPaintEvent*)
         const bool selected =
             !m_selected.empty() && (dot.id == m_selected || dot.group == m_selected);
         const double r = selected ? radius * 1.35 : radius;
-        paintMarker(painter, dot.marker, centre, r, selected);
+        paintMarker(painter, dot.marker, centre, r, selected, dot.color);
         const QRectF labelRect(centre.x() + r + 2, centre.y() - labelHeight / 2, 12 * labelHeight,
                                labelHeight);
         painter.setPen(Qt::black);
@@ -1084,6 +1120,7 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     m_showBox->addItem(tr("Lamps and flashers"), static_cast<int>(Show::Lamps));
     m_showBox->addItem(tr("Coils and motors"), static_cast<int>(Show::Coils));
     m_showBox->addItem(tr("Everything"), static_cast<int>(Show::All));
+    m_showBox->addItem(tr("GI"), static_cast<int>(Show::Gi));
     m_showBox->addItem(tr("Boards, from below"), static_cast<int>(Show::Boards));
     m_showBox->setCurrentIndex(m_showBox->findData(static_cast<int>(m_show)));
     connect(m_showBox, &QComboBox::activated, this,
@@ -1254,6 +1291,37 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
             }
             return;
         }
+        if (m_show == Show::Gi && !id.empty()) {
+            // A GI string chosen: its next bulb not placed yet; a bulb chosen: it, then the
+            // next of its string not placed yet. Its string stays open.
+            std::string bulb = id;
+            if (const auto it = m_groups.find(id); it != m_groups.end()) {
+                bulb.clear();
+                for (const std::string& member : it->second) {
+                    if (!m_positions[member]) {
+                        bulb = member;
+                        break;
+                    }
+                }
+            }
+            if (!bulb.empty()) {
+                place(bulb, QPointF(x, y));
+                std::string next;
+                for (const auto& [group, members] : m_groups) {
+                    if (std::find(members.begin(), members.end(), bulb) == members.end()) {
+                        continue;
+                    }
+                    for (const std::string& member : members) {
+                        if (!m_positions[member]) {
+                            next = member;
+                            break;
+                        }
+                    }
+                }
+                selectDevice(next.empty() ? bulb : next);
+            }
+            return;
+        }
         if (!id.empty()) {
             place(id, QPointF(x, y));
             // On to the next entry not placed yet, for placing them one after the other.
@@ -1358,6 +1426,8 @@ bool PlayfieldPage::shows(const Component& component) const
         return isCoil;
     case Show::All:
         return isSwitch || isLamp || isCoil;
+    case Show::Gi:
+        return component.kind == ComponentKind::Led && role == "gi";
     case Show::Boards:
         return false;
     }
@@ -1461,11 +1531,25 @@ void PlayfieldPage::fill()
         std::optional<vpx::DeviceKind> kind;
         int64_t number = 0;
         std::vector<const Component*> devices;
+        // A GI string: always a group, its bulbs placed one by one.
+        bool gi = false;
     };
     std::vector<Entry> entries;
     std::map<std::pair<int, int64_t>, std::size_t> byNumber;
     for (const Component& component : m_game->components()) {
         if (!shows(component)) {
+            continue;
+        }
+        if (m_show == Show::Gi) {
+            // A GI string's bulbs together under it, each placed on its own.
+            const int64_t number = model::intField(component.fields, "number");
+            const auto key = std::make_pair(kGiGroup, number);
+            if (const auto it = byNumber.find(key); it != byNumber.end()) {
+                entries[it->second].devices.push_back(&component);
+                continue;
+            }
+            byNumber[key] = entries.size();
+            entries.push_back({component.id, std::nullopt, number, {&component}, true});
             continue;
         }
         const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
@@ -1492,9 +1576,9 @@ void PlayfieldPage::fill()
     };
     QTreeWidgetItem* current = nullptr;
     for (Entry& entry : entries) {
-        const bool group = entry.devices.size() > 1;
+        const bool group = entry.gi || entry.devices.size() > 1;
         if (group) {
-            entry.id = groupId(static_cast<int>(*entry.kind), entry.number);
+            entry.id = groupId(entry.gi ? kGiGroup : static_cast<int>(*entry.kind), entry.number);
             for (const Component* device : entry.devices) {
                 m_groups[entry.id].push_back(device->id);
             }
@@ -1514,7 +1598,11 @@ void PlayfieldPage::fill()
                 names << name;
             }
         }
-        QString label = entry.kind ? QStringLiteral("%1 %2 %3")
+        QString label = entry.gi ? tr("GI string %1 (WPC GI %2): %3")
+                                       .arg(entry.number)
+                                       .arg(entry.number - 1)
+                                       .arg(names.join(QStringLiteral(", ")))
+                      : entry.kind ? QStringLiteral("%1 %2 %3")
                                          .arg(numberedKind(*entry.kind))
                                          .arg(entry.number)
                                          .arg(names.join(QStringLiteral(", ")))
@@ -1548,9 +1636,10 @@ void PlayfieldPage::fill()
             label += QStringLiteral("  ·  ") + cells.join(QStringLiteral(", "));
         }
         const PlayfieldCanvas::Marker marker = markerOf(*m_game, first);
+        const QColor tint = entry.gi ? PlayfieldCanvas::giColor(entry.number) : QColor();
         auto* item = new QTreeWidgetItem(m_devices, {label});
         item->setData(0, kIdRole, fromUtf8(entry.id));
-        item->setIcon(0, PlayfieldCanvas::markerIcon(marker));
+        item->setIcon(0, PlayfieldCanvas::markerIcon(marker, tint));
         if (spots.empty()) {
             item->setForeground(0, QColor(0x90, 0x90, 0x90));
             item->setToolTip(0, tr("Not placed yet"));
@@ -1573,7 +1662,7 @@ void PlayfieldPage::fill()
                 }
                 auto* child = new QTreeWidgetItem(item, {text});
                 child->setData(0, kIdRole, fromUtf8(device->id));
-                child->setIcon(0, PlayfieldCanvas::markerIcon(markerOf(*m_game, *device)));
+                child->setIcon(0, PlayfieldCanvas::markerIcon(markerOf(*m_game, *device), tint));
                 if (!placeOf(*device)) {
                     child->setForeground(0, QColor(0x90, 0x90, 0x90));
                 }
@@ -1589,12 +1678,15 @@ void PlayfieldPage::fill()
                 }
                 const wizard::Point onPicture =
                     wizard::playfieldToImage(m_corners, {position->x(), position->y()});
-                const bool together = spots.size() == 1;
+                // A GI string's bulbs each on their own.
+                const bool together = spots.size() == 1 && !entry.gi;
                 if (together && !dots.empty() && dots.back().id == entry.id) {
                     continue;
                 }
-                dots.push_back({together ? entry.id : device->id, number, onPicture.x, onPicture.y,
-                                entry.id, together ? marker : markerOf(*m_game, *device)});
+                dots.push_back({together ? entry.id : device->id,
+                                entry.gi ? QString::number(model::intField(device->fields, "ledNumber") + 1) : number,
+                                onPicture.x, onPicture.y, entry.id,
+                                together ? marker : markerOf(*m_game, *device), false, tint});
             }
         } else if (const std::optional<QPointF> position = placeOf(first)) {
             const wizard::Point onPicture =
@@ -1619,6 +1711,9 @@ void PlayfieldPage::fill()
 PlayfieldCanvas::Marker PlayfieldPage::markerOf(const model::Game& game, const Component& component)
 {
     using Marker = PlayfieldCanvas::Marker;
+    if (component.kind == ComponentKind::Led && model::textField(component.fields, "ledRole") == "gi") {
+        return Marker::Gi;
+    }
     const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
     if (!kind) {
         return Marker::Lamp;

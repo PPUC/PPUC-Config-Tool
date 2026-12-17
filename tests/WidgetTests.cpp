@@ -4593,6 +4593,90 @@ void testVpxTableImport()
            "the machine's page leaves the variant's out");
 }
 
+// The GI from a table: its strings matched with the game's GI LEDs, effects not ticked; the GI
+// LEDs on the playfield page under GI, coloured by their string, placed one by one.
+void testGiImport()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string board = window.game()->ofKind(model::ComponentKind::Board).front()->id;
+    std::string ledString;
+    window.applyEdit(edit::addComponent(*window.game(), model::ComponentKind::LedString, board, &ledString));
+    std::vector<std::string> leds;
+    for (int i = 0; i < 3; ++i) {
+        std::string led;
+        window.applyEdit(edit::addComponent(*window.game(), model::ComponentKind::Led, ledString, &led));
+        Value fields = window.game()->find(led)->fields;
+        fields.set("ledRole", Value::string("gi"));
+        fields.set("number", Value::integer(5));
+        fields.set("ledNumber", Value::integer(i));
+        fields.set("description", Value::string("GI Bottom " + std::to_string(i + 1)));
+        window.applyEdit(edit::setFields(*window.game(), led,
+                                         {{"ledRole", *fields.find("ledRole")},
+                                          {"number", *fields.find("number")},
+                                          {"ledNumber", *fields.find("ledNumber")},
+                                          {"description", *fields.find("description")}}));
+        leds.push_back(led);
+    }
+    settle();
+
+    vpx::UnpackedTable table;
+    table.right = 1000;
+    table.bottom = 2000;
+    vpx::GiGroup bottom;
+    bottom.name = "gistring1";
+    bottom.wpc = 4;
+    bottom.bulbs = {{{"gi1", "Gi28"}, {0.2, 0.2}, false}, {{"gi2"}, {0.8, 0.2}, false}, {{"Glow"}, {0.5, 0.5}, true}};
+    vpx::GiGroup loose;
+    loose.bulbs = {{{"gi50"}, {0.5, 0.9}, false}};
+    table.gi = {bottom, loose};
+    app::VpxTableImportDialog dialog(window.game(), table, QStringLiteral("table.vpx"));
+    expect(dialog.giBulbs() && dialog.giBulbs()->rowCount() == 4 &&
+               dialog.giBulbs()->item(0, 0)->checkState() == Qt::Checked &&
+               dialog.giBulbs()->item(2, 0)->checkState() == Qt::Unchecked,
+           "the GI bulbs, an effect not ticked");
+    expect(dialog.giString(0)->currentData().toInt() == 5 && dialog.giString(1)->currentData().toInt() == 0,
+           "the script's WPC GI 4 is the game's string 5; a string without a number not taken");
+    expect(dialog.giPlacements().size() == 2 && dialog.giPlacements()[0].componentId == leds[0] &&
+               dialog.giBulbs()->item(0, 2)->text().contains(QLatin1String("LED 1")),
+           "the two bulbs to the first two LEDs of the string");
+    dialog.giBulbs()->item(2, 0)->setCheckState(Qt::Checked);
+    expect(dialog.giPlacements().size() == 3, "the effect ticked: a bulb for the third LED");
+    dialog.giBulbs()->item(2, 0)->setCheckState(Qt::Unchecked);
+    dialog.giString(0)->setCurrentIndex(dialog.giString(0)->findData(0));
+    expect(dialog.giPlacements().empty(), "a string not taken places nothing");
+    dialog.giString(0)->setCurrentIndex(dialog.giString(0)->findData(5));
+    dialog.pictureTarget()->setCurrentIndex(dialog.pictureTarget()->count() - 1);
+    window.applyEdit(dialog.command());
+    settle();
+    const Value* x = model::fieldAt(window.game()->find(leds[1])->fields, "playfield.x");
+    expect(x && x->text() == "0.8" && !window.game()->find(leds[2])->fields.find("playfield"),
+           "the GI LEDs placed where the bulbs are, the third not");
+
+    // The playfield page, under GI: the string with its bulbs, a sun in its colour each.
+    app::PlayfieldPage page(window.game(), [&window](edit::Command command) {
+        window.applyEdit(std::move(command));
+    });
+    page.resize(900, 640);
+    page.setShow(app::PlayfieldPage::Show::Gi);
+    expect(page.devices()->topLevelItemCount() == 1 && page.devices()->topLevelItem(0)->childCount() == 3 &&
+               page.devices()->topLevelItem(0)->text(0).contains(QLatin1String("GI string 5")),
+           "one GI string, its three LEDs below it");
+    const std::vector<app::PlayfieldCanvas::Dot>& dots = page.canvas()->dots();
+    expect(dots.size() == 2 && dots[0].marker == app::PlayfieldCanvas::Marker::Gi &&
+               dots[0].color == app::PlayfieldCanvas::giColor(5) && dots[0].id != dots[1].id,
+           "two bulbs, each a dot of its own in its string's colour");
+    page.devices()->setCurrentItem(page.devices()->topLevelItem(0));
+    Q_EMIT page.canvas()->placeRequested(0.4, 0.4);
+    settle();
+    expect(window.game()->find(leds[2])->fields.find("playfield") &&
+               window.game()->find(leds[0])->fields.find("playfield") &&
+               model::fieldAt(window.game()->find(leds[0])->fields, "playfield.x")->text() == "0.2",
+           "the string chosen: its next bulb not placed is placed, the others stay");
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -4649,6 +4733,7 @@ int main(int argc, char** argv)
     testLuaLanguageServer();
     testRuleEditorWithLanguageServer();
     testVpxTableImport();
+    testGiImport();
     std::cout << "all widget tests passed\n";
     return 0;
 }
