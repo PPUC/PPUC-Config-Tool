@@ -42,6 +42,11 @@ Was das Tool selbst setzt:
   seine Nummer geschaltet; `leds` am Flasher gibt eine andere Anzahl (eine Kuppel braucht oft
   5). Eine echte Flasher-Lampe an einem PWM-Ausgang ist möglich, aber der Assistent plant keine;
   die kommt von Hand dazu.
+- **Spulen an Flasher-Treibern**: Manche Spiele treiben ein Gate oder einen Auswerfer über
+  einen Flasher-Treiber (bei Congo der Map Eject und die Gates). Die Tabelle sagt Flasher, die
+  Teilenummer nennt eine Spule: Der Prompt macht daraus eine Spule. Ein Paar im Flipper-Block,
+  das einen Pfosten oder einen Auswerfer treibt, sind zwei Spulen, kein Flipper; jede
+  Flipper-Wicklung steht außerdem unter `coils`.
 - **Vorsichtige Werte**, an der Maschine anzupassen: Eine Spule mit `held` (ein Diverter, ein
   Gate, ein Lock-Pin) bekommt 50 ms volle Leistung, dann 64 von 255 für höchstens zwei Sekunden;
   ein Motor läuft mit 64 von 255, oder mit der Leistung für seine `voltage` auf der 48-V-Schiene

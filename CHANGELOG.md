@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A VPX or ppuc-pinmame chosen as a folder (`/Applications/VPinballX_BGFX.app/`, with its
+  slash) is found: `From VPX Table` said no Visual Pinball X was set.
+
+- The wizard's prompt: a coil on a flasher driver (a gate, an eject: a coil part number, no
+  bulb) is a coil, the flipper windings are in `coils` too, and a flipper channel driving a
+  post or an eject is no flipper (Congo).
+
 - A board under the playfield turns by a corner: grab one of the chosen board's corners and drag
   it around, in whole degrees, with Shift in steps of 15°; the angle shows while it turns.
 

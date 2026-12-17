@@ -133,6 +133,14 @@ void prompt()
            "the corners are listed with their playfield positions");
     expect(text.size() > 2 && text.substr(text.size() - 2) == "}\n",
            "the prompt ends with the example");
+    // Congo: a gate on a flasher driver, a post on the upper right flipper channel, and the
+    // flipper windings, which the parser looks up in "coils".
+    expect(contains(text, "That row is a coil, in \"coils\", with\n    \"class\": \"genPurpose\"."),
+           "a coil on a flasher driver is a coil");
+    expect(contains(text, "List both windings in \"coils\" as well"),
+           "the flipper windings are coils too");
+    expect(contains(text, "is no flipper: put its rows in \"coils\" only"),
+           "a flipper channel driving something else is no flipper");
     expect(contains(wizard::extractionPrompt("Sys11"),
                     "(unknown for this platform - leave them out)"),
            "a platform without a table says so");

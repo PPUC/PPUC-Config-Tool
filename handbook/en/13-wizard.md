@@ -40,6 +40,10 @@ What the tool sets by itself:
 - **Flashers as LEDs**: each flasher gets 3 LEDs next to each other in its string, all switched
   by its number; a flasher's `leds` gives another count (a dome often takes 5). A real flasher
   bulb on a PWM output is possible, but the wizard does not plan one; add it by hand.
+- **Coils on flasher drivers**: some games drive a gate or an eject from a flasher driver
+  (Congo's map eject and gates). The table says Flasher, the part number names a coil: the
+  prompt makes it a coil. A pair of the flipper block that drives a post or an eject is a pair
+  of coils, no flipper; every flipper winding is in `coils` as well.
 - **Cautious drive values**, to be tuned on the machine: a coil marked `held` (a diverter, a
   gate, a lock-up pin) kicks at full power for 50 ms, then holds at 64 of 255 for at most two
   seconds; a motor runs at 64 of 255, or at the power for its `voltage` on the 48 V coil rail

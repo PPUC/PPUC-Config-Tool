@@ -146,7 +146,11 @@ std::string rules(const std::string& platform)
         "\"flashers\", keyed by its solenoid number. They are driven as LEDs here, not as\n"
         "PWM outputs, 3 per flasher unless the entry gives \"leds\". Leave \"leds\" out; it\n"
         "is for the author to set from the machine. A flasher on an auxiliary driver board\n"
-        "(WPC's 8-driver board, 37-44) keeps the manual's number too.",
+        "(WPC's 8-driver board, 37-44) keeps the manual's number too.\n"
+        "Some games put a coil on a flasher driver: a gate or an eject whose row says\n"
+        "Flasher but whose part number column names a coil (\"AE-26-1200\", \"A-14406\")\n"
+        "rather than a bulb (\"#89\", \"#906\"). That row is a coil, in \"coils\", with\n"
+        "\"class\": \"" + std::string(kClassGeneralPurpose) + "\".",
 
         "A motor - a gun, a cannon, a rotating assembly - is a coil with \"type\": \"motor\".\n"
         "Do not give it \"endSwitches\". Its position switches (\"Gun Position\" and the\n"
@@ -170,6 +174,13 @@ std::string rules(const std::string& platform)
         "from the coil numbers; a flipper may sit elsewhere than its channel's name says.\n"
         "Use the numbers printed in the table, as everywhere else. Where the ROM drives a\n"
         "winding on a different number, the tool converts it.\n"
+        "List both windings in \"coils\" as well, the power winding \"" +
+            std::string(kClassHighPower) + "\" and the hold\n"
+        "winding \"" + std::string(kClassLowPower) + "\".\n"
+        "A pair of the flipper block that drives something else - a post, an eject on an\n"
+        "unused flipper channel - is no flipper: put its rows in \"coils\" only, the power\n"
+        "row \"" + std::string(kClassHighPower) + "\" and the hold row \"" +
+            std::string(kClassLowPower) + "\", and leave it out of \"flippers\".\n"
         "Do not create flipper button or end-of-stroke switches - the tool creates those\n"
         "itself, with the numbers the ROM expects. Be careful here: the flipper column\n"
         "printed beside the switch matrix is often a generic template listing flippers the\n"
