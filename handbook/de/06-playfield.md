@@ -114,6 +114,13 @@ Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersic
 jemand sieht, der unter dem Spielfeld liegt, und die darunter eingebauten Boards sind in ihrer
 Größe gezeichnet.
 
+Jedes Board zeigt nur Nummern, damit Boards nebeneinander lesbar bleiben:
+
+- **In der Mitte:** die Nummer des Boards (der Bus-Master: `CPU` oder `USB`).
+- **Im blauen Kreis:** sein Platz am RS485-Bus.
+- **Alles andere** (Name, Typ, Einbauort, Jumper) steht in der Liste und im Tooltip, wenn der
+  Zeiger darauf ruht.
+
 Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
 
 - **Cabinet unten:** der Boden des Gehäuses von oben, in seinen Wänden, hinten oben und die
@@ -165,7 +172,7 @@ Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
     das Kabel gerade von Station zu Station.
   - Die Ecken gehören zur Verbindung zwischen zwei Stationen; ändert sich die Reihenfolge am
     Bus, beginnt eine neue Verbindung gerade.
-  - Das letzte Board sagt, welcher Jumper den Bus abschließt.
+  - Das letzte Board trägt darunter den Jumper, der den Bus abschließt (`JP1`, `JP2`).
   - Unter der Liste sagt das Tool, was auf jedem Board zu setzen ist ([Verkabelung](05-wiring.md)).
 
 Wo ein Board sitzt, sein Platz am Bus und die Größe des Spielfelds gehören nur zum Projekt: nicht

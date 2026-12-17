@@ -63,10 +63,14 @@ public:
         QString label;
         QPolygonF outline;
         QPointF centre;
-        // A note on it, as the last board's termination.
+        // A short mark under it: the jumper that terminates the bus on the last board.
         QString badge;
         // The bus master (the PPUC/CPU or a USB-RS485 adapter), not a board.
         bool master = false;
+        // Its place on the RS485 bus, in a small circle; 0: none.
+        int bus = 0;
+        // All about it, shown when the pointer rests on it: name, type, where, bus, jumpers.
+        QString details;
     };
     // An area beside the playfield, seen from below, where boards are built in too: the
     // cabinet's bottom (seen from above) and the backbox's back wall (seen from the front). Its
@@ -88,6 +92,8 @@ public:
         QPointF at;
         QString label;
         bool placed = false;
+        // Shown when the pointer rests on its tag.
+        QString details;
     };
 
     // A marker around a centre, `radius` its size; chosen, it is red.
@@ -164,6 +170,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
+    bool event(QEvent* event) override;
 
 private:
     void paintGrid(QPainter& painter);

@@ -4200,6 +4200,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Einbauort nicht gesetzt</translation>
     </message>
     <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>USB</source>
+        <translation>USB</translation>
+    </message>
+    <message>
+        <source>Place on the RS485 bus: %1</source>
+        <translation>Platz am RS485-Bus: %1</translation>
+    </message>
+    <message>
         <source>outside the machine</source>
         <translation>außerhalb der Maschine</translation>
     </message>
@@ -4222,6 +4234,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>bus %1</source>
         <translation>Bus %1</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Ende</translation>
+    </message>
+    <message>
+        <source>%1 at the PC</source>
+        <translation>%1 am PC</translation>
+    </message>
+    <message>
+        <source>%1 (bus %2)</source>
+        <translation>%1 (Bus %2)</translation>
     </message>
     <message>
         <source>&lt;b&gt;No board is placed yet.&lt;/b&gt; Choose a board and click where it is built in: under the playfield, in the cabinet bottom or in the backbox.</source>
@@ -4257,15 +4281,15 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>%1 · bus %2</source>
-        <translation>%1 · Bus %2</translation>
+        <translation type="vanished">%1 · Bus %2</translation>
     </message>
     <message>
         <source>End of the bus: close %1</source>
-        <translation>Ende des Busses: %1 schließen</translation>
+        <translation type="vanished">Ende des Busses: %1 schließen</translation>
     </message>
     <message>
         <source>the termination</source>
-        <translation>den Abschluss</translation>
+        <translation type="vanished">den Abschluss</translation>
     </message>
     <message>
         <source>PPUC/CPU</source>
@@ -4293,7 +4317,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>%1 (at the PC)</source>
-        <translation>%1 (am PC)</translation>
+        <translation type="vanished">%1 (am PC)</translation>
     </message>
     <message>
         <source>Bus master?</source>
@@ -4301,7 +4325,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1: %2</translation>
+        <translation type="vanished">%1: %2</translation>
     </message>
     <message>
         <source>No holes and inserts yet: Underside from VPX Table... draws them from the table.</source>

@@ -3,6 +3,8 @@
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QCursor>
+#include <QHelpEvent>
+#include <QToolTip>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -652,19 +654,47 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
                 painter.drawEllipse(corner, handle, handle);
             }
         }
+        // Its number in the middle, its place on the bus in a circle at its corner, the jumper
+        // that ends the bus below it: short, so that boards side by side stay readable. The
+        // rest is in the list and in its tooltip.
         const QPointF centre = toWidget(board.centre.x(), board.centre.y());
-        QStringList lines = {board.label};
-        if (!board.badge.isEmpty()) {
-            lines << board.badge;
-        }
-        const QString text = lines.join(QLatin1Char('\n'));
-        QRectF box(QPointF(), metrics.size(0, text) + QSizeF(8, 4));
+        const QRectF bounds = outline.boundingRect();
+        QFont number = font;
+        number.setPixelSize(std::clamp(static_cast<int>(std::min(bounds.width(), bounds.height()) * 0.38),
+                                       9, font.pixelSize() + 6));
+        painter.setFont(number);
+        const QFontMetricsF numberMetrics(number);
+        QRectF box(QPointF(), numberMetrics.size(0, board.label) + QSizeF(6, 2));
         box.moveCenter(centre);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0, 0, 0, 150));
-        painter.drawRoundedRect(box, 4, 4);
-        painter.setPen(board.badge.isEmpty() ? Qt::white : QColor(0xff, 0xe0, 0x60));
-        painter.drawText(box, Qt::AlignCenter, text);
+        painter.setBrush(QColor(0, 0, 0, 140));
+        painter.drawRoundedRect(box, 3, 3);
+        painter.setPen(Qt::white);
+        painter.drawText(box, Qt::AlignCenter, board.label);
+        QFont tiny = font;
+        tiny.setPixelSize(std::max(8, number.pixelSize() * 3 / 4));
+        painter.setFont(tiny);
+        const QFontMetricsF tinyMetrics(tiny);
+        if (board.bus > 0) {
+            const QString bus = QString::number(board.bus);
+            const double r = std::max(tinyMetrics.height(), tinyMetrics.horizontalAdvance(bus) + 4) / 2 + 1;
+            const QPointF at = bounds.topRight() + QPointF(-r * 0.6, r * 0.6);
+            painter.setPen(QPen(QColor(0x10, 0x30, 0x40), 1.5));
+            painter.setBrush(QColor(0x30, 0xd0, 0xff));
+            painter.drawEllipse(at, r, r);
+            painter.setPen(QColor(0x05, 0x15, 0x20));
+            painter.drawText(QRectF(at.x() - r, at.y() - r, 2 * r, 2 * r), Qt::AlignCenter, bus);
+        }
+        if (!board.badge.isEmpty()) {
+            QRectF tag(QPointF(), tinyMetrics.size(0, board.badge) + QSizeF(6, 2));
+            tag.moveCenter(QPointF(bounds.center().x(), bounds.bottom()));
+            painter.setPen(QPen(QColor(0x40, 0x30, 0x00), 1));
+            painter.setBrush(QColor(0xff, 0xe0, 0x60));
+            painter.drawRoundedRect(tag, 3, 3);
+            painter.setPen(QColor(0x30, 0x20, 0x00));
+            painter.drawText(tag, Qt::AlignCenter, board.badge);
+        }
+        painter.setFont(font);
     }
     if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
         // How far it turns, beside its centre.
@@ -911,6 +941,33 @@ void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent* event)
     m_dragging = -1;
     m_moved = false;
     setCursor(dotAt(event->position()) >= 0 ? Qt::OpenHandCursor : Qt::ArrowCursor);
+}
+
+bool PlayfieldCanvas::event(QEvent* event)
+{
+    if (event->type() == QEvent::ToolTip) {
+        // A board's or a bus stop's details where the pointer rests.
+        const auto* help = static_cast<QHelpEvent*>(event);
+        QString text;
+        if (const int board = boardAt(help->pos()); board >= 0) {
+            text = m_boards[static_cast<std::size_t>(board)].details;
+        } else {
+            for (const BusStop& stop : m_bus) {
+                const QPointF at = toWidget(stop.at.x(), stop.at.y());
+                if (!stop.placed && std::hypot(help->pos().x() - at.x(), help->pos().y() - at.y()) < 14) {
+                    text = stop.details;
+                }
+            }
+        }
+        if (text.isEmpty()) {
+            QToolTip::hideText();
+            event->ignore();
+        } else {
+            QToolTip::showText(help->globalPos(), text, this);
+        }
+        return true;
+    }
+    return ZoomPicture::event(event);
 }
 
 void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
@@ -1917,6 +1974,23 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     const QString masterName = master == model::BusMaster::Cpu   ? tr("PPUC/CPU")
                                : master == model::BusMaster::Usb ? tr("USB-RS485 adapter")
                                                                  : QString();
+    const QString masterShort = master == model::BusMaster::Cpu ? tr("CPU") : tr("USB");
+    // What the notes say on each board, for its tooltip; the master's, the bus's as a whole.
+    std::map<const Component*, QStringList> boardNotes;
+    for (const model::BusNote& note : model::busNotes(*m_game)) {
+        boardNotes[note.board] << translated(note.text);
+    }
+    auto detailsOf = [&](const QString& name, const QString& where, std::optional<int> bus,
+                         const QStringList& notes) {
+        QStringList lines = {QStringLiteral("<b>%1</b>").arg(name.toHtmlEscaped()), where.toHtmlEscaped()};
+        if (bus) {
+            lines << tr("Place on the RS485 bus: %1").arg(*bus);
+        }
+        for (const QString& note : notes) {
+            lines << note.toHtmlEscaped();
+        }
+        return lines.join(QStringLiteral("<br>"));
+    };
     const model::MasterMount masterMount = model::masterMount(*m_game);
     const model::BoardMount masterArea = model::masterArea(*m_game);
     const std::optional<model::UndersidePlacement> masterAt = model::masterPlacement(*m_game);
@@ -1942,8 +2016,9 @@ void PlayfieldPage::fillBoards(const std::string& selected)
             const auto [w, h] = model::masterSizeMm(master);
             PlayfieldCanvas::BoardBox box;
             box.id = m_game->game().id;
-            box.label = masterName;
+            box.label = masterShort;
             box.master = true;
+            box.details = detailsOf(masterName, mountText(masterArea), std::nullopt, boardNotes[nullptr]);
             box.outline = outlineOf(masterArea, model::outlineIn(*m_game, masterArea, w, h, *masterAt));
             box.centre = areaPoint(masterArea, masterAt->x, masterAt->y);
             boxes.push_back(std::move(box));
@@ -1993,15 +2068,17 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         ++placedCount;
         PlayfieldCanvas::BoardBox box;
         box.id = board->id;
-        box.label = bus ? tr("%1 · bus %2").arg(fromUtf8(model::textField(board->fields, "description"))).arg(*bus)
-                        : fromUtf8(model::textField(board->fields, "description"));
+        box.label = QString::number(model::intField(board->fields, "number"));
+        box.bus = bus.value_or(0);
+        box.details = detailsOf(name, mountText(mount), bus, boardNotes[board]);
         box.outline = outlineOf(mount, model::boardOutline(*m_game, *board, *at));
         box.centre = areaPoint(mount, at->x, at->y);
         if (!chain.empty() && chain.back() == board) {
             const model::BoardHardware* hardware =
                 model::boardHardware(model::textField(board->fields, "type"));
-            box.badge = tr("End of the bus: close %1")
-                            .arg(hardware ? QString::fromLatin1(hardware->terminationJumper.data(), static_cast<qsizetype>(hardware->terminationJumper.size())) : tr("the termination"));
+            box.badge = hardware ? QString::fromLatin1(hardware->terminationJumper.data(),
+                                                       static_cast<qsizetype>(hardware->terminationJumper.size()))
+                                 : tr("End");
         }
         boxes.push_back(std::move(box));
     }
@@ -2023,30 +2100,37 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     };
     if (!chain.empty() && master != model::BusMaster::Unknown) {
         if (masterPlaced) {
-            stops.push_back({m_game->game().id, areaPoint(masterArea, masterAt->x, masterAt->y), masterName, true});
+            stops.push_back({m_game->game().id, areaPoint(masterArea, masterAt->x, masterAt->y), masterShort, true, {}});
         } else if (masterMount == model::MasterMount::Outside) {
             stops.push_back({m_game->game().id, areaPoint(model::BoardMount::Cabinet, 0.5, -0.1),
-                             tr("%1 (at the PC)").arg(masterName), false});
+                             tr("%1 at the PC").arg(masterShort), false,
+                             detailsOf(masterName, tr("outside the machine"), std::nullopt, boardNotes[nullptr])});
         } else {
             stops.push_back({m_game->game().id,
                              masterArea == model::BoardMount::Unknown
                                  ? areaPoint(model::BoardMount::Playfield, 0.5, 0.97)
                                  : tagIn(masterArea),
-                             masterName, false});
+                             masterShort, false,
+                             detailsOf(masterName, tr("Not placed yet"), std::nullopt, boardNotes[nullptr])});
         }
     } else if (!chain.empty()) {
-        stops.push_back({std::string(), areaPoint(model::BoardMount::Playfield, 0.5, 0.97), tr("Bus master?"), false});
+        stops.push_back({std::string(), areaPoint(model::BoardMount::Playfield, 0.5, 0.97), tr("Bus master?"),
+                         false, detailsOf(tr("Bus master?"), QString(), std::nullopt, boardNotes[nullptr])});
     }
     for (const Component* board : chain) {
         const model::BoardMount mount = model::boardMount(*board);
         const std::optional<model::UndersidePlacement> at = model::undersidePlacement(*board);
-        const QString name = tr("%1: %2")
-                                 .arg(*model::busPosition(*board))
-                                 .arg(fromUtf8(model::textField(board->fields, "description")));
+        // Not placed: its number and, in a circle as on a placed one, the bus's order.
+        const QString name = tr("%1 (bus %2)")
+                                 .arg(model::intField(board->fields, "number"))
+                                 .arg(*model::busPosition(*board));
+        const QString details = detailsOf(ComponentEditor::componentLabel(*board),
+                                          mountText(mount) + QStringLiteral(" · ") + tr("Not placed yet"),
+                                          model::busPosition(*board), boardNotes[board]);
         if (mount != model::BoardMount::Unknown && at) {
-            stops.push_back({board->id, areaPoint(mount, at->x, at->y), name, true});
+            stops.push_back({board->id, areaPoint(mount, at->x, at->y), name, true, details});
         } else {
-            stops.push_back({board->id, tagIn(mount), name, false});
+            stops.push_back({board->id, tagIn(mount), name, false, details});
         }
     }
 

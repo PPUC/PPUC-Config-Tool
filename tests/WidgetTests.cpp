@@ -1436,6 +1436,11 @@ void testPlayfieldBoards()
            "placed where clicked, as a playfield position");
     expect(canvas->boards().size() == 1 && canvas->boards()[0].outline.size() == 4,
            "the board in its size");
+    expect(canvas->boards()[0].label == QLatin1String("2") && canvas->boards()[0].bus == 1 &&
+               canvas->boards()[0].details.contains(QLatin1String("Board 2")) &&
+               canvas->boards()[0].details.contains(QLatin1String("RS485 bus: 1")),
+           "labelled by its number, its bus place in a circle, the rest in its tooltip: " +
+               canvas->boards()[0].details.toStdString());
     expect(canvas->bus().size() == 3 && !canvas->bus()[0].placed && canvas->bus()[1].placed &&
                !canvas->bus()[2].placed &&
                canvas->areas()[0].rect.contains(canvas->bus()[2].at),
@@ -1561,8 +1566,9 @@ void testPlayfieldBoards()
     window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", std::nullopt));
     settle();
     page->setShow(app::PlayfieldPage::Show::Boards);
-    expect(canvas->boards().size() == 1 && canvas->boards()[0].badge.contains(QLatin1String("JP2")),
-           "the last board on the bus says to close its termination");
+    expect(canvas->boards().size() == 1 && canvas->boards()[0].badge == QLatin1String("JP2") &&
+               canvas->boards()[0].details.contains(QLatin1String("close JP2")),
+           "the last board on the bus marks its termination jumper, the hint in its tooltip");
     window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", Value::integer(2)));
     settle();
     page->setShow(app::PlayfieldPage::Show::Boards);
@@ -1619,6 +1625,7 @@ void testPlayfieldBoards()
                std::abs(model::masterPlacement(*window.game())->x - 0.2) < 1e-3,
            "the PPUC/CPU placed in the backbox");
     expect(!canvas->boards().empty() && canvas->boards()[0].master &&
+               canvas->boards()[0].label == QLatin1String("CPU") &&
                canvas->areas()[1].rect.contains(canvas->boards()[0].centre) && canvas->bus()[0].placed &&
                canvas->bus()[0].id == window.game()->game().id &&
                std::abs(canvas->bus()[0].at.x() - canvas->boards()[0].centre.x()) < 1e-9,

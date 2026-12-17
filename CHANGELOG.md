@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Boards, from below labels each board with its number only, its place on the bus in a small
+  circle, and the last board's termination jumper below it; name, type and jumper hints are in
+  the tooltip and the list.
+
 - Boards, from below: the RS485 cable is laid with corners. Dragging the line makes one,
   dragging a corner moves it, a double-click or `Remove Corner` takes it away. The corners are
   the machine's project field rs485.route. The markers keep an insert's size beside the cabinet,

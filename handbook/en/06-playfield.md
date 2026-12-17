@@ -104,6 +104,13 @@ device's position.
 `Show -> Boards, from below` turns the playfield over: the picture is mirrored, as someone sees
 it lying under the playfield, and the boards built in under it are drawn in their size.
 
+Each board shows only numbers, so that boards side by side stay readable:
+
+- **In the middle:** the board's number (the bus master: `CPU` or `USB`).
+- **In the blue circle:** its place on the RS485 bus.
+- **Everything else** (name, type, where it is, its jumpers) is in the list and in the tooltip
+  when the pointer rests on it.
+
 On its right, a simple sketch of the cabinet, at the same scale:
 
 - **Cabinet bottom:** the cabinet's floor seen from above, inside its walls, the back at the top
@@ -152,7 +159,7 @@ On its right, a simple sketch of the cabinet, at the same scale:
     runs straight from stop to stop.
   - The corners belong to the connection between two stops; when the order on the bus changes,
     a new connection starts straight.
-  - The last board says which jumper terminates the bus.
+  - The last board marks the jumper that terminates the bus (`JP1`, `JP2`) below it.
   - Below the list the tool says what to set on each board ([Wiring](05-wiring.md)).
 
 Where a board and the bus master are, the board's place on the bus and the sizes are the project's only: not in
