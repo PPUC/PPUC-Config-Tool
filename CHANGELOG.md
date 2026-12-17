@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Boards, from below shows the cabinet beside the playfield: a simple sketch with the cabinet
+  bottom and the backbox, where boards built in there are placed and turned as under the
+  playfield. Put into another area, a board is built in there. The bus master (PPUC/CPU or
+  USB-RS485 adapter) has a place too (`Bus master built in`, or outside the machine at a PC),
+  and the bus is drawn from it. The sizes of the cabinet bottom and the backbox are fields on
+  the playfield page.
+
 - `File -> Open Project Folder...` takes a game repository too and opens the one project
   folder in it (`PPUC_Game_Congo` opens `PPUC_Game_Congo/Congo`).
 

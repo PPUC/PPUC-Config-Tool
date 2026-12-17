@@ -104,6 +104,13 @@ device's position.
 `Show -> Boards, from below` turns the playfield over: the picture is mirrored, as someone sees
 it lying under the playfield, and the boards built in under it are drawn in their size.
 
+On its right, a simple sketch of the cabinet, at the same scale:
+
+- **Cabinet bottom:** the cabinet's floor seen from above, the back at the top and the coin
+  door at the bottom.
+- **Backbox:** its back wall seen from the front.
+- **The side view** below them shows where the two are in the machine.
+
 - **No art from below:** the plywood with its holes and its inserts, as it looks under the
   playfield. `From VPX Table` takes it with the picture. `Draw Underside` takes it from the
   project's table ([Machine](04-machine.md), VPX table) without asking; its menu, or
@@ -114,25 +121,35 @@ it lying under the playfield, and the boards built in under it are drawn in thei
   kickers (saucers, scoops, poppers behind walls, the outhole and the trough; not an
   autoplunger). What a table has only as a 3D model, a hole cut into a primitive, a ramp's
   opening, is not drawn.
-- **Which boards:** those whose form says `Built in: Under the playfield`. The others are in the
-  list, grey, for the bus. A board built in nowhere yet shows where its name suggests it is
-  (`Playfield 2`: likely under the playfield); `Take Likely Mounts` sets that for all of them in
-  one step.
-- **Placing:** choose a board in the list and click the picture; drag it to move it. A board
-  built in nowhere yet is then under the playfield.
+- **Which boards:** all real boards, each in the area its form names (`Built in`). One not
+  placed yet is grey in the list. A board built in nowhere yet shows where its name suggests it
+  is (`Playfield 2`: likely under the playfield); `Take Likely Mounts` sets that for all of them
+  in one step.
+- **Placing:** choose a board in the list and click where it is: under the playfield, in the
+  cabinet bottom or in the backbox. Drag it to move it.
+- **Where it is built in follows:** a board put into another area is built in there now; its
+  `Built in` changes with it. Beside the areas nothing is placed.
+- **The bus master** is at the top of the list: the PPUC/CPU or the USB-RS485 adapter, as the
+  machine's `RS485 bus master` says. It is placed and turned like a board, a blue box; where it
+  is put is its `Bus master built in` ([Wiring](05-wiring.md)). An adapter at a PC beside the
+  machine is `Outside the machine`: the bus then starts below the cabinet's front.
 - **Turning:** grab a corner of the chosen board (the white dots; the pointer becomes a turning
   arrow) and drag it around: whole degrees, with Shift steps of 15°, the angle shown while
   turning. Or right-click it, `Turn Left (90°)`, `Turn Right (90°)`, or `Turn to an Angle...`.
   The yellow edge is the board's top as its KiCad file draws it.
-- **The size:** from the playfield's size on this page, `Playfield width (mm)` and `Playfield
-  length (mm)`; not set, a WPC playfield's, 514 × 1067 mm (20.25 × 42 inches).
+- **The sizes:** on this page.
+  - `Playfield width (mm)` and `Playfield length (mm)`; not set, a WPC playfield's, 514 × 1067
+    mm (20.25 × 42 inches).
+  - `Cabinet bottom width (mm)` and `Cabinet bottom length (mm)`; not set, some 560 × 1310 mm.
+  - `Backbox width (mm)` and `Backbox height (mm)`; not set, some 710 × 710 mm.
 - **The devices** placed on the playfield are shown pale, to see what a board is near.
 - **The RS485 bus** is drawn from the bus master through the boards in the order of their `Place
-  on the RS485 bus`; boards in the backbox are at the top edge, boards in the cabinet at the
-  bottom. The last board says which jumper terminates the bus, and below the list the tool says
-  what to set on each board ([Wiring](05-wiring.md)).
+  on the RS485 bus`, each at its place in its area.
+  - A board or master not placed yet is a tag in its area.
+  - The last board says which jumper terminates the bus.
+  - Below the list the tool says what to set on each board ([Wiring](05-wiring.md)).
 
-Where a board is, its place on the bus and the playfield's size are the project's only: not in
+Where a board and the bus master are, the board's place on the bus and the sizes are the project's only: not in
 the game folder.
 
 ## Documents

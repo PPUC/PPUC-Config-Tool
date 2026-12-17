@@ -342,6 +342,83 @@ void PlayfieldCanvas::setBoards(std::vector<BoardBox> boards, std::vector<BusSto
     update();
 }
 
+void PlayfieldCanvas::setAreas(std::vector<Area> areas, const QRectF& sideView)
+{
+    m_areas = std::move(areas);
+    m_sideView = sideView;
+    update();
+}
+
+void PlayfieldCanvas::paintAreas(QPainter& painter)
+{
+    if (m_areas.empty()) {
+        return;
+    }
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    auto onWidget = [this](const QRectF& rect) {
+        return QRectF(toWidget(rect.left(), rect.top()), toWidget(rect.right(), rect.bottom())).normalized();
+    };
+    QFont font = painter.font();
+    font.setPixelSize(std::clamp(static_cast<int>(dotRadius() * 1.5), 10, 24));
+    font.setBold(true);
+    QFont small = font;
+    small.setBold(false);
+    small.setPixelSize(std::max(9, font.pixelSize() * 3 / 4));
+    for (const Area& area : m_areas) {
+        const QRectF rect = onWidget(area.rect);
+        painter.setPen(QPen(QColor(0x50, 0x38, 0x20), 3));
+        painter.setBrush(QColor(0xc8, 0xa8, 0x78));
+        painter.drawRect(rect);
+        painter.setFont(font);
+        const double line = QFontMetricsF(font).height();
+        painter.setPen(Qt::white);
+        painter.drawText(QRectF(rect.left(), rect.top() - line * 1.4, rect.width(), line * 1.3),
+                         Qt::AlignLeft | Qt::AlignBottom, area.title);
+        painter.setFont(small);
+        painter.setPen(QColor(0x40, 0x30, 0x20));
+        const double smallLine = QFontMetricsF(small).height();
+        painter.drawText(QRectF(rect.left(), rect.top() + 2, rect.width(), smallLine),
+                         Qt::AlignHCenter | Qt::AlignTop, area.top);
+        painter.drawText(QRectF(rect.left(), rect.bottom() - smallLine - 2, rect.width(), smallLine),
+                         Qt::AlignHCenter | Qt::AlignBottom, area.bottom);
+    }
+    if (!m_sideView.isEmpty()) {
+        // The cabinet from the side, the front on the left: its bottom and the backbox's back
+        // wall, where the areas above are, drawn bold. Some 131 cm long, 41 cm high at the front
+        // and 60 at the back, the backbox 71 cm high and some 27 deep, on legs.
+        const QRectF box = onWidget(m_sideView);
+        const double unitsWide = 140;
+        const double unitsHigh = 175;
+        const double scale = std::min(box.width() / unitsWide, box.height() / unitsHigh);
+        const QPointF origin(box.center().x() - unitsWide * scale / 2,
+                             box.center().y() + unitsHigh * scale / 2 - 6);
+        auto at = [&](double x, double y) { return QPointF(origin.x() + (x + 4) * scale, origin.y() - y * scale); };
+        const double legs = 30;
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(QColor(0xd0, 0xd0, 0xd0), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        const QPointF body[] = {at(0, legs), at(131, legs), at(131, legs + 60), at(0, legs + 41)};
+        painter.drawPolygon(body, 4);
+        const QPointF head[] = {at(104, legs + 60), at(131, legs + 60), at(131, legs + 131), at(104, legs + 131)};
+        painter.drawPolygon(head, 4);
+        painter.drawLine(at(6, legs), at(6, 0));
+        painter.drawLine(at(125, legs), at(125, 0));
+        painter.setPen(QPen(QColor(0xc8, 0xa8, 0x78), 6, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLine(at(1, legs + 2), at(130, legs + 2));
+        painter.drawLine(at(129, legs + 62), at(129, legs + 129));
+        painter.setFont(small);
+        painter.setPen(QColor(0xd0, 0xd0, 0xd0));
+        const double smallLine = QFontMetricsF(small).height();
+        painter.drawText(QRectF(at(0, legs + 41).x(), at(0, legs + 41).y() - smallLine * 1.2, 60 * scale, smallLine),
+                         Qt::AlignLeft, tr("front"));
+        painter.drawText(QRectF(at(40, legs).x(), at(40, legs).y() + 2, 90 * scale, smallLine),
+                         Qt::AlignHCenter | Qt::AlignTop, tr("cabinet bottom"));
+        painter.drawText(QRectF(at(0, legs + 131).x(), at(0, legs + 131).y(), 100 * scale, smallLine * 2),
+                         Qt::AlignRight | Qt::AlignTop, tr("backbox"));
+    }
+    painter.restore();
+}
+
 int PlayfieldCanvas::boardAt(const QPointF& point) const
 {
     for (int i = static_cast<int>(m_boards.size()) - 1; i >= 0; --i) {
@@ -401,6 +478,7 @@ QCursor turnCursor()
 
 void PlayfieldCanvas::paintBoards(QPainter& painter)
 {
+    paintAreas(painter);
     if (m_boards.empty() && m_bus.empty()) {
         return;
     }
@@ -424,7 +502,7 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
         painter.drawPolyline(line);
     }
     for (const BusStop& stop : m_bus) {
-        if (stop.onPlayfield) {
+        if (stop.placed) {
             continue;
         }
         // Off the playfield: a tag at the edge, the master's or a board's in the cabinet or
@@ -446,7 +524,9 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
         }
         const bool selected = !m_selected.empty() && board.id == m_selected;
         painter.setPen(QPen(selected ? QColor(0xff, 0x40, 0x40) : QColor(0x20, 0x20, 0x20), 2));
-        painter.setBrush(selected ? QColor(0x80, 0x20, 0x20, 200) : QColor(0x10, 0x60, 0x30, 200));
+        painter.setBrush(selected       ? QColor(0x80, 0x20, 0x20, 200)
+                         : board.master ? QColor(0x10, 0x40, 0x70, 220)
+                                        : QColor(0x10, 0x60, 0x30, 200));
         painter.drawPolygon(outline);
         if (outline.size() >= 2) {
             // Its top edge in KiCad, so that a turn shows.
@@ -606,7 +686,7 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
         board.outline.translate(by);
         board.centre += by;
         for (BusStop& stop : m_bus) {
-            if (stop.onPlayfield && stop.id == board.id) {
+            if (stop.placed && stop.id == board.id) {
                 stop.at += by;
             }
         }
@@ -904,7 +984,8 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
             [this](const std::string& id, double x, double y) { place(id, QPointF(x, y)); });
     connect(m_canvas, &PlayfieldCanvas::placeRequested, this, [this](double x, double y) {
         if (settingCorners()) {
-            cornerClicked(x, y);
+            const QPointF onPlayfield = playfieldPicturePoint(QPointF(x, y));
+            cornerClicked(onPlayfield.x(), onPlayfield.y());
             return;
         }
         const std::string id = selectedDevice();
@@ -1105,6 +1186,8 @@ void PlayfieldPage::fill()
     }
     m_canvas->setMirrored(false);
     m_canvas->setBoards({}, {});
+    m_canvas->setAreas({});
+    m_layout = {};
     m_busNotes->hide();
     m_undersideButton->hide();
     m_suggestButton->hide();
@@ -1360,7 +1443,9 @@ void PlayfieldPage::selectDevice(const std::string& id)
 
 void PlayfieldPage::place(const std::string& id, std::optional<QPointF> position)
 {
-    if (const Component* board = m_game->find(id); board && board->kind == ComponentKind::Board) {
+    if (const Component* board = m_game->find(id);
+        board && (board->kind == ComponentKind::Board ||
+                  (board->kind == ComponentKind::Game && m_show == Show::Boards))) {
         placeBoard(id, position);
         return;
     }
@@ -1533,13 +1618,59 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         underside = QPixmap(size);
         underside.fill(plywoodColor());
     }
-    m_canvas->setPicture(underside, true);
+
+    // Beside the playfield, on its right as shown: the cabinet's bottom seen from above and the
+    // backbox's back wall seen from the front, at the playfield's scale, and below the backbox
+    // the cabinet from the side. The picture is shown mirrored: what is right as shown is left
+    // in the picture, so they are drawn left of the playfield there.
+    const model::AreaSize field = model::areaSize(*m_game, model::BoardMount::Playfield);
+    const model::AreaSize cabinet = model::areaSize(*m_game, model::BoardMount::Cabinet);
+    const model::AreaSize backbox = model::areaSize(*m_game, model::BoardMount::Backbox);
+    const double pxPerMm = underside.height() / field.heightMm;
+    const double gap = 90 * pxPerMm;
+    const double title = 80 * pxPerMm;
+    const double cabinetW = cabinet.widthMm * pxPerMm;
+    const double cabinetH = cabinet.heightMm * pxPerMm;
+    const double backboxW = backbox.widthMm * pxPerMm;
+    const double backboxH = backbox.heightMm * pxPerMm;
+    const double sideW = std::max(backboxW, 500 * pxPerMm);
+    const double sideH = sideW * 1.2;
+    const double besideW = gap + cabinetW + gap + sideW + gap;
+    const double totalW = besideW + underside.width();
+    const double totalH = std::max({static_cast<double>(underside.height()), title + cabinetH + gap,
+                                    title + backboxH + gap + sideH + gap});
+    QPixmap composed(static_cast<int>(std::ceil(totalW)), static_cast<int>(std::ceil(totalH)));
+    composed.fill(Qt::transparent);
+    {
+        QPainter painter(&composed);
+        painter.drawPixmap(QPointF(besideW, 0), underside);
+    }
+    const double tw = composed.width();
+    const double th = composed.height();
+    // A rectangle placed as shown (x from the left of the shown picture) as fractions of the
+    // picture.
+    auto shownRect = [&](double x, double y, double w, double h) {
+        return QRectF((tw - x - w) / tw, y / th, w / tw, h / th);
+    };
+    m_layout.active = true;
+    m_layout.playfield = QRectF(besideW / tw, 0, underside.width() / tw, underside.height() / th);
+    auto inComposed = [&](const wizard::Point& p) {
+        return wizard::Point{(besideW + p.x * underside.width()) / tw, p.y * underside.height() / th};
+    };
+    m_layout.corners = {inComposed(m_corners.flipperLeft), inComposed(m_corners.flipperRight),
+                        inComposed(m_corners.farRight), inComposed(m_corners.farLeft)};
+    const double shownLeft = underside.width() + gap;
+    m_layout.cabinet = shownRect(shownLeft, title, cabinetW, cabinetH);
+    m_layout.backbox = shownRect(shownLeft + cabinetW + gap, title, backboxW, backboxH);
+    const QRectF sideView = shownRect(shownLeft + cabinetW + gap, title + backboxH + gap, sideW, sideH);
+    m_canvas->setPicture(composed, true);
+    m_canvas->setGrid(m_gridBox->isChecked(), m_layout.corners);
+    m_canvas->setAreas({{m_layout.cabinet, tr("Cabinet bottom"), tr("back"), tr("front (coin door)")},
+                        {m_layout.backbox, tr("Backbox"), tr("top"), tr("bottom")}},
+                       sideView);
+
     const std::vector<const Component*> chain = model::busChain(*m_game);
     const model::BusMaster master = model::busMaster(*m_game);
-    auto picturePoint = [this](double x, double y) {
-        const wizard::Point point = wizard::playfieldToImage(m_corners, {x, y});
-        return QPointF(point.x, point.y);
-    };
     auto mountText = [](model::BoardMount mount) {
         switch (mount) {
         case model::BoardMount::Playfield:
@@ -1553,13 +1684,58 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         }
         return tr("built in where not set");
     };
+    auto outlineOf = [this](model::BoardMount area, const std::vector<std::pair<double, double>>& corners) {
+        QPolygonF outline;
+        for (const auto& [x, y] : corners) {
+            outline << areaPoint(area, x, y);
+        }
+        return outline;
+    };
 
     std::vector<PlayfieldCanvas::BoardBox> boxes;
     QTreeWidgetItem* current = nullptr;
     int placedCount = 0;
-    int underPlayfield = 0;
+    int mounted = 0;
     int unmounted = 0;
     int suggestions = 0;
+
+    // The bus master first: the machine's ID stands for it.
+    const QString masterName = master == model::BusMaster::Cpu   ? tr("PPUC/CPU")
+                               : master == model::BusMaster::Usb ? tr("USB-RS485 adapter")
+                                                                 : QString();
+    const model::MasterMount masterMount = model::masterMount(*m_game);
+    const model::BoardMount masterArea = model::masterArea(*m_game);
+    const std::optional<model::UndersidePlacement> masterAt = model::masterPlacement(*m_game);
+    const bool masterPlaced = master != model::BusMaster::Unknown &&
+                              masterArea != model::BoardMount::Unknown && masterAt.has_value();
+    if (master != model::BusMaster::Unknown) {
+        const QString where = masterMount == model::MasterMount::Outside ? tr("outside the machine")
+                                                                          : mountText(masterArea);
+        auto* item = new QTreeWidgetItem(m_devices, {masterName + QStringLiteral("  ·  ") + where +
+                                                     QStringLiteral("  ·  ") + tr("bus master")});
+        item->setData(0, kIdRole, fromUtf8(m_game->game().id));
+        if (!masterPlaced) {
+            item->setForeground(0, QColor(0x90, 0x90, 0x90));
+            item->setToolTip(0, masterMount == model::MasterMount::Outside
+                                    ? tr("Outside the machine: the bus starts beside the cabinet.")
+                                    : tr("Not placed yet: choose it and click where it is, under "
+                                         "the playfield, in the cabinet or in the backbox."));
+        }
+        if (m_game->game().id == selected) {
+            current = item;
+        }
+        if (masterPlaced) {
+            const auto [w, h] = model::masterSizeMm(master);
+            PlayfieldCanvas::BoardBox box;
+            box.id = m_game->game().id;
+            box.label = masterName;
+            box.master = true;
+            box.outline = outlineOf(masterArea, model::outlineIn(*m_game, masterArea, w, h, *masterAt));
+            box.centre = areaPoint(masterArea, masterAt->x, masterAt->y);
+            boxes.push_back(std::move(box));
+        }
+    }
+
     for (const Component* board : m_game->ofKind(ComponentKind::Board)) {
         const Value* isVirtual = board->fields.find("virtual");
         if (isVirtual && isVirtual->toBool().value_or(false)) {
@@ -1581,17 +1757,14 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         auto* item = new QTreeWidgetItem(m_devices, {label});
         item->setData(0, kIdRole, fromUtf8(board->id));
         const std::optional<model::UndersidePlacement> at = model::undersidePlacement(*board);
-        if (mount != model::BoardMount::Playfield) {
+        if (mount == model::BoardMount::Unknown) {
+            ++unmounted;
             item->setForeground(0, QColor(0x90, 0x90, 0x90));
-            item->setToolTip(0, mount == model::BoardMount::Unknown
-                                    ? tr("Not built in anywhere yet: click the picture to place "
-                                         "it under the playfield, or set Built in in its form.")
-                                    : tr("Not under the playfield: only on the bus."));
-            if (mount == model::BoardMount::Unknown) {
-                ++unmounted;
-            }
+            item->setToolTip(0, tr("Not built in anywhere yet: click where it is, under the "
+                                   "playfield, in the cabinet or in the backbox, or set Built in "
+                                   "in its form."));
         } else {
-            ++underPlayfield;
+            ++mounted;
             if (!at) {
                 item->setForeground(0, QColor(0x90, 0x90, 0x90));
                 item->setToolTip(0, tr("Not placed yet"));
@@ -1600,7 +1773,7 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         if (board->id == selected) {
             current = item;
         }
-        if (mount != model::BoardMount::Playfield || !at) {
+        if (mount == model::BoardMount::Unknown || !at) {
             continue;
         }
         ++placedCount;
@@ -1608,10 +1781,8 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         box.id = board->id;
         box.label = bus ? tr("%1 · bus %2").arg(fromUtf8(model::textField(board->fields, "description"))).arg(*bus)
                         : fromUtf8(model::textField(board->fields, "description"));
-        for (const auto& [x, y] : model::boardOutline(*m_game, *board, *at)) {
-            box.outline << picturePoint(x, y);
-        }
-        box.centre = picturePoint(at->x, at->y);
+        box.outline = outlineOf(mount, model::boardOutline(*m_game, *board, *at));
+        box.centre = areaPoint(mount, at->x, at->y);
         if (!chain.empty() && chain.back() == board) {
             const model::BoardHardware* hardware =
                 model::boardHardware(model::textField(board->fields, "type"));
@@ -1624,21 +1795,33 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         m_devices->setCurrentItem(current);
     }
 
-    // The bus: the master and the boards elsewhere at the picture's edges, the backbox's at
-    // the top, the cabinet's at the bottom.
+    // The bus, from the master through the boards in the cable's order: each at its place; one
+    // not placed as a tag in its area (built in nowhere yet: at the playfield's bottom edge), a
+    // master outside the machine beside the cabinet's front.
     std::vector<PlayfieldCanvas::BusStop> stops;
-    int top = 0;
-    int bottom = 0;
-    auto edge = [&](bool atTop) {
-        int& count = atTop ? top : bottom;
-        const double x = 0.22 + 0.14 * (count++ % 5);
-        return QPointF(x, atTop ? 0.03 : 0.97);
+    std::map<model::BoardMount, int> waiting;
+    auto tagIn = [&](model::BoardMount area) {
+        const int n = waiting[area]++;
+        if (area == model::BoardMount::Unknown) {
+            return areaPoint(model::BoardMount::Playfield, 0.22 + 0.14 * (n % 5), 0.03);
+        }
+        return areaPoint(area, 0.5, 0.88 - 0.1 * (n % 8));
     };
-    if (!chain.empty()) {
-        const QString masterName = master == model::BusMaster::Cpu   ? tr("PPUC/CPU")
-                                   : master == model::BusMaster::Usb ? tr("USB-RS485 adapter")
-                                                                     : tr("Bus master?");
-        stops.push_back({std::string(), edge(true), masterName, false});
+    if (!chain.empty() && master != model::BusMaster::Unknown) {
+        if (masterPlaced) {
+            stops.push_back({m_game->game().id, areaPoint(masterArea, masterAt->x, masterAt->y), masterName, true});
+        } else if (masterMount == model::MasterMount::Outside) {
+            stops.push_back({m_game->game().id, areaPoint(model::BoardMount::Cabinet, 0.5, -0.07),
+                             tr("%1 (at the PC)").arg(masterName), false});
+        } else {
+            stops.push_back({m_game->game().id,
+                             masterArea == model::BoardMount::Unknown
+                                 ? areaPoint(model::BoardMount::Playfield, 0.5, 0.97)
+                                 : tagIn(masterArea),
+                             masterName, false});
+        }
+    } else if (!chain.empty()) {
+        stops.push_back({std::string(), areaPoint(model::BoardMount::Playfield, 0.5, 0.97), tr("Bus master?"), false});
     }
     for (const Component* board : chain) {
         const model::BoardMount mount = model::boardMount(*board);
@@ -1646,10 +1829,10 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         const QString name = tr("%1: %2")
                                  .arg(*model::busPosition(*board))
                                  .arg(fromUtf8(model::textField(board->fields, "description")));
-        if (mount == model::BoardMount::Playfield && at) {
-            stops.push_back({board->id, picturePoint(at->x, at->y), name, true});
+        if (mount != model::BoardMount::Unknown && at) {
+            stops.push_back({board->id, areaPoint(mount, at->x, at->y), name, true});
         } else {
-            stops.push_back({board->id, edge(mount == model::BoardMount::Backbox), name, false});
+            stops.push_back({board->id, tagIn(mount), name, false});
         }
     }
 
@@ -1662,7 +1845,7 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         if (const std::optional<QPointF> position = m_positions[component.id]) {
             PlayfieldCanvas::Dot dot;
             dot.id = component.id;
-            const QPointF onPicture = picturePoint(position->x(), position->y());
+            const QPointF onPicture = areaPoint(model::BoardMount::Playfield, position->x(), position->y());
             dot.x = onPicture.x();
             dot.y = onPicture.y();
             dot.marker = markerOf(*m_game, component);
@@ -1682,9 +1865,9 @@ void PlayfieldPage::fillBoards(const std::string& selected)
                            "project's table.")
                             .arg(QFileInfo(m_knownTable).fileName().toHtmlEscaped()));
     }
-    if (underPlayfield == 0) {
-        notes << tr("<b>No board is built in under the playfield yet.</b> Choose a board and click "
-                    "the picture: a board built in nowhere yet is then under the playfield.");
+    if (placedCount == 0) {
+        notes << tr("<b>No board is placed yet.</b> Choose a board and click where it is built "
+                    "in: under the playfield, in the cabinet bottom or in the backbox.");
     }
     m_suggestButton->setVisible(suggestions > 0);
     const model::PlayfieldSize size = model::playfieldSize(*m_game);
@@ -1692,6 +1875,12 @@ void PlayfieldPage::fillBoards(const std::string& selected)
                                  "page if it differs).")
                             : tr("Playfield %1 × %2 mm."))
                  .arg(QLocale().toString(size.widthMm, 'f', 0), QLocale().toString(size.lengthMm, 'f', 0));
+    notes << tr("Cabinet bottom %1 × %2 mm, backbox %3 × %4 mm%5.")
+                 .arg(QLocale().toString(cabinet.widthMm, 'f', 0), QLocale().toString(cabinet.heightMm, 'f', 0),
+                      QLocale().toString(backbox.widthMm, 'f', 0), QLocale().toString(backbox.heightMm, 'f', 0),
+                      cabinet.standard || backbox.standard ? tr(" (about a standard cabinet's; set "
+                                                                "the sizes on this page)")
+                                                           : QString());
     for (const model::BusNote& note : model::busNotes(*m_game)) {
         QString text = translated(note.text).toHtmlEscaped();
         if (note.board) {
@@ -1701,10 +1890,51 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     }
     m_busNotes->setText(notes.join(QStringLiteral("<br>")));
     m_busNotes->show();
-    m_devices->setToolTip(tr("%1 of %2 boards under the playfield placed; %3 built in nowhere yet")
+    m_devices->setToolTip(tr("%1 of %2 boards placed; %3 built in nowhere yet")
                               .arg(placedCount)
-                              .arg(underPlayfield)
+                              .arg(mounted)
                               .arg(unmounted));
+}
+
+QPointF PlayfieldPage::areaPoint(model::BoardMount area, double x, double y) const
+{
+    if (area == model::BoardMount::Cabinet || area == model::BoardMount::Backbox) {
+        // As seen: x from the left, y up from the front or the bottom; the picture is mirrored.
+        const QRectF& rect = area == model::BoardMount::Cabinet ? m_layout.cabinet : m_layout.backbox;
+        return {rect.right() - x * rect.width(), rect.bottom() - y * rect.height()};
+    }
+    const wizard::Point point =
+        wizard::playfieldToImage(m_layout.active ? m_layout.corners : m_corners, {x, y});
+    return {point.x, point.y};
+}
+
+std::optional<std::pair<model::BoardMount, QPointF>> PlayfieldPage::areaAt(const QPointF& point) const
+{
+    for (const model::BoardMount area : {model::BoardMount::Cabinet, model::BoardMount::Backbox}) {
+        const QRectF& rect = area == model::BoardMount::Cabinet ? m_layout.cabinet : m_layout.backbox;
+        if (m_layout.active && rect.contains(point)) {
+            return std::pair{area, QPointF((rect.right() - point.x()) / rect.width(),
+                                           (rect.bottom() - point.y()) / rect.height())};
+        }
+    }
+    const std::optional<wizard::Point> playfield = wizard::imageToPlayfield(
+        m_layout.active ? m_layout.corners : m_corners, {point.x(), point.y()});
+    // A little over the edge is the edge; farther is beside the playfield.
+    if (!playfield || playfield->x < -0.05 || playfield->x > 1.05 || playfield->y < -0.05 ||
+        playfield->y > 1.05) {
+        return std::nullopt;
+    }
+    return std::pair{model::BoardMount::Playfield,
+                     QPointF(std::clamp(playfield->x, 0.0, 1.0), std::clamp(playfield->y, 0.0, 1.0))};
+}
+
+QPointF PlayfieldPage::playfieldPicturePoint(const QPointF& point) const
+{
+    if (m_show != Show::Boards || !m_layout.active || m_layout.playfield.isEmpty()) {
+        return point;
+    }
+    return {(point.x() - m_layout.playfield.x()) / m_layout.playfield.width(),
+            (point.y() - m_layout.playfield.y()) / m_layout.playfield.height()};
 }
 
 void PlayfieldPage::takeSuggestedMounts()
@@ -1747,33 +1977,37 @@ bool PlayfieldPage::setUnderside(const std::string& png)
 
 void PlayfieldPage::placeBoard(const std::string& id, std::optional<QPointF> position)
 {
-    const Component* board = m_game->find(id);
-    if (!board || board->kind != ComponentKind::Board) {
+    const Component* component = m_game->find(id);
+    const bool isMaster = component && component->kind == ComponentKind::Game;
+    if (!component || (!isMaster && component->kind != ComponentKind::Board)) {
         return;
     }
-    std::optional<Value> value;
+    const char* mountKey = isMaster ? "rs485.masterMount" : "mount";
+    const char* placeKey = isMaster ? "rs485.masterPlace" : "underside";
     std::vector<std::pair<std::string, std::optional<Value>>> fields;
+    std::optional<Value> value;
     if (position) {
-        // A board built in nowhere yet is under the playfield once placed there; one elsewhere
-        // is not.
-        if (model::boardMount(*board) == model::BoardMount::Unknown) {
-            fields.emplace_back("mount", Value::plain("playfield"));
-        } else if (model::boardMount(*board) != model::BoardMount::Playfield) {
+        // Where it is put is where it is built in: under the playfield, in the cabinet, in the
+        // backbox. Beside them, nothing.
+        const std::optional<std::pair<model::BoardMount, QPointF>> area = areaAt(*position);
+        if (!area) {
+            fill();
             return;
         }
-        const std::optional<wizard::Point> playfield =
-            wizard::imageToPlayfield(m_corners, {position->x(), position->y()});
-        if (!playfield) {
-            return;
+        const model::BoardMount was = isMaster ? model::masterArea(*m_game) : model::boardMount(*component);
+        if (was != area->first) {
+            fields.emplace_back(mountKey, Value::plain(std::string(model::mountValue(area->first))));
         }
-        model::UndersidePlacement at = model::undersidePlacement(*board).value_or(model::UndersidePlacement{});
-        at.x = std::clamp(playfield->x, 0.0, 1.0);
-        at.y = std::clamp(playfield->y, 0.0, 1.0);
+        model::UndersidePlacement at = model::placementAt(component->fields, placeKey).value_or(model::UndersidePlacement{});
+        at.x = std::clamp(area->second.x(), 0.0, 1.0);
+        at.y = std::clamp(area->second.y(), 0.0, 1.0);
         value = model::undersideValue(at);
     }
-    fields.emplace_back("underside", value);
-    const text::Message label = text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
-                                              model::kindNoun(ComponentKind::Board));
+    fields.emplace_back(placeKey, value);
+    const text::Message label =
+        isMaster ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place the bus master"))
+                 : text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place %1"),
+                                 model::kindNoun(ComponentKind::Board));
     edit::Command command = edit::setFields(*m_game, id, fields);
     static int placing = 0;
     command.mergeKey = id + "/underside/" + std::to_string(++placing);
@@ -1789,7 +2023,8 @@ void PlayfieldPage::turnBoard(const std::string& id, double degrees, bool relati
     if (!board) {
         return;
     }
-    std::optional<model::UndersidePlacement> at = model::undersidePlacement(*board);
+    const char* placeKey = board->kind == ComponentKind::Game ? "rs485.masterPlace" : "underside";
+    std::optional<model::UndersidePlacement> at = model::placementAt(board->fields, placeKey);
     if (!at) {
         return;
     }
@@ -1798,7 +2033,7 @@ void PlayfieldPage::turnBoard(const std::string& id, double degrees, bool relati
     if (at->rotation < 0) {
         at->rotation += 360.0;
     }
-    edit::Command command = edit::setField(*m_game, id, "underside", model::undersideValue(*at));
+    edit::Command command = edit::setField(*m_game, id, placeKey, model::undersideValue(*at));
     static int turning = 0;
     command.mergeKey = id + "/underside/turn/" + std::to_string(++turning);
     command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Turn %1"),

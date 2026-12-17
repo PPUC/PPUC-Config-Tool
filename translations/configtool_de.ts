@@ -691,6 +691,26 @@
         <translation>Widerstände am USB-Adapter</translation>
     </message>
     <message>
+        <source>Bus master built in</source>
+        <translation>Bus-Master eingebaut</translation>
+    </message>
+    <message>
+        <source>Cabinet bottom width (mm)</source>
+        <translation>Breite Cabinet unten (mm)</translation>
+    </message>
+    <message>
+        <source>Cabinet bottom length (mm)</source>
+        <translation>Länge Cabinet unten (mm)</translation>
+    </message>
+    <message>
+        <source>Backbox width (mm)</source>
+        <translation>Breite der Backbox (mm)</translation>
+    </message>
+    <message>
+        <source>Backbox height (mm)</source>
+        <translation>Höhe der Backbox (mm)</translation>
+    </message>
+    <message>
         <source>Playfield width (mm)</source>
         <translation>Spielfeldbreite (mm)</translation>
     </message>
@@ -1737,6 +1757,26 @@
         <translation>Welche Widerstände ein USB-RS485-Adapter hat: keine, den 120-Ohm-Abschluss oder die Vorspannung (Bias). Die Boards ergänzen die übrigen.</translation>
     </message>
     <message>
+        <source>Where the bus master is: under the playfield, in the cabinet&apos;s bottom, in the backbox, or outside the machine (a USB-RS485 adapter at a PC). Place it on the Playfield page, Boards, from below; the bus is drawn from there. Only the project&apos;s.</source>
+        <translation>Wo der Bus-Master sitzt: unter dem Spielfeld, im Cabinet unten, in der Backbox oder außerhalb der Maschine (ein USB-RS485-Adapter an einem PC). Platziert wird er auf der Spielfeld-Seite unter „Boards, von unten“; der Bus wird von dort aus gezeichnet. Nur im Projekt.</translation>
+    </message>
+    <message>
+        <source>The cabinet&apos;s bottom inside, its width in millimetres, for the boards there. Not set: some 560 mm.</source>
+        <translation>Der Boden des Gehäuses innen, seine Breite in Millimetern, für die Boards dort. Nicht gesetzt: etwa 560 mm.</translation>
+    </message>
+    <message>
+        <source>The cabinet&apos;s bottom inside, its length from the coin door to the back in millimetres. Not set: some 1310 mm.</source>
+        <translation>Der Boden des Gehäuses innen, seine Länge von der Münztür bis hinten in Millimetern. Nicht gesetzt: etwa 1310 mm.</translation>
+    </message>
+    <message>
+        <source>The backbox&apos;s back wall, its width in millimetres, for the boards there. Not set: some 710 mm.</source>
+        <translation>Die Rückwand der Backbox, ihre Breite in Millimetern, für die Boards dort. Nicht gesetzt: etwa 710 mm.</translation>
+    </message>
+    <message>
+        <source>The backbox&apos;s back wall, its height in millimetres. Not set: some 710 mm.</source>
+        <translation>Die Rückwand der Backbox, ihre Höhe in Millimetern. Nicht gesetzt: etwa 710 mm.</translation>
+    </message>
+    <message>
         <source>The playfield&apos;s width in millimetres, for the boards&apos; size on it. Not set: a WPC playfield&apos;s, 514 mm (20.25 inches).</source>
         <translation>Die Breite des Spielfelds in Millimetern, für die Größe der Boards darauf. Nicht gesetzt: die eines WPC-Spielfelds, 514 mm (20,25 Zoll).</translation>
     </message>
@@ -2433,6 +2473,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>USB-RS485 adapter</source>
         <translation>USB-RS485-Adapter</translation>
+    </message>
+    <message>
+        <source>Outside the machine (at a PC)</source>
+        <translation>Außerhalb der Maschine (an einem PC)</translation>
     </message>
     <message>
         <source>None</source>
@@ -3869,6 +3913,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Noch kein Bild des Spielfelds: Füge eines hinzu (einen Lageplan aus der Anleitung, ein Foto). Positionen bleiben auch ohne Bild erhalten.</translation>
     </message>
     <message>
+        <source>front</source>
+        <translation>vorn</translation>
+    </message>
+    <message>
+        <source>cabinet bottom</source>
+        <translation>Cabinet unten</translation>
+    </message>
+    <message>
+        <source>backbox</source>
+        <translation>Backbox</translation>
+    </message>
+    <message>
         <source>Turn Left (90°)</source>
         <translation>Links drehen (90°)</translation>
     </message>
@@ -4072,6 +4128,30 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>%1 kann nicht gelesen werden.</translation>
     </message>
     <message>
+        <source>Cabinet bottom</source>
+        <translation>Cabinet unten</translation>
+    </message>
+    <message>
+        <source>back</source>
+        <translation>hinten</translation>
+    </message>
+    <message>
+        <source>front (coin door)</source>
+        <translation>vorn (Münztür)</translation>
+    </message>
+    <message>
+        <source>Backbox</source>
+        <translation>Backbox</translation>
+    </message>
+    <message>
+        <source>top</source>
+        <translation>oben</translation>
+    </message>
+    <message>
+        <source>bottom</source>
+        <translation>unten</translation>
+    </message>
+    <message>
         <source>under the playfield</source>
         <translation>unter dem Spielfeld</translation>
     </message>
@@ -4088,6 +4168,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Einbauort nicht gesetzt</translation>
     </message>
     <message>
+        <source>outside the machine</source>
+        <translation>außerhalb der Maschine</translation>
+    </message>
+    <message>
+        <source>bus master</source>
+        <translation>Bus-Master</translation>
+    </message>
+    <message>
+        <source>Outside the machine: the bus starts beside the cabinet.</source>
+        <translation>Außerhalb der Maschine: Der Bus beginnt neben dem Gehäuse.</translation>
+    </message>
+    <message>
+        <source>Not placed yet: choose it and click where it is, under the playfield, in the cabinet or in the backbox.</source>
+        <translation>Noch nicht platziert: wählen und dorthin klicken, wo er sitzt, unter dem Spielfeld, im Cabinet oder in der Backbox.</translation>
+    </message>
+    <message>
         <source>(likely %1)</source>
         <translation>(vermutlich %1)</translation>
     </message>
@@ -4096,12 +4192,28 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Bus %1</translation>
     </message>
     <message>
+        <source>&lt;b&gt;No board is placed yet.&lt;/b&gt; Choose a board and click where it is built in: under the playfield, in the cabinet bottom or in the backbox.</source>
+        <translation>&lt;b&gt;Noch kein Board ist platziert.&lt;/b&gt; Wähle ein Board und klicke dorthin, wo es eingebaut ist: unter dem Spielfeld, im Cabinet unten oder in der Backbox.</translation>
+    </message>
+    <message>
+        <source>Cabinet bottom %1 × %2 mm, backbox %3 × %4 mm%5.</source>
+        <translation>Cabinet unten %1 × %2 mm, Backbox %3 × %4 mm%5.</translation>
+    </message>
+    <message>
+        <source> (about a standard cabinet&apos;s; set the sizes on this page)</source>
+        <translation> (etwa die eines Standard-Gehäuses; setze die Größen auf dieser Seite)</translation>
+    </message>
+    <message>
+        <source>%1 of %2 boards placed; %3 built in nowhere yet</source>
+        <translation>%1 von %2 Boards platziert; %3 noch ohne Einbauort</translation>
+    </message>
+    <message>
         <source>Not built in anywhere yet: click the picture to place it under the playfield, or set Built in in its form.</source>
-        <translation>Noch nirgends eingebaut: ins Bild klicken, um es unter dem Spielfeld zu platzieren, oder „Eingebaut“ in seinem Formular setzen.</translation>
+        <translation type="vanished">Noch nirgends eingebaut: ins Bild klicken, um es unter dem Spielfeld zu platzieren, oder „Eingebaut“ in seinem Formular setzen.</translation>
     </message>
     <message>
         <source>%1 of %2 boards under the playfield placed; %3 built in nowhere yet</source>
-        <translation>%1 von %2 Boards unter dem Spielfeld platziert; %3 noch ohne Einbauort</translation>
+        <translation type="vanished">%1 von %2 Boards unter dem Spielfeld platziert; %3 noch ohne Einbauort</translation>
     </message>
     <message>
         <source>Set in its form where it is built in; only the boards under the playfield are placed here.</source>
@@ -4109,7 +4221,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Not under the playfield: only on the bus.</source>
-        <translation>Nicht unter dem Spielfeld: nur am Bus.</translation>
+        <translation type="vanished">Nicht unter dem Spielfeld: nur am Bus.</translation>
     </message>
     <message>
         <source>%1 · bus %2</source>
@@ -4132,6 +4244,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>USB-RS485-Adapter</translation>
     </message>
     <message>
+        <source>Not built in anywhere yet: click where it is, under the playfield, in the cabinet or in the backbox, or set Built in in its form.</source>
+        <translation>Noch nirgends eingebaut: dorthin klicken, wo es sitzt, unter dem Spielfeld, im Cabinet oder in der Backbox, oder Eingebaut in seinem Formular setzen.</translation>
+    </message>
+    <message>
+        <source>%1 (at the PC)</source>
+        <translation>%1 (am PC)</translation>
+    </message>
+    <message>
         <source>Bus master?</source>
         <translation>Bus-Master?</translation>
     </message>
@@ -4149,7 +4269,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>&lt;b&gt;No board is built in under the playfield yet.&lt;/b&gt; Choose a board and click the picture: a board built in nowhere yet is then under the playfield.</source>
-        <translation>&lt;b&gt;Noch kein Board ist unter dem Spielfeld eingebaut.&lt;/b&gt; Ein Board wählen und ins Bild klicken: Ein Board ohne Einbauort ist dann unter dem Spielfeld.</translation>
+        <translation type="vanished">&lt;b&gt;Noch kein Board ist unter dem Spielfeld eingebaut.&lt;/b&gt; Ein Board wählen und ins Bild klicken: Ein Board ohne Einbauort ist dann unter dem Spielfeld.</translation>
     </message>
     <message>
         <source>Playfield %1 × %2 mm (a WPC playfield&apos;s; set the size on this page if it differs).</source>
@@ -6615,6 +6735,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Playfield from below</source>
         <translation>Spielfeld von unten</translation>
+    </message>
+    <message>
+        <source>Place the bus master</source>
+        <translation>Bus-Master platzieren</translation>
     </message>
     <message>
         <source>Turn %1</source>

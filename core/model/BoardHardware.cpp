@@ -139,9 +139,9 @@ std::optional<int> busPosition(const Component& board)
     return static_cast<int>(*position);
 }
 
-std::optional<UndersidePlacement> undersidePlacement(const Component& board)
+std::optional<UndersidePlacement> placementAt(const Value& fields, std::string_view key)
 {
-    const Value* value = board.fields.find("underside");
+    const Value* value = fieldAt(fields, key);
     if (!value || !value->isMap()) {
         return std::nullopt;
     }
@@ -151,6 +151,11 @@ std::optional<UndersidePlacement> undersidePlacement(const Component& board)
         return std::nullopt;
     }
     return UndersidePlacement{*x, *y, numberAt(*value, "rotation").value_or(0)};
+}
+
+std::optional<UndersidePlacement> undersidePlacement(const Component& board)
+{
+    return placementAt(board.fields, "underside");
 }
 
 Value undersideValue(const UndersidePlacement& placement)
@@ -178,26 +183,54 @@ PlayfieldSize playfieldSize(const Game& game)
             length && *length > 0 ? *length : kWpcPlayfieldLengthMm, !width && !length};
 }
 
+AreaSize areaSize(const Game& game, BoardMount mount)
+{
+    auto sized = [&game](const char* widthKey, const char* heightKey, double width, double height) {
+        const std::optional<double> w = numberAt(game.game().fields, widthKey);
+        const std::optional<double> h = numberAt(game.game().fields, heightKey);
+        return AreaSize{w && *w > 0 ? *w : width, h && *h > 0 ? *h : height,
+                        !(w && *w > 0) && !(h && *h > 0)};
+    };
+    switch (mount) {
+    case BoardMount::Cabinet:
+        return sized("cabinetSize.width", "cabinetSize.length", kCabinetWidthMm, kCabinetLengthMm);
+    case BoardMount::Backbox:
+        return sized("backboxSize.width", "backboxSize.height", kBackboxWidthMm, kBackboxHeightMm);
+    case BoardMount::Playfield:
+    case BoardMount::Unknown:
+        break;
+    }
+    const PlayfieldSize size = playfieldSize(game);
+    return {size.widthMm, size.lengthMm, size.standard};
+}
+
+std::vector<std::pair<double, double>> outlineIn(const Game& game, BoardMount mount, double width,
+                                                 double height, const UndersidePlacement& at)
+{
+    const AreaSize size = areaSize(game, mount);
+    const double angle = at.rotation * 3.14159265358979323846 / 180.0;
+    // As seen, x to the right and y up (to the back, to the top); the KiCad top edge first.
+    const std::array<std::pair<double, double>, 4> corners = {
+        {{-width / 2, height / 2}, {width / 2, height / 2}, {width / 2, -height / 2},
+         {-width / 2, -height / 2}}};
+    // Under the playfield it is seen from below, while its positions are from above: x mirrored.
+    const double side = mount == BoardMount::Cabinet || mount == BoardMount::Backbox ? 1.0 : -1.0;
+    std::vector<std::pair<double, double>> outline;
+    for (const auto& [cx, cy] : corners) {
+        const double across = cx * std::cos(angle) - cy * std::sin(angle);
+        const double up = cx * std::sin(angle) + cy * std::cos(angle);
+        outline.emplace_back(at.x + side * across / size.widthMm, at.y + up / size.heightMm);
+    }
+    return outline;
+}
+
 std::vector<std::pair<double, double>> boardOutline(const Game& game, const Component& board,
                                                      const UndersidePlacement& at)
 {
     const BoardHardware* hardware = boardHardware(textField(board.fields, "type"));
     // A type the tool does not know: an IO_16_8_1's size.
-    const double width = hardware ? hardware->widthMm : 100.0;
-    const double height = hardware ? hardware->heightMm : 100.0;
-    const PlayfieldSize size = playfieldSize(game);
-    const double angle = at.rotation * 3.14159265358979323846 / 180.0;
-    // Seen from below, x to the right and y to the back; from above, x is mirrored.
-    const std::array<std::pair<double, double>, 4> corners = {
-        {{-width / 2, height / 2}, {width / 2, height / 2}, {width / 2, -height / 2},
-         {-width / 2, -height / 2}}};
-    std::vector<std::pair<double, double>> outline;
-    for (const auto& [cx, cy] : corners) {
-        const double below = cx * std::cos(angle) - cy * std::sin(angle);
-        const double back = cx * std::sin(angle) + cy * std::cos(angle);
-        outline.emplace_back(at.x - below / size.widthMm, at.y + back / size.lengthMm);
-    }
-    return outline;
+    return outlineIn(game, boardMount(board), hardware ? hardware->widthMm : 100.0,
+                     hardware ? hardware->heightMm : 100.0, at);
 }
 
 BusMaster busMaster(const Game& game)
@@ -211,6 +244,51 @@ BusMaster busMaster(const Game& game)
         return BusMaster::Usb;
     }
     return BusMaster::Unknown;
+}
+
+MasterMount masterMount(const Game& game)
+{
+    const Value* value = fieldAt(game.game().fields, "rs485.masterMount");
+    const std::string mount = value && value->isScalar() ? value->text() : std::string();
+    if (mount == "playfield") {
+        return MasterMount::Playfield;
+    }
+    if (mount == "cabinet") {
+        return MasterMount::Cabinet;
+    }
+    if (mount == "backbox") {
+        return MasterMount::Backbox;
+    }
+    if (mount == "outside") {
+        return MasterMount::Outside;
+    }
+    return MasterMount::Unknown;
+}
+
+BoardMount masterArea(const Game& game)
+{
+    switch (masterMount(game)) {
+    case MasterMount::Playfield:
+        return BoardMount::Playfield;
+    case MasterMount::Cabinet:
+        return BoardMount::Cabinet;
+    case MasterMount::Backbox:
+        return BoardMount::Backbox;
+    case MasterMount::Outside:
+    case MasterMount::Unknown:
+        break;
+    }
+    return BoardMount::Unknown;
+}
+
+std::optional<UndersidePlacement> masterPlacement(const Game& game)
+{
+    return placementAt(game.game().fields, "rs485.masterPlace");
+}
+
+std::pair<double, double> masterSizeMm(BusMaster master)
+{
+    return master == BusMaster::Usb ? std::pair{60.0, 25.0} : std::pair{100.0, 70.0};
 }
 
 std::vector<const Component*> busChain(const Game& game)

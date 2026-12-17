@@ -229,6 +229,28 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Which of the resistors a USB-RS485 adapter has: none, the 120 Ohm "
                            "termination, or the bias. The boards make up for the others.")},
+        {"rs485.masterMount",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Where the bus master is: under the playfield, in the cabinet's bottom, "
+                           "in the backbox, or outside the machine (a USB-RS485 adapter at a PC). "
+                           "Place it on the Playfield page, Boards, from below; the bus is drawn "
+                           "from there. Only the project's.")},
+        {"cabinetSize.width",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The cabinet's bottom inside, its width in millimetres, for the boards "
+                           "there. Not set: some 560 mm.")},
+        {"cabinetSize.length",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The cabinet's bottom inside, its length from the coin door to the "
+                           "back in millimetres. Not set: some 1310 mm.")},
+        {"backboxSize.width",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The backbox's back wall, its width in millimetres, for the boards "
+                           "there. Not set: some 710 mm.")},
+        {"backboxSize.height",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The backbox's back wall, its height in millimetres. Not set: some "
+                           "710 mm.")},
         {"playfieldSize.width",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The playfield's width in millimetres, for the boards' size on it. "
@@ -1080,6 +1102,11 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"busPosition", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Place on the RS485 bus")},
         {"rs485.master", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "RS485 bus master")},
         {"rs485.adapterResistors", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Resistors on the USB adapter")},
+        {"rs485.masterMount", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Bus master built in")},
+        {"cabinetSize.width", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cabinet bottom width (mm)")},
+        {"cabinetSize.length", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cabinet bottom length (mm)")},
+        {"backboxSize.width", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Backbox width (mm)")},
+        {"backboxSize.height", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Backbox height (mm)")},
         {"playfieldSize.width", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Playfield width (mm)")},
         {"playfieldSize.length", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Playfield length (mm)")},
         {"ledType", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "LED type")},

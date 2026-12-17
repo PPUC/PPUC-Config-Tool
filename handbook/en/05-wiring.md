@@ -40,12 +40,15 @@ project only; the game folder and ppuc know nothing of them.
 - **Bus master:** on this page, `RS485 bus master`. The **PPUC/CPU** always starts the bus and
   has all three resistors on board: the 120 Ohm termination and the two bias resistors. A
   **USB-RS485 adapter** has at most one of them; say which in `Resistors on the USB adapter`.
+- **Bus master built in:** where the master is: under the playfield, in the cabinet bottom, in
+  the backbox, or outside the machine (an adapter at a PC). Placing it on the playfield page
+  sets it too.
 - **Place on the RS485 bus:** on each board's form, 1 for the first board after the master, in
   the order the cable runs. It is not the board's number: the number is its address, the place
   is where the cable goes.
 - **Built in:** on each board's form, under the playfield, in the cabinet bottom, or in the
-  backbox. The boards under the playfield can be placed on the playfield seen from below
-  ([Playfield](06-playfield.md)).
+  backbox. Every board, and the bus master, can be placed where it is on the playfield page,
+  under `Boards, from below` ([Playfield](06-playfield.md)).
 
 The board's form shows its hardware, linked to its repository, with the size of the PCB. Below
 it, and for all boards together above the wiring here, the tool says what to set:

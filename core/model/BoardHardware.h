@@ -41,9 +41,13 @@ enum class BoardMount { Unknown, Playfield, Cabinet, Backbox };
 // It is the cable's order, which need not be the board's number (its address).
 [[nodiscard]] std::optional<int> busPosition(const Component& board);
 
-// Where a board sits under the playfield: its centre as a playfield position (fractions of the
-// width from the left and of the length from the flipper end, seen from above, as a device's
-// position), and its rotation in degrees as seen from below, counter-clockwise.
+// Where a board sits where it is built in (the field underside, named for the first place the
+// tool knew). Under the playfield: its centre as a playfield position (fractions of the width
+// from the left and of the length from the flipper end, seen from above, as a device's
+// position), its rotation in degrees as seen from below, counter-clockwise. In the cabinet's
+// bottom (seen from above) and on the backbox's back wall (seen from the front): fractions of
+// the area from its left and from its front or bottom edge as seen, the rotation
+// counter-clockwise as seen.
 struct UndersidePlacement {
     double x = 0;
     double y = 0;
@@ -63,17 +67,52 @@ inline constexpr double kWpcPlayfieldWidthMm = 514.35;
 inline constexpr double kWpcPlayfieldLengthMm = 1066.8;
 [[nodiscard]] PlayfieldSize playfieldSize(const Game& game);
 
-// The corners of the board's outline as playfield positions (fractions, seen from above), in
-// order around it; the first two are the edge that is its top in KiCad.
+// The size of the area a board is built in, in millimetres, width by height as it is seen:
+// the playfield's (playfieldSize()); the cabinet's bottom inside, cabinetSize.width and
+// .length, else some 56 by 131 cm; the backbox's back wall, backboxSize.width and .height,
+// else some 71 by 71 cm. `standard` when the machine sets none of the two.
+struct AreaSize {
+    double widthMm = 0;
+    double heightMm = 0;
+    bool standard = false;
+};
+inline constexpr double kCabinetWidthMm = 560;
+inline constexpr double kCabinetLengthMm = 1310;
+inline constexpr double kBackboxWidthMm = 710;
+inline constexpr double kBackboxHeightMm = 710;
+[[nodiscard]] AreaSize areaSize(const Game& game, BoardMount mount);
+
+// A placement in fields: the map at `key` with x, y and rotation.
+[[nodiscard]] std::optional<UndersidePlacement> placementAt(const value::Value& fields,
+                                                            std::string_view key);
+
+// The corners of the board's outline in its area, in order around it; the first two are the
+// edge that is its top in KiCad. Under the playfield (and built in nowhere yet) as playfield
+// positions (fractions, seen from above); in the cabinet and the backbox as fractions of the
+// area as seen.
 [[nodiscard]] std::vector<std::pair<double, double>> boardOutline(const Game& game,
                                                                    const Component& board,
                                                                    const UndersidePlacement& at);
+// A box of a size in millimetres placed in an area, as boardOutline().
+[[nodiscard]] std::vector<std::pair<double, double>>
+outlineIn(const Game& game, BoardMount mount, double widthMm, double heightMm,
+          const UndersidePlacement& at);
 
 // The bus master: the machine's field rs485.master, "cpu" (the PPUC/CPU, which terminates and
 // biases the start of the bus) or "usb" (a USB-RS485 adapter, with rs485.adapterResistors
 // "none", "termination" or "bias").
 enum class BusMaster { Unknown, Cpu, Usb };
 [[nodiscard]] BusMaster busMaster(const Game& game);
+// Where the bus master is: the machine's fields rs485.masterMount ("playfield", "cabinet",
+// "backbox", or "outside": a USB-RS485 adapter at a PC beside the machine) and
+// rs485.masterPlace, its placement there as a board's. Project fields, as a board's.
+enum class MasterMount { Unknown, Playfield, Cabinet, Backbox, Outside };
+[[nodiscard]] MasterMount masterMount(const Game& game);
+[[nodiscard]] BoardMount masterArea(const Game& game);
+[[nodiscard]] std::optional<UndersidePlacement> masterPlacement(const Game& game);
+// The master drawn as a box: a PPUC/CPU some 100 by 70 mm (a Raspberry Pi's case), a
+// USB-RS485 adapter some 60 by 25 mm.
+[[nodiscard]] std::pair<double, double> masterSizeMm(BusMaster master);
 
 // The boards on the bus in the cable's order: the real boards with a bus position.
 [[nodiscard]] std::vector<const Component*> busChain(const Game& game);

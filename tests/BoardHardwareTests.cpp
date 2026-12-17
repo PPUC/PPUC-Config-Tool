@@ -175,6 +175,61 @@ void testBusNotes()
            "one board behind an adapter without termination: a resistor at the adapter");
 }
 
+// The cabinet's bottom and the backbox: boards placed there as seen, the bus master built in
+// and placed as a board.
+void testAreas()
+{
+    model::Game game;
+    const model::AreaSize cabinet = model::areaSize(game, model::BoardMount::Cabinet);
+    const model::AreaSize backbox = model::areaSize(game, model::BoardMount::Backbox);
+    expect(cabinet.standard && near(cabinet.widthMm, 560) && near(cabinet.heightMm, 1310) &&
+               backbox.standard && near(backbox.widthMm, 710) && near(backbox.heightMm, 710),
+           "a standard cabinet's sizes when the machine has none");
+    Value sizes = Value::map();
+    sizes.set("width", Value::integer(600));
+    game.game().fields.set("cabinetSize", std::move(sizes));
+    expect(!model::areaSize(game, model::BoardMount::Cabinet).standard &&
+               near(model::areaSize(game, model::BoardMount::Cabinet).widthMm, 600) &&
+               near(model::areaSize(game, model::BoardMount::Cabinet).heightMm, 1310),
+           "the machine's own width, the length a standard one's");
+    expect(near(model::areaSize(game, model::BoardMount::Playfield).widthMm, 514.35),
+           "the playfield's area is the playfield");
+
+    // In the cabinet a board is seen from above: not mirrored as under the playfield.
+    const std::string id = boardId(game, "IO_16_8_1", 1, 1);
+    Component& board = *game.find(id);
+    board.fields.set("mount", Value::plain("cabinet"));
+    const auto seen = model::boardOutline(game, board, {0.5, 0.5, 0});
+    expect(seen[0].first < seen[1].first && near((seen[1].first - seen[0].first) * 600, 100) &&
+               near((seen[0].second - 0.5) * 1310, 50),
+           "in the cabinet, its top edge from left to right as seen, in its size");
+    board.fields.set("mount", Value::plain("playfield"));
+    const auto below = model::boardOutline(game, board, {0.5, 0.5, 0});
+    expect(below[0].first > below[1].first, "under the playfield, mirrored as before");
+
+    // The bus master.
+    expect(model::masterMount(game) == model::MasterMount::Unknown && !model::masterPlacement(game) &&
+               model::masterArea(game) == model::BoardMount::Unknown,
+           "a bus master built in nowhere yet");
+    Value rs485 = Value::map();
+    rs485.set("master", Value::plain("cpu"));
+    rs485.set("masterMount", Value::plain("backbox"));
+    rs485.set("masterPlace", model::undersideValue({0.25, 0.75, 45}));
+    game.game().fields.set("rs485", std::move(rs485));
+    const std::optional<model::UndersidePlacement> at = model::masterPlacement(game);
+    expect(model::masterMount(game) == model::MasterMount::Backbox &&
+               model::masterArea(game) == model::BoardMount::Backbox && at && near(at->x, 0.25) &&
+               near(at->rotation, 45),
+           "the PPUC/CPU in the backbox, placed there");
+    game.game().fields.find("rs485")->set("masterMount", Value::plain("outside"));
+    expect(model::masterMount(game) == model::MasterMount::Outside &&
+               model::masterArea(game) == model::BoardMount::Unknown,
+           "a USB adapter at a PC: outside every area");
+    expect(near(model::masterSizeMm(model::BusMaster::Cpu).first, 100) &&
+               near(model::masterSizeMm(model::BusMaster::Usb).second, 25),
+           "the master's box");
+}
+
 void testNotInTheGameFolder()
 {
     // A project from before the fields loads as it was: no mount, no bus, no notes but one.
@@ -194,6 +249,11 @@ void testNotInTheGameFolder()
         }
     }
     setMaster(game, "usb", "termination");
+    game.game().fields.find("rs485")->set("masterMount", Value::plain("backbox"));
+    game.game().fields.find("rs485")->set("masterPlace", model::undersideValue({0.5, 0.5, 0}));
+    Value cabinetFields = Value::map();
+    cabinetFields.set("width", Value::integer(600));
+    game.game().fields.set("cabinetSize", std::move(cabinetFields));
     Value sizeFields = Value::map();
     sizeFields.set("width", Value::integer(500));
     game.game().fields.set("playfieldSize", std::move(sizeFields));
@@ -273,6 +333,7 @@ void runBoardHardwareTests()
     testShownFields();
     testHardware();
     testPlacement();
+    testAreas();
     testBusNotes();
     testNotInTheGameFolder();
 }

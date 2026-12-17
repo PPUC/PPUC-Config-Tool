@@ -114,6 +114,12 @@ Jedes Platzieren ist ein Schritt für `Bearbeiten -> Rückgängig`. In `Übersic
 jemand sieht, der unter dem Spielfeld liegt, und die darunter eingebauten Boards sind in ihrer
 Größe gezeichnet.
 
+Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
+
+- **Cabinet unten:** der Boden des Gehäuses von oben, hinten oben und die Münztür unten.
+- **Backbox:** ihre Rückwand von vorn.
+- **Die Seitenansicht** darunter zeigt, wo beide in der Maschine liegen.
+
 - **Kein Artwork von unten:** das Holz mit seinen Löchern und Inserts, so wie es unter dem
   Spielfeld aussieht. `Aus VPX-Tisch` übernimmt es mit dem Bild. `Unterseite zeichnen` nimmt es
   ohne Nachfrage aus dem Tisch des Projekts ([Maschine](04-machine.md), VPX-Tisch); sein Menü,
@@ -124,25 +130,36 @@ Größe gezeichnet.
   Bilds und seine Kicker (Saucers, Scoops, Popper hinter Wänden, das Outhole und der Trog; kein
   Autoplunger). Was ein Tisch nur als 3D-Modell hat, ein in ein Primitive geschnittenes Loch,
   die Öffnung einer Rampe, wird nicht gezeichnet.
-- **Welche Boards:** die, deren Formular `Eingebaut: Unter dem Spielfeld` sagt. Die anderen
-  stehen grau in der Liste, für den Bus. Ein Board ohne Einbauort zeigt, wo sein Name es
-  vermuten lässt (`Playfield 2`: vermutlich unter dem Spielfeld); `Vorgeschlagene Einbauorte
-  übernehmen` setzt das für alle in einem Schritt.
-- **Platzieren:** ein Board in der Liste wählen und ins Bild klicken; ziehen, um es zu
-  verschieben. Ein Board ohne Einbauort ist dann unter dem Spielfeld.
+- **Welche Boards:** alle echten Boards, jedes in dem Bereich, den sein Formular nennt
+  (`Eingebaut`). Eines, das noch nicht platziert ist, steht grau in der Liste. Ein Board ohne
+  Einbauort zeigt, wo sein Name es vermuten lässt (`Playfield 2`: vermutlich unter dem
+  Spielfeld); `Vorgeschlagene Einbauorte übernehmen` setzt das für alle in einem Schritt.
+- **Platzieren:** ein Board in der Liste wählen und dorthin klicken, wo es sitzt: unter dem
+  Spielfeld, im Cabinet unten oder in der Backbox. Ziehen verschiebt es.
+- **Der Einbauort folgt:** Ein Board, das in einen anderen Bereich gesetzt wird, ist jetzt dort
+  eingebaut; sein `Eingebaut` ändert sich mit. Neben den Bereichen wird nichts platziert.
+- **Der Bus-Master** steht oben in der Liste: die PPUC/CPU oder der USB-RS485-Adapter, wie
+  `RS485-Bus-Master` der Maschine sagt. Er wird wie ein Board platziert und gedreht, als blauer
+  Kasten; wohin er gesetzt wird, ist sein `Bus-Master eingebaut` ([Verkabelung](05-wiring.md)).
+  Ein Adapter an einem PC neben der Maschine ist `Außerhalb der Maschine (an einem PC)`: Der
+  Bus beginnt dann unterhalb der Vorderseite des Gehäuses.
 - **Drehen:** eine Ecke des gewählten Boards greifen (die weißen Punkte; der Zeiger wird zum
   Drehpfeil) und herumziehen: in ganzen Grad, mit Shift in Schritten von 15°, der Winkel steht
   beim Drehen dabei. Oder rechtsklicken, `Links drehen (90°)`, `Rechts drehen (90°)` oder `Auf
   einen Winkel drehen …`. Die gelbe Kante ist die Oberkante des Boards, wie seine KiCad-Datei es
   zeichnet.
-- **Die Größe:** aus der Größe des Spielfelds auf dieser Seite, `Spielfeldbreite (mm)` und
-  `Spielfeldlänge (mm)`; nicht gesetzt, die eines WPC-Spielfelds, 514 × 1067 mm (20,25 × 42 Zoll).
+- **Die Größen:** auf dieser Seite.
+  - `Spielfeldbreite (mm)` und `Spielfeldlänge (mm)`; nicht gesetzt, die eines WPC-Spielfelds,
+    514 × 1067 mm (20,25 × 42 Zoll).
+  - `Breite Cabinet unten (mm)` und `Länge Cabinet unten (mm)`; nicht gesetzt, etwa 560 × 1310 mm.
+  - `Breite der Backbox (mm)` und `Höhe der Backbox (mm)`; nicht gesetzt, etwa 710 × 710 mm.
 - **Die Geräte**, die auf dem Spielfeld platziert sind, erscheinen blass, um zu sehen, in wessen
   Nähe ein Board liegt.
 - **Der RS485-Bus** ist vom Bus-Master durch die Boards gezogen, in der Reihenfolge ihres `Platz
-  am RS485-Bus`; Boards in der Backbox stehen am oberen Rand, Boards im Cabinet am unteren. Das
-  letzte Board sagt, welcher Jumper den Bus abschließt, und unter der Liste sagt das Tool, was auf
-  jedem Board zu setzen ist ([Verkabelung](05-wiring.md)).
+  am RS485-Bus`, jedes an seinem Platz in seinem Bereich.
+  - Ein Board oder Master, der noch nicht platziert ist, steht als Schild in seinem Bereich.
+  - Das letzte Board sagt, welcher Jumper den Bus abschließt.
+  - Unter der Liste sagt das Tool, was auf jedem Board zu setzen ist ([Verkabelung](05-wiring.md)).
 
 Wo ein Board sitzt, sein Platz am Bus und die Größe des Spielfelds gehören nur zum Projekt: nicht
 in den Spielordner.

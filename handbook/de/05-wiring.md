@@ -45,12 +45,15 @@ beginnt. Das sind nur Felder des Projekts; der Spielordner und ppuc wissen nicht
   und hat alle drei Widerstände an Bord: den 120-Ohm-Abschluss und die beiden Bias-Widerstände.
   Ein **USB-RS485-Adapter** hat höchstens einen davon; welchen, sagt `Widerstände am
   USB-Adapter`.
+- **Bus-Master eingebaut:** wo der Master sitzt: unter dem Spielfeld, im Cabinet unten, in der
+  Backbox oder außerhalb der Maschine (ein Adapter an einem PC). Ihn auf der Spielfeld-Seite zu
+  platzieren, setzt das ebenfalls.
 - **Platz am RS485-Bus:** im Formular jedes Boards, 1 für das erste Board nach dem Master, in
   der Reihenfolge des Kabels. Das ist nicht die Nummer des Boards: Die Nummer ist seine Adresse,
   der Platz ist, wo das Kabel hingeht.
 - **Eingebaut:** im Formular jedes Boards, unter dem Spielfeld, im Cabinet unten oder in der
-  Backbox. Die Boards unter dem Spielfeld lassen sich auf dem Spielfeld von unten platzieren
-  ([Spielfeld](06-playfield.md)).
+  Backbox. Jedes Board und der Bus-Master lassen sich auf der Spielfeld-Seite unter `Boards, von
+  unten` dort platzieren, wo sie sitzen ([Spielfeld](06-playfield.md)).
 
 Das Formular eines Boards zeigt seine Hardware, verlinkt mit ihrem Repository, mit der Größe der
 Platine. Darunter, und für alle Boards zusammen hier über der Verkabelung, sagt das Tool, was zu

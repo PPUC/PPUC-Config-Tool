@@ -17,6 +17,7 @@
 #include "edit/History.h"
 #include "model/Game.h"
 #include "runtime/Library.h"
+#include "model/BoardHardware.h"
 #include "wizard/PlayfieldDiagram.h"
 
 class QPainter;
@@ -64,16 +65,27 @@ public:
         QPointF centre;
         // A note on it, as the last board's termination.
         QString badge;
+        // The bus master (the PPUC/CPU or a USB-RS485 adapter), not a board.
+        bool master = false;
     };
-    // A stop of the RS485 bus, in the cable's order: a board under the playfield at its centre,
-    // or one elsewhere (the bus master, the cabinet's and the backbox's boards) at the edge of
-    // the picture, with its name.
+    // An area beside the playfield, seen from below, where boards are built in too: the
+    // cabinet's bottom (seen from above) and the backbox's back wall (seen from the front). Its
+    // rectangle as points of the picture, its name above it, and what is at its top and bottom
+    // edge.
+    struct Area {
+        QRectF rect;
+        QString title;
+        QString top;
+        QString bottom;
+    };
+    // A stop of the RS485 bus, in the cable's order: a placed board or bus master at its centre,
+    // or one not placed with its name as a tag.
     struct BusStop {
         // The board's, empty for the bus master.
         std::string id;
         QPointF at;
         QString label;
-        bool onPlayfield = false;
+        bool placed = false;
     };
 
     // A marker around a centre, `radius` its size; chosen, it is red.
@@ -86,6 +98,10 @@ public:
 
     void setDots(std::vector<Dot> dots);
     void setBoards(std::vector<BoardBox> boards, std::vector<BusStop> bus);
+    // The areas beside the playfield, and where a small side view of the cabinet shows where
+    // they are (an empty rectangle: none).
+    void setAreas(std::vector<Area> areas, const QRectF& sideView = {});
+    [[nodiscard]] const std::vector<Area>& areas() const { return m_areas; }
     [[nodiscard]] const std::vector<BoardBox>& boards() const { return m_boards; }
     [[nodiscard]] const std::vector<BusStop>& bus() const { return m_bus; }
     // The board at a point of the widget, or -1.
@@ -134,6 +150,7 @@ protected:
 private:
     void paintGrid(QPainter& painter);
     void paintBoards(QPainter& painter);
+    void paintAreas(QPainter& painter);
 
     std::vector<Dot> m_dots;
     std::string m_selected;
@@ -143,6 +160,8 @@ private:
     bool m_moved = false;
     std::vector<BoardBox> m_boards;
     std::vector<BusStop> m_bus;
+    std::vector<Area> m_areas;
+    QRectF m_sideView;
     int m_draggingBoard = -1;
     QPointF m_dragFrom;
     // A board turned by a corner: its outline on the widget when grabbed, the pointer's angle
@@ -186,10 +205,16 @@ public:
     void startSettingCorners();
     [[nodiscard]] bool settingCorners() const { return m_cornerStep >= 0; }
     void selectDevice(const std::string& id);
-    // Places a board under the playfield with its centre at a point of the picture, keeping its
-    // turn; nothing takes it off.
+    // Places a board, or the bus master (the machine's ID), with its centre at a point of the
+    // picture, keeping its turn: under the playfield, in the cabinet or in the backbox, where
+    // the point is, which is then where it is built in. Nothing takes it off.
     void placeBoard(const std::string& id, std::optional<QPointF> position);
-    // Turns a placed board by degrees (counter-clockwise as seen from below), or to an angle.
+    // Boards, from below: a point of an area (BoardMount::Playfield: a playfield position, the
+    // cabinet's and the backbox's: fractions as seen) on the picture, and the area and its point
+    // at a point of the picture; nothing beside the areas.
+    [[nodiscard]] QPointF areaPoint(model::BoardMount area, double x, double y) const;
+    [[nodiscard]] std::optional<std::pair<model::BoardMount, QPointF>> areaAt(const QPointF& point) const;
+    // Turns a placed board or bus master by degrees (counter-clockwise as seen), or to an angle.
     void turnBoard(const std::string& id, double degrees, bool relative);
     // The notes on the RS485 bus below the list, with the boards shown.
     [[nodiscard]] QLabel* busNotes() const { return m_busNotes; }
@@ -221,6 +246,8 @@ private:
     void fill();
     // The boards and the bus, seen from below, after fill() has chosen the picture.
     void fillBoards(const std::string& selected);
+    // A point of the picture shown under Boards as a point of the playfield's picture.
+    [[nodiscard]] QPointF playfieldPicturePoint(const QPointF& point) const;
     // A picture's name in the list: the playfield pictures by whose they are.
     [[nodiscard]] QString pictureLabel(const std::string& path) const;
     // The variant's own playfield picture's path; empty on the machine's page.
@@ -249,6 +276,17 @@ private:
     // Where the playfield is on the picture shown: its stored corners, else the whole picture.
     wizard::Corners m_corners = wizard::uprightCorners();
     bool m_hasCorners = false;
+    // Boards, from below: the playfield's picture on the right of a wider one (shown mirrored,
+    // on its left), the cabinet's bottom and the backbox beside it.
+    struct BoardsLayout {
+        bool active = false;
+        wizard::Corners corners;
+        // The playfield's picture in the wider one, as fractions of it.
+        QRectF playfield;
+        QRectF cabinet;
+        QRectF backbox;
+    };
+    BoardsLayout m_layout;
     int m_cornerStep = -1;
     wizard::Corners m_newCorners;
     QLabel* m_cornerNote = nullptr;

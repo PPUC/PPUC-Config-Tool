@@ -1314,7 +1314,7 @@ void testPlayfieldBoards()
     canvas->resize(400, 800);
     // Board 2 is built in nowhere yet: its name suggests the playfield, a step takes it.
     expect(!page->suggestButton()->isHidden() &&
-               page->busNotes()->text().contains(QLatin1String("No board is built in under the playfield yet")),
+               page->busNotes()->text().contains(QLatin1String("No board is placed yet")),
            "no board under the playfield yet, and a suggestion for it");
     page->takeSuggestedMounts();
     settle();
@@ -1337,20 +1337,33 @@ void testPlayfieldBoards()
     canvas->resize(400, 800);
     page->setShow(app::PlayfieldPage::Show::Boards);
     // From below, no art: plain plywood until the table gives holes and inserts.
-    expect(canvas->picture().toImage().pixelColor(50, 200) == app::plywoodColor() &&
+    // The playfield's picture is the right part of the picture, the cabinet and the backbox
+    // left of it (shown on its right, mirrored).
+    const int playfieldLeft = canvas->picture().width() - 200;
+    expect(canvas->picture().toImage().pixelColor(playfieldLeft + 50, 200) == app::plywoodColor() &&
                !page->undersideButton()->isHidden(),
            "from below, plywood instead of the playfield's art");
     expect(canvas->mirrored() && canvas->toWidget(0.25, 0.5).x() > canvas->toWidget(0.75, 0.5).x(),
            "seen from below, left and right change sides");
-    expect(page->devices()->topLevelItemCount() == 2 && !page->busNotes()->isHidden() && page->busNotes()->text().contains(QLatin1String("terminates the start")),
-           "both real boards listed, with the bus's notes");
+    expect(page->devices()->topLevelItemCount() == 3 && !page->busNotes()->isHidden() && page->busNotes()->text().contains(QLatin1String("terminates the start")),
+           "the bus master and both real boards listed, with the bus's notes");
+    expect(canvas->areas().size() == 2 && canvas->toWidget(canvas->areas()[0].rect.center().x(), 0.5).x() >
+                                              canvas->toWidget(page->areaPoint(model::BoardMount::Playfield, 0, 0.5).x(), 0.5).x(),
+           "the cabinet and the backbox, on the right of the playfield as shown");
     page->selectDevice(cabinet);
-    Q_EMIT canvas->placeRequested(0.5, 0.5);
-    settle();
-    expect(!window.game()->find(cabinet)->fields.find("underside"),
-           "a board in the cabinet is not placed under the playfield");
+    {
+        // Beside the playfield, between it and the cabinet: nothing is placed.
+        const QPointF beside = page->areaPoint(model::BoardMount::Playfield, -0.12, 0.5);
+        expect(!page->areaAt(beside), "beside the areas is none of them");
+        Q_EMIT canvas->placeRequested(beside.x(), beside.y());
+        settle();
+        expect(!window.game()->find(cabinet)->fields.find("underside"), "nothing placed beside the areas");
+    }
     page->selectDevice(playfield);
-    Q_EMIT canvas->placeRequested(0.3, 0.6);
+    {
+        const QPointF on = page->areaPoint(model::BoardMount::Playfield, 0.3, 0.4);
+        Q_EMIT canvas->placeRequested(on.x(), on.y());
+    }
     settle();
     expect(model::boardMount(*window.game()->find(playfield)) == model::BoardMount::Playfield,
            "a board built in nowhere is under the playfield once placed there");
@@ -1359,9 +1372,10 @@ void testPlayfieldBoards()
            "placed where clicked, as a playfield position");
     expect(canvas->boards().size() == 1 && canvas->boards()[0].outline.size() == 4,
            "the board in its size");
-    expect(canvas->bus().size() == 3 && !canvas->bus()[0].onPlayfield && canvas->bus()[1].onPlayfield &&
-               !canvas->bus()[2].onPlayfield,
-           "the bus: the adapter, the board below, the cabinet's board at the edge");
+    expect(canvas->bus().size() == 3 && !canvas->bus()[0].placed && canvas->bus()[1].placed &&
+               !canvas->bus()[2].placed &&
+               canvas->areas()[0].rect.contains(canvas->bus()[2].at),
+           "the bus: the adapter, the board below, the cabinet's board not placed yet in the cabinet");
 
     // Turned, and dragged with the mouse.
     page->turnBoard(playfield, 90, true);
@@ -1439,6 +1453,79 @@ void testPlayfieldBoards()
     page->setShow(app::PlayfieldPage::Show::Boards);
     expect(canvas->boards().size() == 1 && canvas->boards()[0].badge.contains(QLatin1String("JP2")),
            "the last board on the bus says to close its termination");
+    window.applyEdit(edit::setField(*window.game(), cabinet, "busPosition", Value::integer(2)));
+    settle();
+    page->setShow(app::PlayfieldPage::Show::Boards);
+
+    // The cabinet's board placed in the cabinet's bottom, and turned there.
+    page->selectDevice(cabinet);
+    {
+        const QPointF in = page->areaPoint(model::BoardMount::Cabinet, 0.25, 0.2);
+        const std::optional<std::pair<model::BoardMount, QPointF>> area = page->areaAt(in);
+        expect(area && area->first == model::BoardMount::Cabinet && std::abs(area->second.x() - 0.25) < 1e-9 &&
+                   std::abs(area->second.y() - 0.2) < 1e-9,
+               "a point of the cabinet's bottom and back");
+        Q_EMIT canvas->placeRequested(in.x(), in.y());
+    }
+    settle();
+    at = model::undersidePlacement(*window.game()->find(cabinet));
+    expect(model::boardMount(*window.game()->find(cabinet)) == model::BoardMount::Cabinet && at &&
+               std::abs(at->x - 0.25) < 1e-3 && std::abs(at->y - 0.2) < 1e-3,
+           "placed in the cabinet's bottom, as fractions of it");
+    expect(canvas->boards().size() == 2 && canvas->areas()[0].rect.contains(canvas->boards()[0].centre) &&
+               canvas->bus()[2].placed,
+           "drawn in the cabinet, the bus through it");
+    page->turnBoard(cabinet, 90, true);
+    settle();
+    {
+        // Turned a quarter counter-clockwise as seen: its KiCad top edge on its left.
+        const QPolygonF& outline = canvas->boards()[0].outline;
+        const QPointF a = canvas->toWidget(outline[0].x(), outline[0].y());
+        const QPointF b = canvas->toWidget(outline[1].x(), outline[1].y());
+        const QPointF c = canvas->toWidget(canvas->boards()[0].centre.x(), canvas->boards()[0].centre.y());
+        expect(std::abs(a.x() - b.x()) < 1 && a.x() < c.x(), "turned in the cabinet as seen");
+    }
+    // Dragged into the backbox: built in there now.
+    {
+        const QPointF into = page->areaPoint(model::BoardMount::Backbox, 0.5, 0.5);
+        Q_EMIT canvas->boardMoved(cabinet, into.x(), into.y());
+    }
+    settle();
+    expect(model::boardMount(*window.game()->find(cabinet)) == model::BoardMount::Backbox &&
+               model::undersidePlacement(*window.game()->find(cabinet))->rotation == 90,
+           "moved into the backbox, which is where it is built in now, its turn kept");
+
+    // The bus master: the PPUC/CPU, built in where it is placed; the bus starts there.
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id, "rs485.master", Value::plain("cpu")));
+    settle();
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    page->selectDevice(window.game()->game().id);
+    {
+        const QPointF in = page->areaPoint(model::BoardMount::Backbox, 0.2, 0.8);
+        Q_EMIT canvas->placeRequested(in.x(), in.y());
+    }
+    settle();
+    expect(model::masterMount(*window.game()) == model::MasterMount::Backbox && model::masterPlacement(*window.game()) &&
+               std::abs(model::masterPlacement(*window.game())->x - 0.2) < 1e-3,
+           "the PPUC/CPU placed in the backbox");
+    expect(!canvas->boards().empty() && canvas->boards()[0].master &&
+               canvas->areas()[1].rect.contains(canvas->boards()[0].centre) && canvas->bus()[0].placed &&
+               canvas->bus()[0].id == window.game()->game().id &&
+               std::abs(canvas->bus()[0].at.x() - canvas->boards()[0].centre.x()) < 1e-9,
+           "drawn there, and the bus starts at it");
+    page->turnBoard(window.game()->game().id, 90, true);
+    settle();
+    expect(model::masterPlacement(*window.game())->rotation == 90, "the master turned");
+    // Outside the machine: a tag beside the cabinet's front.
+    window.applyEdit(edit::setField(*window.game(), window.game()->game().id, "rs485.masterMount", Value::plain("outside")));
+    settle();
+    page->setShow(app::PlayfieldPage::Show::Boards);
+    expect(!canvas->bus()[0].placed && canvas->bus()[0].at.y() > canvas->areas()[0].rect.bottom() &&
+               std::none_of(canvas->boards().begin(), canvas->boards().end(),
+                            [](const app::PlayfieldCanvas::BoardBox& box) { return box.master; }),
+           "a master outside the machine starts the bus beside the cabinet's front");
+    canvas->grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-boards-cabinet.png").string()));
     page->setShow(app::PlayfieldPage::Show::Switches);
     expect(!canvas->mirrored() && canvas->boards().empty() && page->undersideButton()->isHidden(),
            "the devices again from above");
@@ -1464,7 +1551,8 @@ void testPlayfieldBoards()
     }
     expect(page != nullptr, "the playfield page once more");
     page->setShow(app::PlayfieldPage::Show::Boards);
-    expect(page->canvas()->picture().toImage().pixelColor(50, 200) == QColor(0x12, 0x34, 0x56),
+    expect(page->canvas()->picture().toImage().pixelColor(page->canvas()->picture().width() - 150, 200) ==
+               QColor(0x12, 0x34, 0x56),
            "the underside shown from below");
     const std::vector<std::string> offered = page->pictures();
     expect(std::find(offered.begin(), offered.end(), std::string("project/media/underside/playfield.png")) ==

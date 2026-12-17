@@ -271,11 +271,20 @@ std::vector<FieldSpec> build(ComponentKind kind)
             authoring(on("wiring", choice("rs485.master", {"cpu", "usb"}, true))),
             shownWhen(authoring(on("wiring", choice("rs485.adapterResistors", {"none", "termination", "bias"}, true))),
                       "rs485.master", {"usb"}),
+            // Where the master is, and its place there (on the playfield page, Boards).
+            shownWhen(authoring(on("wiring", choice("rs485.masterMount", {"playfield", "cabinet", "backbox", "outside"}, true))),
+                      "rs485.master", {"cpu", "usb"}),
+            custom(authoring({"rs485.masterPlace", T::Text})),
             // The machine's VPX table, a path (relative to the project folder where it lies in
             // it), never the file: VPX tables stay out of git. A variant's own takes its place.
             custom(authoring(text("vpxTable"))),
             authoring(on("playfield", optionalInteger("playfieldSize.width", 200, 1500))),
             authoring(on("playfield", optionalInteger("playfieldSize.length", 400, 2500))),
+            // The cabinet's bottom inside and the backbox's back wall, for the boards there.
+            authoring(on("playfield", optionalInteger("cabinetSize.width", 300, 1200))),
+            authoring(on("playfield", optionalInteger("cabinetSize.length", 500, 2500))),
+            authoring(on("playfield", optionalInteger("backboxSize.width", 300, 1500))),
+            authoring(on("playfield", optionalInteger("backboxSize.height", 300, 1500))),
             authoring(longText("notes")),
             // The machine's monitors, [{screen, name, width, height}]: on the page "monitors",
             // for choosing a screen by name ([Translite] Screen, a variant's [VirtualDMD] Screen).
