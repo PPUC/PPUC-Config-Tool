@@ -2,14 +2,16 @@
 
 A project is one machine that can run several games ([Games](07-games.md)). The machine is the
 same for all of them: the platform, the boards, switches, outputs and LEDs with their numbers and
-wiring, the displays, the sound and how the machine runs.
+wiring, the displays, the sound card and how the machine runs. How a game sounds, its attract
+mode and its media are the game's ([Games](07-games.md)).
 
 `Machine` at the top of the tree has the main settings itself: the title, the platform, the coin
 door switch, the game-on solenoid, whether the boards drive the flippers, and the serial port.
 Below it are its pages, the boards with everything on them ([Wiring](05-wiring.md),
-[Playfield](06-playfield.md)) and the attract slides ([Slides](11-slides.md)).
+[Playfield](06-playfield.md)) and the attract slides ([Slides](11-slides.md)), each in every game
+unless it names some.
 
-## Displays, Sound, Attract Mode, Operation
+## Displays, Operation
 
 
 The settings ppuc-pinmame reads from the game folder's `ppuc.ini` are on pages by task, not in
@@ -29,16 +31,28 @@ one form by file. The machine's:
   further monitors a PUP pack uses by itself. The list is not written to the game folder.
   Which of them a game uses, and whether it shows a virtual DMD
   or its scoreboard on the backbox screen, is the game's ([Games](07-games.md), Displays).
-- `Sound`: the levels, the music, the speech.
-- `Attract Mode`: the slides on the backbox screen.
 - `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware
-  updates, the service tools.
+  updates, the service tools, the sound card's rate.
 
-A game's are on its variant: `Packs and Rules` (the ROM's packs, colorization, the rules, the
-NVRAM) and the `Start Menu Card` ([Games](07-games.md)). Every setting of `ppuc.ini` is on one of
+A game's are on its variant ([Games](07-games.md)):
+
+- `Packs and Rules`: the ROM's packs, colorization, the rules, the NVRAM.
+- `Displays`: which of the machine's displays the game uses.
+- `Sound`: the levels, the music's gap, the speech.
+- `Attract Mode`: the slides on the backbox screen.
+- `Start Menu Card`.
+
+ Every setting of `ppuc.ini` is on one of
 these pages; there is no page of the file as it is. A setting left empty
 is not written, and ppuc uses its own default; the grey text is the value ppuc's reference file
 gives as an example, which is often the default. Hover over a setting for what it does.
+
+## Shared files
+
+`Shared Files` holds the files of the machine every variant takes into its game folder: often
+the playfield picture, and in an older project the translites and the music. A variant leaves a
+shared file out on its own `Media` page, or puts a file of its own by the same name in its place
+([Media](10-media.md)).
 
 ## Manual and sources
 

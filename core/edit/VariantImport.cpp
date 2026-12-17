@@ -243,13 +243,15 @@ VariantImport importAsVariant(const Game& project, const Game& imported)
             }
         }
 
-        // Its DIP switches and the rules that run in it.
+        // Its DIP switches, the rules that run in it and the slides of its attract mode.
         for (const Component& component : imported.components()) {
             const bool dip = component.kind == ComponentKind::DipSwitch &&
                              runtime::inVariant(component, variant->id);
             const bool rule = component.kind == ComponentKind::Rule &&
                               runtime::ruleRunsIn(imported, component, variant->id);
-            if (!dip && !rule) {
+            const bool slide = component.kind == ComponentKind::Slide &&
+                               runtime::inVariant(component, variant->id);
+            if (!dip && !rule && !slide) {
                 continue;
             }
             Component copy = component;
@@ -261,19 +263,14 @@ VariantImport importAsVariant(const Game& project, const Game& imported)
                 Value variants = Value::list();
                 variants.push(Value::string(variantId));
                 copy.fields.set("variants", std::move(variants));
-                copy.fields.set("role", Value::string(runtime::ruleRole(component)));
+                if (rule) {
+                    copy.fields.set("role", Value::string(runtime::ruleRole(component)));
+                }
             }
             result.command.changes.push_back({Change::Type::Insert, index++, {}, std::move(copy)});
         }
     }
 
-    if (const std::size_t slides = imported.ofKind(ComponentKind::Slide).size(); slides > 0) {
-        result.notes.push_back(text::message(
-            QT_TRANSLATE_NOOP("ppucconfig::core",
-                              "%1 slide(s) of the import were not taken over: the slides are "
-                              "the machine's"),
-            slides));
-    }
     result.command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add variant %1"),
                                           imported.title()));
     return result;

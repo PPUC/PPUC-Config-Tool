@@ -9,9 +9,9 @@
 namespace ppucconfig::model {
 
 // The page of the window each ppuc.ini key is edited on: pages by task, not by file. The
-// machine's keys (runtime::isVariantIniKey false) are on "display", "sound", "attract" and
-// "operation" (each display on a page of its own below "display": "display:ZeDMD",
-// "display:Translite"), a variant's on "packs" and "menu". "" for [Game]: those keys are the variant's
+// machine's keys (runtime::isVariantIniKey false) are on "display" and "operation" (each display
+// on a page of its own below "display": "display:ZeDMD", "display:Translite"), a variant's on
+// "packs", "display", "sound", "attract" and "menu". "" for [Game]: those keys are the variant's
 // own fields (Engine, Rom, AltSoundHardware), on its main page. There is no page of ppuc.ini as
 // the file has it: every key is on its page by task (a test makes sure).
 [[nodiscard]] std::string_view iniPage(std::string_view section, std::string_view key);

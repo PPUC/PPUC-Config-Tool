@@ -491,6 +491,10 @@
         <translation>Spiel</translation>
     </message>
     <message>
+        <source>Shared Files</source>
+        <translation>Gemeinsame Dateien</translation>
+    </message>
+    <message>
         <source>Board</source>
         <translation>Board</translation>
     </message>
@@ -3392,7 +3396,7 @@
     </message>
     <message>
         <source>The variant&apos;s own files, in its game folder only: they take the place of the machine&apos;s file of the same name.</source>
-        <translation>Die eigenen Dateien der Variante, nur in ihrem Spielordner: Sie ersetzen die gleichnamige Datei der Maschine.</translation>
+        <translation type="vanished">Die eigenen Dateien der Variante, nur in ihrem Spielordner: Sie ersetzen die gleichnamige Datei der Maschine.</translation>
     </message>
     <message>
         <source>Attract mode (translite-off)</source>
@@ -3556,6 +3560,26 @@
         <translation>Pack hinzufügen</translation>
     </message>
     <message>
+        <source>The machine&apos;s shared files: every variant takes them into its game folder, unless it leaves one out on its own Media page or has a file of its own by the same name. A game&apos;s translites, music and packs are chosen on its variant&apos;s Media page.</source>
+        <translation>Die gemeinsamen Dateien der Maschine: Jede Variante übernimmt sie in ihren Spielordner, außer sie lässt eine auf ihrer eigenen Medien-Seite weg oder hat eine eigene Datei mit demselben Namen. Translites, Musik und Pakete eines Spiels werden auf der Medien-Seite seiner Variante gewählt.</translation>
+    </message>
+    <message>
+        <source>The variant&apos;s files: its own, and the machine&apos;s shared files it takes (marked shared). Removing a shared file leaves it out of this variant only; a file of its own takes the place of a shared one by the same name.</source>
+        <translation>Die Dateien der Variante: ihre eigenen und die gemeinsamen Dateien der Maschine, die sie übernimmt (markiert mit gemeinsam). Eine gemeinsame Datei zu entfernen lässt sie nur in dieser Variante weg; eine eigene Datei ersetzt eine gemeinsame mit demselben Namen.</translation>
+    </message>
+    <message>
+        <source>Shared Files Left Out</source>
+        <translation>Weggelassene gemeinsame Dateien</translation>
+    </message>
+    <message>
+        <source>The machine&apos;s shared files this variant does not take into its game folder.</source>
+        <translation>Die gemeinsamen Dateien der Maschine, die diese Variante nicht in ihren Spielordner übernimmt.</translation>
+    </message>
+    <message>
+        <source>Take Again</source>
+        <translation>Wieder übernehmen</translation>
+    </message>
+    <message>
         <source>Zip archives (*.zip)</source>
         <translation>Zip-Archive (*.zip)</translation>
     </message>
@@ -3588,12 +3612,24 @@
         <translation>Weitere Dateien</translation>
     </message>
     <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>The shared files of the game folder: translites, music, ROMs, colorizations. Slide pictures are chosen on their slides.</source>
+        <translation>Die gemeinsamen Dateien des Spielordners: Translites, Musik, ROMs, Kolorierungen. Folienbilder werden bei ihren Folien gewählt.</translation>
+    </message>
+    <message>
         <source>Everything else of the game folder: ROMs, colorizations. Slide pictures are chosen on their slides.</source>
         <translation>Alles Weitere im Spielordner: ROMs, Kolorierungen. Folienbilder werden bei ihren Folien gewählt.</translation>
     </message>
     <message>
         <source>Save As...</source>
         <translation>Speichern unter...</translation>
+    </message>
+    <message>
+        <source>%1 (shared)</source>
+        <translation>%1 (gemeinsam)</translation>
     </message>
     <message>
         <source>Add File</source>
@@ -6167,6 +6203,10 @@
         <translation>Ecke %1: %2 ist %3; Ecken sind Anteile des Bilds, von 0 bis 1</translation>
     </message>
     <message>
+        <source>Take shared files again</source>
+        <translation>Gemeinsame Dateien wieder übernehmen</translation>
+    </message>
+    <message>
         <source>Change attract translite</source>
         <translation>Attract-Translite ändern</translation>
     </message>
@@ -6268,7 +6308,7 @@
     </message>
     <message>
         <source>%1 slide(s) of the import were not taken over: the slides are the machine&apos;s</source>
-        <translation>%1 Folie(n) des Imports wurden nicht übernommen: Die Folien gehören der Maschine</translation>
+        <translation type="vanished">%1 Folie(n) des Imports wurden nicht übernommen: Die Folien gehören der Maschine</translation>
     </message>
     <message>
         <source>Add variant %1</source>

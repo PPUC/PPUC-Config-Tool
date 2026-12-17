@@ -402,6 +402,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             text("title"), integer("weight", 0, 9999), longText("text"),
             optionalInteger("durationMs", 1000, 600000), custom(text("image")),
             custom({"markers", T::Text}),
+            authoring(references("variants", K::Variant)),
         };
         break;
     case K::Rule:
@@ -507,15 +508,15 @@ const std::vector<std::string_view>& gamePages()
     // ppuc.ini by task (model/IniPages.h), the playfield, the wiring and the files of the game
     // folder (media), and what the project knows about the original game (sources).
     static const std::vector<std::string_view> pages = {
-        "display", "sound", "attract", "operation", "playfield", "wiring", "media", "sources"};
+        "display", "operation", "playfield", "wiring", "media", "sources"};
     return pages;
 }
 
 const std::vector<std::string_view>& variantPages()
 {
     static const std::vector<std::string_view> pages = {
-        "emGame", "tilt",  "ballSave", "switchGroups", "coilGiMappings",
-        "packs",  "display", "media", "playfield", "menu"};
+        "emGame", "tilt",  "ballSave", "switchGroups", "coilGiMappings", "packs",
+        "display", "sound", "attract", "media", "playfield", "menu"};
     return pages;
 }
 
@@ -524,11 +525,11 @@ std::vector<std::string_view> variantPages(std::string_view engine)
     // A custom game has the game without a ROM; the original ROM the coil-GI mappings, which
     // follow its coil numbers. What the game needs first, the experts' last.
     if (engine == "script") {
-        return {"emGame", "packs", "display",  "scoreboard", "media",
+        return {"emGame", "packs", "display",  "scoreboard", "sound", "attract", "media",
                 "playfield", "menu", "tilt", "ballSave", "switchGroups"};
     }
-    return {"packs", "display", "media", "playfield", "menu", "tilt", "ballSave",
-            "switchGroups", "coilGiMappings"};
+    return {"packs", "display", "sound", "attract", "media", "playfield", "menu", "tilt",
+            "ballSave", "switchGroups", "coilGiMappings"};
 }
 
 Tier variantPageTier(std::string_view engine, std::string_view page)

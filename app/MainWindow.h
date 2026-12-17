@@ -127,8 +127,9 @@ public:
     [[nodiscard]] QString contextChapter() const;
     [[nodiscard]] HandbookWindow* handbook() const;
     void selectComponent(const std::string& id);
-    // Selects a page of the game's settings (model::gamePages()).
-    void selectPage(const std::string& page);
+    // Selects a page of the game's settings (model::gamePages()), the first in the tree; with
+    // `id`, the page of that component (a variant's).
+    void selectPage(const std::string& page, const std::string& id = {});
     // Goes where an issue can be fixed: its component, on the page that has the field (the
     // machine's, a variant's or ppuc.ini's by task), with Show all settings switched on when the
     // field or page is an expert's, and the cursor in the field.

@@ -203,8 +203,16 @@ void testFlashArchive()
     dcd::ContentImportResult imported = dcd::importContent(archive / "content", "Flash");
     expect(imported.game.has_value(), "Flash imports from its archive");
     // Its music with titles and credits, as config-tool wrote music/tracks.yaml.
-    const value::Value* music = imported.game->game().fields.find(runtime::kGameMusic);
+    // The music is the game's: on its variant.
+    const model::Component* flashVariant = runtime::defaultVariant(*imported.game);
+    const value::Value* music =
+        flashVariant ? flashVariant->fields.find(runtime::kGameMusic) : nullptr;
     expect(music && music->items().size() == 14, "Flash's 14 music titles");
+    expect(!imported.game->game().fields.find(runtime::kGameMusic),
+           "the machine keeps no music list");
+    if (!music) {
+        return;
+    }
     for (const value::Value& track : music->items()) {
         const std::string file = model::textField(track, "file");
         expect(std::any_of(imported.game->assets().begin(), imported.game->assets().end(),

@@ -17,6 +17,8 @@ Spiel), um eine hinzuzufügen; `Maschine -> Übersichten -> Folien` listet alle 
   `[Attract] SlideDurationMs`.
 - **Aktiv**: Aus, bleibt die Folie im Projekt, wird aber nicht gezeigt, wie eine
   unveröffentlichte Folie in config-tool. Ein Satz für eine Show, danach ausgeschaltet.
+- **Varianten**: die Spiele, deren Attract-Modus sie zeigt; keine angehakt, alle. Ein Custom Game
+  erklärt seine eigenen Regeln auf eigenen Folien.
 - **Bild**: eines der Folienbilder des Spiels, oder keines für eine Folie nur mit Worten.
   Mehrere Folien können ein Bild teilen, jede mit eigenen Markierungen: ein Foto des Spielfelds,
   auf jeder Folie anders markiert. `Bild hinzufügen...` fügt eine Datei als neues Bild hinzu und
@@ -41,7 +43,7 @@ Positionen laufen von 0 bis 1 über das Bild, so bleiben sie auf jedem Bildschir
 
 ## Musik-Credits
 
-Die Credits der Musik des Spiels (`Maschine -> Medien`) werden am Ende als Folien
+Die Credits der Musik des Spiels (die Seite `Medien` seiner Variante) werden am Ende als Folien
 angehängt, zwei Tracks pro Folie, wie config-tool es gemacht hat. Sie sind keine Folien im Baum:
 Bearbeite die Credits bei der Musik, und ein entfernter Track nimmt seinen Credit mit.
 

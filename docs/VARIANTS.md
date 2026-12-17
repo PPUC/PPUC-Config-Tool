@@ -24,8 +24,9 @@ more **variants**.
 - The machine's `ppuc.ini`: `[Paths] Serial`, the hardware timing of `[Runtime]` (SwitchReplyDelayUs,
   SkipBoards, firmware, HardReset, CloseCoinDoor, ...), the displays attached (`[ZeDMD]`,
   `[Pixelcade]`, ... with their `Enabled`, `[Translite]` for the backbox screen, `[Backbox]`),
-  `[Audio] Volume`, `[BenchTest]`.
-- Default media a variant may override: translite on/off and the attract slides.
+  `[Audio] Rate` (the sound card), `[BenchTest]`.
+- Shared files: a pool every variant takes into its game folder. A variant leaves one out
+  (`excludeFiles`, `runtime::excludedFiles()`) or has its own by the same name.
 
 **Variant** (per game):
 
@@ -33,7 +34,13 @@ more **variants**.
 - Its start menu card: `[Menu]` Title, Info, Image, Order.
 - ROM only: `[Game] Rom` and AltSoundHardware, DIP switches, coil-GI mappings, the ROM, NVRAM,
   AltSound, Serum/AltColor, PUP pack, directb2s and their `[Runtime]` switches, NvramSave.
-- Custom Game only: `game.yaml` with `emGame` and the kit, the scoreboard, its sounds and music.
+- Custom Game only: `game.yaml` with `emGame` and the kit, the scoreboard, its sounds.
+- Both (maintainer, 2026-12-17): how the game sounds and waits for players, and its media.
+  `[Audio]` levels, `[Paths] MusicGapMs`, `[Speech]` and `[Attract]` on its `Sound` and
+  `Attract Mode` pages; the music list (`music`, written as `music/tracks.yaml`), translites and
+  packs on its `Media` page; slides that name it (`variants`, as rules do). Dirty Harry and
+  Trinity differ here. A project from before keeps the machine's values in every variant
+  (`moveVariantIniKeys()`, `moveMusic()` on load); its files stay shared.
 - Both: tilt and ball save (game design, though both engines run them), switch groups.
 - Both: how the game uses the machine's displays (maintainer, 2026-12-04): which attached DMDs
   (its own `[<DMD>] Enabled = 0` over the machine's) and `[VirtualDMD]`, a virtual DMD on the
@@ -53,7 +60,9 @@ more **variants**.
    game lights apart what the ROM drives by one lamp (Trinity's left and right jet, both lamp 84
    in Dirty Harry). Switches and coils are not renumbered per variant.
 2. **Board effects stay on the devices**, for all variants, with an optional variant filter.
-3. **Attract slides and translite** are the machine's defaults; a variant may set its own.
+3. **Media are a game's** (maintainer, 2026-12-17, replacing "the machine's defaults"): the
+   machine keeps a pool of shared files, each variant decides what of it to take, and adds its
+   own. One copy of a file serves every game that wants it.
 4. **The start menu gets one folder per variant.** "All variants" exports a games folder for
    `ppuc-menu`, one subfolder per variant with its `[Menu]` card and the same `io-boards.yaml`.
    ppuc stays as it is; a `.ppuc` holding several variants is not planned.

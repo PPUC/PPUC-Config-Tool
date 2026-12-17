@@ -1,7 +1,8 @@
 # Medien
 
-`Maschine -> Medien` enthält die Dateien des Spielordners, die das Tool nicht selbst
-schreibt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
+Die Seite `Medien` einer Variante enthält die Dateien ihres Spielordners, die das Tool nicht selbst
+schreibt: die Translites, die Musik, die Packs und den Rest. `Maschine -> Gemeinsame Dateien`
+enthält die Dateien, die jede Variante übernimmt. Jede Änderung hier ist ein Schritt für `Bearbeiten -> Rückgängig` und kommt beim
 Speichern in die Projektdatei.
 
 ## Die Bibliothek
@@ -28,17 +29,29 @@ Formular nimmt, mit derselben Vorschau; `Aus einer Datei...` nimmt stattdessen e
 Festplatte. Eine Datei aus der Bibliothek für ein anderes Spiel oder einen anderen Ort ist dann
 auch die dieses Spiels: dieselbe Datei, dort abgelegt, wo dieses Spiel sie sucht.
 
-## Eigene Dateien einer Variante
+## Gemeinsame und eigene Dateien
 
-Jede Variante hat ebenfalls eine Seite `Medien`, für ihre eigenen Dateien: ihr ROM, ihre AltSound-
-und PUP-Packs, ihre Einfärbung, ihr Backglass, das Scoreboard eines Custom Games oder ein eigenes
-Translite. Sie kommen nur in den Spielordner dieser Variante und ersetzen dort die gleichnamige
-Datei der Maschine; die Dateien der Maschine sind in jedem Spielordner. Musik gehört der Maschine;
-Dokumente stehen unter `Handbuch und Quellen` ([Maschine](04-machine.md)).
+Zwei Spiele einer Maschine wollen selten dieselben Medien. Das Original-ROM zeigt das originale
+Translite; ein Custom Game zeigt eigene Bilder, spielt eigene Musik oder keine.
+
+- **Gemeinsame Dateien** gehören der Maschine, auf `Maschine -> Gemeinsame Dateien`. Jede
+  Variante übernimmt sie in ihren Spielordner.
+- **Eigene Dateien** gehören einer Variante, auf ihrer Seite `Medien`: ihr ROM, ihre Packs, ihr
+  Backglass, das Scoreboard eines Custom Games, ihre Translites und ihre Musik. Sie kommen nur in
+  den Spielordner dieser Variante und ersetzen dort eine gemeinsame Datei mit demselben Namen.
+- **Eine gemeinsame Datei weglassen:** Die Seite einer Variante zeigt die gemeinsamen Dateien, die
+  sie übernimmt, neben ihren eigenen, markiert mit `(gemeinsam)`. `Entfernen` auf einer gemeinsamen
+  Datei lässt sie nur in dieser Variante weg; die Maschine und die anderen Varianten behalten sie.
+  `Weggelassene gemeinsame Dateien` listet sie, und `Wieder übernehmen` holt eine zurück.
+
+So reicht eine Kopie einer Datei für jedes Spiel, das sie will, und ein Spiel, das sie nicht will,
+lässt sie weg, ohne eine Kopie je Spiel. Dokumente stehen unter `Handbuch und Quellen`
+([Maschine](04-machine.md)).
 
 Ein Import legt die eigenen Dateien des Spiels (alles unter `pinmame/`, `pup/` und `scoreboard/`
-und eine `.directb2s`) auf seine Variante, den Rest auf die Maschine. Ältere Projekte behalten
-ihre Dateien bei der Maschine, wo jede Variante sie hat.
+und eine `.directb2s`) auf seine Variante, den Rest als gemeinsame Dateien auf die Maschine.
+Ältere Projekte behalten ihre Dateien bei der Maschine, wo jede Variante sie übernimmt, bis sie
+eine weglässt.
 
 ## Translite
 
@@ -50,12 +63,14 @@ Zwei Bilder nebeneinander, mit Vorschau:
 `Auswählen...` (oder `Ersetzen...`) nimmt ein Bild (PNG, JPEG, BMP, WebP). Das Tool benennt es
 so, wie ppuc danach sucht; ein Translite unter einem anderen Namen, den ppuc stattdessen nehmen
 würde (`translite.png`, `translite-attract.png`), wird ersetzt. `Entfernen` nimmt es aus dem
-Spiel.
+Spiel; ein gemeinsames Translite wird nur in dieser Variante weggelassen.
 
 ## Musik
 
 Die Musik des Spiels, abgespielt von ppucs Musik-Player, und der **Titel** und der **Credit**,
-die seine Song-Auswahl anzeigt. Sie werden als `music/tracks.yaml` geschrieben.
+die seine Song-Auswahl anzeigt. Sie werden als `music/tracks.yaml` geschrieben. Die Liste gehört
+der Variante: Jedes Spiel hat seine eigene und spielt jede Datei seines Ordners `music/`; einen
+gemeinsamen Titel, den ein Spiel nicht spielen soll, lässt `Entfernen` darin weg.
 
 - `Hinzufügen...` fügt Audiodateien zu `music/` hinzu, betitelt nach ihren Dateinamen.
 - Bearbeite einen Titel in seiner Zelle. Doppelklicke einen Credit, um ihn zu bearbeiten: Er
@@ -168,7 +183,8 @@ Legacy-Packs werden angezeigt, aber nicht bearbeitet.
 ## Weitere Dateien
 
 Alles Weitere im Spielordner: das ROM (`pinmame/roms/`), Kolorierungen
-(`pinmame/altcolor/<rom>/`). `Hinzufügen...` fragt nach der Datei, dann nach dem
+(`pinmame/altcolor/<rom>/`). Auf `Maschine -> Gemeinsame Dateien` zeigt die Liste jede gemeinsame
+Datei, die Translites und die Musik eingeschlossen. `Hinzufügen...` fragt nach der Datei, dann nach dem
 Ordner, in den sie kommt. `Entfernen` nimmt die ausgewählten Dateien heraus, `Speichern unter...`
 speichert eine dort, wo du willst. Folienbilder werden bei ihren Folien gewählt (siehe
 [Folien](11-slides.md)). Die erzeugten Dateien (`io-boards.yaml`, `game.yaml`, `ppuc.ini`,

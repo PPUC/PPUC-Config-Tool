@@ -2,14 +2,16 @@
 
 Ein Projekt ist eine Maschine, die mehrere Spiele laufen lassen kann ([Spiele](07-games.md)). Die
 Maschine ist für alle gleich: die Plattform, die Boards, Schalter, Ausgänge und LEDs mit ihren
-Nummern und ihrer Verkabelung, die Anzeigen, der Ton und wie die Maschine läuft.
+Nummern und ihrer Verkabelung, die Anzeigen, die Soundkarte und wie die Maschine läuft. Wie ein
+Spiel klingt, sein Attract-Modus und seine Medien gehören dem Spiel ([Spiele](07-games.md)).
 
 `Maschine` oben im Baum hat selbst die wichtigsten Einstellungen: Titel, Plattform, den Schalter
 der Münztür, die Game-On-Spule, ob die Boards die Flipper steuern, und den seriellen Port.
 Darunter stehen ihre Seiten, die Boards mit allem darauf ([Verkabelung](05-wiring.md),
-[Spielfeld](06-playfield.md)) und die Attract-Folien ([Folien](11-slides.md)).
+[Spielfeld](06-playfield.md)) und die Attract-Folien ([Folien](11-slides.md)), jede in allen
+Spielen, sofern sie keine nennt.
 
-## Anzeigen, Ton, Attract-Modus, Betrieb
+## Anzeigen, Betrieb
 
 
 Die Einstellungen, die ppuc-pinmame aus der `ppuc.ini` des Spielordners liest, stehen auf Seiten
@@ -31,17 +33,29 @@ nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
   Spielordner geschrieben. Welche
   davon ein Spiel nutzt und ob es ein virtuelles DMD oder sein Scoreboard auf dem
   Backbox-Bildschirm zeigt, entscheidet das Spiel ([Spiele](07-games.md), Anzeigen).
-- `Ton`: die Lautstärken, die Musik, die Sprachausgabe.
-- `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
 - `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,
-  Firmware-Updates, die Service-Werkzeuge.
+  Firmware-Updates, die Service-Werkzeuge, die Abtastrate der Soundkarte.
 
-Die eines Spiels stehen bei seiner Variante: `Pakete und Regeln` (die Packs des ROMs, die
-Einfärbung, die Regeln, das NVRAM) und die `Startmenü-Karte`. Jede Einstellung der `ppuc.ini`
+Die eines Spiels stehen bei seiner Variante ([Spiele](07-games.md)):
+
+- `Pakete und Regeln`: die Packs des ROMs, die Einfärbung, die Regeln, das NVRAM.
+- `Anzeigen`: welche Anzeigen der Maschine das Spiel nutzt.
+- `Ton`: die Lautstärken, die Pause zwischen Songs, die Sprachausgabe.
+- `Attract-Modus`: die Folien auf dem Backbox-Bildschirm.
+- `Startmenü-Karte`.
+
+ Jede Einstellung der `ppuc.ini`
 steht auf einer dieser Seiten; eine Seite der Datei, wie sie ist, gibt es nicht. Eine leer gelassene Einstellung wird nicht geschrieben, und ppuc nimmt seinen eigenen
 Standardwert; der graue Text ist der Wert, den die Referenzdatei von ppuc als Beispiel angibt, und
 das ist oft der Standardwert. Fahr mit der Maus über eine Einstellung, um zu sehen, was sie
 bewirkt.
+
+## Gemeinsame Dateien
+
+`Gemeinsame Dateien` enthält die Dateien der Maschine, die jede Variante in ihren Spielordner
+übernimmt: oft das Spielfeldbild, in einem älteren Projekt auch die Translites und die Musik. Eine
+Variante lässt eine gemeinsame Datei auf ihrer eigenen Seite `Medien` weg oder setzt eine eigene
+Datei mit demselben Namen an ihre Stelle ([Medien](10-media.md)).
 
 ## Handbuch und Quellen
 

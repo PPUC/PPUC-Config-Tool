@@ -15,6 +15,8 @@ add one; `Machine -> Summaries -> Slides` lists all of them.
 - **Shown for (ms)**: how long it stays; not set, ppuc's `[Attract] SlideDurationMs`.
 - **Enabled**: off, the slide stays in the project but is not shown, as an unpublished slide in
   config-tool. A set for a show, switched off afterwards.
+- **Variants**: the games whose attract mode shows it; none checked, all of them. A custom game
+  explains its own rules on its own slides.
 - **Picture**: one of the game's slide pictures, or none for a slide of words only. Several
   slides may share a picture, each with its own markers: one playfield photograph, marked
   differently on each slide. `Add Picture...` adds a file as a new picture and gives it to the
@@ -37,7 +39,7 @@ Positions run from 0 to 1 across the picture, so they stay on the targets on any
 
 ## Music credits
 
-The credits of the game's music (`Machine -> Media`) are added as slides at the end, two
+The credits of the game's music (its variant's `Media`) are added as slides at the end, two
 tracks to a slide, as config-tool did. They are not slides in the tree: edit the credits on the
 music, and a track removed takes its credit with it.
 

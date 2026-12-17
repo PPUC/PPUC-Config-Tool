@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,8 +21,9 @@ namespace ppucconfig::runtime {
 // (resolveVariant()); DIP switches belong to a variant, rules and board effects to the variants
 // they name (none: all of them).
 
-// Whether a ppuc.ini key is a game's (the ROM, its packs, the start menu's card) rather than the
-// machine's (the serial line, the boards' timing, the screens).
+// Whether a ppuc.ini key is a game's (the ROM, its packs, the start menu's card, its sound and
+// speech, its attract mode) rather than the machine's (the serial line, the boards' timing, the
+// screens, the sound card).
 [[nodiscard]] bool isVariantIniKey(std::string_view section, std::string_view key);
 // The keys of io-boards.yaml's top level that are a game's: the switch groups, the coil-GI
 // mappings and the mechs, which follow a ROM's numbers.
@@ -41,13 +43,20 @@ inline constexpr const char* kKitAddonsFolder = "project/media/addons/";
 // NVRAM, AltSound, colorization), the PUP pack, a B2S backglass, the scoreboard.
 [[nodiscard]] bool isGameFile(const std::string& path);
 
+// A variant's list of the machine's shared files it leaves out of its game folder, by their
+// paths there ("translite-on.png", "music/theme.mp3"). The machine's files are a pool every
+// variant takes from; a variant's own file of the same name takes the place of a shared one.
+inline constexpr const char* kExcludeFiles = "excludeFiles";
+[[nodiscard]] std::set<std::string> excludedFiles(const model::Game& game,
+                                                  const std::string& variantId);
+
 // The project's variants, in order.
 [[nodiscard]] std::vector<const model::Component*> variants(const model::Game& game);
 // The variant the project file's game folder and a plain export are made of: the first enabled
 // one, else the first; nullptr when there is none.
 [[nodiscard]] const model::Component* defaultVariant(const model::Game& game);
-// Whether a component takes part in the variant: a DIP switch of it, a rule or an effect that
-// names it or names none. Everything else is the machine's and always does.
+// Whether a component takes part in the variant: a DIP switch of it, a rule, a slide or an effect
+// that names it or names none. Everything else is the machine's and always does.
 [[nodiscard]] bool inVariant(const model::Component& component, const std::string& variantId);
 
 // The number an LED has in the variant when the variant gives it one of its own: its

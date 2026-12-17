@@ -847,11 +847,12 @@ void MainWindow::updateGameColors()
     ColorEdit::setGameColors(colors);
 }
 
-void MainWindow::selectPage(const std::string& page)
+void MainWindow::selectPage(const std::string& page, const std::string& id)
 {
     QTreeWidgetItemIterator it(m_tree);
     while (*it) {
-        if (inActive(*it) && toUtf8((*it)->data(0, kPageRole).toString()) == page) {
+        if (inActive(*it) && toUtf8((*it)->data(0, kPageRole).toString()) == page &&
+            (id.empty() || toUtf8((*it)->data(0, kIdRole).toString()) == id)) {
             m_tree->setCurrentItem(*it);
             m_tree->scrollToItem(*it);
             return;
@@ -2709,7 +2710,8 @@ void MainWindow::rebuildTree()
     // A variant's expert pages with Show all settings.
     const bool allSettings = ComponentEditor::showAllSettings();
     for (const std::string_view page : model::gamePages()) {
-        auto* item = new QTreeWidgetItem(machine, {ComponentEditor::pageTitle(std::string(page))});
+        auto* item =
+            new QTreeWidgetItem(machine, {ComponentEditor::machinePageTitle(std::string(page))});
         item->setData(0, kIdRole, fromUtf8(m_game->game().id));
         item->setData(0, kPageRole, fromUtf8(std::string(page)));
         pages[m_game->game().id + "/" + std::string(page)] = item;

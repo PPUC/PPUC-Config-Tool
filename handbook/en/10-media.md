@@ -1,7 +1,9 @@
 # Media
 
-`Machine -> Media` holds the files of the game folder the tool does not write itself. Every
-change here is one step for `Edit -> Undo` and goes into the project file when it is saved.
+A variant's `Media` page holds the files of its game folder the tool does not write itself: the
+translites, the music, the packs and the rest. `Machine -> Shared Files` holds the files every
+variant takes. Every change here is one step for `Edit -> Undo` and goes into the project file
+when it is saved.
 
 ## The library
 
@@ -25,16 +27,28 @@ takes, with the same preview; `From a File...` takes a file from the disk instea
 from the library for another game or another place is that game's as well: the same file, put
 where that game looks for it.
 
-## A variant's own files
+## Shared and own files
 
-Every variant has a `Media` page too, for its own files: its ROM, its AltSound and PUP packs, its
-colorization, its backglass, a custom game's scoreboard, or a translite of its own. They go into
-that variant's game folder only, and take the place of the machine's file of the same name there;
-the machine's files are in every variant's. Music is the machine's; documents are on `Manual and Sources` ([Machine](04-machine.md)).
+Two games of one machine rarely want the same media. The original ROM shows the original
+translite; a custom game shows its own art, plays its own music, or none.
+
+- **Shared files** are the machine's, on `Machine -> Shared Files`. Every variant takes them into
+  its game folder.
+- **Own files** are a variant's, on its `Media` page: its ROM, its packs, its backglass, a
+  custom game's scoreboard, its translites and music. They go into that variant's game folder
+  only, and take the place of a shared file by the same name.
+- **Leaving a shared file out:** a variant's page lists the shared files it takes beside its own,
+  marked `(shared)`. `Remove` on a shared file leaves it out of this variant only; the machine
+  and the other variants keep it. `Shared Files Left Out` lists them, and `Take Again` brings
+  one back.
+
+So one copy of a file serves every game that wants it, and a game that does not want it leaves it
+out, without a copy for each game. Documents are on `Manual and Sources`
+([Machine](04-machine.md)).
 
 An import puts the game's own files (everything under `pinmame/`, `pup/` and `scoreboard/`, and a
-`.directb2s`) on its variant, the rest on the machine. Projects from before keep their files on the
-machine, where every variant has them.
+`.directb2s`) on its variant, the rest on the machine as shared files. Projects from before keep
+their files on the machine, where every variant takes them until it leaves one out.
 
 ## Translite
 
@@ -45,12 +59,15 @@ Two images, side by side, with a preview:
 
 `Choose...` (or `Replace...`) takes an image (PNG, JPEG, BMP, WebP). The tool names it as ppuc
 looks for it; a translite under another name ppuc would take instead (`translite.png`,
-`translite-attract.png`) is replaced. `Remove` takes it out of the game.
+`translite-attract.png`) is replaced. `Remove` takes it out of the game; a shared translite is
+left out of this variant only.
 
 ## Music
 
 The game's music, played by ppuc's music player, and the **title** and **credit** its song
-chooser shows. They are written as `music/tracks.yaml`.
+chooser shows. They are written as `music/tracks.yaml`. The list is the variant's: each game has
+its own, and plays every file of its `music/` folder, so a shared track a game should not play is
+left out with `Remove`.
 
 - `Add...` adds audio files to `music/`, titled after their file names.
 - Edit a title in its cell. Double-click a credit to edit it: it may run over several lines,
@@ -154,7 +171,8 @@ packs are shown, but not edited.
 ## Other files
 
 Everything else of the game folder: the ROM (`pinmame/roms/`), colorizations
-(`pinmame/altcolor/<rom>/`). `Add...` asks for the file, then for the
+(`pinmame/altcolor/<rom>/`). On `Machine -> Shared Files` the list has every shared file, the
+translites and the music among them. `Add...` asks for the file, then for the
 folder it goes in. `Remove` takes the selected files out, `Save As...` saves one where you
 choose. Slide pictures are chosen on their slides (see [Slides](11-slides.md)). The generated
 files (`io-boards.yaml`, `game.yaml`, `ppuc.ini`, `rules/`, `music/tracks.yaml`,

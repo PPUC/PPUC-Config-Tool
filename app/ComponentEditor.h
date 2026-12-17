@@ -69,6 +69,8 @@ public:
     [[nodiscard]] static bool isIniPage(const std::string& page);
     // The title of a page of the game's settings, translated.
     [[nodiscard]] static QString pageTitle(const std::string& page);
+    // The same for a page of the machine: its "media" are the files the variants share.
+    [[nodiscard]] static QString machinePageTitle(const std::string& page);
     // A ppuc.ini section's heading on its page: Backbox is "Stream the display (Remote
     // Backbox)", OutputFilters "Rounded DMD corners", Attract "Attract Mode Slideshow"; others by
     // their name.

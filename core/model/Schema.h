@@ -99,11 +99,12 @@ struct FieldSpec {
 [[nodiscard]] const std::vector<std::pair<int64_t, std::string_view>>& pwmEffectModes();
 
 // The pages of the machine's settings, in the tree's order: its part of ppuc.ini by task
-// (displays, sound, attract mode, operation; model/IniPages.h), the playfield, the wiring and the
-// media. The machine's own fields are on its page "machine".
+// (displays, operation; model/IniPages.h), the playfield, the wiring and its shared files
+// ("media"). The machine's own fields are on its page "machine".
 [[nodiscard]] const std::vector<std::string_view>& gamePages();
 // The pages of a variant's settings, the same way: game.yaml's blocks, the switch groups, the
-// coil-GI mappings and its part of ppuc.ini (its packs, its start menu card).
+// coil-GI mappings and its part of ppuc.ini (its packs, its displays, its sound and attract mode,
+// its start menu card), its files.
 [[nodiscard]] const std::vector<std::string_view>& variantPages();
 // Those a variant of the engine shows ("pinmame" or "script").
 [[nodiscard]] std::vector<std::string_view> variantPages(std::string_view engine);

@@ -20,6 +20,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <map>
 #include <set>
 
 #include "AssetBrowser.h"
@@ -130,13 +131,26 @@ MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)>
     if (m_variantId.empty()) {
         m_view.assets() = m_game->assets();
     } else {
+        // The machine's shared files the variant takes, then its own over them.
         m_prefix = runtime::variantFilesPrefix(m_variantId);
+        m_excluded = runtime::excludedFiles(*m_game, m_variantId);
+        std::map<std::string, Asset> files;
+        for (const Asset& asset : m_game->assets()) {
+            if (!model::isProjectMedia(asset.path) && !m_excluded.count(asset.path)) {
+                m_shared.insert(asset.path);
+                files[asset.path] = asset;
+            }
+        }
         for (const Asset& asset : m_game->assets()) {
             if (startsWith(asset.path, m_prefix)) {
                 Asset own = asset;
                 own.path = asset.path.substr(m_prefix.size());
-                m_view.assets().push_back(std::move(own));
+                m_own.insert(own.path);
+                files[own.path] = std::move(own);
             }
+        }
+        for (auto& entry : files) {
+            m_view.assets().push_back(std::move(entry.second));
         }
         model::setFieldAt(m_view.game().fields, "ini.Game.Rom", Value::string(rom()));
     }
@@ -144,27 +158,126 @@ MediaPage::MediaPage(const model::Game* game, std::function<void(edit::Command)>
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
 
+    if (m_variantId.empty()) {
+        // The machine's files are a pool: what each game uses is on its variant's page.
+        auto* note = new QLabel(tr("The machine's shared files: every variant takes them into its "
+                                   "game folder, unless it leaves one out on its own Media page or "
+                                   "has a file of its own by the same name. A game's translites, "
+                                   "music and packs are chosen on its variant's Media page."),
+                                this);
+        note->setWordWrap(true);
+        layout->addWidget(note);
+        layout->addWidget(createPacks());
+        layout->addWidget(createFiles(), 1);
+        fillFiles();
+        return;
+    }
+    auto* note = new QLabel(tr("The variant's files: its own, and the machine's shared files it "
+                               "takes (marked shared). Removing a shared file leaves it out of "
+                               "this variant only; a file of its own takes the place of a shared "
+                               "one by the same name."),
+                            this);
+    note->setWordWrap(true);
+    layout->addWidget(note);
     auto* translites = new QGroupBox(tr("Translite"), this);
     auto* slots = new QHBoxLayout(translites);
     slots->addWidget(createTransliteSlot(false));
     slots->addWidget(createTransliteSlot(true));
     layout->addWidget(translites);
-    // Music is the machine's; a variant has its own translite, packs and files.
-    if (m_variantId.empty()) {
-        layout->addWidget(createMusic(), 1);
-    } else {
-        auto* note = new QLabel(tr("The variant's own files, in its game folder only: they take "
-                                   "the place of the machine's file of the same name."),
-                                this);
-        note->setWordWrap(true);
-        layout->insertWidget(0, note);
-    }
+    layout->addWidget(createMusic(), 1);
     layout->addWidget(createPacks());
-    layout->addWidget(createFiles(), m_variantId.empty() ? 0 : 1);
-    if (m_variantId.empty()) {
-        fillMusic();
-    }
+    layout->addWidget(createFiles());
+    layout->addWidget(createLeftOut());
+    fillMusic();
     fillFiles();
+}
+
+std::vector<edit::Command> MediaPage::removing(const std::vector<std::string>& paths) const
+{
+    std::vector<edit::Command> commands;
+    std::vector<std::string> shared;
+    for (const std::string& path : paths) {
+        if (m_variantId.empty() || m_own.count(path)) {
+            commands.push_back(setOwnAsset(path, std::nullopt));
+        }
+        if (!m_variantId.empty() && m_shared.count(path)) {
+            shared.push_back(path);
+        }
+    }
+    if (!shared.empty()) {
+        commands.push_back(excluding(shared, true));
+    }
+    return commands;
+}
+
+edit::Command MediaPage::excluding(const std::vector<std::string>& paths, bool leave) const
+{
+    std::set<std::string> excluded = m_excluded;
+    for (const std::string& path : paths) {
+        if (leave) {
+            excluded.insert(path);
+        } else {
+            excluded.erase(path);
+        }
+    }
+    Value list = Value::list();
+    for (const std::string& path : excluded) {
+        list.push(Value::string(path));
+    }
+    return edit::setField(*m_game, m_variantId, runtime::kExcludeFiles,
+                          excluded.empty() ? std::nullopt : std::optional<Value>(std::move(list)));
+}
+
+std::string MediaPage::musicOwner() const
+{
+    return m_variantId.empty() ? m_game->game().id : m_variantId;
+}
+
+QWidget* MediaPage::createLeftOut()
+{
+    auto* box = new QGroupBox(tr("Shared Files Left Out"), this);
+    auto* layout = new QVBoxLayout(box);
+    auto* note = new QLabel(tr("The machine's shared files this variant does not take into its "
+                               "game folder."),
+                            box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    m_leftOut = new QListWidget(box);
+    m_leftOut->setObjectName(QStringLiteral("leftOutFiles"));
+    m_leftOut->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_leftOut->setMaximumHeight(90);
+    for (const std::string& path : m_excluded) {
+        m_leftOut->addItem(fromUtf8(path));
+    }
+    layout->addWidget(m_leftOut);
+    auto* buttons = new QHBoxLayout;
+    auto* take = new QPushButton(tr("Take Again"), box);
+    take->setObjectName(QStringLiteral("takeAgain"));
+    connect(take, &QPushButton::clicked, this, [this] {
+        std::vector<std::string> paths;
+        for (const QListWidgetItem* item : m_leftOut->selectedItems()) {
+            paths.push_back(toUtf8(item->text()));
+        }
+        if (!paths.empty()) {
+            takeAgain(paths);
+        }
+    });
+    buttons->addWidget(take);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    box->setVisible(!m_excluded.empty());
+    return box;
+}
+
+void MediaPage::takeAgain(const std::vector<std::string>& paths)
+{
+    if (m_variantId.empty()) {
+        return;
+    }
+    emitEdit(edit::combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Take shared files again")),
+        {excluding(paths, false)}));
 }
 
 edit::Command MediaPage::setOwnAsset(const std::string& path, std::optional<Asset> asset) const
@@ -199,9 +312,12 @@ QWidget* MediaPage::createTransliteSlot(bool attract)
     auto* slot = new QWidget(this);
     auto* layout = new QVBoxLayout(slot);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(new QLabel(attract ? tr("Attract mode (translite-off)")
-                                         : tr("In the game (translite-on)"),
-                                 slot));
+    const std::optional<std::string> path = translitePath(m_view, attract);
+    // A shared translite of the machine says so: Remove leaves it out of this variant only.
+    const QString heading =
+        attract ? tr("Attract mode (translite-off)") : tr("In the game (translite-on)");
+    const bool shared = path && !m_variantId.empty() && !m_own.count(*path);
+    layout->addWidget(new QLabel(shared ? tr("%1 (shared)").arg(heading) : heading, slot));
     auto* preview = new QLabel(slot);
     preview->setObjectName(attract ? QStringLiteral("attractTranslite")
                                    : QStringLiteral("gameTranslite"));
@@ -211,7 +327,6 @@ QWidget* MediaPage::createTransliteSlot(bool attract)
     (attract ? m_attractPreview : m_gamePreview) = preview;
     layout->addWidget(preview);
 
-    const std::optional<std::string> path = translitePath(m_view, attract);
     if (path) {
         QPixmap pixmap;
         const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
@@ -267,13 +382,14 @@ bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
         return false;
     }
     const std::string path = (attract ? "translite-off" : "translite-on") + extensionOf(file);
-    std::vector<edit::Command> commands;
     // The one ppuc would take instead, under another name, goes.
+    std::vector<std::string> others;
     for (const Asset& existing : ownAssets()) {
         if (isTranslite(existing.path, attract) && existing.path != path) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            others.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(others);
     commands.push_back(setOwnAsset(path, std::move(asset)));
     emitEdit(edit::combine(
         text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Change attract translite")
@@ -284,12 +400,13 @@ bool MediaPage::setTranslite(bool attract, const std::filesystem::path& file)
 
 void MediaPage::removeTranslite(bool attract)
 {
-    std::vector<edit::Command> commands;
+    std::vector<std::string> gone;
     for (const Asset& existing : ownAssets()) {
         if (isTranslite(existing.path, attract)) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            gone.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(gone);
     emitEdit(edit::combine(
         text::message(attract ? QT_TRANSLATE_NOOP("ppucconfig::core", "Remove attract translite")
                               : QT_TRANSLATE_NOOP("ppucconfig::core", "Remove translite")),
@@ -379,7 +496,12 @@ QWidget* MediaPage::createMusic()
 
 Value MediaPage::musicList() const
 {
-    const Value* music = m_game->game().fields.find(runtime::kGameMusic);
+    // The variant's list; a project from before the music was a game's has the machine's.
+    const model::Component* owner = m_game->find(musicOwner());
+    const Value* music = owner ? owner->fields.find(runtime::kGameMusic) : nullptr;
+    if (!music) {
+        music = m_game->game().fields.find(runtime::kGameMusic);
+    }
     return music && music->isList() ? *music : Value::list();
 }
 
@@ -467,7 +589,7 @@ bool MediaPage::addMusic(const std::vector<std::filesystem::path>& files)
             list.push(std::move(track));
         }
     }
-    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    commands.push_back(edit::setField(*m_game, musicOwner(), runtime::kGameMusic, list));
     emitEdit(edit::combine(
         files.size() == 1
             ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add music"))
@@ -480,10 +602,11 @@ bool MediaPage::addMusic(const std::vector<std::filesystem::path>& files)
 void MediaPage::removeMusic(const std::vector<std::string>& files)
 {
     const std::set<std::string> gone(files.begin(), files.end());
-    std::vector<edit::Command> commands;
+    std::vector<std::string> paths;
     for (const std::string& file : files) {
-        commands.push_back(setOwnAsset(kMusicPrefix + file, std::nullopt));
+        paths.push_back(kMusicPrefix + file);
     }
+    std::vector<edit::Command> commands = removing(paths);
     Value list = Value::list();
     const Value tracks = musicList();
     for (const Value& track : tracks.items()) {
@@ -491,7 +614,7 @@ void MediaPage::removeMusic(const std::vector<std::string>& files)
             list.push(track);
         }
     }
-    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic,
+    commands.push_back(edit::setField(*m_game, musicOwner(), runtime::kGameMusic,
                                       list.items().empty() ? std::nullopt
                                                            : std::optional<Value>(list)));
     emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove music")),
@@ -516,7 +639,7 @@ void MediaPage::setMusicTitle(const std::string& file, const QString& title)
         track.set("title", Value::string(toUtf8(title)));
         list.push(std::move(track));
     }
-    emitEdit(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    emitEdit(edit::setField(*m_game, musicOwner(), runtime::kGameMusic, list));
 }
 
 void MediaPage::setMusicAttribution(const std::string& file, const QString& attribution)
@@ -545,7 +668,7 @@ void MediaPage::setMusicAttribution(const std::string& file, const QString& attr
         }
         list.push(std::move(track));
     }
-    emitEdit(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    emitEdit(edit::setField(*m_game, musicOwner(), runtime::kGameMusic, list));
 }
 
 void MediaPage::editAttribution(int row)
@@ -726,12 +849,13 @@ bool MediaPage::addPack(runtime::PackKind kind, const std::filesystem::path& zip
         return false;
     }
     // In place of what the folder had.
-    std::vector<edit::Command> commands;
+    std::vector<std::string> gone;
     for (const Asset& existing : ownAssets()) {
         if (startsWith(existing.path, pack.folder)) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            gone.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(gone);
     for (Asset& asset : pack.assets) {
         const std::string path = asset.path;
         commands.push_back(setOwnAsset(path, std::move(asset)));
@@ -752,12 +876,13 @@ bool MediaPage::addPack(runtime::PackKind kind, const runtime::LibraryEntry& ent
     if (kind != runtime::PackKind::Pup && rom().empty()) {
         return false;
     }
-    std::vector<edit::Command> commands;
+    std::vector<std::string> gone;
     for (const Asset& existing : ownAssets()) {
         if (startsWith(existing.path, folder)) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            gone.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(gone);
     for (Asset& asset : runtime::placedAt(*m_game, entry, folder)) {
         const std::string path = asset.path;
         commands.push_back(setOwnAsset(path, std::move(asset)));
@@ -773,12 +898,13 @@ bool MediaPage::setTranslite(bool attract, const runtime::LibraryEntry& entry)
     const std::size_t dot = entry.place.rfind('.');
     const std::string path = (attract ? "translite-off" : "translite-on") +
                              (dot == std::string::npos ? std::string() : entry.place.substr(dot));
-    std::vector<edit::Command> commands;
+    std::vector<std::string> gone;
     for (const Asset& existing : ownAssets()) {
         if (isTranslite(existing.path, attract) && existing.path != path) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            gone.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(gone);
     for (Asset& asset : runtime::placedAt(*m_game, entry, path)) {
         commands.push_back(setOwnAsset(path, std::move(asset)));
     }
@@ -810,7 +936,7 @@ bool MediaPage::addMusic(const runtime::LibraryEntry& entry)
         track.set("title", Value::string(dot == std::string::npos ? name : name.substr(0, dot)));
         list.push(std::move(track));
     }
-    commands.push_back(edit::setField(*m_game, m_game->game().id, runtime::kGameMusic, list));
+    commands.push_back(edit::setField(*m_game, musicOwner(), runtime::kGameMusic, list));
     emitEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Add music")),
                            std::move(commands)));
     return true;
@@ -859,12 +985,13 @@ void MediaPage::applyPackFiles(const std::string& folder, std::vector<model::Ass
 
 void MediaPage::removePack(const std::string& folder)
 {
-    std::vector<edit::Command> commands;
+    std::vector<std::string> gone;
     for (const Asset& existing : ownAssets()) {
         if (startsWith(existing.path, folder)) {
-            commands.push_back(setOwnAsset(existing.path, std::nullopt));
+            gone.push_back(existing.path);
         }
     }
+    std::vector<edit::Command> commands = removing(gone);
     emitEdit(edit::combine(
         text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove pack %1"), folder),
         std::move(commands)));
@@ -872,10 +999,14 @@ void MediaPage::removePack(const std::string& folder)
 
 QWidget* MediaPage::createFiles()
 {
-    auto* box = new QGroupBox(tr("Other Files"), this);
+    auto* box = new QGroupBox(m_variantId.empty() ? tr("Files") : tr("Other Files"), this);
     auto* layout = new QVBoxLayout(box);
-    auto* note = new QLabel(tr("Everything else of the game folder: ROMs, colorizations. Slide "
-                               "pictures are chosen on their slides."),
+    auto* note = new QLabel(m_variantId.empty()
+                                ? tr("The shared files of the game folder: translites, music, "
+                                     "ROMs, colorizations. Slide pictures are chosen on their "
+                                     "slides.")
+                                : tr("Everything else of the game folder: ROMs, colorizations. "
+                                     "Slide pictures are chosen on their slides."),
                             box);
     note->setWordWrap(true);
     note->setEnabled(false);
@@ -892,7 +1023,7 @@ QWidget* MediaPage::createFiles()
     connect(remove, &QPushButton::clicked, this, [this] {
         std::vector<std::string> paths;
         for (const QListWidgetItem* item : m_files->selectedItems()) {
-            paths.push_back(toUtf8(item->text()));
+            paths.push_back(toUtf8(item->data(kFileRole).toString()));
         }
         if (!paths.empty()) {
             removeFiles(paths);
@@ -912,18 +1043,23 @@ void MediaPage::fillFiles()
 {
     m_files->clear();
     std::vector<std::string> paths;
+    // A variant's translites and music have places of their own on its page; the machine's
+    // shared ones are files of the pool. Slide pictures are chosen on their slides.
+    const bool variant = !m_variantId.empty();
     for (const Asset& asset : ownAssets()) {
-        // Slide pictures are chosen on their slides.
-        if (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
-            !isMusicFile(asset.path) && !runtime::isPackFile(asset.path) &&
-            !model::isProjectMedia(asset.path) &&
+        if ((!variant || (!isTranslite(asset.path, false) && !isTranslite(asset.path, true) &&
+                          !isMusicFile(asset.path))) &&
+            !runtime::isPackFile(asset.path) && !model::isProjectMedia(asset.path) &&
             !startsWith(asset.path, std::string(runtime::kSlidesFolder) + "/")) {
             paths.push_back(asset.path);
         }
     }
     std::sort(paths.begin(), paths.end());
     for (const std::string& path : paths) {
-        m_files->addItem(fromUtf8(path));
+        const bool shared = variant && !m_own.count(path);
+        auto* item = new QListWidgetItem(
+            shared ? tr("%1 (shared)").arg(fromUtf8(path)) : fromUtf8(path), m_files);
+        item->setData(kFileRole, fromUtf8(path));
     }
 }
 
@@ -970,10 +1106,7 @@ bool MediaPage::addFile(const std::filesystem::path& file, const std::string& pa
 
 void MediaPage::removeFiles(const std::vector<std::string>& paths)
 {
-    std::vector<edit::Command> commands;
-    for (const std::string& path : paths) {
-        commands.push_back(setOwnAsset(path, std::nullopt));
-    }
+    std::vector<edit::Command> commands = removing(paths);
     emitEdit(edit::combine(
         paths.size() == 1
             ? text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Remove %1"), paths.front())
@@ -987,7 +1120,7 @@ void MediaPage::saveSelectedFile()
     if (!item) {
         return;
     }
-    const std::string path = toUtf8(item->text());
+    const std::string path = toUtf8(item->data(kFileRole).toString());
     const auto asset = std::find_if(ownAssets().begin(), ownAssets().end(),
                                     [&](const Asset& a) { return a.path == path; });
     if (asset == ownAssets().end()) {

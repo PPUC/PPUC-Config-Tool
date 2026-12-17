@@ -47,7 +47,8 @@ std::string_view iniPage(std::string_view section, std::string_view key)
         return "attract";
     }
     if (section == "Audio") {
-        return key == "RomVolume" ? "packs" : "sound";
+        // The sound card's rate is the machine's: with its other run-time settings.
+        return key == "RomVolume" ? "packs" : key == "Rate" ? "operation" : "sound";
     }
     if (section == "Speech") {
         return "sound";
@@ -95,9 +96,6 @@ std::string_view iniPage(std::string_view section, std::string_view key)
         }
         if (key == "ConsoleDisplay" || key == "DumpDisplay") {
             return "display";
-        }
-        if (key == "NoSound") {
-            return "sound";
         }
         return "operation";
     }

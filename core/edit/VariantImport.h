@@ -21,7 +21,7 @@ struct VariantImport {
     // Where the import's machine is not the project's: boards and devices only one of them
     // has, and fields that differ. The project's machine stays as it is.
     std::vector<text::Message> differences;
-    // What was not taken over: the import's slides, files the project has otherwise.
+    // What was not taken over: files the project has otherwise.
     std::vector<text::Message> notes;
 };
 

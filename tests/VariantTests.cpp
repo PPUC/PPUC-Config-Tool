@@ -9,6 +9,7 @@
 #include "edit/History.h"
 #include "edit/VariantImport.h"
 #include "io/Yaml.h"
+#include "model/IniPages.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "project/VariantExport.h"
@@ -549,6 +550,108 @@ void testVirtualDmdIsAVariants()
            "a Serum colorization goes where PinMAME looks");
 }
 
+// Sound, attract mode and the media are a game's: an older project's are copied into every
+// variant on load; the machine's files are a pool each variant takes from or leaves out of.
+void testSoundAttractMediaAreAVariants()
+{
+    expect(runtime::isVariantIniKey("Audio", "Volume") &&
+               runtime::isVariantIniKey("Audio", "MusicVolume") &&
+               runtime::isVariantIniKey("Paths", "MusicGapMs") &&
+               runtime::isVariantIniKey("Speech", "Greeting") &&
+               runtime::isVariantIniKey("Attract", "Slides") &&
+               !runtime::isVariantIniKey("Audio", "Rate") &&
+               !runtime::isVariantIniKey("Runtime", "NoSound"),
+           "the levels, the speech and attract mode a game's, the sound card the machine's");
+    expect(model::iniPage("Audio", "Rate") == "operation" &&
+               model::iniPage("Runtime", "NoSound") == "operation" &&
+               model::iniPage("Audio", "Volume") == "sound",
+           "the machine's sound settings on Operation");
+
+    // An older project: the machine holds the game's sound, attract mode and music.
+    model::Game game = importMinimal();
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    const std::string original = runtime::variants(game).front()->id;
+    model::setFieldAt(game.game().fields, "ini.Audio.Volume", Value::string("80"));
+    model::setFieldAt(game.game().fields, "ini.Audio.Rate", Value::string("48000"));
+    model::setFieldAt(game.game().fields, "ini.Attract.Slides", Value::string("false"));
+    model::setFieldAt(game.game().fields, "ini.Speech.Greeting", Value::string("Hello"));
+    Value tracks = Value::list();
+    Value track = Value::map();
+    track.set("file", Value::string("theme.mp3"));
+    track.set("title", Value::string("Theme"));
+    tracks.push(track);
+    game.game().fields.set(runtime::kGameMusic, tracks);
+    apply(game, edit::setField(game, custom, "ini.Audio.Volume", Value::string("60")));
+    runtime::ensureVariant(game);
+    const auto at = [&game](const std::string& id, const std::string& path) {
+        const Value* value = model::fieldAt(game.find(id)->fields, path);
+        return value ? value->text() : std::string();
+    };
+    expect(at(original, "ini.Audio.Volume") == "80" && at(custom, "ini.Audio.Volume") == "60" &&
+               at(original, "ini.Attract.Slides") == "false" &&
+               at(custom, "ini.Attract.Slides") == "false" &&
+               at(custom, "ini.Speech.Greeting") == "Hello",
+           "into every variant, what a variant set kept");
+    expect(!model::fieldAt(game.game().fields, "ini.Audio.Volume") &&
+               !model::fieldAt(game.game().fields, "ini.Attract") &&
+               !model::fieldAt(game.game().fields, "ini.Speech") &&
+               model::fieldAt(game.game().fields, "ini.Audio.Rate")->text() == "48000",
+           "off the machine, the sound card's rate kept");
+    expect(game.find(original)->fields.find(runtime::kGameMusic) &&
+               game.find(custom)->fields.find(runtime::kGameMusic) &&
+               !game.game().fields.find(runtime::kGameMusic),
+           "the music list into every variant, off the machine");
+    runtime::ensureVariant(game);
+    expect(at(custom, "ini.Audio.Volume") == "60", "loading again changes nothing");
+
+    // The machine's files: a pool; the custom game leaves the music and the translite out.
+    for (const char* path : {"music/theme.mp3", "translite-off.png"}) {
+        model::Asset asset;
+        asset.path = path;
+        asset.bytes = std::make_shared<const std::string>("x");
+        game.assets().push_back(asset);
+    }
+    Value excluded = Value::list();
+    excluded.push(Value::string("music/theme.mp3"));
+    excluded.push(Value::string("translite-off.png"));
+    apply(game, edit::setField(game, custom, runtime::kExcludeFiles, excluded));
+    apply(game, edit::setField(game, custom, runtime::kGameMusic, Value::list()));
+    const auto has = [](const model::Game& resolved, const std::string& path) {
+        return std::any_of(resolved.assets().begin(), resolved.assets().end(),
+                           [&](const model::Asset& asset) { return asset.path == path; });
+    };
+    const model::Game originalGame = runtime::resolveVariant(game, original);
+    const model::Game customGame = runtime::resolveVariant(game, custom);
+    expect(has(originalGame, "music/theme.mp3") && has(originalGame, "translite-off.png") &&
+               !has(customGame, "music/theme.mp3") && !has(customGame, "translite-off.png"),
+           "a variant leaves shared files out of its game folder only");
+    expect(!customGame.game().fields.find(runtime::kExcludeFiles),
+           "the list is the variant's own, not a setting of the game folder");
+    expect(fileOf(runtime::generateRuntimePart(originalGame), runtime::kMusicTracksFile)
+                   .find("Theme") != std::string::npos &&
+               fileOf(runtime::generateRuntimePart(customGame), runtime::kMusicTracksFile).empty(),
+           "one game with the music, the other without");
+    const std::string originalIni =
+        fileOf(runtime::generateRuntimePart(originalGame), runtime::kIniFile);
+    const std::string customIni = fileOf(runtime::generateRuntimePart(customGame), runtime::kIniFile);
+    expect(originalIni.find("Volume=80") != std::string::npos &&
+               customIni.find("Volume=60") != std::string::npos &&
+               customIni.find("Rate=48000") != std::string::npos,
+           "each game folder's ppuc.ini with its own levels and the machine's rate");
+
+    // A slide of one game's attract mode.
+    std::string slide;
+    apply(game, edit::addComponent(game, ComponentKind::Slide, game.game().id, &slide));
+    apply(game, edit::setField(game, slide, "text", Value::string("Only here")));
+    Value only = Value::list();
+    only.push(Value::string(custom));
+    apply(game, edit::setField(game, slide, "variants", only));
+    expect(runtime::resolveVariant(game, custom).find(slide) != nullptr &&
+               runtime::resolveVariant(game, original).find(slide) == nullptr,
+           "a slide that names a variant is in that game only");
+}
+
 // The library: every file once, a pack as one entry, with its role and who uses it.
 void testLibrary()
 {
@@ -711,6 +814,7 @@ void testScoreboardFacts()
 void runVariantTests()
 {
     testScoreboardFacts();
+    testSoundAttractMediaAreAVariants();
     testImportIsOneVariant();
     testTwoVariants();
     testVariantLampNumbers();

@@ -871,6 +871,11 @@ QString ComponentEditor::pageTitle(const std::string& page)
     return tr("Game");
 }
 
+QString ComponentEditor::machinePageTitle(const std::string& page)
+{
+    return page == "media" ? tr("Shared Files") : pageTitle(page);
+}
+
 QWidget* ComponentEditor::fieldWidget(const QString& key) const
 {
     return m_content->findChild<QWidget*>(key);
@@ -1247,7 +1252,9 @@ void ComponentEditor::rebuild()
     // The machine's page has the game's own fields, as its entry at the top does.
     const std::string fieldPage = m_page == "machine" ? std::string() : m_page;
     if (paged && !fieldPage.empty()) {
-        heading = pageTitle(m_page) + QStringLiteral(" - ") + heading;
+        heading = (component->kind == ComponentKind::Game ? machinePageTitle(m_page)
+                                                          : pageTitle(m_page)) +
+                  QStringLiteral(" - ") + heading;
     }
     auto* title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped()), m_content);
     m_layout->addWidget(title);

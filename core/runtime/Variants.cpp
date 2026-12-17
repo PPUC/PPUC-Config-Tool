@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <set>
 
 #include "model/IniPages.h"
 #include "model/Schema.h"
@@ -19,7 +20,7 @@ namespace {
 // The variant's own keys of its component, which never reach a game folder's settings.
 bool isVariantOwnKey(const std::string& key)
 {
-    return key == "title" || key == "enabled" || key == "notes";
+    return key == "title" || key == "enabled" || key == "notes" || key == kExcludeFiles;
 }
 
 // Lays `over` onto `into`: maps member by member, anything else replaced.
@@ -63,9 +64,9 @@ bool isVariantIniKey(std::string_view section, std::string_view key)
     if (section == "Game" || section == "Menu") {
         return true;
     }
-    // Where the ROM, PinMAME and the rules are.
+    // Where the ROM, PinMAME and the rules are; the pause between songs.
     if (section == "Paths") {
-        return key == "Rom" || key == "PinmamePath" || key == "Rules";
+        return key == "Rom" || key == "PinmamePath" || key == "Rules" || key == "MusicGapMs";
     }
     // The ROM's packs and their settings, the rules engine, the ROM's NVRAM.
     if (section == "Runtime") {
@@ -76,8 +77,13 @@ bool isVariantIniKey(std::string_view section, std::string_view key)
             "B2SSegmentGlow", "B2SSegmentSmoothing", "NvramSave"};
         return std::find(keys.begin(), keys.end(), key) != keys.end();
     }
+    // How the game sounds: its levels, its music, its speech. The sound card's rate is the
+    // machine's.
     if (section == "Audio") {
-        return key == "RomVolume";
+        return key != "Rate";
+    }
+    if (section == "Speech" || section == "Attract") {
+        return true;
     }
     // How a game uses the backbox screen: a virtual DMD on it is the original ROM's, a custom
     // game shows its scoreboard there instead. The screen itself is the machine's ([Translite]).
@@ -129,6 +135,23 @@ void moveVariantIniKeys(Game& game)
     }
 }
 
+// The music list the machine held (a project from before it was a game's): into every variant
+// that has none of its own, then off the machine. Its files stay the machine's shared files.
+void moveMusic(Game& game)
+{
+    Value& machine = game.game().fields;
+    const Value* music = machine.find(kGameMusic);
+    if (!music) {
+        return;
+    }
+    for (Component& component : game.components()) {
+        if (component.kind == ComponentKind::Variant && !component.fields.find(kGameMusic)) {
+            component.fields.set(kGameMusic, *music);
+        }
+    }
+    machine.remove(kGameMusic);
+}
+
 } // namespace
 
 const std::vector<std::string>& variantIoBoardsKeys()
@@ -164,6 +187,7 @@ bool inVariant(const Component& component, const std::string& variantId)
                variant->text() == variantId;
     }
     case ComponentKind::Rule:
+    case ComponentKind::Slide:
     case ComponentKind::PwmEffect:
     case ComponentKind::LedEffect: {
         const Value* named = component.fields.find("variants");
@@ -234,6 +258,22 @@ std::optional<int64_t> variantNumber(const Component& led, const std::string& va
     return model::intField(led.fields, "variantNumber");
 }
 
+std::set<std::string> excludedFiles(const Game& game, const std::string& variantId)
+{
+    std::set<std::string> paths;
+    const Component* variant = game.find(variantId);
+    if (!variant || variant->kind != ComponentKind::Variant) {
+        return paths;
+    }
+    const Value* list = variant->fields.find(kExcludeFiles);
+    for (const Value& item : list && list->isList() ? list->items() : std::vector<Value>()) {
+        if (item.isScalar() && !item.text().empty()) {
+            paths.insert(item.text());
+        }
+    }
+    return paths;
+}
+
 Game resolveVariant(const Game& game, const std::string& variantId)
 {
     Game resolved = game;
@@ -260,14 +300,17 @@ Game resolveVariant(const Game& game, const std::string& variantId)
                                                 !ruleRunsIn(game, component, variantId));
                                     }),
                      components.end());
-    // The files: the machine's, and the variant's own at their place, over the machine's of the
-    // same name; other variants' are left out.
+    // The files: the machine's shared ones the variant does not leave out, and the variant's own
+    // at their place, over the machine's of the same name; other variants' are left out.
     const std::string own = variantFilesPrefix(variantId);
+    const std::set<std::string> excluded = excludedFiles(game, variantId);
     std::vector<model::Asset> assets;
     std::vector<model::Asset> variantFiles;
     for (const model::Asset& asset : game.assets()) {
         if (asset.path.rfind(kVariantFilesFolder, 0) != 0) {
-            assets.push_back(asset);
+            if (!excluded.count(asset.path)) {
+                assets.push_back(asset);
+            }
         } else if (!variantId.empty() && asset.path.rfind(own, 0) == 0) {
             model::Asset placed = asset;
             placed.path = asset.path.substr(own.size());
@@ -402,6 +445,7 @@ std::string ensureVariant(Game& game)
     if (const Component* existing = defaultVariant(game)) {
         const std::string id = existing->id;
         moveVariantIniKeys(game);
+        moveMusic(game);
         ensureRuleRoles(game);
         return id;
     }
@@ -458,6 +502,12 @@ std::string ensureVariant(Game& game)
         machine.remove(kGameGameYaml);
     } else {
         fields.set(kGameGameYaml, Value::map());
+    }
+
+    // The music list; its files stay the machine's shared files.
+    if (const Value* music = machine.find(kGameMusic)) {
+        fields.set(kGameMusic, *music);
+        machine.remove(kGameMusic);
     }
 
     // io-boards.yaml: the switch groups, the coil-GI mappings and the mechs.

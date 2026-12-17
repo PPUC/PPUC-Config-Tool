@@ -293,8 +293,9 @@ void testIniTiers()
            "a variant's pages by its type, what it needs first");
     Value variantFields = Value::map();
     expect(model::shownVariantPages("pinmame", variantFields, false) ==
-                   std::vector<std::string_view>({"packs", "display", "media", "playfield", "menu"}) &&
-               model::shownVariantPages("pinmame", variantFields, true).size() == 9,
+                   std::vector<std::string_view>({"packs", "display", "sound", "attract", "media",
+                                                  "playfield", "menu"}) &&
+               model::shownVariantPages("pinmame", variantFields, true).size() == 11,
            "an original ROM's expert pages only with Show all settings");
     model::setFieldAt(variantFields, "ioBoards.coilGiMappings",
                       Value::string("placeholder"));

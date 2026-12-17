@@ -59,11 +59,11 @@ const std::vector<KindInfo>& kinds()
         {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
         // A DIP switch is a ROM's setting: it belongs to a variant.
         {K::DipSwitch, "dipSwitch", "dipswitches", "variant", {{"variant", K::Variant}}, {}},
-        // The variants a rule or an effect is in; none for all of them.
+        // The variants a rule, a slide or an effect is in; none for all of them.
         // role: an effect beside the game (the ROM's or a custom game's), or a custom game's own
         // rule (runtime/Variants.h).
         {K::Rule, "rule", "rules", "", {{"variants", K::Variant, true}}, {"variants", "role"}},
-        {K::Slide, "slide", "slides", "", {}, {}},
+        {K::Slide, "slide", "slides", "", {{"variants", K::Variant, true}}, {"variants"}},
         {K::Variant, "variant", "variants", "", {}, {"title"}},
     };
     return table;

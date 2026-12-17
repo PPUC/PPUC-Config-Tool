@@ -12,21 +12,33 @@ Game-Kit geladen wird; darunter stehen ihre Seiten und ihre DIP-Schalter. Welche
 davon ab, was die Variante ist:
 
 - Ein **Original-ROM** hat `Pakete und Regeln` (seinen Teil der `ppuc.ini`: die Packs, AltSound,
-  PUP, Einfärbung, die Regeln), `Anzeigen`, `Medien` und seine Startmenü-Karte. Tilt und Ball Save erledigt
+  PUP, Einfärbung, die Regeln), `Anzeigen`, `Ton`, `Attract-Modus`, `Medien` und seine
+  Startmenü-Karte. Tilt und Ball Save erledigt
   das ROM selbst, deshalb sind `Tilt`, `Ball Save`, `Schaltergruppen` und `Spule-GI-Zuordnungen`
   (die den Spulennummern des ROMs folgen) etwas für Experten: Sie erscheinen mit `Alle
   Einstellungen zeigen` oder wenn auf ihnen etwas gesetzt ist.
 - Ein **Custom Game** hat zuerst `Spiel ohne ROM`, seinen Spielablauf, dann `Pakete und Regeln`,
-  `Anzeigen`, `Medien`, die Startmenü-Karte, `Tilt` und `Ball Save`; `Schaltergruppen` nur mit `Alle
+  `Anzeigen`, `Scoreboard`, `Ton`, `Attract-Modus`, `Medien`, die Startmenü-Karte, `Tilt` und `Ball Save`; `Schaltergruppen` nur mit `Alle
   Einstellungen zeigen` oder wenn es Gruppen hat.
 
 Die **Startmenü-Karte** ist der Abschnitt `[Menu]` der `ppuc.ini`: Titel, Text und Bilder, die
 `ppuc-menu` für das Spiel zeigt, und sein Platz unter den anderen.
 
+Wie ein Spiel klingt und wie es auf Spieler wartet, gehört dem Spiel, nicht der Maschine:
+
+- **`Ton`**: die Lautstärken (`[Audio]`), die Pause zwischen Songs, die Sprachausgabe
+  (`[Speech]`). Die Abtastrate der Soundkarte bleibt bei der Maschine, auf ihrer Seite `Betrieb`.
+- **`Attract-Modus`**: `[Attract]`, wann die Folien beginnen, wie lange jede stehen bleibt, die
+  Tasten, die durch sie blättern.
+- **`Medien`**: die Translites, die Musik und die Packs ([Medien](10-media.md)).
+
+Ein Projekt aus der Zeit, als sie noch der Maschine gehörten, öffnet mit den Werten der Maschine in
+jeder Variante; was eine Variante selbst gesetzt hatte, behält sie.
+
 Ein importiertes Spiel, ein älteres Projekt und ein neues Spiel sind eine Variante. `Variante
 hinzufügen` im Menü von `Varianten` (oder des obersten Eintrags des Projekts) fügt eine weitere
-hinzu, ein Custom Game. Eine Regel oder ein Effekt eines Ausgangs oder LED-Strings lässt sich mit
-`Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
+hinzu, ein Custom Game. Eine Regel, eine Folie oder ein Effekt eines Ausgangs oder
+LED-Strings lässt sich mit `Varianten` auf einige Varianten beschränken; leer gilt sie in allen.
 
 Die Nummern sind die der Maschine: jede Variante schaltet eine LED über ihre `Nummer`, die Lampe
 des ROMs. Wo das ROM zwei Geräte über eine Lampe schaltet (bei Dirty Harry die beiden oberen Jets
@@ -160,4 +172,4 @@ zeigt:
   und zeichnet es neu. `Dateien …` führt zur Medien-Seite des Spiels, für die Bilder und die
   Schrift.
 
-Die Einstellungen der Maschine, darunter der Ton, stehen in [Maschine](04-machine.md).
+Die Einstellungen der Maschine stehen in [Maschine](04-machine.md).

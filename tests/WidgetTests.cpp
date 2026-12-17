@@ -752,14 +752,26 @@ bool hasAsset(const model::Game& game, const std::string& path)
                        [&](const model::Asset& asset) { return asset.path == path; });
 }
 
+// Whether the default variant's game folder has the file (runtime::resolveVariant()).
+bool inGameFolder(const model::Game& game, const std::string& path)
+{
+    return hasAsset(runtime::resolveDefault(game), path);
+}
+
 void testMedia()
 {
     app::MainWindow window;
     expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
            "the window opens the minimal game");
     settle();
-    window.selectPage("media");
+    const model::Component* variant = runtime::defaultVariant(*window.game());
+    expect(variant != nullptr, "the minimal game has a variant");
+    const std::string variantId = variant->id;
+    const std::string own = runtime::variantFilesPrefix(variantId);
+    // The game's files are on its variant's page.
+    window.selectPage("media", variantId);
     settle();
+    expect(window.editor()->shownId() == variantId, "the variant's media page");
     // The page shown now: the form hides the one it replaced and deletes it later.
     auto page = [&window] {
         app::MediaPage* found = nullptr;
@@ -771,9 +783,10 @@ void testMedia()
         expect(found != nullptr, "the media page");
         return found;
     };
-    // The fixture's translite-on.png is a placeholder, not an image.
+    // The fixture's translite-on.png, a shared file of the machine, is a placeholder, not an
+    // image.
     expect(page()->translitePreview(false)->text().contains(QLatin1String("translite-on.png")),
-           "the translite is named where it cannot be previewed");
+           "the machine's shared translite is named where it cannot be previewed");
     expect(page()->translitePreview(true)->pixmap().isNull(), "no attract translite yet");
 
     test::TemporaryFolder folder;
@@ -786,43 +799,63 @@ void testMedia()
 
     expect(page()->setTranslite(true, png), "the attract translite is set");
     settle();
-    expect(hasAsset(*window.game(), "translite-off.png"), "as translite-off.png");
+    expect(hasAsset(*window.game(), own + "translite-off.png"),
+           "as the variant's own translite-off.png");
     expect(!page()->translitePreview(true)->pixmap().isNull(), "with its preview");
     expect(page()->setTranslite(false, jpg), "the game's translite is replaced");
     settle();
-    expect(hasAsset(*window.game(), "translite-on.jpg") &&
-               !hasAsset(*window.game(), "translite-on.png"),
-           "by translite-on.jpg; the .png ppuc would take instead is gone");
+    expect(inGameFolder(*window.game(), "translite-on.jpg") &&
+               !inGameFolder(*window.game(), "translite-on.png"),
+           "by translite-on.jpg; the shared .png ppuc would take instead is left out");
+    expect(hasAsset(*window.game(), "translite-on.png"), "the machine keeps its shared file");
     window.undo();
     settle();
-    expect(hasAsset(*window.game(), "translite-on.png") &&
-               !hasAsset(*window.game(), "translite-on.jpg"),
+    expect(inGameFolder(*window.game(), "translite-on.png") &&
+               !inGameFolder(*window.game(), "translite-on.jpg"),
            "one undo brings the .png back");
 
-    // Music: files, titles, credits.
+    // A shared file left out of the variant, and taken again.
+    page()->removeFiles({"translite-on.png"});
+    settle();
+    expect(!inGameFolder(*window.game(), "translite-on.png") &&
+               hasAsset(*window.game(), "translite-on.png"),
+           "a shared file is left out of the variant, not removed from the machine");
+    expect(page()->leftOutList()->count() == 1 &&
+               page()->leftOutList()->item(0)->text() == QLatin1String("translite-on.png"),
+           "and listed as left out");
+    page()->takeAgain({"translite-on.png"});
+    settle();
+    expect(inGameFolder(*window.game(), "translite-on.png") &&
+               !window.game()->find(variantId)->fields.find(runtime::kExcludeFiles),
+           "taken again");
+
+    // Music: files, titles, credits; the variant's.
     const std::filesystem::path theme = folder.path() / "a theme.ogg";
     const std::filesystem::path bee = folder.path() / "b.mp3";
     expect(io::writeTextFile(theme, "ogg") && io::writeTextFile(bee, "mp3"), "two tracks");
     expect(page()->addMusic({theme, bee}), "music is added");
     settle();
-    expect(hasAsset(*window.game(), "music/a theme.ogg") && hasAsset(*window.game(), "music/b.mp3"),
-           "into music/");
+    expect(hasAsset(*window.game(), own + "music/a theme.ogg") &&
+               hasAsset(*window.game(), own + "music/b.mp3"),
+           "into the variant's music/");
     expect(page()->musicTable()->rowCount() == 2 &&
                page()->musicTable()->item(0, 0)->text() == QLatin1String("a theme"),
            "titled after their files");
     page()->setMusicTitle("b.mp3", QStringLiteral("Bee"));
     page()->setMusicAttribution("b.mp3", QStringLiteral("Music by someone\nSource: somewhere"));
     settle();
-    const Value* music = window.game()->game().fields.find(runtime::kGameMusic);
+    const Value* music = window.game()->find(variantId)->fields.find(runtime::kGameMusic);
     expect(music && music->items().size() == 2 &&
                model::textField(music->items()[1], "title") == "Bee" &&
                model::textField(music->items()[1], "attribution") ==
                    "Music by someone\nSource: somewhere",
-           "title and credit of b.mp3");
+           "title and credit of b.mp3, on the variant");
+    expect(!window.game()->game().fields.find(runtime::kGameMusic), "not on the machine");
     page()->removeMusic({"a theme.ogg"});
     settle();
-    expect(!hasAsset(*window.game(), "music/a theme.ogg") &&
-               window.game()->game().fields.find(runtime::kGameMusic)->items().size() == 1,
+    expect(!hasAsset(*window.game(), own + "music/a theme.ogg") &&
+               window.game()->find(variantId)->fields.find(runtime::kGameMusic)->items().size() ==
+                   1,
            "a track goes with its title");
 
     // Other files.
@@ -848,27 +881,39 @@ void testMedia()
     expect(page()->addPack(runtime::PackKind::AltSound, folder.path() / "sounds.zip"),
            "the pack is added");
     settle();
-    expect(hasAsset(*window.game(), "pinmame/altsound/minimal/a.ogg"),
+    expect(hasAsset(*window.game(), own + "pinmame/altsound/minimal/a.ogg"),
            "into pinmame/altsound/minimal/, unwrapped");
     expect(page()->packList()->count() == 2 &&
                page()->fileList()->findItems(QStringLiteral("altsound"), Qt::MatchContains).isEmpty(),
            "listed as a pack, not as files");
     page()->removePack("pinmame/altsound/minimal/");
     settle();
-    expect(!hasAsset(*window.game(), "pinmame/altsound/minimal/a.ogg"), "removed");
+    expect(!hasAsset(*window.game(), own + "pinmame/altsound/minimal/a.ogg"), "removed");
     window.undo();
     settle();
-    expect(hasAsset(*window.game(), "pinmame/altsound/minimal/altsound.csv"), "and back");
+    expect(hasAsset(*window.game(), own + "pinmame/altsound/minimal/altsound.csv"), "and back");
+
+    // The machine's page: its shared files, the translite among them.
+    window.selectPage("media", window.game()->game().id);
+    settle();
+    expect(window.editor()->shownId() == window.game()->game().id &&
+               !page()->fileList()
+                    ->findItems(QStringLiteral("translite-on.png"), Qt::MatchExactly)
+                    .isEmpty() &&
+               page()->musicTable() == nullptr,
+           "the machine's page lists its shared files and has no music of a game");
 
     // Saved and opened again: all of it is in the project.
     expect(window.saveTo(folder.path() / "media.ppuc"), "saved");
     const project::OpenResult reopened = project::openProject(folder.path() / "media.ppuc");
     expect(reopened.game.has_value(), "reopened");
-    expect(hasAsset(*reopened.game, "pinmame/altsound/minimal/a.ogg"), "with the pack's files");
-    expect(hasAsset(*reopened.game, "translite-off.png") && hasAsset(*reopened.game, "music/b.mp3") &&
-               hasAsset(*reopened.game, "pinmame/altcolor/minimal/minimal.cRZ"),
+    expect(hasAsset(*reopened.game, own + "pinmame/altsound/minimal/a.ogg"),
+           "with the pack's files");
+    expect(hasAsset(*reopened.game, own + "translite-off.png") &&
+               hasAsset(*reopened.game, own + "music/b.mp3") &&
+               hasAsset(*reopened.game, own + "pinmame/altcolor/minimal/minimal.cRZ"),
            "with its files");
-    const Value* saved = reopened.game->game().fields.find(runtime::kGameMusic);
+    const Value* saved = reopened.game->find(variantId)->fields.find(runtime::kGameMusic);
     expect(saved && model::textField(saved->items()[0], "title") == "Bee", "and its titles");
     expect(!hasAsset(*reopened.game, runtime::kMusicTracksFile),
            "tracks.yaml is generated, not a file of its own");

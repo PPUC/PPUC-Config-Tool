@@ -684,6 +684,10 @@ std::string ruleFileName(const Component& rule)
 
 std::vector<Value> musicCreditSlides(const Game& game)
 {
+    // The music is a game's: its variant's, laid over the machine.
+    if (!variants(game).empty()) {
+        return musicCreditSlides(resolveDefault(game));
+    }
     std::vector<std::string> credits;
     const Value* music = game.game().fields.find(kGameMusic);
     if (music && music->isList()) {

@@ -5,6 +5,20 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Sound, attract mode and media are a game's, not the machine's. `Sound` (`[Audio]` levels,
+  the music's gap, `[Speech]`) and `Attract Mode` (`[Attract]`) are pages of each variant now,
+  beside its `Media` with the translites, the music list and the packs. The machine keeps the
+  hardware: displays, monitors, the sound card's `Rate` (on `Operation`), wiring and boards.
+  A slide can name the variants it is in, as a rule can. Dirty Harry and Trinity can now have
+  different levels, music, translites and slides.
+- The machine's files are a pool, `Machine -> Shared Files`: every variant takes them into its
+  game folder unless it leaves one out (`Remove` on its `Media` page, `excludeFiles` in the
+  project; `Take Again` brings it back) or has a file of its own by the same name. One copy of a
+  track or a picture serves every game that wants it.
+- An older project opens with the machine's sound, attract and music settings copied into every
+  variant; a value a variant had set stays. Its files stay shared. The game folders keep their
+  format: one `ppuc.ini` each, nothing new for ppuc to read.
+
 - An LED can have a lamp number of its own in some variants (`Variant number`, `Variant number
   in`, expert fields): the ROM's lamp stays its `Number`, the variants named write the other one
   into their `io-boards.yaml`. A custom game lights apart what the ROM drives by one lamp, such as

@@ -11,21 +11,33 @@ their numbers and wiring. What differs is each variant's.
 loaded; below it are its pages and its DIP switches. The pages depend on what the variant is:
 
 - An **original ROM** has `Packs and Rules` (its part of `ppuc.ini`: the packs, AltSound, PUP,
-  colorization, the rules), `Displays`, `Media` and its start menu card. The ROM runs tilt and ball save
+  colorization, the rules), `Displays`, `Sound`, `Attract Mode`, `Media` and its start menu card. The ROM runs tilt and ball save
   itself, so `Tilt`, `Ball Save`, `Switch Groups` and `Coil-GI Mappings` (which follow the ROM's
   coil numbers) are an expert's: they are there with `Show all settings`, or when they have
   something set.
-- A **custom game** has `Game Without ROM` first, its game flow, then `Packs and Rules`, `Displays`, `Media`,
+- A **custom game** has `Game Without ROM` first, its game flow, then `Packs and Rules`, `Displays`,
+  `Scoreboard`, `Sound`, `Attract Mode`, `Media`,
   the start menu card, `Tilt` and `Ball Save`; `Switch Groups` only with `Show all settings` or
   when it has groups.
 
 The **start menu card** is `ppuc.ini`'s `[Menu]`: the title, text and pictures `ppuc-menu`
 shows for the game, and its place among the others.
 
+How a game sounds and how it waits for players are the game's, not the machine's:
+
+- **`Sound`**: the levels (`[Audio]`), the pause between songs, the speech (`[Speech]`). The
+  sound card's rate stays the machine's, on its `Operation`.
+- **`Attract Mode`**: `[Attract]`, when the slides start, how long each stays, the buttons that
+  step through them.
+- **`Media`**: the translites, the music and the packs ([Media](10-media.md)).
+
+A project from before these were a game's opens with the machine's values copied into every
+variant; a variant that had set one of its own keeps it.
+
 An imported game, an older project and a new game are one variant. `Add Variant` in the menu of
-`Variants` (or of the project's top entry) adds another, a custom game. A rule or an output's or
-LED string's effect can be limited to some variants with `Variants`; left empty, it is in all of
-them.
+`Variants` (or of the project's top entry) adds another, a custom game. A rule, a slide or an
+output's or LED string's effect can be limited to some variants with `Variants`; left empty, it is
+in all of them.
 
 Numbers are the machine's: every variant drives an LED by its `Number`, the ROM's lamp. Where the
 ROM drives two devices by one lamp (Dirty Harry's two upper jets by lamp 84), a custom game can
@@ -143,4 +155,4 @@ PATH), so what you see is what the backbox shows:
   layout in the tool: `Apply` is one undo step and draws it again. `Files...` goes to the game's
   Media page for the pictures and the font.
 
-The machine's settings, the sound among them, are in [Machine](04-machine.md).
+The machine's settings are in [Machine](04-machine.md).
