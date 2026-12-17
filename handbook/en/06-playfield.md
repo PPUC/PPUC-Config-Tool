@@ -106,10 +106,10 @@ it lying under the playfield, and the boards built in under it are drawn in thei
 
 On its right, a simple sketch of the cabinet, at the same scale:
 
-- **Cabinet bottom:** the cabinet's floor seen from above, the back at the top and the coin
-  door at the bottom.
+- **Cabinet bottom:** the cabinet's floor seen from above, inside its walls, the back at the top
+  and the coin door at the bottom.
 - **Backbox:** its back wall seen from the front.
-- **The side view** below them shows where the two are in the machine.
+- **The side view** below the backbox shows where the two are in the machine.
 
 - **No art from below:** the plywood with its holes and its inserts, as it looks under the
   playfield. `From VPX Table` takes it with the picture. `Draw Underside` takes it from the
@@ -146,6 +146,12 @@ On its right, a simple sketch of the cabinet, at the same scale:
 - **The RS485 bus** is drawn from the bus master through the boards in the order of their `Place
   on the RS485 bus`, each at its place in its area.
   - A board or master not placed yet is a tag in its area.
+  - **Laying the cable:** drag the line to make a corner there, drag a corner to move it.
+    Double-click a corner, or right-click it, `Remove Corner`, to take it away;
+    `Straight Line Here` takes all of a connection's corners away. Without corners the cable
+    runs straight from stop to stop.
+  - The corners belong to the connection between two stops; when the order on the bus changes,
+    a new connection starts straight.
   - The last board says which jumper terminates the bus.
   - Below the list the tool says what to set on each board ([Wiring](05-wiring.md)).
 

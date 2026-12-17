@@ -77,6 +77,8 @@ public:
         QString title;
         QString top;
         QString bottom;
+        // The cabinet: drawn with its walls, its legs' brackets and the coin door at the bottom.
+        bool cabinet = false;
     };
     // A stop of the RS485 bus, in the cable's order: a placed board or bus master at its centre,
     // or one not placed with its name as a tag.
@@ -102,6 +104,19 @@ public:
     // they are (an empty rectangle: none).
     void setAreas(std::vector<Area> areas, const QRectF& sideView = {});
     [[nodiscard]] const std::vector<Area>& areas() const { return m_areas; }
+    // The playfield's share of the picture's width, for the markers' size: under Boards the
+    // picture is the playfield with the cabinet beside it, the markers stay an insert's size.
+    void setMarkerScale(double widthFraction);
+    // The bus cable's corners, per connection between a stop and the next, as points of the
+    // picture. Dragging the line makes a corner, dragging a corner moves it, a double-click or
+    // the context menu takes it away (routeChanged()).
+    void setRoute(std::vector<QPolygonF> route);
+    [[nodiscard]] const std::vector<QPolygonF>& route() const { return m_route; }
+    // The corner at a point of the widget, as its connection and its index there.
+    [[nodiscard]] std::optional<std::pair<int, int>> routeCornerAt(const QPointF& point) const;
+    // The connection whose line passes a point of the widget, and the index a corner made there
+    // takes among its corners.
+    [[nodiscard]] std::optional<std::pair<int, int>> routeLineAt(const QPointF& point) const;
     [[nodiscard]] const std::vector<BoardBox>& boards() const { return m_boards; }
     [[nodiscard]] const std::vector<BusStop>& bus() const { return m_bus; }
     // The board at a point of the widget, or -1.
@@ -138,6 +153,9 @@ Q_SIGNALS:
     void boardMoved(const std::string& id, double x, double y);
     // A board turned by degrees (counter-clockwise, seen as shown), or to an angle.
     void boardRotated(const std::string& id, double degrees, bool relative);
+    // The corners of a connection of the bus changed (connection: from stop `connection` to the
+    // next), as points of the picture.
+    void routeChanged(int connection, const QPolygonF& corners);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -162,6 +180,13 @@ private:
     std::vector<BusStop> m_bus;
     std::vector<Area> m_areas;
     QRectF m_sideView;
+    double m_markerScale = 1.0;
+    std::vector<QPolygonF> m_route;
+    // A corner being dragged: its connection and index; one made by this drag goes again when
+    // the mouse did not move.
+    int m_routeConnection = -1;
+    int m_routeCorner = -1;
+    bool m_routeMade = false;
     int m_draggingBoard = -1;
     QPointF m_dragFrom;
     // A board turned by a corner: its outline on the widget when grabbed, the pointer's angle
@@ -214,6 +239,9 @@ public:
     // at a point of the picture; nothing beside the areas.
     [[nodiscard]] QPointF areaPoint(model::BoardMount area, double x, double y) const;
     [[nodiscard]] std::optional<std::pair<model::BoardMount, QPointF>> areaAt(const QPointF& point) const;
+    // Stores the bus cable's corners between a stop and the next (model::busRoute()), as points
+    // of the picture; none: straight again.
+    void setBusRoute(int connection, const QPolygonF& corners);
     // Turns a placed board or bus master by degrees (counter-clockwise as seen), or to an angle.
     void turnBoard(const std::string& id, double degrees, bool relative);
     // The notes on the RS485 bus below the list, with the boards shown.
@@ -246,6 +274,9 @@ private:
     void fill();
     // The boards and the bus, seen from below, after fill() has chosen the picture.
     void fillBoards(const std::string& selected);
+    // Millimetres as Boards shows them (from the top left of the view) on the picture, and back.
+    [[nodiscard]] QPointF shownToPicture(double x, double y) const;
+    [[nodiscard]] QPointF pictureToShown(const QPointF& point) const;
     // A point of the picture shown under Boards as a point of the playfield's picture.
     [[nodiscard]] QPointF playfieldPicturePoint(const QPointF& point) const;
     // A picture's name in the list: the playfield pictures by whose they are.
@@ -285,8 +316,14 @@ private:
         QRectF playfield;
         QRectF cabinet;
         QRectF backbox;
+        // The picture's scale and size in pixels.
+        double pxPerMm = 1;
+        double width = 1;
+        double height = 1;
     };
     BoardsLayout m_layout;
+    // The stops of the bus as drawn, by ID (the master: the machine's), for its corners.
+    std::vector<std::string> m_busIds;
     int m_cornerStep = -1;
     wizard::Corners m_newCorners;
     QLabel* m_cornerNote = nullptr;

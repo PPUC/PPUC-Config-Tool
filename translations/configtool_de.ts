@@ -3925,16 +3925,36 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Noch kein Bild des Spielfelds: Füge eines hinzu (einen Lageplan aus der Anleitung, ein Foto). Positionen bleiben auch ohne Bild erhalten.</translation>
     </message>
     <message>
+        <source>Seen from the side:</source>
+        <translation>Von der Seite:</translation>
+    </message>
+    <message>
         <source>front</source>
         <translation>vorn</translation>
     </message>
     <message>
         <source>cabinet bottom</source>
-        <translation>Cabinet unten</translation>
+        <translation type="vanished">Cabinet unten</translation>
     </message>
     <message>
         <source>backbox</source>
-        <translation>Backbox</translation>
+        <translation type="vanished">Backbox</translation>
+    </message>
+    <message>
+        <source>cabinet bottom (bold)</source>
+        <translation>Cabinet unten (fett)</translation>
+    </message>
+    <message>
+        <source>backbox (bold)</source>
+        <translation>Backbox (fett)</translation>
+    </message>
+    <message>
+        <source>Remove Corner</source>
+        <translation>Ecke entfernen</translation>
+    </message>
+    <message>
+        <source>Straight Line Here</source>
+        <translation>Hier gerade Linie</translation>
     </message>
     <message>
         <source>Turn Left (90°)</source>
@@ -4145,11 +4165,11 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>back</source>
-        <translation>hinten</translation>
+        <translation type="vanished">hinten</translation>
     </message>
     <message>
         <source>front (coin door)</source>
-        <translation>vorn (Münztür)</translation>
+        <translation type="vanished">vorn (Münztür)</translation>
     </message>
     <message>
         <source>Backbox</source>
@@ -4157,11 +4177,11 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>top</source>
-        <translation>oben</translation>
+        <translation type="vanished">oben</translation>
     </message>
     <message>
         <source>bottom</source>
-        <translation>unten</translation>
+        <translation type="vanished">unten</translation>
     </message>
     <message>
         <source>under the playfield</source>
@@ -4250,6 +4270,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>PPUC/CPU</source>
         <translation>PPUC/CPU</translation>
+    </message>
+    <message>
+        <source>seen from above, the back at the top</source>
+        <translation>von oben gesehen, hinten oben</translation>
+    </message>
+    <message>
+        <source>front, coin door</source>
+        <translation>vorn, Münztür</translation>
+    </message>
+    <message>
+        <source>its back wall, seen from the front</source>
+        <translation>ihre Rückwand, von vorn gesehen</translation>
     </message>
     <message>
         <source>USB-RS485 adapter</source>
@@ -6817,6 +6849,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Place %1</source>
         <translation>%1 platzieren</translation>
+    </message>
+    <message>
+        <source>Lay the RS485 bus</source>
+        <translation>RS485-Bus verlegen</translation>
     </message>
     <message>
         <source>Set where the boards are built in</source>

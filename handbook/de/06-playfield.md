@@ -116,9 +116,10 @@ Größe gezeichnet.
 
 Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
 
-- **Cabinet unten:** der Boden des Gehäuses von oben, hinten oben und die Münztür unten.
+- **Cabinet unten:** der Boden des Gehäuses von oben, in seinen Wänden, hinten oben und die
+  Münztür unten.
 - **Backbox:** ihre Rückwand von vorn.
-- **Die Seitenansicht** darunter zeigt, wo beide in der Maschine liegen.
+- **Die Seitenansicht** unter der Backbox zeigt, wo beide in der Maschine liegen.
 
 - **Kein Artwork von unten:** das Holz mit seinen Löchern und Inserts, so wie es unter dem
   Spielfeld aussieht. `Aus VPX-Tisch` übernimmt es mit dem Bild. `Unterseite zeichnen` nimmt es
@@ -158,6 +159,12 @@ Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
 - **Der RS485-Bus** ist vom Bus-Master durch die Boards gezogen, in der Reihenfolge ihres `Platz
   am RS485-Bus`, jedes an seinem Platz in seinem Bereich.
   - Ein Board oder Master, der noch nicht platziert ist, steht als Schild in seinem Bereich.
+  - **Das Kabel legen:** die Linie ziehen, um dort eine Ecke zu machen; eine Ecke ziehen, um
+    sie zu verschieben. Ein Doppelklick auf eine Ecke, oder rechtsklicken, `Ecke entfernen`,
+    nimmt sie weg; `Hier gerade Linie` nimmt alle Ecken einer Verbindung weg. Ohne Ecken läuft
+    das Kabel gerade von Station zu Station.
+  - Die Ecken gehören zur Verbindung zwischen zwei Stationen; ändert sich die Reihenfolge am
+    Bus, beginnt eine neue Verbindung gerade.
   - Das letzte Board sagt, welcher Jumper den Bus abschließt.
   - Unter der Liste sagt das Tool, was auf jedem Board zu setzen ist ([Verkabelung](05-wiring.md)).
 

@@ -1400,6 +1400,15 @@ void testPlayfieldBoards()
            "from below, plywood instead of the playfield's art");
     expect(canvas->mirrored() && canvas->toWidget(0.25, 0.5).x() > canvas->toWidget(0.75, 0.5).x(),
            "seen from below, left and right change sides");
+    {
+        // The markers an insert's size on the playfield, however wide the cabinet beside it.
+        canvas->resize(3000, 1500);
+        const double across = std::abs(canvas->toWidget(page->areaPoint(model::BoardMount::Playfield, 0, 0.5).x(), 0.5).x() -
+                                       canvas->toWidget(page->areaPoint(model::BoardMount::Playfield, 1, 0.5).x(), 0.5).x());
+        expect(across * 0.012 > 4.5 && std::abs(canvas->dotRadius() - across * 0.012) < 0.5,
+               "markers by the playfield's width, not the picture's: " + std::to_string(canvas->dotRadius()));
+        canvas->resize(400, 800);
+    }
     expect(page->devices()->topLevelItemCount() == 3 && !page->busNotes()->isHidden() && page->busNotes()->text().contains(QLatin1String("terminates the start")),
            "the bus master and both real boards listed, with the bus's notes");
     expect(canvas->areas().size() == 2 && canvas->toWidget(canvas->areas()[0].rect.center().x(), 0.5).x() >
@@ -1431,6 +1440,52 @@ void testPlayfieldBoards()
                !canvas->bus()[2].placed &&
                canvas->areas()[0].rect.contains(canvas->bus()[2].at),
            "the bus: the adapter, the board below, the cabinet's board not placed yet in the cabinet");
+
+    // The bus cable laid with corners: the line dragged makes one, the corner dragged moves,
+    // a double-click takes it away; a click on the line places nothing.
+    {
+        const std::string master = window.game()->game().id;
+        auto mouse = [&](QEvent::Type type, const QPointF& at, Qt::MouseButton button, Qt::MouseButtons buttons) {
+            QMouseEvent event(type, at, canvas->mapToGlobal(at), button, buttons, Qt::NoModifier);
+            QCoreApplication::sendEvent(canvas, &event);
+        };
+        const QPointF a = canvas->toWidget(canvas->bus()[0].at.x(), canvas->bus()[0].at.y());
+        const QPointF b = canvas->toWidget(canvas->bus()[1].at.x(), canvas->bus()[1].at.y());
+        const QPointF middle = (a + b) / 2;
+        expect(canvas->routeLineAt(middle) && canvas->routeLineAt(middle)->first == 0 && !canvas->routeCornerAt(middle),
+               "the line between the master and the first board");
+        const std::optional<model::UndersidePlacement> before = model::undersidePlacement(*window.game()->find(playfield));
+        mouse(QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+        mouse(QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
+        settle();
+        expect(!window.game()->game().fields.find("rs485")->find("route") &&
+                   std::abs(model::undersidePlacement(*window.game()->find(playfield))->x - before->x) < 1e-9,
+               "a click on the line: no corner, nothing placed");
+        const QPointF bent = middle + QPointF(40, 0);
+        mouse(QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+        mouse(QEvent::MouseMove, bent, Qt::NoButton, Qt::LeftButton);
+        mouse(QEvent::MouseButtonRelease, bent, Qt::LeftButton, Qt::NoButton);
+        settle();
+        std::vector<std::pair<double, double>> corners = model::busRoute(*window.game(), master, playfield);
+        expect(corners.size() == 1 && canvas->route().size() == 2 && canvas->route()[0].size() == 1,
+               "a corner made by dragging the line, kept by the machine");
+        QPointF corner = canvas->toWidget(canvas->route()[0][0].x(), canvas->route()[0][0].y());
+        expect(std::hypot(corner.x() - bent.x(), corner.y() - bent.y()) < 1.5, "where it was let go");
+        const QPointF moved = bent + QPointF(0, 30);
+        mouse(QEvent::MouseButtonPress, corner, Qt::LeftButton, Qt::LeftButton);
+        mouse(QEvent::MouseMove, moved, Qt::NoButton, Qt::LeftButton);
+        mouse(QEvent::MouseButtonRelease, moved, Qt::LeftButton, Qt::NoButton);
+        settle();
+        corner = canvas->toWidget(canvas->route()[0][0].x(), canvas->route()[0][0].y());
+        expect(model::busRoute(*window.game(), master, playfield).size() == 1 &&
+                   std::hypot(corner.x() - moved.x(), corner.y() - moved.y()) < 1.5,
+               "the corner dragged elsewhere");
+        mouse(QEvent::MouseButtonDblClick, corner, Qt::LeftButton, Qt::LeftButton);
+        settle();
+        expect(model::busRoute(*window.game(), master, playfield).empty() &&
+                   !window.game()->game().fields.find("rs485")->find("route") && canvas->route()[0].isEmpty(),
+               "a double-click takes it away: straight again");
+    }
 
     // Turned, and dragged with the mouse.
     page->turnBoard(playfield, 90, true);

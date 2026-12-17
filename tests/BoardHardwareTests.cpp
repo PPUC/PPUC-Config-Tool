@@ -225,6 +225,22 @@ void testAreas()
     expect(model::masterMount(game) == model::MasterMount::Outside &&
                model::masterArea(game) == model::BoardMount::Unknown,
            "a USB adapter at a PC: outside every area");
+    // The bus cable's corners between two stops.
+    expect(model::busRoute(game, "a", "b").empty() && !model::withBusRoute(game, "a", "b", {}),
+           "a straight bus without corners");
+    std::optional<Value> route = model::withBusRoute(game, "a", "b", {{10.04, 20}, {30, 40.26}});
+    expect(route && route->items().size() == 1, "corners between two stops");
+    game.game().fields.find("rs485")->set("route", *route);
+    route = model::withBusRoute(game, "b", "c", {{1, 2}});
+    game.game().fields.find("rs485")->set("route", *route);
+    const auto corners = model::busRoute(game, "a", "b");
+    expect(corners.size() == 2 && near(corners[0].first, 10) && near(corners[1].second, 40.3) &&
+               model::busRoute(game, "b", "c").size() == 1 && model::busRoute(game, "b", "a").empty(),
+           "read back by their stops, in tenths of a millimetre, one way");
+    route = model::withBusRoute(game, "a", "b", {});
+    expect(route && route->items().size() == 1, "taken away, the other connection stays");
+    game.game().fields.find("rs485")->set("route", *route);
+    expect(!model::withBusRoute(game, "b", "c", {}), "the last taken away: no field");
     expect(near(model::masterSizeMm(model::BusMaster::Cpu).first, 100) &&
                near(model::masterSizeMm(model::BusMaster::Usb).second, 25),
            "the master's box");
@@ -251,6 +267,7 @@ void testNotInTheGameFolder()
     setMaster(game, "usb", "termination");
     game.game().fields.find("rs485")->set("masterMount", Value::plain("backbox"));
     game.game().fields.find("rs485")->set("masterPlace", model::undersideValue({0.5, 0.5, 0}));
+    game.game().fields.find("rs485")->set("route", *model::withBusRoute(game, "x", "y", {{1, 2}}));
     Value cabinetFields = Value::map();
     cabinetFields.set("width", Value::integer(600));
     game.game().fields.set("cabinetSize", std::move(cabinetFields));

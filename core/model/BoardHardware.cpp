@@ -291,6 +291,67 @@ std::pair<double, double> masterSizeMm(BusMaster master)
     return master == BusMaster::Usb ? std::pair{60.0, 25.0} : std::pair{100.0, 70.0};
 }
 
+std::vector<std::pair<double, double>> busRoute(const Game& game, const std::string& from,
+                                                const std::string& to)
+{
+    std::vector<std::pair<double, double>> corners;
+    const Value* route = fieldAt(game.game().fields, "rs485.route");
+    if (!route || !route->isList()) {
+        return corners;
+    }
+    for (const Value& entry : route->items()) {
+        const Value* a = entry.find("from");
+        const Value* b = entry.find("to");
+        const Value* points = entry.find("points");
+        if (!a || !b || a->text() != from || b->text() != to || !points || !points->isList()) {
+            continue;
+        }
+        for (const Value& point : points->items()) {
+            const std::optional<double> x = numberAt(point, "x");
+            const std::optional<double> y = numberAt(point, "y");
+            if (x && y) {
+                corners.emplace_back(*x, *y);
+            }
+        }
+        break;
+    }
+    return corners;
+}
+
+std::optional<Value> withBusRoute(const Game& game, const std::string& from, const std::string& to,
+                                  const std::vector<std::pair<double, double>>& corners)
+{
+    Value route = Value::list();
+    if (const Value* was = fieldAt(game.game().fields, "rs485.route"); was && was->isList()) {
+        for (const Value& entry : was->items()) {
+            const Value* a = entry.find("from");
+            const Value* b = entry.find("to");
+            if (a && b && a->text() == from && b->text() == to) {
+                continue;
+            }
+            route.push(entry);
+        }
+    }
+    if (!corners.empty()) {
+        Value entry = Value::map();
+        entry.set("from", Value::string(from));
+        entry.set("to", Value::string(to));
+        Value points = Value::list();
+        for (const auto& [x, y] : corners) {
+            Value point = Value::map();
+            point.set("x", Value::plain(number(std::round(x * 10) / 10)));
+            point.set("y", Value::plain(number(std::round(y * 10) / 10)));
+            points.push(std::move(point));
+        }
+        entry.set("points", std::move(points));
+        route.push(std::move(entry));
+    }
+    if (route.items().empty()) {
+        return std::nullopt;
+    }
+    return route;
+}
+
 std::vector<const Component*> busChain(const Game& game)
 {
     std::vector<const Component*> chain;

@@ -187,7 +187,7 @@ int PlayfieldCanvas::dotAt(const QPointF& point) const
 double PlayfieldCanvas::dotRadius() const
 {
     // About an insert's size: a playfield is some 20 inches wide, an insert one to two.
-    return std::clamp(pictureRect().width() * 0.012, 4.0, 40.0);
+    return std::clamp(pictureRect().width() * m_markerScale * 0.012, 4.0, 40.0);
 }
 
 void PlayfieldCanvas::setGrid(bool shown, const wizard::Corners& corners)
@@ -342,6 +342,68 @@ void PlayfieldCanvas::setBoards(std::vector<BoardBox> boards, std::vector<BusSto
     update();
 }
 
+void PlayfieldCanvas::setMarkerScale(double widthFraction)
+{
+    m_markerScale = widthFraction > 0 ? widthFraction : 1.0;
+    update();
+}
+
+void PlayfieldCanvas::setRoute(std::vector<QPolygonF> route)
+{
+    m_route = std::move(route);
+    m_routeConnection = -1;
+    m_routeCorner = -1;
+    update();
+}
+
+namespace {
+
+double distanceToSegment(const QPointF& p, const QPointF& a, const QPointF& b)
+{
+    const QPointF ab = b - a;
+    const double length = ab.x() * ab.x() + ab.y() * ab.y();
+    const double t = length > 0 ? std::clamp(QPointF::dotProduct(p - a, ab) / length, 0.0, 1.0) : 0.0;
+    const QPointF nearest = a + t * ab;
+    return std::hypot(p.x() - nearest.x(), p.y() - nearest.y());
+}
+
+} // namespace
+
+std::optional<std::pair<int, int>> PlayfieldCanvas::routeCornerAt(const QPointF& point) const
+{
+    const double reach = std::max(7.0, dotRadius() * 0.6);
+    for (int c = 0; c < static_cast<int>(m_route.size()); ++c) {
+        const QPolygonF& corners = m_route[static_cast<std::size_t>(c)];
+        for (int i = static_cast<int>(corners.size()) - 1; i >= 0; --i) {
+            const QPointF at = toWidget(corners[i].x(), corners[i].y());
+            if (std::hypot(point.x() - at.x(), point.y() - at.y()) <= reach) {
+                return std::pair{c, i};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::pair<int, int>> PlayfieldCanvas::routeLineAt(const QPointF& point) const
+{
+    for (int c = 0; c + 1 < static_cast<int>(m_bus.size()); ++c) {
+        QPolygonF path;
+        path << toWidget(m_bus[static_cast<std::size_t>(c)].at.x(), m_bus[static_cast<std::size_t>(c)].at.y());
+        if (c < static_cast<int>(m_route.size())) {
+            for (const QPointF& corner : m_route[static_cast<std::size_t>(c)]) {
+                path << toWidget(corner.x(), corner.y());
+            }
+        }
+        path << toWidget(m_bus[static_cast<std::size_t>(c) + 1].at.x(), m_bus[static_cast<std::size_t>(c) + 1].at.y());
+        for (int k = 0; k + 1 < path.size(); ++k) {
+            if (distanceToSegment(point, path[k], path[k + 1]) <= 6) {
+                return std::pair{c, k};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 void PlayfieldCanvas::setAreas(std::vector<Area> areas, const QRectF& sideView)
 {
     m_areas = std::move(areas);
@@ -360,39 +422,74 @@ void PlayfieldCanvas::paintAreas(QPainter& painter)
         return QRectF(toWidget(rect.left(), rect.top()), toWidget(rect.right(), rect.bottom())).normalized();
     };
     QFont font = painter.font();
-    font.setPixelSize(std::clamp(static_cast<int>(dotRadius() * 1.5), 10, 24));
+    font.setPixelSize(std::clamp(static_cast<int>(dotRadius() * 1.6), 11, 26));
     font.setBold(true);
     QFont small = font;
     small.setBold(false);
-    small.setPixelSize(std::max(9, font.pixelSize() * 3 / 4));
+    small.setPixelSize(std::max(10, font.pixelSize() * 3 / 4));
+    const double line = QFontMetricsF(font).height();
+    const double smallLine = QFontMetricsF(small).height();
+    const QColor wood(0x6a, 0x48, 0x2a);
+    const QColor floor(0xc8, 0xa8, 0x78);
+    const QColor ink(0x3a, 0x28, 0x18);
     for (const Area& area : m_areas) {
-        const QRectF rect = onWidget(area.rect);
-        painter.setPen(QPen(QColor(0x50, 0x38, 0x20), 3));
-        painter.setBrush(QColor(0xc8, 0xa8, 0x78));
-        painter.drawRect(rect);
+        const QRectF inside = onWidget(area.rect);
+        // The walls around it, as a box seen from above or from the front.
+        const double wall = std::max(5.0, inside.width() * 0.035);
+        const QRectF outside = inside.adjusted(-wall, -wall, wall, wall);
+        painter.setPen(QPen(QColor(0x20, 0x14, 0x0a), 1.5));
+        painter.setBrush(wood);
+        painter.drawRect(outside);
+        painter.setBrush(floor);
+        painter.setPen(Qt::NoPen);
+        painter.drawRect(inside);
+        if (area.cabinet) {
+            // The legs' brackets at the corners, the coin door in the front wall.
+            painter.setPen(QPen(QColor(0x20, 0x14, 0x0a), 1.5));
+            painter.setBrush(QColor(0x90, 0x90, 0x98));
+            const double leg = wall * 1.6;
+            for (const QPointF& corner : {outside.topLeft(), outside.topRight(), outside.bottomLeft(),
+                                          outside.bottomRight()}) {
+                painter.drawRect(QRectF(corner - QPointF(leg / 2, leg / 2), QSizeF(leg, leg)));
+            }
+            const QRectF door(inside.center().x() - inside.width() * 0.18, outside.bottom() - wall * 1.4,
+                              inside.width() * 0.36, wall * 1.8);
+            painter.setBrush(QColor(0x30, 0x30, 0x34));
+            painter.drawRect(door);
+            painter.setPen(QPen(QColor(0xd0, 0xb0, 0x40), 2));
+            painter.drawLine(QPointF(door.center().x() - door.width() * 0.15, door.center().y()),
+                             QPointF(door.center().x() + door.width() * 0.15, door.center().y()));
+        }
+        // Its name inside at the top, what is at its top and bottom edge in small letters.
         painter.setFont(font);
-        const double line = QFontMetricsF(font).height();
-        painter.setPen(Qt::white);
-        painter.drawText(QRectF(rect.left(), rect.top() - line * 1.4, rect.width(), line * 1.3),
-                         Qt::AlignLeft | Qt::AlignBottom, area.title);
+        painter.setPen(ink);
+        painter.drawText(QRectF(inside.left() + 6, inside.top() + 4, inside.width() - 12, line),
+                         Qt::AlignLeft | Qt::AlignTop, area.title);
         painter.setFont(small);
-        painter.setPen(QColor(0x40, 0x30, 0x20));
-        const double smallLine = QFontMetricsF(small).height();
-        painter.drawText(QRectF(rect.left(), rect.top() + 2, rect.width(), smallLine),
-                         Qt::AlignHCenter | Qt::AlignTop, area.top);
-        painter.drawText(QRectF(rect.left(), rect.bottom() - smallLine - 2, rect.width(), smallLine),
-                         Qt::AlignHCenter | Qt::AlignBottom, area.bottom);
+        if (!area.top.isEmpty()) {
+            painter.drawText(QRectF(inside.left() + 6, inside.top() + 4 + line, inside.width() - 12, smallLine * 3),
+                             Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, area.top);
+        }
+        if (!area.bottom.isEmpty()) {
+            painter.drawText(QRectF(inside.left(), inside.bottom() - smallLine - 4, inside.width(), smallLine),
+                             Qt::AlignHCenter | Qt::AlignBottom, area.bottom);
+        }
     }
     if (!m_sideView.isEmpty()) {
-        // The cabinet from the side, the front on the left: its bottom and the backbox's back
-        // wall, where the areas above are, drawn bold. Some 131 cm long, 41 cm high at the front
-        // and 60 at the back, the backbox 71 cm high and some 27 deep, on legs.
+        // The machine from the side, the front on the left: the cabinet's bottom and the
+        // backbox's back wall, the areas above, drawn bold. Some 131 cm long, 41 cm high at the
+        // front and 60 at the back, the backbox 71 cm high and some 27 deep, on legs.
         const QRectF box = onWidget(m_sideView);
+        painter.setFont(small);
+        painter.setPen(QColor(0xd0, 0xd0, 0xd0));
+        painter.drawText(QRectF(box.left(), box.top(), box.width(), smallLine), Qt::AlignLeft | Qt::AlignTop,
+                         tr("Seen from the side:"));
+        const QRectF drawing = box.adjusted(smallLine * 3, smallLine * 1.5, 0, -smallLine * 2);
         const double unitsWide = 140;
-        const double unitsHigh = 175;
-        const double scale = std::min(box.width() / unitsWide, box.height() / unitsHigh);
-        const QPointF origin(box.center().x() - unitsWide * scale / 2,
-                             box.center().y() + unitsHigh * scale / 2 - 6);
+        const double unitsHigh = 165;
+        const double scale = std::min(drawing.width() / unitsWide, drawing.height() / unitsHigh);
+        const QPointF origin(drawing.center().x() - unitsWide * scale / 2,
+                             drawing.center().y() + unitsHigh * scale / 2);
         auto at = [&](double x, double y) { return QPointF(origin.x() + (x + 4) * scale, origin.y() - y * scale); };
         const double legs = 30;
         painter.setBrush(Qt::NoBrush);
@@ -403,18 +500,18 @@ void PlayfieldCanvas::paintAreas(QPainter& painter)
         painter.drawPolygon(head, 4);
         painter.drawLine(at(6, legs), at(6, 0));
         painter.drawLine(at(125, legs), at(125, 0));
-        painter.setPen(QPen(QColor(0xc8, 0xa8, 0x78), 6, Qt::SolidLine, Qt::RoundCap));
-        painter.drawLine(at(1, legs + 2), at(130, legs + 2));
-        painter.drawLine(at(129, legs + 62), at(129, legs + 129));
-        painter.setFont(small);
+        painter.setPen(QPen(floor, 6, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLine(at(2, legs + 2), at(129, legs + 2));
+        painter.drawLine(at(128.5, legs + 63), at(128.5, legs + 128));
         painter.setPen(QColor(0xd0, 0xd0, 0xd0));
-        const double smallLine = QFontMetricsF(small).height();
-        painter.drawText(QRectF(at(0, legs + 41).x(), at(0, legs + 41).y() - smallLine * 1.2, 60 * scale, smallLine),
-                         Qt::AlignLeft, tr("front"));
-        painter.drawText(QRectF(at(40, legs).x(), at(40, legs).y() + 2, 90 * scale, smallLine),
-                         Qt::AlignHCenter | Qt::AlignTop, tr("cabinet bottom"));
-        painter.drawText(QRectF(at(0, legs + 131).x(), at(0, legs + 131).y(), 100 * scale, smallLine * 2),
-                         Qt::AlignRight | Qt::AlignTop, tr("backbox"));
+        // Beside what they name, never clipped.
+        const int free = Qt::TextDontClip;
+        painter.drawText(QRectF(at(-3, legs + 20).x() - 1, at(-3, legs + 20).y() - smallLine / 2, 1, smallLine),
+                         Qt::AlignRight | Qt::AlignVCenter | free, tr("front"));
+        painter.drawText(QRectF(at(65, 0).x(), at(65, 0).y() + 2, 1, smallLine),
+                         Qt::AlignHCenter | Qt::AlignTop | free, tr("cabinet bottom (bold)"));
+        painter.drawText(QRectF(at(100, legs + 110).x(), at(100, legs + 110).y(), 1, smallLine),
+                         Qt::AlignRight | Qt::AlignTop | free, tr("backbox (bold)"));
     }
     painter.restore();
 }
@@ -491,15 +588,28 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
     const QFontMetricsF metrics(font);
 
     // The bus first, below the boards: a line through its stops in the cable's order.
+    // With the corners the cable was laid with.
     QPolygonF line;
-    for (const BusStop& stop : m_bus) {
-        line << toWidget(stop.at.x(), stop.at.y());
+    QPolygonF corners;
+    for (std::size_t i = 0; i < m_bus.size(); ++i) {
+        line << toWidget(m_bus[i].at.x(), m_bus[i].at.y());
+        if (i + 1 < m_bus.size() && i < m_route.size()) {
+            for (const QPointF& corner : m_route[i]) {
+                line << toWidget(corner.x(), corner.y());
+                corners << line.back();
+            }
+        }
     }
     if (line.size() > 1) {
         painter.setPen(QPen(QColor(0, 0, 0, 170), 6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter.drawPolyline(line);
         painter.setPen(QPen(QColor(0x30, 0xd0, 0xff), 3, Qt::DashLine, Qt::RoundCap, Qt::RoundJoin));
         painter.drawPolyline(line);
+    }
+    painter.setPen(QPen(QColor(0x10, 0x30, 0x40), 1.5));
+    painter.setBrush(QColor(0x30, 0xd0, 0xff));
+    for (const QPointF& corner : corners) {
+        painter.drawEllipse(corner, 4.5, 4.5);
     }
     for (const BusStop& stop : m_bus) {
         if (stop.placed) {
@@ -621,6 +731,17 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
     }
     m_dragging = dotAt(event->position());
     m_moved = false;
+    m_routeMade = false;
+    // A corner of the bus cable: dragged.
+    if (m_dragging < 0) {
+        if (const std::optional<std::pair<int, int>> corner = routeCornerAt(event->position())) {
+            m_routeConnection = corner->first;
+            m_routeCorner = corner->second;
+            m_turningBoard = -1;
+            m_draggingBoard = -1;
+            return;
+        }
+    }
     m_turningBoard = m_dragging < 0 ? boardCornerAt(event->position()) : -1;
     if (m_turningBoard >= 0) {
         // A corner: turns the board around its centre.
@@ -642,6 +763,16 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
     } else if (m_draggingBoard >= 0) {
         m_dragFrom = toPicture(event->position());
         Q_EMIT dotSelected(m_boards[static_cast<std::size_t>(m_draggingBoard)].id);
+    } else if (const std::optional<std::pair<int, int>> line = routeLineAt(event->position())) {
+        // The bus cable's line: a corner made where it is grabbed, dragged from there.
+        if (m_route.size() < m_bus.size() - 1) {
+            m_route.resize(m_bus.size() - 1);
+        }
+        QPolygonF& corners = m_route[static_cast<std::size_t>(line->first)];
+        corners.insert(line->second, toPicture(event->position()));
+        m_routeConnection = line->first;
+        m_routeCorner = line->second;
+        m_routeMade = true;
     } else if (pictureRect().contains(event->position())) {
         const QPointF at = toPicture(event->position());
         Q_EMIT placeRequested(at.x(), at.y());
@@ -651,6 +782,16 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
 void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
 {
     if (panMove(event)) {
+        return;
+    }
+    if (m_routeConnection >= 0 && m_routeConnection < static_cast<int>(m_route.size())) {
+        QPolygonF& corners = m_route[static_cast<std::size_t>(m_routeConnection)];
+        if (m_routeCorner >= 0 && m_routeCorner < corners.size()) {
+            setCursor(Qt::ClosedHandCursor);
+            corners[m_routeCorner] = toPicture(event->position());
+            m_moved = true;
+            update();
+        }
         return;
     }
     if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
@@ -697,9 +838,14 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
     if (m_dragging < 0 || m_dragging >= static_cast<int>(m_dots.size())) {
         // A hand over a dot or a board: it can be dragged; a turning arrow over a board's
         // corner.
-        if (dotAt(event->position()) < 0 && boardCornerAt(event->position()) >= 0) {
+        if (dotAt(event->position()) < 0 && boardCornerAt(event->position()) >= 0 &&
+            !routeCornerAt(event->position())) {
             static const QCursor turning = turnCursor();
             setCursor(turning);
+        } else if (dotAt(event->position()) < 0 && boardAt(event->position()) < 0 &&
+                   (routeCornerAt(event->position()) || routeLineAt(event->position()))) {
+            // The bus cable: grabbed, it gets a corner or moves one.
+            setCursor(Qt::SizeAllCursor);
         } else {
             setCursor(dotAt(event->position()) >= 0 || boardAt(event->position()) >= 0
                           ? Qt::OpenHandCursor
@@ -723,6 +869,25 @@ void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent* event)
     if (m_dragging >= 0 && m_moved) {
         const Dot& dot = m_dots[static_cast<std::size_t>(m_dragging)];
         Q_EMIT dotMoved(dot.id, dot.x, dot.y);
+    }
+    if (m_routeConnection >= 0 && m_routeConnection < static_cast<int>(m_route.size())) {
+        const int connection = m_routeConnection;
+        QPolygonF& corners = m_route[static_cast<std::size_t>(connection)];
+        if (!m_moved && m_routeMade && m_routeCorner >= 0 && m_routeCorner < corners.size()) {
+            // A click on the line, not a drag: no corner.
+            corners.remove(m_routeCorner);
+        }
+        const bool changed = m_moved;
+        m_routeConnection = -1;
+        m_routeCorner = -1;
+        m_routeMade = false;
+        m_moved = false;
+        m_dragging = -1;
+        if (changed) {
+            Q_EMIT routeChanged(connection, corners);
+        }
+        update();
+        return;
     }
     if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
         const std::string id = m_boards[static_cast<std::size_t>(m_turningBoard)].id;
@@ -750,6 +915,15 @@ void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent* event)
 
 void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
+    if (const std::optional<std::pair<int, int>> corner = routeCornerAt(event->position())) {
+        // A corner of the bus cable: taken away.
+        QPolygonF corners = m_route[static_cast<std::size_t>(corner->first)];
+        corners.remove(corner->second);
+        m_route[static_cast<std::size_t>(corner->first)] = corners;
+        Q_EMIT routeChanged(corner->first, corners);
+        update();
+        return;
+    }
     const int index = dotAt(event->position());
     if (index >= 0) {
         Q_EMIT openRequested(m_dots[static_cast<std::size_t>(index)].id);
@@ -761,6 +935,34 @@ void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 void PlayfieldCanvas::contextMenuEvent(QContextMenuEvent* event)
 {
     const int index = dotAt(event->pos());
+    const std::optional<std::pair<int, int>> corner = index < 0 ? routeCornerAt(event->pos()) : std::nullopt;
+    const std::optional<std::pair<int, int>> line =
+        index < 0 && !corner && boardAt(event->pos()) < 0 ? routeLineAt(event->pos()) : std::nullopt;
+    if (corner || line) {
+        // The bus cable: a corner taken away, or its connection straight again.
+        const int connection = corner ? corner->first : line->first;
+        const bool hasCorners = connection < static_cast<int>(m_route.size()) &&
+                                !m_route[static_cast<std::size_t>(connection)].isEmpty();
+        QMenu menu(this);
+        if (corner) {
+            const int at = corner->second;
+            menu.addAction(tr("Remove Corner"), this, [this, connection, at] {
+                QPolygonF corners = m_route[static_cast<std::size_t>(connection)];
+                corners.remove(at);
+                m_route[static_cast<std::size_t>(connection)] = corners;
+                Q_EMIT routeChanged(connection, corners);
+                update();
+            });
+        }
+        QAction* straight = menu.addAction(tr("Straight Line Here"), this, [this, connection] {
+            m_route[static_cast<std::size_t>(connection)].clear();
+            Q_EMIT routeChanged(connection, {});
+            update();
+        });
+        straight->setEnabled(hasCorners);
+        menu.exec(event->globalPos());
+        return;
+    }
     if (index < 0) {
         const int board = boardAt(event->pos());
         if (board < 0) {
@@ -1014,6 +1216,7 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     connect(m_canvas, &PlayfieldCanvas::boardMoved, this,
             [this](const std::string& id, double x, double y) { placeBoard(id, QPointF(x, y)); });
     connect(m_canvas, &PlayfieldCanvas::boardRotated, this, &PlayfieldPage::turnBoard);
+    connect(m_canvas, &PlayfieldCanvas::routeChanged, this, &PlayfieldPage::setBusRoute);
     connect(m_canvas, &PlayfieldCanvas::openRequested, this, [this](const std::string& id) {
         const std::vector<std::string> ids = members(id);
         if (!ids.empty()) {
@@ -1187,6 +1390,8 @@ void PlayfieldPage::fill()
     m_canvas->setMirrored(false);
     m_canvas->setBoards({}, {});
     m_canvas->setAreas({});
+    m_canvas->setRoute({});
+    m_canvas->setMarkerScale(1.0);
     m_layout = {};
     m_busNotes->hide();
     m_undersideButton->hide();
@@ -1628,16 +1833,20 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     const model::AreaSize backbox = model::areaSize(*m_game, model::BoardMount::Backbox);
     const double pxPerMm = underside.height() / field.heightMm;
     const double gap = 90 * pxPerMm;
-    const double title = 80 * pxPerMm;
+    // Room for the walls drawn around the areas, and below the cabinet for its coin door and a
+    // bus master outside the machine.
+    const double title = 40 * pxPerMm;
+    const double below = 170 * pxPerMm;
     const double cabinetW = cabinet.widthMm * pxPerMm;
     const double cabinetH = cabinet.heightMm * pxPerMm;
     const double backboxW = backbox.widthMm * pxPerMm;
     const double backboxH = backbox.heightMm * pxPerMm;
-    const double sideW = std::max(backboxW, 500 * pxPerMm);
-    const double sideH = sideW * 1.2;
-    const double besideW = gap + cabinetW + gap + sideW + gap;
+    // The side view below the backbox, as tall as the cabinet's bottom leaves room for.
+    const double sideW = backboxW;
+    const double sideH = std::max(cabinetH - backboxH - gap, 350 * pxPerMm);
+    const double besideW = gap + cabinetW + gap + backboxW + gap;
     const double totalW = besideW + underside.width();
-    const double totalH = std::max({static_cast<double>(underside.height()), title + cabinetH + gap,
+    const double totalH = std::max({static_cast<double>(underside.height()), title + cabinetH + below,
                                     title + backboxH + gap + sideH + gap});
     QPixmap composed(static_cast<int>(std::ceil(totalW)), static_cast<int>(std::ceil(totalH)));
     composed.fill(Qt::transparent);
@@ -1653,6 +1862,9 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         return QRectF((tw - x - w) / tw, y / th, w / tw, h / th);
     };
     m_layout.active = true;
+    m_layout.pxPerMm = pxPerMm;
+    m_layout.width = tw;
+    m_layout.height = th;
     m_layout.playfield = QRectF(besideW / tw, 0, underside.width() / tw, underside.height() / th);
     auto inComposed = [&](const wizard::Point& p) {
         return wizard::Point{(besideW + p.x * underside.width()) / tw, p.y * underside.height() / th};
@@ -1665,8 +1877,10 @@ void PlayfieldPage::fillBoards(const std::string& selected)
     const QRectF sideView = shownRect(shownLeft + cabinetW + gap, title + backboxH + gap, sideW, sideH);
     m_canvas->setPicture(composed, true);
     m_canvas->setGrid(m_gridBox->isChecked(), m_layout.corners);
-    m_canvas->setAreas({{m_layout.cabinet, tr("Cabinet bottom"), tr("back"), tr("front (coin door)")},
-                        {m_layout.backbox, tr("Backbox"), tr("top"), tr("bottom")}},
+    m_canvas->setMarkerScale(m_layout.playfield.width());
+    m_canvas->setAreas({{m_layout.cabinet, tr("Cabinet bottom"), tr("seen from above, the back at the top"),
+                         tr("front, coin door"), true},
+                        {m_layout.backbox, tr("Backbox"), tr("its back wall, seen from the front"), QString(), false}},
                        sideView);
 
     const std::vector<const Component*> chain = model::busChain(*m_game);
@@ -1811,7 +2025,7 @@ void PlayfieldPage::fillBoards(const std::string& selected)
         if (masterPlaced) {
             stops.push_back({m_game->game().id, areaPoint(masterArea, masterAt->x, masterAt->y), masterName, true});
         } else if (masterMount == model::MasterMount::Outside) {
-            stops.push_back({m_game->game().id, areaPoint(model::BoardMount::Cabinet, 0.5, -0.07),
+            stops.push_back({m_game->game().id, areaPoint(model::BoardMount::Cabinet, 0.5, -0.1),
                              tr("%1 (at the PC)").arg(masterName), false});
         } else {
             stops.push_back({m_game->game().id,
@@ -1853,8 +2067,22 @@ void PlayfieldPage::fillBoards(const std::string& selected)
             dots.push_back(std::move(dot));
         }
     }
+    // The cable's corners between the stops, as laid here.
+    m_busIds.clear();
+    for (const PlayfieldCanvas::BusStop& stop : stops) {
+        m_busIds.push_back(stop.id);
+    }
+    std::vector<QPolygonF> route;
+    for (std::size_t i = 0; i + 1 < m_busIds.size(); ++i) {
+        QPolygonF corners;
+        for (const auto& [x, y] : model::busRoute(*m_game, m_busIds[i], m_busIds[i + 1])) {
+            corners << shownToPicture(x, y);
+        }
+        route.push_back(corners);
+    }
     m_canvas->setDots(std::move(dots));
     m_canvas->setBoards(std::move(boxes), std::move(stops));
+    m_canvas->setRoute(std::move(route));
 
     QStringList notes;
     if (!hasUnderside) {
@@ -1926,6 +2154,39 @@ std::optional<std::pair<model::BoardMount, QPointF>> PlayfieldPage::areaAt(const
     }
     return std::pair{model::BoardMount::Playfield,
                      QPointF(std::clamp(playfield->x, 0.0, 1.0), std::clamp(playfield->y, 0.0, 1.0))};
+}
+
+QPointF PlayfieldPage::shownToPicture(double x, double y) const
+{
+    // Millimetres as shown, from the top left; the picture is mirrored.
+    return {(m_layout.width - x * m_layout.pxPerMm) / m_layout.width, y * m_layout.pxPerMm / m_layout.height};
+}
+
+QPointF PlayfieldPage::pictureToShown(const QPointF& point) const
+{
+    return {(m_layout.width - point.x() * m_layout.width) / m_layout.pxPerMm,
+            point.y() * m_layout.height / m_layout.pxPerMm};
+}
+
+void PlayfieldPage::setBusRoute(int connection, const QPolygonF& corners)
+{
+    if (connection < 0 || connection + 1 >= static_cast<int>(m_busIds.size()) || !m_layout.active) {
+        return;
+    }
+    std::vector<std::pair<double, double>> points;
+    for (const QPointF& corner : corners) {
+        const QPointF shown = pictureToShown(corner);
+        points.emplace_back(shown.x(), shown.y());
+    }
+    const std::string& from = m_busIds[static_cast<std::size_t>(connection)];
+    const std::string& to = m_busIds[static_cast<std::size_t>(connection) + 1];
+    edit::Command command = edit::setField(*m_game, m_game->game().id, "rs485.route",
+                                           model::withBusRoute(*m_game, from, to, points));
+    static int laying = 0;
+    command.mergeKey = "rs485.route/" + std::to_string(++laying);
+    command.setLabel(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Lay the RS485 bus")));
+    emitEdit(std::move(command));
+    fill();
 }
 
 QPointF PlayfieldPage::playfieldPicturePoint(const QPointF& point) const

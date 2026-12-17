@@ -114,6 +114,18 @@ enum class MasterMount { Unknown, Playfield, Cabinet, Backbox, Outside };
 // USB-RS485 adapter some 60 by 25 mm.
 [[nodiscard]] std::pair<double, double> masterSizeMm(BusMaster master);
 
+// The bus cable's corners between two stops of the bus (the master: the machine's ID; a board:
+// its ID), as the user laid it under Boards, from below: points in millimetres as the view
+// shows them, from its top left (the playfield's left edge as seen from below). The machine's
+// project field rs485.route, a list of {from, to, points: [{x, y}]}; no corners: straight.
+[[nodiscard]] std::vector<std::pair<double, double>> busRoute(const Game& game, const std::string& from,
+                                                              const std::string& to);
+// rs485.route with the corners between the two stops replaced (none: the entry removed);
+// nothing when no entry is left.
+[[nodiscard]] std::optional<value::Value>
+withBusRoute(const Game& game, const std::string& from, const std::string& to,
+             const std::vector<std::pair<double, double>>& corners);
+
 // The boards on the bus in the cable's order: the real boards with a bus position.
 [[nodiscard]] std::vector<const Component*> busChain(const Game& game);
 

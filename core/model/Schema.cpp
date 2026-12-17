@@ -275,6 +275,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             shownWhen(authoring(on("wiring", choice("rs485.masterMount", {"playfield", "cabinet", "backbox", "outside"}, true))),
                       "rs485.master", {"cpu", "usb"}),
             custom(authoring({"rs485.masterPlace", T::Text})),
+            // The bus cable's corners as laid on the playfield page (model::busRoute()).
+            custom(authoring({"rs485.route", T::Text})),
             // The machine's VPX table, a path (relative to the project folder where it lies in
             // it), never the file: VPX tables stay out of git. A variant's own takes its place.
             custom(authoring(text("vpxTable"))),

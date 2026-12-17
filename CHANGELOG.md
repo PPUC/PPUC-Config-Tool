@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Boards, from below: the RS485 cable is laid with corners. Dragging the line makes one,
+  dragging a corner moves it, a double-click or `Remove Corner` takes it away. The corners are
+  the machine's project field rs485.route. The markers keep an insert's size beside the cabinet,
+  and the cabinet sketch shows its walls, legs and coin door.
+
 - The wiring as an exploded drawing: `File -> Wiring Diagram...` (and a button on the Wiring
   page) draws the bus and the power between the boards, then every board with each connector
   and what is wired to it, in the wires' colors. The switches share one common ground rail, the
