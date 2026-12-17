@@ -44,6 +44,8 @@
 #include "SlideEditor.h"
 #include "AddressSwitchView.h"
 #include "BoardPicture.h"
+#include "MainWindow.h"
+#include "VpxTableImport.h"
 #include "model/BoardHardware.h"
 #include "LedEffectPreview.h"
 #include "BlocklyEditor.h"
@@ -1430,6 +1432,7 @@ void ComponentEditor::rebuild()
     }
     addOtherFields();
     if (m_page == "machine" || (component->kind == ComponentKind::Variant && m_page.empty())) {
+        addVpxTable(*component);
         addHandbooks(*component);
     }
     if (component->kind == ComponentKind::Variant && m_page.empty() &&
@@ -2735,6 +2738,82 @@ void ComponentEditor::addKitAddons(const Component& variant)
     buttons->addStretch(1);
     layout->addLayout(buttons);
     m_layout->addWidget(box);
+}
+
+void ComponentEditor::addVpxTable(const Component& component)
+{
+    // The VPX table the playfield's pictures, positions and underside come from: a path, never
+    // the file. A variant's own takes the machine's place.
+    auto* box = new QGroupBox(tr("VPX Table"), m_content);
+    box->setObjectName(QStringLiteral("vpxTable"));
+    auto* layout = new QVBoxLayout(box);
+    const bool variant = component.kind == ComponentKind::Variant;
+    const std::string value = model::textField(component.fields, "vpxTable");
+    const std::optional<std::filesystem::path> path = tableFieldPath(component);
+    std::error_code code;
+    QString text;
+    if (value.empty()) {
+        const std::optional<std::filesystem::path> used = knownTable(*m_game, variant ? component.id : std::string());
+        text = used ? tr("None set; the playfield buttons use %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
+               : variant ? tr("None set: the machine's, if it has one.")
+                         : tr("None set: the playfield buttons ask for a table.");
+    } else if (!path || !std::filesystem::is_regular_file(*path, code)) {
+        text = tr("<b>Not found:</b> %1").arg(fromUtf8(value).toHtmlEscaped());
+    } else {
+        text = fromUtf8(value).toHtmlEscaped();
+    }
+    auto* shown = new QLabel(text, box);
+    shown->setObjectName(QStringLiteral("vpxTablePath"));
+    shown->setWordWrap(true);
+    shown->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(shown);
+    auto* note = new QLabel(variant ? tr("The variant's own table, in place of the machine's: for "
+                                         "its playfield picture, the positions and the underside.")
+                                    : tr("The table From VPX Table, Draw Underside and the other "
+                                         "playfield buttons take, without asking for a file. Only "
+                                         "its path is kept: the table itself stays out of the "
+                                         "project and git."),
+                            box);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    layout->addWidget(note);
+    auto* buttons = new QHBoxLayout;
+    auto* choose = new QPushButton(tr("Choose..."), box);
+    choose->setObjectName(QStringLiteral("chooseVpxTable"));
+    const std::string id = component.id;
+    connect(choose, &QPushButton::clicked, this, [this, id, path] {
+        const QString start = path ? fromUtf8(io::utf8FromPath(path->parent_path()))
+                                   : fromUtf8(io::utf8FromPath(MainWindow::currentProjectFolder().value_or(std::filesystem::path())));
+        const QString file = QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
+                                                          tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+        if (!file.isEmpty()) {
+            const QByteArray utf8 = file.toUtf8();
+            setVpxTable(id, io::pathFromUtf8(std::string(utf8.constData(), static_cast<std::size_t>(utf8.size()))));
+        }
+    });
+    buttons->addWidget(choose);
+    auto* clear = new QPushButton(tr("Clear"), box);
+    clear->setObjectName(QStringLiteral("clearVpxTable"));
+    clear->setEnabled(!value.empty());
+    connect(clear, &QPushButton::clicked, this, [this, id] { setVpxTable(id, std::nullopt); });
+    buttons->addWidget(clear);
+    buttons->addStretch(1);
+    layout->addLayout(buttons);
+    m_fields->addWidget(box);
+}
+
+void ComponentEditor::setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file)
+{
+    if (!m_game) {
+        return;
+    }
+    emitEdit(edit::setField(*m_game, id, "vpxTable",
+                            file ? std::optional<Value>(Value::string(tableFieldValue(*file))) : std::nullopt));
+    QTimer::singleShot(0, this, [this] {
+        if (!m_filling) {
+            rebuild();
+        }
+    });
 }
 
 void ComponentEditor::addHandbooks(const Component& component)

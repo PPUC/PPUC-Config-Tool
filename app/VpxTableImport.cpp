@@ -28,6 +28,7 @@
 #include <memory>
 
 #include "ComponentEditor.h"
+#include "MainWindow.h"
 #include "Run.h"
 #include "io/Utf8Path.h"
 #include "runtime/RuntimePart.h"
@@ -451,8 +452,50 @@ std::optional<vpx::UnpackedTable> readTableFile(QWidget* parent, const QString& 
     return table;
 }
 
+std::optional<std::filesystem::path> tableFieldPath(const model::Component& component)
+{
+    const std::string value = model::textField(component.fields, "vpxTable");
+    if (value.empty()) {
+        return std::nullopt;
+    }
+    std::filesystem::path path = io::pathFromUtf8(value);
+    if (path.is_relative()) {
+        const std::optional<std::filesystem::path> folder = MainWindow::currentProjectFolder();
+        if (!folder) {
+            return std::nullopt;
+        }
+        path = *folder / path;
+    }
+    return path;
+}
+
+std::string tableFieldValue(const std::filesystem::path& file)
+{
+    if (const std::optional<std::filesystem::path> folder = MainWindow::currentProjectFolder()) {
+        std::error_code code;
+        const std::filesystem::path base = std::filesystem::weakly_canonical(*folder, code);
+        const std::filesystem::path target = std::filesystem::weakly_canonical(file, code);
+        const std::filesystem::path relative = target.lexically_relative(base);
+        if (!code && !relative.empty() && *relative.begin() != "..") {
+            return io::utf8FromPath(relative.generic_string());
+        }
+    }
+    return io::utf8FromPath(file.generic_string());
+}
+
 std::optional<std::filesystem::path> knownTable(const model::Game& game, const std::string& variantId)
 {
+    auto onDisk = [](const std::optional<std::filesystem::path>& path) -> std::optional<std::filesystem::path> {
+        std::error_code code;
+        return path && std::filesystem::is_regular_file(*path, code) ? path : std::nullopt;
+    };
+    if (!variantId.empty()) {
+        if (const model::Component* variant = game.find(variantId)) {
+            if (std::optional<std::filesystem::path> own = onDisk(tableFieldPath(*variant))) {
+                return own;
+            }
+        }
+    }
     // A variant's table: <Table>.vpx at the top of its files, kept in its table folder.
     auto tableOf = [&game](const std::string& id) -> std::optional<std::filesystem::path> {
         const std::string prefix = runtime::variantFilesPrefix(id);
@@ -474,7 +517,15 @@ std::optional<std::filesystem::path> knownTable(const model::Game& game, const s
         return std::nullopt;
     };
     if (!variantId.empty()) {
-        return tableOf(variantId);
+        if (std::optional<std::filesystem::path> own = tableOf(variantId)) {
+            return own;
+        }
+    }
+    if (std::optional<std::filesystem::path> machine = onDisk(tableFieldPath(game.game()))) {
+        return machine;
+    }
+    if (!variantId.empty()) {
+        return std::nullopt;
     }
     // The machine's playfield: the table of a variant that shows it, one without a playfield
     // picture of its own.
@@ -492,10 +543,17 @@ std::optional<std::filesystem::path> knownTable(const model::Game& game, const s
 }
 
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
-                    QWidget* parent, const std::string& variantId, std::string* picture)
+                    QWidget* parent, const std::string& variantId, std::string* picture,
+                    const std::optional<std::filesystem::path>& known)
 {
     QString tableFile;
-    std::optional<vpx::UnpackedTable> table = chooseAndReadTable(parent, &tableFile);
+    std::optional<vpx::UnpackedTable> table;
+    if (known) {
+        tableFile = fromUtf8(io::utf8FromPath(*known));
+        table = readTableFile(parent, tableFile);
+    } else {
+        table = chooseAndReadTable(parent, &tableFile);
+    }
     if (!table) {
         return false;
     }

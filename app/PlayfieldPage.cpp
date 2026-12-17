@@ -8,6 +8,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QCheckBox>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -651,11 +652,13 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
         }
     });
     row->addWidget(add);
-    auto* fromTable = new QPushButton(tr("From VPX Table..."), this);
-    fromTable->setObjectName(QStringLiteral("playfieldFromVpx"));
-    fromTable->setToolTip(tr("The playfield picture and where the switches, lamps, flashers and "
-                             "coils are, from a finished Visual Pinball X table."));
-    connect(fromTable, &QPushButton::clicked, this, [this] {
+    // From the project's VPX table without asking (VpxTableImport.h, knownTable()); another one
+    // from the menu, or when there is none.
+    m_fromTableButton = new QToolButton(this);
+    m_fromTableButton->setObjectName(QStringLiteral("playfieldFromVpx"));
+    m_fromTableButton->setPopupMode(QToolButton::MenuButtonPopup);
+    m_fromTableButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    auto takeTable = [this](const std::optional<std::filesystem::path>& table) {
         importVpxTable(
             m_game,
             [this](edit::Command command) {
@@ -667,9 +670,15 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
                 }
                 emitEdit(std::move(command));
             },
-            this, m_variant);
-    });
-    row->addWidget(fromTable);
+            this, m_variant, nullptr, table);
+    };
+    connect(m_fromTableButton, &QToolButton::clicked, this,
+            [this, takeTable] { takeTable(knownTable(*m_game, m_variant)); });
+    auto* otherTableMenu = new QMenu(m_fromTableButton);
+    otherTableMenu->addAction(tr("Choose Another Table..."), this,
+                              [takeTable] { takeTable(std::nullopt); });
+    m_fromTableButton->setMenu(otherTableMenu);
+    row->addWidget(m_fromTableButton);
     auto* corners = new QPushButton(tr("Set Corners..."), this);
     corners->setObjectName(QStringLiteral("playfieldCorners"));
     corners->setToolTip(tr("Click the four corners of the playfield on the picture, so that "
@@ -677,32 +686,32 @@ PlayfieldPage::PlayfieldPage(const model::Game* game, std::function<void(edit::C
     connect(corners, &QPushButton::clicked, this, &PlayfieldPage::startSettingCorners);
     row->addWidget(corners);
     // From below, the plywood with its holes and inserts instead of the art.
-    m_undersideButton = new QPushButton(tr("Underside from VPX Table..."), this);
+    m_undersideButton = new QToolButton(this);
     m_undersideButton->setObjectName(QStringLiteral("playfieldUnderside"));
-    m_undersideButton->setToolTip(tr("The playfield from below, its holes and inserts without "
-                                     "the art, from a Visual Pinball X table. Nothing else of the "
-                                     "table is taken."));
+    m_undersideButton->setPopupMode(QToolButton::MenuButtonPopup);
+    m_undersideButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     m_undersideButton->hide();
-    connect(m_undersideButton, &QPushButton::clicked, this, [this] {
-        QString file;
-        if (const std::optional<vpx::UnpackedTable> table = chooseAndReadTable(this, &file)) {
+    auto drawUnderside = [this](const QString& file) {
+        std::optional<vpx::UnpackedTable> table;
+        if (file.isEmpty()) {
+            QString chosen;
+            table = chooseAndReadTable(this, &chosen);
+        } else {
+            table = readTableFile(this, file);
+        }
+        if (table) {
             if (const std::optional<std::string> png = undersidePng(*table)) {
                 setUnderside(*png);
             }
         }
-    });
+    };
+    connect(m_undersideButton, &QToolButton::clicked, this,
+            [this, drawUnderside] { drawUnderside(m_knownTable); });
+    auto* otherUndersideMenu = new QMenu(m_undersideButton);
+    otherUndersideMenu->addAction(tr("Choose Another Table..."), this,
+                                  [drawUnderside] { drawUnderside(QString()); });
+    m_undersideButton->setMenu(otherUndersideMenu);
     row->addWidget(m_undersideButton);
-    m_knownTableButton = new QPushButton(tr("Draw Underside"), this);
-    m_knownTableButton->setObjectName(QStringLiteral("playfieldUndersideKnown"));
-    m_knownTableButton->hide();
-    connect(m_knownTableButton, &QPushButton::clicked, this, [this] {
-        if (const std::optional<vpx::UnpackedTable> table = readTableFile(this, m_knownTable)) {
-            if (const std::optional<std::string> png = undersidePng(*table)) {
-                setUnderside(*png);
-            }
-        }
-    });
-    row->addWidget(m_knownTableButton);
     m_suggestButton = new QPushButton(tr("Take Likely Mounts"), this);
     m_suggestButton->setObjectName(QStringLiteral("playfieldSuggestMounts"));
     m_suggestButton->setToolTip(tr("Sets Built in on the boards built in nowhere yet as their "
@@ -924,6 +933,12 @@ void PlayfieldPage::usePicture(const std::string& path)
 
 void PlayfieldPage::fill()
 {
+    const std::optional<std::filesystem::path> table = knownTable(*m_game, m_variant);
+    m_fromTableButton->setText(table ? tr("From VPX Table") : tr("From VPX Table..."));
+    m_fromTableButton->setToolTip(
+        (table ? fromUtf8(io::utf8FromPath(*table)) + QStringLiteral("\n") : QString()) +
+        tr("The playfield picture and where the switches, lamps, flashers and coils are, from a "
+           "finished Visual Pinball X table: the project's when it has one, else one to choose."));
     // The picture for what is shown: the one chosen on this page, else the variant's own
     // playfield, else a playfield picture taken last, else the machine's, else the location page
     // of its kind, else the one chosen last.
@@ -968,7 +983,6 @@ void PlayfieldPage::fill()
     m_canvas->setBoards({}, {});
     m_busNotes->hide();
     m_undersideButton->hide();
-    m_knownTableButton->hide();
     m_suggestButton->hide();
 
     // The entries: one per number of the original game, its devices below it when it has
@@ -1371,8 +1385,12 @@ void PlayfieldPage::fillBoards(const std::string& selected)
                                            : std::string();
     const std::optional<std::filesystem::path> known = knownTable(*m_game, pictureVariant);
     m_knownTable = known ? fromUtf8(io::utf8FromPath(*known)) : QString();
-    m_knownTableButton->setVisible(!m_knownTable.isEmpty());
-    m_knownTableButton->setToolTip(m_knownTable);
+    m_undersideButton->setText(m_knownTable.isEmpty() ? tr("Underside from VPX Table...")
+                                                       : tr("Draw Underside"));
+    m_undersideButton->setToolTip(
+        (m_knownTable.isEmpty() ? QString() : m_knownTable + QStringLiteral("\n")) +
+        tr("The playfield from below, its holes and inserts without the art, from a Visual "
+           "Pinball X table. Nothing else of the table is taken."));
     // Not the art: the playfield's plywood with its holes and inserts, or plain plywood.
     const std::string undersidePath =
         vpx::undersidePicture(vpx::isPlayfieldPicture(m_picture) ? m_picture : std::string(runtime::kPlayfieldPicture));

@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The machine has a VPX table (`Machine -> VPX Table`), a variant one of its own in its place
+  (Trinity): a path, relative to the project folder where it can be, never the table itself.
+  `From VPX Table` and `Draw Underside` on the playfield page take it without asking; `Choose
+  Another Table...` in their menus, or a table to choose when none is set.
+
 - From below, the playfield shows no art: the plywood with its holes and inserts, from the VPX
   table (`From VPX Table...`, `Draw Underside` from the project's own table, or `Underside from
   VPX Table...` from another), kept as project media. The holes are the picture's transparent

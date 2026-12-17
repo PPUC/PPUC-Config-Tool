@@ -1989,6 +1989,46 @@
         <translation>Zip-Archive (*.zip)</translation>
     </message>
     <message>
+        <source>VPX Table</source>
+        <translation>VPX-Tisch</translation>
+    </message>
+    <message>
+        <source>None set; the playfield buttons use %1.</source>
+        <translation>Keiner gesetzt; die Spielfeld-Knöpfe nehmen %1.</translation>
+    </message>
+    <message>
+        <source>None set: the machine&apos;s, if it has one.</source>
+        <translation>Keiner gesetzt: der der Maschine, falls sie einen hat.</translation>
+    </message>
+    <message>
+        <source>None set: the playfield buttons ask for a table.</source>
+        <translation>Keiner gesetzt: Die Spielfeld-Knöpfe fragen nach einem Tisch.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Not found:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Nicht gefunden:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The variant&apos;s own table, in place of the machine&apos;s: for its playfield picture, the positions and the underside.</source>
+        <translation>Der eigene Tisch der Variante, statt dem der Maschine: für ihr Spielfeldbild, die Positionen und die Unterseite.</translation>
+    </message>
+    <message>
+        <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. Only its path is kept: the table itself stays out of the project and git.</source>
+        <translation>Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Nur sein Pfad wird gespeichert: Der Tisch selbst bleibt außerhalb des Projekts und von git.</translation>
+    </message>
+    <message>
+        <source>Choose a VPX Table</source>
+        <translation>VPX-Tisch wählen</translation>
+    </message>
+    <message>
+        <source>Visual Pinball X tables (*.vpx);;All files (*)</source>
+        <translation>Visual-Pinball-X-Tische (*.vpx);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
         <source>Handbooks</source>
         <translation>Handbücher</translation>
     </message>
@@ -3847,7 +3887,7 @@
     </message>
     <message>
         <source>The playfield picture and where the switches, lamps, flashers and coils are, from a finished Visual Pinball X table.</source>
-        <translation>Das Spielfeldbild und wo die Schalter, Lampen, Flasher und Spulen sind, aus einem fertigen Visual-Pinball-X-Tisch.</translation>
+        <translation type="vanished">Das Spielfeldbild und wo die Schalter, Lampen, Flasher und Spulen sind, aus einem fertigen Visual-Pinball-X-Tisch.</translation>
     </message>
     <message>
         <source>Set Corners...</source>
@@ -3868,6 +3908,10 @@
     <message>
         <source>Draw Underside</source>
         <translation>Unterseite zeichnen</translation>
+    </message>
+    <message>
+        <source>Choose Another Table...</source>
+        <translation>Anderen Tisch wählen …</translation>
     </message>
     <message>
         <source>Take Likely Mounts</source>
@@ -3892,6 +3936,14 @@
     <message>
         <source>Playfield (the variant %1)</source>
         <translation>Spielfeld (der Variante %1)</translation>
+    </message>
+    <message>
+        <source>From VPX Table</source>
+        <translation>Aus VPX-Tisch</translation>
+    </message>
+    <message>
+        <source>The playfield picture and where the switches, lamps, flashers and coils are, from a finished Visual Pinball X table: the project&apos;s when it has one, else one to choose.</source>
+        <translation>Das Spielfeldbild und wo Schalter, Lampen, Flasher und Spulen sind, aus einem fertigen Visual-Pinball-X-Tisch: dem des Projekts, wenn es einen hat, sonst einem zu wählenden.</translation>
     </message>
     <message>
         <source>(%1 devices)</source>

@@ -271,6 +271,9 @@ std::vector<FieldSpec> build(ComponentKind kind)
             authoring(on("wiring", choice("rs485.master", {"cpu", "usb"}, true))),
             shownWhen(authoring(on("wiring", choice("rs485.adapterResistors", {"none", "termination", "bias"}, true))),
                       "rs485.master", {"usb"}),
+            // The machine's VPX table, a path (relative to the project folder where it lies in
+            // it), never the file: VPX tables stay out of git. A variant's own takes its place.
+            custom(authoring(text("vpxTable"))),
             authoring(on("playfield", optionalInteger("playfieldSize.width", 200, 1500))),
             authoring(on("playfield", optionalInteger("playfieldSize.length", 400, 2500))),
             authoring(longText("notes")),
@@ -287,6 +290,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             important(text("title")),
             important(choice("ini.Game.Engine", {"pinmame", "script"})),
             important(text("ini.Game.Rom")),
+            // The variant's own VPX table, a path, in place of the machine's (Trinity's).
+            custom(authoring(text("vpxTable"))),
             // ppuc takes it only without a ROM: with one, PinMAME reports the sound hardware.
             shownWhen(expert(text("ini.Game.AltSoundHardware")), "ini.Game.Engine", {"script"}),
             flag("gameYaml.kit"),

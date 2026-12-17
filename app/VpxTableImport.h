@@ -77,16 +77,26 @@ inline constexpr int kMaxPictureHeight = 2048;
 // Has VPX unpack the table file and reads it, as chooseAndReadTable() after the choice.
 [[nodiscard]] std::optional<vpx::UnpackedTable> readTableFile(QWidget* parent, const QString& file);
 
-// The table the project already has for a playfield: a variant's <Table>.vpx in its table
-// folder; for the machine's playfield (empty `variantId`), the table of the first variant that
-// shows it (has no playfield picture of its own). Nothing when there is none on disk.
+// The table the project has for a playfield, the first of: the variant's field vpxTable, the
+// variant's <Table>.vpx in its table folder, the machine's field vpxTable, and for the machine's
+// playfield (empty `variantId`) the table of a variant that shows it (has no playfield picture of
+// its own). Nothing when there is none on disk.
 [[nodiscard]] std::optional<std::filesystem::path> knownTable(const model::Game& game,
                                                               const std::string& variantId);
 
+// A table field's path (vpxTable): relative to the project folder, resolved against it; nothing
+// when the field is empty.
+[[nodiscard]] std::optional<std::filesystem::path> tableFieldPath(const model::Component& component);
+// The value a table field takes for the file: relative to the project folder where the file lies
+// in it, else absolute. Only the path: the table itself stays out of the project.
+[[nodiscard]] std::string tableFieldValue(const std::filesystem::path& file);
+
 // The whole of From VPX Table...: choose, unpack, the dialog, the step. `picture` receives the
 // picture's path when one was taken.
+// With `table`, that table without asking; else a file is asked for.
 bool importVpxTable(const model::Game* game, const std::function<void(edit::Command)>& handler,
                     QWidget* parent, const std::string& variantId = {},
-                    std::string* picture = nullptr);
+                    std::string* picture = nullptr,
+                    const std::optional<std::filesystem::path>& table = std::nullopt);
 
 } // namespace ppucconfig::app

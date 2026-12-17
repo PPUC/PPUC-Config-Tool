@@ -46,6 +46,10 @@ public:
     MainWindow();
     ~MainWindow() override;
 
+    // The folder the active project's paths are relative to: a project folder itself, the folder
+    // of a project file; nothing for a project not saved yet. Of the window made last.
+    [[nodiscard]] static std::optional<std::filesystem::path> currentProjectFolder();
+
     // Opens a project file, a zipped game folder, a game folder, a content folder or a
     // config-tool download (.tar.gz) as another project in the tree; a project file that is
     // open already is selected. False when it was not opened.

@@ -172,8 +172,23 @@ bool changesStructure(const std::string& key)
 
 } // namespace
 
+namespace {
+MainWindow* g_lastWindow = nullptr;
+} // namespace
+
+std::optional<std::filesystem::path> MainWindow::currentProjectFolder()
+{
+    if (!g_lastWindow || !g_lastWindow->m_path) {
+        return std::nullopt;
+    }
+    std::error_code code;
+    const std::filesystem::path& path = *g_lastWindow->m_path;
+    return std::filesystem::is_directory(path, code) ? path : path.parent_path();
+}
+
 MainWindow::MainWindow()
 {
+    g_lastWindow = this;
     // The parts of every page and dialog under headings one can tell apart.
     installSectionHeadings();
     // The wheel scrolls the page, not a field it passes over (WheelGuard.h).
@@ -430,6 +445,9 @@ void MainWindow::createMenus()
 
 MainWindow::~MainWindow()
 {
+    if (g_lastWindow == this) {
+        g_lastWindow = nullptr;
+    }
     for (const std::filesystem::path& folder : m_unpacked) {
         std::error_code code;
         std::filesystem::remove_all(folder, code);

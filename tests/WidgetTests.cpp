@@ -1445,6 +1445,54 @@ void testPlayfieldBoards()
         own.bytes = std::make_shared<const std::string>("png");
         game.assets().push_back(own);
         expect(!app::knownTable(game, ""), "not for the machine's when it has a playfield of its own");
+        // The machine's table field, a path: for the machine's playfield and every variant
+        // without a table of its own; a variant's field before its table folder's.
+        const std::filesystem::path central = folder.path() / "Central.vpx";
+        expect(io::writeTextFile(central, "vpx"), "the machine's table");
+        game.game().fields.set("vpxTable", Value::string(central.generic_string()));
+        expect(app::knownTable(game, "") == central, "the machine's table for its playfield");
+        Value other = Value::map();
+        other.set("title", Value::string("Other"));
+        const std::string plain = game.add(ComponentKind::Variant, other).id;
+        expect(app::knownTable(game, plain) == central, "and for a variant without one");
+        const std::filesystem::path trinity = folder.path() / "Trinity.vpx";
+        expect(io::writeTextFile(trinity, "vpx"), "a variant's own table");
+        game.find(lua)->fields.set("vpxTable", Value::string(trinity.generic_string()));
+        expect(app::knownTable(game, lua) == trinity, "a variant's own table field first");
+    }
+
+    // A table in the project folder is kept as a path relative to it, the table never.
+    {
+        const std::filesystem::path projectFolder = folder.path() / "Project";
+        expect(window.saveTo(projectFolder), "saved as a project folder");
+        const std::filesystem::path inside = projectFolder / "tables" / "machine" / "Machine.vpx";
+        std::filesystem::create_directories(inside.parent_path());
+        expect(io::writeTextFile(inside, "vpx"), "a table in the project folder");
+        expect(app::tableFieldValue(inside) == "tables/machine/Machine.vpx",
+               "relative to the project folder: " + app::tableFieldValue(inside));
+        const std::filesystem::path outside = folder.path() / "Elsewhere.vpx";
+        expect(io::writeTextFile(outside, "vpx"), "a table elsewhere");
+        expect(std::filesystem::path(app::tableFieldValue(outside)).is_absolute(), "absolute elsewhere");
+
+        window.selectComponent(window.game()->game().id);
+        window.selectPage("machine");
+        settle();
+        expect(window.editor()->findChild<QGroupBox*>(QStringLiteral("vpxTable")) != nullptr,
+               "the machine's page has its VPX table");
+        window.editor()->setVpxTable(window.game()->game().id, inside);
+        settle();
+        expect(model::textField(window.game()->game().fields, "vpxTable") == "tables/machine/Machine.vpx",
+               "set as a path");
+        expect(app::knownTable(*window.game(), "") == projectFolder / "tables/machine/Machine.vpx",
+               "and found again through the project folder");
+        auto* shown = window.editor()->findChild<QLabel*>(QStringLiteral("vpxTablePath"));
+        expect(shown && shown->text().contains(QLatin1String("tables/machine/Machine.vpx")),
+               "the page shows the path");
+        bool listed = false;
+        for (const model::Asset& asset : window.game()->assets()) {
+            listed = listed || asset.path.find("Machine.vpx") != std::string::npos;
+        }
+        expect(!listed, "the table is no file of the project");
     }
 }
 

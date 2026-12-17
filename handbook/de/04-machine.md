@@ -11,6 +11,21 @@ Darunter stehen `Boards`, die Boards mit allem darauf ([Verkabelung](05-wiring.m
 [Spielfeld](06-playfield.md)), dann ihre Seiten und die Attract-Folien ([Folien](11-slides.md)), jede in allen
 Spielen, sofern sie keine nennt.
 
+## VPX-Tisch
+
+`VPX-Tisch` auf der Seite der Maschine ist der Visual-Pinball-X-Tisch, aus dem die
+Spielfeld-Seite ihr Bild, die Positionen und das Spielfeld von unten nimmt: `Aus VPX-Tisch` und
+`Unterseite zeichnen` nehmen ihn, ohne nach einer Datei zu fragen (in ihrem Menü: `Anderen Tisch
+wählen …`).
+
+- **Nur ein Pfad:** relativ zum Projektordner, wenn der Tisch darin liegt
+  (`tables/dirty-harry-dirty-harry-lua/...vpx`), sonst absolut. Der Tisch selbst ist nie eine
+  Datei des Projekts und nie in git.
+- **Der eigene einer Variante:** Derselbe Kasten auf der Seite einer Variante setzt einen Tisch
+  statt dem der Maschine, für eine Variante mit eigenem Spielfeld (Trinity).
+- **Keiner gesetzt:** Der Tisch einer Variante in ihrem Tisch-Ordner wird genommen; ohne jeden
+  fragen die Knöpfe.
+
 ## Anzeigen, Betrieb
 
 

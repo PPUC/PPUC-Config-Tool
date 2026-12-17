@@ -139,6 +139,13 @@ private:
     // The handbooks: the machine's page lists the author's and every variant's player
     // handbook, a variant's page its own (runtime/Handbooks.h).
     void addHandbooks(const model::Component& component);
+    // The machine's or a variant's VPX table: its path, Choose... and Clear.
+    void addVpxTable(const model::Component& component);
+public:
+    // Sets the component's VPX table to the file (a path relative to the project folder where it
+    // lies in it), or clears it.
+    void setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file);
+private:
     // A custom game's kit add-ons (project/KitAddons.h): the project's, each used by the variant
     // or not; added or updated from a folder or a zip, removed when no variant uses it.
     void addKitAddons(const model::Component& variant);

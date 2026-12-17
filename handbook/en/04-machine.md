@@ -11,6 +11,19 @@ Below it are `Boards`, the boards with everything on them ([Wiring](05-wiring.md
 [Playfield](06-playfield.md)), then its pages and the attract slides ([Slides](11-slides.md)), each in every game
 unless it names some.
 
+## VPX table
+
+`VPX Table` on the machine's page is the Visual Pinball X table the playfield page takes its
+picture, the positions and the playfield from below from: `From VPX Table` and `Draw Underside`
+use it without asking for a file (their menus: `Choose Another Table...`).
+
+- **Only a path:** relative to the project folder where the table lies in it
+  (`tables/dirty-harry-dirty-harry-lua/...vpx`), else absolute. The table itself is never a file
+  of the project, and never in git.
+- **A variant's own:** the same box on a variant's page sets a table in place of the machine's,
+  for a variant with a playfield of its own (Trinity).
+- **None set:** a variant's table in its table folder is taken; with none at all, the buttons ask.
+
 ## Displays, Operation
 
 

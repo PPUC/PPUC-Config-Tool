@@ -24,6 +24,7 @@ class QPainter;
 class QComboBox;
 class QLabel;
 class QPushButton;
+class QToolButton;
 class QCheckBox;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -182,9 +183,9 @@ public:
     [[nodiscard]] QLabel* busNotes() const { return m_busNotes; }
     // Stores the playfield from below for the picture shown (vpx::undersidePicture()), PNG.
     bool setUnderside(const std::string& png);
-    [[nodiscard]] QPushButton* undersideButton() const { return m_undersideButton; }
-    // The underside from the project's own table (knownTable()), shown when there is one.
-    [[nodiscard]] QPushButton* knownTableButton() const { return m_knownTableButton; }
+    // From the project's table without asking (knownTable()), another from their menus.
+    [[nodiscard]] QToolButton* undersideButton() const { return m_undersideButton; }
+    [[nodiscard]] QToolButton* fromTableButton() const { return m_fromTableButton; }
     // Sets Built in on the boards built in nowhere yet as their names suggest, one step.
     void takeSuggestedMounts();
     [[nodiscard]] QPushButton* suggestButton() const { return m_suggestButton; }
@@ -240,8 +241,8 @@ private:
     wizard::Corners m_newCorners;
     QLabel* m_cornerNote = nullptr;
     QLabel* m_busNotes = nullptr;
-    QPushButton* m_undersideButton = nullptr;
-    QPushButton* m_knownTableButton = nullptr;
+    QToolButton* m_undersideButton = nullptr;
+    QToolButton* m_fromTableButton = nullptr;
     QPushButton* m_suggestButton = nullptr;
     QString m_knownTable;
 

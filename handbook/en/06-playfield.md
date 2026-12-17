@@ -105,9 +105,9 @@ device's position.
 it lying under the playfield, and the boards built in under it are drawn in their size.
 
 - **No art from below:** the plywood with its holes and its inserts, as it looks under the
-  playfield. `From VPX Table...` takes it with the picture. When the project has the table
-  already (a variant's `.vpx` in its table folder), `Draw Underside` takes it from there without
-  asking; `Underside from VPX Table...` from another table. Neither takes anything else of the
+  playfield. `From VPX Table` takes it with the picture. `Draw Underside` takes it from the
+  project's table ([Machine](04-machine.md), VPX table) without asking; its menu, or
+  `Underside from VPX Table...` when the project has none, from another table. Neither takes anything else of the
   table, the positions least of all. Without a table, plain plywood.
 - **What the table says:** the inserts are its insert lights (their image is the playfield's,
   or they are on a layer called Inserts), the holes where its picture is transparent and its
