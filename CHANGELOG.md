@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A board under the playfield turns by a corner: grab one of the chosen board's corners and drag
+  it around, in whole degrees, with Shift in steps of 15°; the angle shows while it turns.
+
 - The machine has a VPX table (`Machine -> VPX Table`), a variant one of its own in its place
   (Trinity): a path, relative to the project folder where it can be, never the table itself.
   `From VPX Table` and `Draw Underside` on the playfield page take it without asking; `Choose

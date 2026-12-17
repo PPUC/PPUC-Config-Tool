@@ -90,6 +90,11 @@ public:
     [[nodiscard]] const std::vector<BusStop>& bus() const { return m_bus; }
     // The board at a point of the widget, or -1.
     [[nodiscard]] int boardAt(const QPointF& point) const;
+    // The board with a corner at a point of the widget, to turn it by, or -1.
+    [[nodiscard]] int boardCornerAt(const QPointF& point) const;
+    // Degrees a board has turned so far by its corner, counter-clockwise as shown; 0 when none
+    // is turning.
+    [[nodiscard]] double turningBy() const { return m_turningBoard >= 0 ? m_turnBy : 0; }
     void setSelected(const std::string& id);
     // A grid over the playfield, through its corners on the picture: columns A to J from the
     // left, rows 1 to 22 from the top arch (gridCell()).
@@ -140,6 +145,13 @@ private:
     std::vector<BusStop> m_bus;
     int m_draggingBoard = -1;
     QPointF m_dragFrom;
+    // A board turned by a corner: its outline on the widget when grabbed, the pointer's angle
+    // around its centre then, and how far it has turned.
+    int m_turningBoard = -1;
+    QPolygonF m_turnOutline;
+    QPointF m_turnCentre;
+    double m_turnFrom = 0;
+    double m_turnBy = 0;
 };
 
 // Settings -> Playfield: the location pictures of the project (project/media/locations/) with the

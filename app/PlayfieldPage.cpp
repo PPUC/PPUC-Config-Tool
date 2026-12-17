@@ -2,6 +2,7 @@
 
 #include <QComboBox>
 #include <QContextMenuEvent>
+#include <QCursor>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -336,6 +337,8 @@ void PlayfieldCanvas::setBoards(std::vector<BoardBox> boards, std::vector<BusSto
     m_boards = std::move(boards);
     m_bus = std::move(bus);
     m_draggingBoard = -1;
+    m_turningBoard = -1;
+    m_turnBy = 0;
     update();
 }
 
@@ -352,6 +355,49 @@ int PlayfieldCanvas::boardAt(const QPointF& point) const
     }
     return -1;
 }
+
+int PlayfieldCanvas::boardCornerAt(const QPointF& point) const
+{
+    const double reach = std::max(8.0, dotRadius() * 0.8);
+    for (int i = static_cast<int>(m_boards.size()) - 1; i >= 0; --i) {
+        for (const QPointF& corner : m_boards[static_cast<std::size_t>(i)].outline) {
+            const QPointF at = toWidget(corner.x(), corner.y());
+            if (std::hypot(point.x() - at.x(), point.y() - at.y()) <= reach) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+namespace {
+
+// The pointer's angle around a centre on the widget, in degrees counter-clockwise as shown.
+double angleAround(const QPointF& centre, const QPointF& point)
+{
+    return std::atan2(centre.y() - point.y(), point.x() - centre.x()) * 180.0 / M_PI;
+}
+
+// A circular arrow: the pointer over a board's corner, which turns it.
+QCursor turnCursor()
+{
+    QPixmap pixmap(24, 24);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (const auto& [color, width] : {std::pair{QColor(Qt::white), 4.0}, std::pair{QColor(Qt::black), 2.0}}) {
+        painter.setPen(QPen(color, width, Qt::SolidLine, Qt::RoundCap));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawArc(QRectF(4, 4, 16, 16), 30 * 16, 260 * 16);
+        painter.setBrush(color);
+        const QPointF head[] = {{19.5, 1.5}, {21.5, 10.5}, {13, 8}};
+        painter.drawPolygon(head, 3);
+    }
+    painter.end();
+    return QCursor(pixmap, 12, 12);
+}
+
+} // namespace
 
 void PlayfieldCanvas::paintBoards(QPainter& painter)
 {
@@ -407,6 +453,15 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
             painter.setPen(QPen(QColor(0xff, 0xe0, 0x60), 4, Qt::SolidLine, Qt::RoundCap));
             painter.drawLine(outline[0], outline[1]);
         }
+        if (selected) {
+            // Its corners: grabbed, they turn it.
+            painter.setPen(QPen(QColor(0x20, 0x20, 0x20), 1.5));
+            painter.setBrush(Qt::white);
+            const double handle = std::max(4.0, dotRadius() * 0.45);
+            for (const QPointF& corner : outline) {
+                painter.drawEllipse(corner, handle, handle);
+            }
+        }
         const QPointF centre = toWidget(board.centre.x(), board.centre.y());
         QStringList lines = {board.label};
         if (!board.badge.isEmpty()) {
@@ -420,6 +475,17 @@ void PlayfieldCanvas::paintBoards(QPainter& painter)
         painter.drawRoundedRect(box, 4, 4);
         painter.setPen(board.badge.isEmpty() ? Qt::white : QColor(0xff, 0xe0, 0x60));
         painter.drawText(box, Qt::AlignCenter, text);
+    }
+    if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
+        // How far it turns, beside its centre.
+        const QString turn = QStringLiteral("%1%2°").arg(m_turnBy > 0 ? QStringLiteral("+") : QString()).arg(m_turnBy, 0, 'f', 0);
+        QRectF tag(QPointF(), metrics.size(0, turn) + QSizeF(10, 6));
+        tag.moveCenter(m_turnCentre - QPointF(0, metrics.height() * 2));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0, 0, 0, 190));
+        painter.drawRoundedRect(tag, 4, 4);
+        painter.setPen(Qt::white);
+        painter.drawText(tag, Qt::AlignCenter, turn);
     }
     painter.restore();
 }
@@ -475,6 +541,21 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
     }
     m_dragging = dotAt(event->position());
     m_moved = false;
+    m_turningBoard = m_dragging < 0 ? boardCornerAt(event->position()) : -1;
+    if (m_turningBoard >= 0) {
+        // A corner: turns the board around its centre.
+        const BoardBox& board = m_boards[static_cast<std::size_t>(m_turningBoard)];
+        m_turnOutline.clear();
+        for (const QPointF& corner : board.outline) {
+            m_turnOutline << toWidget(corner.x(), corner.y());
+        }
+        m_turnCentre = toWidget(board.centre.x(), board.centre.y());
+        m_turnFrom = angleAround(m_turnCentre, event->position());
+        m_turnBy = 0;
+        m_draggingBoard = -1;
+        Q_EMIT dotSelected(board.id);
+        return;
+    }
     m_draggingBoard = m_dragging < 0 ? boardAt(event->position()) : -1;
     if (m_dragging >= 0) {
         Q_EMIT dotSelected(m_dots[static_cast<std::size_t>(m_dragging)].id);
@@ -490,6 +571,30 @@ void PlayfieldCanvas::mousePressEvent(QMouseEvent* event)
 void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
 {
     if (panMove(event)) {
+        return;
+    }
+    if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
+        double by = angleAround(m_turnCentre, event->position()) - m_turnFrom;
+        by = std::remainder(by, 360.0);
+        // Whole degrees; with Shift, steps of 15.
+        const double step = event->modifiers().testFlag(Qt::ShiftModifier) ? 15.0 : 1.0;
+        by = std::round(by / step) * step;
+        if (by == 0) {
+            by = 0; // not -0
+        }
+        m_turnBy = by;
+        const double angle = -by * M_PI / 180.0; // the widget's y points down
+        BoardBox& board = m_boards[static_cast<std::size_t>(m_turningBoard)];
+        QPolygonF outline;
+        for (const QPointF& corner : m_turnOutline) {
+            const QPointF d = corner - m_turnCentre;
+            const QPointF turned(d.x() * std::cos(angle) - d.y() * std::sin(angle),
+                                 d.x() * std::sin(angle) + d.y() * std::cos(angle));
+            outline << toPicture(m_turnCentre + turned);
+        }
+        board.outline = outline;
+        m_moved = true;
+        update();
         return;
     }
     if (m_draggingBoard >= 0 && m_draggingBoard < static_cast<int>(m_boards.size())) {
@@ -510,10 +615,16 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     if (m_dragging < 0 || m_dragging >= static_cast<int>(m_dots.size())) {
-        // A hand over a dot or a board: it can be dragged.
-        setCursor(dotAt(event->position()) >= 0 || boardAt(event->position()) >= 0
-                      ? Qt::OpenHandCursor
-                      : Qt::ArrowCursor);
+        // A hand over a dot or a board: it can be dragged; a turning arrow over a board's
+        // corner.
+        if (dotAt(event->position()) < 0 && boardCornerAt(event->position()) >= 0) {
+            static const QCursor turning = turnCursor();
+            setCursor(turning);
+        } else {
+            setCursor(dotAt(event->position()) >= 0 || boardAt(event->position()) >= 0
+                          ? Qt::OpenHandCursor
+                          : Qt::ArrowCursor);
+        }
         return;
     }
     setCursor(Qt::ClosedHandCursor);
@@ -532,6 +643,19 @@ void PlayfieldCanvas::mouseReleaseEvent(QMouseEvent* event)
     if (m_dragging >= 0 && m_moved) {
         const Dot& dot = m_dots[static_cast<std::size_t>(m_dragging)];
         Q_EMIT dotMoved(dot.id, dot.x, dot.y);
+    }
+    if (m_turningBoard >= 0 && m_turningBoard < static_cast<int>(m_boards.size())) {
+        const std::string id = m_boards[static_cast<std::size_t>(m_turningBoard)].id;
+        const double by = m_turnBy;
+        m_turningBoard = -1;
+        m_turnBy = 0;
+        m_moved = false;
+        if (by != 0) {
+            Q_EMIT boardRotated(id, by, true);
+        } else {
+            update();
+        }
+        return;
     }
     if (m_draggingBoard >= 0 && m_moved && m_draggingBoard < static_cast<int>(m_boards.size())) {
         const BoardBox board = m_boards[static_cast<std::size_t>(m_draggingBoard)];
@@ -1669,7 +1793,11 @@ void PlayfieldPage::turnBoard(const std::string& id, double degrees, bool relati
     if (!at) {
         return;
     }
-    at->rotation = relative ? at->rotation + degrees : degrees;
+    // Kept between 0 and 360, however often it turns.
+    at->rotation = std::fmod(relative ? at->rotation + degrees : degrees, 360.0);
+    if (at->rotation < 0) {
+        at->rotation += 360.0;
+    }
     edit::Command command = edit::setField(*m_game, id, "underside", model::undersideValue(*at));
     static int turning = 0;
     command.mergeKey = id + "/underside/turn/" + std::to_string(++turning);

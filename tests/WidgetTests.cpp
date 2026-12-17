@@ -1383,6 +1383,51 @@ void testPlayfieldBoards()
     expect(dragged && dragged->y < at->y - 0.01 && std::abs(dragged->x - at->x) < 1e-3 &&
                dragged->rotation == 90,
            "dragged towards the flippers, its turn kept");
+
+    // Turned by a corner: grabbed and dragged 30 degrees counter-clockwise around its centre.
+    {
+        const QPointF centre = canvas->toWidget(canvas->boards()[0].centre.x(), canvas->boards()[0].centre.y());
+        const QPointF corner = canvas->toWidget(canvas->boards()[0].outline[0].x(), canvas->boards()[0].outline[0].y());
+        expect(canvas->boardCornerAt(corner) == 0 && canvas->boardCornerAt(centre) < 0,
+               "a board's corner can be grabbed, its middle is for moving");
+        const double turn = -30 * M_PI / 180; // counter-clockwise on a widget whose y points down
+        const QPointF d = corner - centre;
+        const QPointF target = centre + QPointF(d.x() * std::cos(turn) - d.y() * std::sin(turn),
+                                                d.x() * std::sin(turn) + d.y() * std::cos(turn));
+        QMouseEvent grabCorner(QEvent::MouseButtonPress, corner, canvas->mapToGlobal(corner), Qt::LeftButton,
+                               Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(canvas, &grabCorner);
+        QMouseEvent turnCorner(QEvent::MouseMove, target, canvas->mapToGlobal(target), Qt::NoButton,
+                               Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(canvas, &turnCorner);
+        expect(std::abs(canvas->turningBy() - 30) < 1e-9, "turning shows its angle while dragged");
+        QMouseEvent letGo(QEvent::MouseButtonRelease, target, canvas->mapToGlobal(target), Qt::LeftButton,
+                          Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(canvas, &letGo);
+        settle();
+        const std::optional<model::UndersidePlacement> turned =
+            model::undersidePlacement(*window.game()->find(playfield));
+        expect(turned && std::abs(turned->rotation - 120) < 1e-9 && std::abs(turned->x - dragged->x) < 1e-9 &&
+                   std::abs(turned->y - dragged->y) < 1e-9,
+               "turned by its corner, 30 degrees on top of the quarter, in place");
+        const QPointF now = canvas->toWidget(canvas->boards()[0].outline[0].x(), canvas->boards()[0].outline[0].y());
+        expect(std::hypot(now.x() - target.x(), now.y() - target.y()) < 3,
+               "the corner stays where it was let go");
+        window.undo();
+        settle();
+        expect(model::undersidePlacement(*window.game()->find(playfield))->rotation == 90,
+               "a turn by the corner is undone in one step");
+        page = nullptr;
+        for (app::PlayfieldPage* candidate : window.editor()->findChildren<app::PlayfieldPage*>()) {
+            if (!candidate->isHidden() && !candidate->parentWidget()->isHidden()) {
+                page = candidate;
+            }
+        }
+        expect(page != nullptr, "the playfield page after the turn is undone");
+        canvas = page->canvas();
+        canvas->resize(400, 800);
+        page->setShow(app::PlayfieldPage::Show::Boards);
+    }
     canvas->grab().save(QString::fromStdString(
         (std::filesystem::temp_directory_path() / "ppuc-config-boards.png").string()));
 

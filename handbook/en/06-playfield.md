@@ -120,7 +120,9 @@ it lying under the playfield, and the boards built in under it are drawn in thei
   one step.
 - **Placing:** choose a board in the list and click the picture; drag it to move it. A board
   built in nowhere yet is then under the playfield.
-- **Turning:** right-click it, `Turn Left (90°)`, `Turn Right (90°)`, or `Turn to an Angle...`.
+- **Turning:** grab a corner of the chosen board (the white dots; the pointer becomes a turning
+  arrow) and drag it around: whole degrees, with Shift steps of 15°, the angle shown while
+  turning. Or right-click it, `Turn Left (90°)`, `Turn Right (90°)`, or `Turn to an Angle...`.
   The yellow edge is the board's top as its KiCad file draws it.
 - **The size:** from the playfield's size on this page, `Playfield width (mm)` and `Playfield
   length (mm)`; not set, a WPC playfield's, 514 × 1067 mm (20.25 × 42 inches).

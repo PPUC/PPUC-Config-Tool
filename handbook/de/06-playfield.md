@@ -130,8 +130,11 @@ Größe gezeichnet.
   übernehmen` setzt das für alle in einem Schritt.
 - **Platzieren:** ein Board in der Liste wählen und ins Bild klicken; ziehen, um es zu
   verschieben. Ein Board ohne Einbauort ist dann unter dem Spielfeld.
-- **Drehen:** rechtsklicken, `Links drehen (90°)`, `Rechts drehen (90°)` oder `Auf einen Winkel
-  drehen …`. Die gelbe Kante ist die Oberkante des Boards, wie seine KiCad-Datei es zeichnet.
+- **Drehen:** eine Ecke des gewählten Boards greifen (die weißen Punkte; der Zeiger wird zum
+  Drehpfeil) und herumziehen: in ganzen Grad, mit Shift in Schritten von 15°, der Winkel steht
+  beim Drehen dabei. Oder rechtsklicken, `Links drehen (90°)`, `Rechts drehen (90°)` oder `Auf
+  einen Winkel drehen …`. Die gelbe Kante ist die Oberkante des Boards, wie seine KiCad-Datei es
+  zeichnet.
 - **Die Größe:** aus der Größe des Spielfelds auf dieser Seite, `Spielfeldbreite (mm)` und
   `Spielfeldlänge (mm)`; nicht gesetzt, die eines WPC-Spielfelds, 514 × 1067 mm (20,25 × 42 Zoll).
 - **Die Geräte**, die auf dem Spielfeld platziert sind, erscheinen blass, um zu sehen, in wessen
