@@ -60,8 +60,15 @@ void saveRunSettings(const RunSettings& run)
     settings.setValue(kLuaLanguageServerKey, run.luaLanguageServer);
 }
 
-QString appExecutable(const QString& path)
+QString appExecutable(const QString& given)
 {
+    // A bundle chosen as a folder ends with a slash ("/Applications/VPinballX_BGFX.app/"), and
+    // the setting keeps it as typed: the bundle is the same without it.
+    QString path = given;
+    while (path.size() > 1 &&
+           (path.endsWith(QLatin1Char('/')) || path.endsWith(QLatin1Char('\\')))) {
+        path.chop(1);
+    }
     // A macOS bundle: Contents/MacOS/<its name>, or the one executable there.
     if (path.endsWith(QLatin1String(".app")) && QFileInfo(path).isDir()) {
         const QString macos = path + QStringLiteral("/Contents/MacOS/");
@@ -72,7 +79,7 @@ QString appExecutable(const QString& path)
         const QStringList entries = QDir(macos).entryList(QDir::Files | QDir::Executable);
         return entries.isEmpty() ? QString() : macos + entries.first();
     }
-    return path;
+    return given;
 }
 
 bool isRunnable(const QString& path)

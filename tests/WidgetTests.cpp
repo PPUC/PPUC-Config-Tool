@@ -4089,6 +4089,11 @@ void testRunHelpers()
                QString::fromStdString((folder.path() / "VPinballX_GL.app").string()))) ==
                QDir::fromNativeSeparators(QString::fromStdString(binary.string())),
            "a .app is its executable inside");
+    expect(QDir::fromNativeSeparators(app::appExecutable(
+               QString::fromStdString((folder.path() / "VPinballX_GL.app").string()) +
+               QLatin1Char('/'))) ==
+               QDir::fromNativeSeparators(QString::fromStdString(binary.string())),
+           "a .app chosen as a folder, with its slash, is its executable inside too");
     app::RunSettings settings;
     settings.vpx = QString::fromStdString((folder.path() / "VPinballX_GL.app").string());
     expect(QDir::fromNativeSeparators(app::findVpx(settings)) ==
