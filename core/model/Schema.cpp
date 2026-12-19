@@ -280,6 +280,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             // The machine's VPX table, a path (relative to the project folder where it lies in
             // it), never the file: VPX tables stay out of git. A variant's own takes its place.
             custom(authoring(text("vpxTable"))),
+            // The machine's B2S backglass, a path too: every variant's without one of its own.
+            custom(authoring(text("directb2s"))),
             authoring(on("playfield", optionalInteger("playfieldSize.width", 200, 1500))),
             authoring(on("playfield", optionalInteger("playfieldSize.length", 400, 2500))),
             // The cabinet's bottom inside and the backbox's back wall, for the boards there.
@@ -303,6 +305,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
             important(text("ini.Game.Rom")),
             // The variant's own VPX table, a path, in place of the machine's (Trinity's).
             custom(authoring(text("vpxTable"))),
+            // The variant's own B2S backglass, a path, in place of the machine's.
+            custom(authoring(text("directb2s"))),
             // ppuc takes it only without a ROM: with one, PinMAME reports the sound hardware.
             shownWhen(expert(text("ini.Game.AltSoundHardware")), "ini.Game.Engine", {"script"}),
             flag("gameYaml.kit"),

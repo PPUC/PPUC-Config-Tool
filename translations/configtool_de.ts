@@ -2041,6 +2041,18 @@
         <translation>VPX-Tisch</translation>
     </message>
     <message>
+        <source>Backglass (directB2S)</source>
+        <translation>Backglass (directB2S)</translation>
+    </message>
+    <message>
+        <source>None set; the table plays with %1.</source>
+        <translation>Keiner gesetzt; der Tisch spielt mit %1.</translation>
+    </message>
+    <message>
+        <source>None set: each variant&apos;s own backglass, if it has one.</source>
+        <translation>Keiner gesetzt: der eigene Backglass jeder Variante, falls sie einen hat.</translation>
+    </message>
+    <message>
         <source>None set; the playfield buttons use %1.</source>
         <translation>Keiner gesetzt; die Spielfeld-Knöpfe nehmen %1.</translation>
     </message>
@@ -2105,8 +2117,16 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Leeren</translation>
     </message>
     <message>
+        <source>Takes the backglass off; a copy in the project stays in its tables folder.</source>
+        <translation>Nimmt den Backglass heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+    </message>
+    <message>
         <source>Takes the table off; a copy in the project stays in its tables folder.</source>
         <translation>Nimmt den Tisch heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+    </message>
+    <message>
+        <source>Save the project to copy a backglass into it.</source>
+        <translation>Speichere das Projekt, um einen Backglass hineinzukopieren.</translation>
     </message>
     <message>
         <source>Save the project to copy a table into it.</source>
@@ -2330,8 +2350,24 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>PinDMD3</translation>
     </message>
     <message>
+        <source>The variant&apos;s own backglass, in place of the machine&apos;s. When its table is played, it lies beside the table under the table&apos;s name, as Visual Pinball X finds it.</source>
+        <translation>Der eigene Backglass der Variante, statt dem der Maschine. Wird ihr Tisch gespielt, liegt er neben dem Tisch unter dessen Namen, so wie Visual Pinball X ihn findet.</translation>
+    </message>
+    <message>
+        <source>The backglass of every variant without one of its own (a field of its own, or a .directb2s beside its table). A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
+        <translation>Der Backglass jeder Variante ohne eigenen (ein eigenes Feld oder eine .directb2s neben ihrem Tisch). Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
+    </message>
+    <message>
         <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
         <translation>Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
+    </message>
+    <message>
+        <source>Choose a B2S Backglass</source>
+        <translation>B2S-Backglass wählen</translation>
+    </message>
+    <message>
+        <source>B2S backglasses (*.directb2s);;All files (*)</source>
+        <translation>B2S-Backglasses (*.directb2s);;Alle Dateien (*)</translation>
     </message>
     <message numerus="yes">
         <source>%n error(s)</source>

@@ -546,21 +546,21 @@ void testVpxTables()
     // Saved to a new place: the copy goes along; the reference stays, or is embedded.
     const fs::path moved = temporary.path() / "Projects" / "Moved.ppuc";
     project::TableMove move = project::moveTables(game, folder, moved, false);
-    expect(move.errors.empty() && move.values.size() == 1 && move.values[0].first == game.game().id &&
-               move.values[0].second == "Moved tables/vpx-tables/Congo (Williams 1995).vpx" &&
+    expect(move.errors.empty() && move.values.size() == 1 && move.values[0].id == game.game().id &&
+               move.values[0].value == "Moved tables/vpx-tables/Congo (Williams 1995).vpx" &&
                io::readTextFile(temporary.path() / "Projects/Moved tables/vpx-tables/Congo (Williams 1995).vpx") ==
                    "the table",
            "the project's copy goes along, the reference stays");
     move = project::moveTables(game, folder, moved, true);
-    expect(move.errors.empty() && move.values.size() == 2 && move.values[1].first == variant &&
-               move.values[1].second == "Moved tables/vpx-tables/Congo (Williams 1995).vpx",
+    expect(move.errors.empty() && move.values.size() == 2 && move.values[1].id == variant &&
+               move.values[1].value == "Moved tables/vpx-tables/Congo (Williams 1995).vpx",
            "embedded, the referenced table is a copy in the new place (the same table, once)");
     // Never saved: a relative value has no file yet; an absolute one is embedded.
     apply(game, edit::setField(game, game.game().id, "vpxTable", std::nullopt));
     const fs::path fresh = temporary.path() / "Fresh";
     move = project::moveTables(game, std::nullopt, fresh, true);
     expect(move.errors.empty() && move.values.size() == 1 &&
-               move.values[0].second == "tables/vpx-tables/Congo (Williams 1995).vpx" &&
+               move.values[0].value == "tables/vpx-tables/Congo (Williams 1995).vpx" &&
                fs::exists(fresh / "tables/vpx-tables/Congo (Williams 1995).vpx"),
            "a project saved the first time embeds what it references");
     // A table in a variant's table folder: the save writes it there.
@@ -568,6 +568,62 @@ void testVpxTables()
     move = project::moveTables(game, folder, temporary.path() / "Third", false);
     expect(move.values.empty() && move.errors.empty(),
            "a table in a table folder: the same relative path in the new place");
+}
+
+// The B2S backglass: the variant's field, else its own <Table>.directb2s, else the machine's
+// field; written beside each table under the table's name, as VPX finds it, B2S on.
+void testBackglass()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    const std::string id = runtime::variants(game).front()->id;
+    addBytes(game, runtime::variantFilesPrefix(id) + "minimal.vpx", "table");
+    test::TemporaryFolder temporary;
+    const fs::path machine = temporary.path() / "Downloads" / "Original.directb2s";
+    const fs::path own = temporary.path() / "Downloads" / "Custom.directb2s";
+    writeFile(machine, "machine's backglass");
+    writeFile(own, "variant's backglass!");
+    expect(!project::backglassOf(game, id, std::nullopt), "no backglass without a field");
+
+    apply(game, edit::setField(game, game.game().id, "directb2s", Value::string(machine.generic_string())));
+    expect(project::backglassOf(game, id, std::nullopt) == machine, "the machine's for a variant without one");
+    const fs::path table = temporary.path() / "table";
+    std::vector<std::string> written;
+    expect(project::writeTable(game, id, table, &written).ok, "the table folder is written");
+    const std::string ini = io::readTextFile(table / "ppuc" / project::variantGameName(game, *game.find(id)) /
+                                             runtime::kIniFile)
+                                .value_or("");
+    expect(io::readTextFile(table / "minimal.directb2s") == "machine's backglass" &&
+               std::find(written.begin(), written.end(), "minimal.directb2s") != written.end() &&
+               ini.find("B2S=true") != std::string::npos,
+           "beside the table under its name, B2S on");
+
+    apply(game, edit::setField(game, id, "directb2s", Value::string(own.generic_string())));
+    expect(project::writeTable(game, id, table).ok &&
+               io::readTextFile(table / "minimal.directb2s") == "variant's backglass!",
+           "the variant's field before the machine's");
+    apply(game, edit::setField(game, id, "directb2s", std::nullopt));
+    addBytes(game, runtime::variantFilesPrefix(id) + "minimal.directb2s", "its own file");
+    expect(!project::backglassOf(game, id, std::nullopt) && project::writeTable(game, id, table).ok &&
+               io::readTextFile(table / "minimal.directb2s") == "its own file",
+           "a .directb2s among the variant's files before the machine's field");
+
+    // Relative to the project, and along on Save As as the VPX table.
+    const fs::path folder = temporary.path() / "Project";
+    const std::optional<fs::path> copy = project::copyTableIntoProject(machine, folder);
+    apply(game, edit::setField(game, game.game().id, "directb2s",
+                               Value::string(project::tableValue(*copy, folder))));
+    expect(project::tableFile(model::textField(game.game().fields, "directb2s"), folder) == *copy,
+           "a copy in the project, relative to it");
+    const project::TableMove move = project::moveTables(game, folder, temporary.path() / "Moved", false);
+    expect(move.values.empty() && move.errors.empty() &&
+               fs::exists(temporary.path() / "Moved/tables/vpx-tables/Original.directb2s"),
+           "the project's backglass goes along on Save As, its relative path the same");
+    const project::TableMove asFile = project::moveTables(game, folder, temporary.path() / "Moved.ppuc", false);
+    expect(asFile.values.size() == 1 && asFile.values[0].key == "directb2s" &&
+               asFile.values[0].value == "Moved tables/vpx-tables/Original.directb2s",
+           "beside a project file, the backglass's new path");
 }
 
 void runTableFolderTests()
@@ -581,4 +637,5 @@ void runTableFolderTests()
     testScoreboardPriorities();
     testRenamedTableFolder();
     testVpxTables();
+    testBackglass();
 }

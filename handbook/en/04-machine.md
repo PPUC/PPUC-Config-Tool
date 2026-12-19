@@ -32,6 +32,25 @@ use it without asking for a file (their menus: `Choose Another Table...`).
   for a variant with a playfield of its own (Trinity).
 - **None set:** a variant's table in its table folder is taken; with none at all, the buttons ask.
 
+## Backglass (directB2S)
+
+`Backglass (directB2S)`, below the VPX table on the machine's page, is the B2S backglass the
+tables play with in Visual Pinball X.
+
+- **The machine's** is every variant's default: the original table's backglass, for example.
+- **A variant's own**, the same box on its page, takes the machine's place: Trinity's custom
+  backglass.
+- **Which one a table gets**, the first of:
+  - the variant's box;
+  - a `.directb2s` beside its table in its table folder (`tables/<variant>/`);
+  - the machine's box.
+- **Copy or reference, Save As:** as for the VPX table. A copy goes to `tables/vpx-tables/`,
+  which git ignores.
+- **When the table is played:** Visual Pinball X and its B2S plugin, which ppuc loads, find a
+  backglass by the table's name. The tool puts the chosen one beside each table of the
+  variant's table folder as `<Table>.directb2s`, and sets `B2S=true`. The table package takes
+  it along. The game folder and ppuc need nothing else.
+
 ## Displays, Operation
 
 

@@ -2778,21 +2778,51 @@ void ComponentEditor::addKitAddons(const Component& variant)
 
 void ComponentEditor::addVpxTable(const Component& component)
 {
-    // The VPX table the playfield's pictures, positions and underside come from: a copy in the
-    // project (in its tables folder, which git ignores), or a reference to the file where it is.
-    // A variant's own takes the machine's place.
-    auto* box = new QGroupBox(tr("VPX Table"), m_content);
-    box->setObjectName(QStringLiteral("vpxTable"));
+    addTableFile(component, "vpxTable");
+    addTableFile(component, "directb2s");
+}
+
+void ComponentEditor::addTableFile(const Component& component, const std::string& key)
+{
+    // The VPX table the playfield's pictures, positions and underside come from, or the B2S
+    // backglass the table plays with: a copy in the project (in its tables folder, which git
+    // ignores), or a reference to the file where it is. A variant's own takes the machine's
+    // place.
+    const bool b2s = key == "directb2s";
+    const QString name = b2s ? QStringLiteral("directb2s") : QStringLiteral("vpxTable");
+    const QString Name = b2s ? QStringLiteral("Directb2s") : QStringLiteral("VpxTable");
+    auto* box = new QGroupBox(b2s ? tr("Backglass (directB2S)") : tr("VPX Table"), m_content);
+    box->setObjectName(name);
     auto* layout = new QVBoxLayout(box);
     const bool variant = component.kind == ComponentKind::Variant;
-    const std::string value = model::textField(component.fields, "vpxTable");
-    const std::optional<std::filesystem::path> path = tableFieldPath(component);
+    const std::string value = model::textField(component.fields, key);
     const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
+    const std::optional<std::filesystem::path> path = project::tableFile(value, project);
     std::error_code code;
     const bool found = path && std::filesystem::is_regular_file(*path, code);
     const bool copied = found && project && project::isCopiedTable(*path, *project);
     QString text;
-    if (value.empty()) {
+    if (value.empty() && b2s) {
+        // The backglass the table plays with all the same: the variant's own file, the machine's.
+        std::optional<std::filesystem::path> used;
+        if (variant) {
+            const std::string prefix = runtime::variantFilesPrefix(component.id);
+            for (const model::Asset& asset : m_game->assets()) {
+                const QString file = fromUtf8(asset.path);
+                if (asset.path.rfind(prefix, 0) == 0 && asset.path.find('/', prefix.size()) == std::string::npos &&
+                    file.endsWith(QLatin1String(".directb2s"), Qt::CaseInsensitive)) {
+                    used = asset.sourceFile.empty() ? std::filesystem::path(io::pathFromUtf8(asset.path.substr(prefix.size())))
+                                                    : asset.sourceFile;
+                }
+            }
+            if (!used) {
+                used = project::backglassOf(*m_game, component.id, project);
+            }
+        }
+        text = used ? tr("None set; the table plays with %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
+               : variant ? tr("None set: the machine's, if it has one.")
+                         : tr("None set: each variant's own backglass, if it has one.");
+    } else if (value.empty()) {
         const std::optional<std::filesystem::path> used = knownTable(*m_game, variant ? component.id : std::string());
         text = used ? tr("None set; the playfield buttons use %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
                : variant ? tr("None set: the machine's, if it has one.")
@@ -2805,31 +2835,45 @@ void ComponentEditor::addVpxTable(const Component& component)
         text = tr("%1<br><i>Referenced where it is, not in the project.</i>").arg(fromUtf8(value).toHtmlEscaped());
     }
     auto* shown = new QLabel(text, box);
-    shown->setObjectName(QStringLiteral("vpxTablePath"));
+    shown->setObjectName(name + QStringLiteral("Path"));
     shown->setWordWrap(true);
     shown->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(shown);
-    auto* note = new QLabel(variant ? tr("The variant's own table, in place of the machine's: for "
-                                         "its playfield picture, the positions and the underside.")
-                                    : tr("The table From VPX Table, Draw Underside and the other "
-                                         "playfield buttons take, without asking for a file. A "
-                                         "copy in the project travels with its folder, never into "
-                                         "git; a reference points at the file where it is, and "
-                                         "Save As can embed a copy."),
-                            box);
+    QString noteText;
+    if (b2s) {
+        noteText = variant ? tr("The variant's own backglass, in place of the machine's. When its "
+                                "table is played, it lies beside the table under the table's name, "
+                                "as Visual Pinball X finds it.")
+                           : tr("The backglass of every variant without one of its own (a field "
+                                "of its own, or a .directb2s beside its table). A copy in the "
+                                "project travels with its folder, never into git; a reference "
+                                "points at the file where it is, and Save As can embed a copy.");
+    } else {
+        noteText = variant ? tr("The variant's own table, in place of the machine's: for "
+                                "its playfield picture, the positions and the underside.")
+                           : tr("The table From VPX Table, Draw Underside and the other "
+                                "playfield buttons take, without asking for a file. A "
+                                "copy in the project travels with its folder, never into "
+                                "git; a reference points at the file where it is, and "
+                                "Save As can embed a copy.");
+    }
+    auto* note = new QLabel(noteText, box);
     note->setWordWrap(true);
     note->setEnabled(false);
     layout->addWidget(note);
     auto* buttons = new QHBoxLayout;
     auto* choose = new QPushButton(tr("Choose..."), box);
-    choose->setObjectName(QStringLiteral("chooseVpxTable"));
+    choose->setObjectName(QStringLiteral("choose") + Name);
     const std::string id = component.id;
-    connect(choose, &QPushButton::clicked, this, [this, id, path] {
+    connect(choose, &QPushButton::clicked, this, [this, id, key, path, b2s] {
         const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
         const QString start = path ? fromUtf8(io::utf8FromPath(path->parent_path()))
                                    : fromUtf8(io::utf8FromPath(MainWindow::currentProjectFolder().value_or(std::filesystem::path())));
-        const QString name = QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
-                                                          tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+        const QString name =
+            b2s ? QFileDialog::getOpenFileName(this, tr("Choose a B2S Backglass"), start,
+                                               tr("B2S backglasses (*.directb2s);;All files (*)"))
+                : QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
+                                               tr("Visual Pinball X tables (*.vpx);;All files (*)"));
         if (name.isEmpty()) {
             return;
         }
@@ -2839,7 +2883,7 @@ void ComponentEditor::addVpxTable(const Component& component)
         // In the project already, or no project folder to copy it to: referenced.
         const bool inProject = project && project::tableValue(file, project) != io::utf8FromPath(file.generic_string());
         if (!project || inProject) {
-            setVpxTable(id, file);
+            setTableFile(id, key, file);
             return;
         }
         QMessageBox ask(QMessageBox::Question, tr("Copy or Reference?"),
@@ -2854,9 +2898,9 @@ void ComponentEditor::addVpxTable(const Component& component)
         ask.setDefaultButton(copy);
         ask.exec();
         if (ask.clickedButton() == copy) {
-            copyVpxTable(id, file);
+            copyTableFile(id, key, file);
         } else if (ask.clickedButton() == reference) {
-            setVpxTable(id, file);
+            setTableFile(id, key, file);
         }
     });
     buttons->addWidget(choose);
@@ -2864,21 +2908,24 @@ void ComponentEditor::addVpxTable(const Component& component)
         project::tableValue(*path, project) == io::utf8FromPath(path->generic_string())) {
         // A reference outside the project: copied in at any time.
         auto* copyIn = new QPushButton(tr("Copy Into the Project"), box);
-        copyIn->setObjectName(QStringLiteral("copyVpxTable"));
+        copyIn->setObjectName(QStringLiteral("copy") + Name);
         const std::filesystem::path file = *path;
-        connect(copyIn, &QPushButton::clicked, this, [this, id, file] { copyVpxTable(id, file); });
+        connect(copyIn, &QPushButton::clicked, this, [this, id, key, file] { copyTableFile(id, key, file); });
         buttons->addWidget(copyIn);
     }
     auto* clear = new QPushButton(tr("Clear"), box);
-    clear->setObjectName(QStringLiteral("clearVpxTable"));
+    clear->setObjectName(QStringLiteral("clear") + Name);
     clear->setEnabled(!value.empty());
-    clear->setToolTip(tr("Takes the table off; a copy in the project stays in its tables folder."));
-    connect(clear, &QPushButton::clicked, this, [this, id] { setVpxTable(id, std::nullopt); });
+    clear->setToolTip(b2s ? tr("Takes the backglass off; a copy in the project stays in its tables folder.")
+                          : tr("Takes the table off; a copy in the project stays in its tables folder."));
+    connect(clear, &QPushButton::clicked, this, [this, id, key] { setTableFile(id, key, std::nullopt); });
     buttons->addWidget(clear);
     buttons->addStretch(1);
     layout->addLayout(buttons);
     if (!project) {
-        auto* unsaved = new QLabel(tr("Save the project to copy a table into it."), box);
+        auto* unsaved = new QLabel(b2s ? tr("Save the project to copy a backglass into it.")
+                                       : tr("Save the project to copy a table into it."),
+                                   box);
         unsaved->setWordWrap(true);
         unsaved->setEnabled(false);
         layout->addWidget(unsaved);
@@ -2886,12 +2933,13 @@ void ComponentEditor::addVpxTable(const Component& component)
     m_fields->addWidget(box);
 }
 
-void ComponentEditor::setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file)
+void ComponentEditor::setTableFile(const std::string& id, const std::string& key,
+                                   const std::optional<std::filesystem::path>& file)
 {
     if (!m_game) {
         return;
     }
-    emitEdit(edit::setField(*m_game, id, "vpxTable",
+    emitEdit(edit::setField(*m_game, id, key,
                             file ? std::optional<Value>(Value::string(tableFieldValue(*file))) : std::nullopt));
     QTimer::singleShot(0, this, [this] {
         if (!m_filling) {
@@ -2900,7 +2948,8 @@ void ComponentEditor::setVpxTable(const std::string& id, const std::optional<std
     });
 }
 
-bool ComponentEditor::copyVpxTable(const std::string& id, const std::filesystem::path& file)
+bool ComponentEditor::copyTableFile(const std::string& id, const std::string& key,
+                                    const std::filesystem::path& file)
 {
     const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
     if (!m_game || !project) {
@@ -2914,7 +2963,7 @@ bool ComponentEditor::copyVpxTable(const std::string& id, const std::filesystem:
         QMessageBox::warning(this, tr("Table Not Copied"), translated(error));
         return false;
     }
-    setVpxTable(id, *copy);
+    setTableFile(id, key, *copy);
     return true;
 }
 

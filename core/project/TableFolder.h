@@ -55,9 +55,12 @@ inline constexpr const char* kSharedTable = "shared";
 // files PinMAME, PUP and B2S look for at their places, and for a custom game <Table>.ppuc.yaml
 // beside each table. What else is in the folder is left alone (VPX's NVRAM, the game's state/).
 // `written`, when given, receives the table folder paths of the files written there.
+// The backglass the fields name (backglassOf(), relative values against `project`) is written
+// beside each table as <Table>.directb2s.
 [[nodiscard]] ExportResult writeTable(const model::Game& game, const std::string& variantId,
                                       const std::filesystem::path& folder,
-                                      std::vector<std::string>* written = nullptr);
+                                      std::vector<std::string>* written = nullptr,
+                                      const std::optional<std::filesystem::path>& project = {});
 
 // Writes the table folder, then zips it for others: one folder of the table folder's name in the
 // zip, holding what writeTable() wrote there and nothing else -- not what a machine or VPX writes
@@ -65,7 +68,8 @@ inline constexpr const char* kSharedTable = "shared";
 // backup copy of the table), and not the ROM.
 [[nodiscard]] ExportResult exportTablePackage(const model::Game& game, const std::string& variantId,
                                               const std::filesystem::path& folder,
-                                              const std::filesystem::path& zip);
+                                              const std::filesystem::path& zip,
+                                              const std::optional<std::filesystem::path>& project = {});
 
 // For a project folder's save and open (project/ProjectFile.cpp).
 // The local files of a project folder found in its tables/, added to the game's assets.
@@ -78,7 +82,7 @@ void readLocalFiles(model::Game& game, const std::filesystem::path& project);
                                          const std::function<void(text::Message)>& step = {});
 
 // VPX tables a project takes its playfield from (the machine's and a variant's field
-// vpxTable): either a copy in the project, in vpx-tables/ of its tables folder (ignored by git
+// vpxTable), and its B2S backglasses (field directb2s): either a copy in the project, in vpx-tables/ of its tables folder (ignored by git
 // as all of tables/, and not a table folder of its own: nothing is played or exported from it),
 // or a reference to a file where it is on the disk. The field holds a path relative to the
 // project's folder where the file is in it, else an absolute one.
@@ -105,9 +109,13 @@ tableFile(const std::string& value, const std::optional<std::filesystem::path>& 
 copyTableIntoProject(const std::filesystem::path& file, const std::filesystem::path& project,
                      text::Message* error = nullptr);
 
-// A component's vpxTable as the project at `project` has it.
+// The fields that name such a file: the VPX table, the B2S backglass.
+inline constexpr const char* kTableFileKeys[] = {"vpxTable", "directb2s"};
+
+// A component's vpxTable or directb2s as the project at `project` has it.
 struct TableReference {
     std::string id;
+    std::string key;
     std::filesystem::path file;
     // A copy in the project (vpx-tables/), or in another place of its tables folder (a
     // variant's table folder, which every save writes).
@@ -122,9 +130,23 @@ tableReferences(const model::Game& game, const std::optional<std::filesystem::pa
 // vpxTable values that change, by component. A reference not embedded is kept as an absolute
 // path. `errors` receives the tables that could not be copied: their values are left.
 struct TableMove {
-    std::vector<std::pair<std::string, std::string>> values;
+    struct Change {
+        std::string id;
+        std::string key;
+        std::string value;
+    };
+    std::vector<Change> values;
     std::vector<text::Message> errors;
 };
+
+// The B2S backglass a variant's table plays with, from the fields directb2s: the variant's, else
+// (when the variant has no <Table>.directb2s of its own among its files) the machine's. VPX and
+// its B2S plugin, which ppuc loads, find a backglass by the table's name: writeTable() puts it
+// beside each table of the folder as <Table>.directb2s. Nothing when no field names a file
+// that is there.
+[[nodiscard]] std::optional<std::filesystem::path>
+backglassOf(const model::Game& game, const std::string& variantId,
+            const std::optional<std::filesystem::path>& project);
 [[nodiscard]] TableMove moveTables(const model::Game& game,
                                    const std::optional<std::filesystem::path>& from,
                                    const std::filesystem::path& to, bool embed);

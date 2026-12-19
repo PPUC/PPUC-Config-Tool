@@ -1746,6 +1746,22 @@ void testPlayfieldBoards()
         }
         expect(!listed, "the table is no file of the project");
 
+        // The backglass beside it: the same box, its own field.
+        expect(window.editor()->findChild<QGroupBox*>(QStringLiteral("directb2s")) != nullptr,
+               "the machine's page has its backglass");
+        const std::filesystem::path b2s = folder.path() / "Elsewhere.directb2s";
+        expect(io::writeTextFile(b2s, "b2s"), "a backglass elsewhere");
+        expect(window.editor()->copyTableFile(window.game()->game().id, "directb2s", b2s), "copied in");
+        settle();
+        expect(model::textField(window.game()->game().fields, "directb2s") ==
+                       "tables/vpx-tables/Elsewhere.directb2s" &&
+                   model::textField(window.game()->game().fields, "vpxTable") == "tables/machine/Machine.vpx",
+               "the backglass a copy in the project, the table as it was");
+        auto* b2sShown = window.editor()->findChild<QLabel*>(QStringLiteral("directb2sPath"));
+        expect(b2sShown && b2sShown->text().contains(QLatin1String("A copy in the project")), "the box says so");
+        window.editor()->setTableFile(window.game()->game().id, "directb2s", std::nullopt);
+        settle();
+
         // A table elsewhere: copied into the project, or referenced where it is.
         const std::string machine = window.game()->game().id;
         expect(window.editor()->copyVpxTable(machine, outside), "copied into the project");

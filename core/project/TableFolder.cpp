@@ -349,7 +349,8 @@ std::vector<std::filesystem::path> tablesIn(const std::filesystem::path& folder)
 }
 
 ExportResult writeTable(const Game& game, const std::string& variantId,
-                        const std::filesystem::path& folder, std::vector<std::string>* written)
+                        const std::filesystem::path& folder, std::vector<std::string>* written,
+                        const std::optional<std::filesystem::path>& project)
 {
     ExportResult result;
     const Component* variant = game.find(variantId);
@@ -372,6 +373,8 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             ++it;
         }
     }
+    // The backglass the fields name, beside the tables below.
+    const std::optional<std::filesystem::path> backglass = backglassOf(game, variantId, project);
     // What the files at the top make the game play with -- a PUP or AltSound pack, a B2S
     // backglass -- follows from the variant with them, as in a machine's export of the variant:
     // without them the game part would not derive it.
@@ -382,7 +385,11 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             fields.set(runtime::kGameIni, Value::map());
             ini = fields.find(runtime::kGameIni);
         }
-        for (const runtime::DerivedIniKey& derived : runtime::derivedIniKeys(resolved)) {
+        std::vector<runtime::DerivedIniKey> derivedKeys = runtime::derivedIniKeys(resolved);
+        if (backglass) {
+            derivedKeys.push_back({"Runtime", "B2S", "true", runtime::DerivedReason::Backglass});
+        }
+        for (const runtime::DerivedIniKey& derived : derivedKeys) {
             Value* section = ini->find(derived.section);
             if (section && section->isMap() && section->find(derived.key)) {
                 continue;
@@ -419,6 +426,39 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         }
         if (written) {
             written->push_back(path);
+        }
+    }
+
+    // The backglass the fields name: beside each table, by its name, as VPX finds it.
+    if (backglass) {
+        for (const std::filesystem::path& table : tablesIn(folder)) {
+            std::filesystem::path target = table.parent_path() / table.stem();
+            target += ".directb2s";
+            std::error_code code;
+            const bool same = std::filesystem::exists(target, code) &&
+                              (std::filesystem::equivalent(*backglass, target, code) ||
+                               std::filesystem::file_size(*backglass, code) ==
+                                   std::filesystem::file_size(target, code));
+            if (!same) {
+                std::filesystem::path temporary = target;
+                temporary += ".copying";
+                std::filesystem::copy_file(*backglass, temporary,
+                                           std::filesystem::copy_options::overwrite_existing, code);
+                if (!code) {
+                    std::filesystem::rename(temporary, target, code);
+                }
+                if (code) {
+                    std::error_code ignored;
+                    std::filesystem::remove(temporary, ignored);
+                    result.ok = false;
+                    result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
+                                                  io::utf8FromPath(target)));
+                    return result;
+                }
+            }
+            if (written) {
+                written->push_back(io::utf8FromPath(target.filename()));
+            }
         }
     }
 
@@ -474,13 +514,14 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
 
 ExportResult exportTablePackage(const Game& game, const std::string& variantId,
                                 const std::filesystem::path& folder,
-                                const std::filesystem::path& zip)
+                                const std::filesystem::path& zip,
+                                const std::optional<std::filesystem::path>& project)
 {
     // What the table needs, as the project writes it: not what else lies in the folder (a copy
     // kept by hand, VPX's statistics in <Table>.info), nor what playing wrote, nor the ROM (a
     // manufacturer's, not the project's to pass on; a player brings it as for any table).
     std::vector<std::string> written;
-    ExportResult result = writeTable(game, variantId, folder, &written);
+    ExportResult result = writeTable(game, variantId, folder, &written, project);
     if (!result.ok) {
         return result;
     }
@@ -662,7 +703,7 @@ SaveResult writeLocalFiles(Game& game, const std::filesystem::path& project,
                             name));
         std::vector<std::string> written;
         // What the generator says of the game is the project's to say, not the table's.
-        const ExportResult table = writeTable(game, variant->id, folder, &written);
+        const ExportResult table = writeTable(game, variant->id, folder, &written, project);
         if (!table.ok) {
             result.setError(table.errorText);
             return result;
@@ -865,21 +906,50 @@ std::vector<TableReference> tableReferences(const Game& game,
     for (const Component* variant : runtime::variants(game)) {
         components.push_back(variant);
     }
+    for (const char* key : kTableFileKeys) {
     for (const Component* component : components) {
         const std::optional<std::filesystem::path> file =
-            tableFile(model::textField(component->fields, "vpxTable"), project);
+            tableFile(model::textField(component->fields, key), project);
         if (!file) {
             continue;
         }
         TableReference reference;
         reference.id = component->id;
+        reference.key = key;
         reference.file = *file;
         std::error_code code;
         reference.found = std::filesystem::is_regular_file(*file, code);
         reference.inProject = project && under(*file, tablesFolder(*project)).has_value();
         references.push_back(std::move(reference));
     }
+    }
     return references;
+}
+
+std::optional<std::filesystem::path> backglassOf(const Game& game, const std::string& variantId,
+                                                 const std::optional<std::filesystem::path>& project)
+{
+    const Component* variant = game.find(variantId);
+    if (!variant) {
+        return std::nullopt;
+    }
+    auto onDisk = [](const std::optional<std::filesystem::path>& file) -> std::optional<std::filesystem::path> {
+        std::error_code code;
+        return file && std::filesystem::is_regular_file(*file, code) ? file : std::nullopt;
+    };
+    if (const std::optional<std::filesystem::path> own =
+            onDisk(tableFile(model::textField(variant->fields, "directb2s"), project))) {
+        return own;
+    }
+    // A <Table>.directb2s among the variant's own files is its backglass, before the machine's.
+    const std::string prefix = runtime::variantFilesPrefix(variantId);
+    for (const Asset& asset : game.assets()) {
+        if (asset.path.rfind(prefix, 0) == 0 && asset.path.find('/', prefix.size()) == std::string::npos &&
+            endsWithNoCase(asset.path, ".directb2s")) {
+            return std::nullopt;
+        }
+    }
+    return onDisk(tableFile(model::textField(game.game().fields, "directb2s"), project));
 }
 
 TableMove moveTables(const Game& game, const std::optional<std::filesystem::path>& from,
@@ -921,8 +991,8 @@ TableMove moveTables(const Game& game, const std::optional<std::filesystem::path
         }
         const std::string value = tableValue(file, to);
         const Component* component = game.find(reference.id);
-        if (component && model::textField(component->fields, "vpxTable") != value) {
-            move.values.emplace_back(reference.id, value);
+        if (component && model::textField(component->fields, reference.key) != value) {
+            move.values.push_back({reference.id, reference.key, value});
         }
     }
     return move;

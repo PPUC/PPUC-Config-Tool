@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A B2S backglass for the machine and each variant (`Backglass (directB2S)` below the VPX table,
+  the same choices: copy into the project or reference, embedded on Save As). A variant's table
+  gets the variant's, else the .directb2s beside it, else the machine's, written beside each
+  table under the table's name (as VPX finds it) with B2S on.
+
 - The GI from a VPX table: `From VPX Table` has a GI page with the table's GI strings (the
   collections the script's GI callback switches by WPC GI number, a proposal where it has none),
   their bulbs (a bulb and its glow as one, effects not ticked) and the game's GI LEDs each gets.

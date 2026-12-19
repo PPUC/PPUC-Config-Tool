@@ -141,15 +141,26 @@ private:
     // The handbooks: the machine's page lists the author's and every variant's player
     // handbook, a variant's page its own (runtime/Handbooks.h).
     void addHandbooks(const model::Component& component);
-    // The machine's or a variant's VPX table: its path, Choose... and Clear.
+    // The machine's or a variant's VPX table and B2S backglass: a path each, Choose..., Copy Into
+    // the Project and Clear.
     void addVpxTable(const model::Component& component);
+    void addTableFile(const model::Component& component, const std::string& key);
 public:
-    // Sets the component's VPX table to the file (a path relative to the project folder where it
-    // lies in it), or clears it.
-    void setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file);
-    // Copies the file into the project (project::copyTableIntoProject()) and sets the
-    // component's VPX table to the copy; false, with a message, when it cannot.
-    bool copyVpxTable(const std::string& id, const std::filesystem::path& file);
+    // Sets the component's VPX table (key vpxTable) or B2S backglass (directb2s) to the file (a
+    // path relative to the project folder where it lies in it), or clears it.
+    void setTableFile(const std::string& id, const std::string& key,
+                      const std::optional<std::filesystem::path>& file);
+    void setVpxTable(const std::string& id, const std::optional<std::filesystem::path>& file)
+    {
+        setTableFile(id, "vpxTable", file);
+    }
+    // Copies the file into the project (project::copyTableIntoProject()) and sets the field to
+    // the copy; false, with a message, when it cannot.
+    bool copyTableFile(const std::string& id, const std::string& key, const std::filesystem::path& file);
+    bool copyVpxTable(const std::string& id, const std::filesystem::path& file)
+    {
+        return copyTableFile(id, "vpxTable", file);
+    }
 private:
     // A custom game's kit add-ons (project/KitAddons.h): the project's, each used by the variant
     // or not; added or updated from a folder or a zip, removed when no variant uses it.

@@ -1700,8 +1700,8 @@ bool MainWindow::saveToNewPlace(const std::filesystem::path& path, std::optional
     bool changed = false;
     if (!move.values.empty()) {
         std::vector<edit::Command> commands;
-        for (const auto& [id, value] : move.values) {
-            commands.push_back(edit::setField(*m_game, id, "vpxTable", Value::string(value)));
+        for (const project::TableMove::Change& change : move.values) {
+            commands.push_back(edit::setField(*m_game, change.id, change.key, Value::string(change.value)));
         }
         applyEdit(edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                                                 "VPX tables in the new place")),
@@ -2267,7 +2267,7 @@ void MainWindow::playInVpx()
     }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const project::ExportResult exported =
-        inOwn ? project::writeTable(*m_game, toUtf8(id), own)
+        inOwn ? project::writeTable(*m_game, toUtf8(id), own, nullptr, m_path)
               : project::exportForVpx(*m_game, toUtf8(id), toPath(tablePath));
     QApplication::restoreOverrideCursor();
     if (!exported.ok) {
@@ -2425,7 +2425,7 @@ void MainWindow::showExportDialog()
         }
         if (!path.isEmpty()) {
             const std::filesystem::path target = toPath(path);
-            runExport([&] { return project::exportTablePackage(game, id, folder, target); },
+            runExport([&] { return project::exportTablePackage(game, id, folder, target, m_path); },
                       target);
         }
     } else if (all->isChecked()) {

@@ -35,6 +35,26 @@ wählen …`).
 - **Keiner gesetzt:** Der Tisch einer Variante in ihrem Tisch-Ordner wird genommen; ohne jeden
   fragen die Knöpfe.
 
+## Backglass (directB2S)
+
+`Backglass (directB2S)`, unter dem VPX-Tisch auf der Seite der Maschine, ist der B2S-Backglass,
+mit dem die Tische in Visual Pinball X spielen.
+
+- **Der der Maschine** ist der Standard jeder Variante: zum Beispiel der Backglass des
+  Original-Tisches.
+- **Der eigene einer Variante**, derselbe Kasten auf ihrer Seite, ersetzt den der Maschine:
+  Trinitys eigener Backglass.
+- **Welchen ein Tisch bekommt**, den ersten von:
+  - dem Kasten der Variante;
+  - einer `.directb2s` neben ihrem Tisch in ihrem Tisch-Ordner (`tables/<Variante>/`);
+  - dem Kasten der Maschine.
+- **Kopie oder Verweis, Speichern unter:** wie beim VPX-Tisch. Eine Kopie kommt nach
+  `tables/vpx-tables/`, das git ignoriert.
+- **Wenn der Tisch gespielt wird:** Visual Pinball X und sein B2S-Plugin, das ppuc lädt, finden
+  einen Backglass über den Namen des Tisches. Das Tool legt den gewählten neben jeden Tisch im
+  Tisch-Ordner der Variante als `<Tisch>.directb2s` und setzt `B2S=true`. Das Tisch-Paket nimmt
+  ihn mit. Der Spielordner und ppuc brauchen sonst nichts.
+
 ## Anzeigen, Betrieb
 
 
