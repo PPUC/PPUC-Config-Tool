@@ -19,12 +19,12 @@ Everything needed exists, but it is spread over five checkouts and assumes their
     (M1, R1 …).
   - The tool writes `AGENTS.md` and the skills into every game repository: `reverse-engineer-rom`,
     `fill-gaps-from-sources` and `add-mode`.
-- **wpc-re** (no public remote yet):
+- **wpc-re** (GPL-3.0, being prepared as `PPUC/wpc-re`):
   - OS label files per WPC OS version, in `wpc/`.
   - The table decoders, label porting, orphan-code finder, scenario harness and sound tools, in
-    `tools/`.
-  - One folder per analysed ROM (`games/<rom>/`) with its `gen.sh`, labels, specs, harness and
-    `GAPS.md`.
+    `tools/`, plus a ROM-free test suite (`tests/run.sh`).
+  - No games any more: each ROM's analysis (`gen.sh`, labels, specs, harness, `GAPS.md`) lives in
+    its game repository as `analysis/`.
 - **ApexII** (MIT, Walter Haslbeck): the disassembler, assembler, `apexini`, `apexmatch`,
   `apexpatch`, `apexmeta` and `apexdmd`. Built with `make apexcli`; Linux first, macOS works.
 - **ppuc**: the Lua game kit (`lua/kit/`), its simulator (`sim.lua`) and the Lua interpreter's
@@ -64,12 +64,13 @@ The release packages carry, per platform (macOS arm64/x64, Linux x64, Windows x6
 
 ### 2. The analysis lives in the game repository
 
-Today a ROM's analysis lives in wpc-re (`games/<rom>/`) and its Lua game in the game repository.
-For a newcomer that is two repositories, and wpc-re would have to accept their work.
+Done for the four reference games (2026-12-19): their analyses moved from `wpc-re/games/<rom>/`
+into `analysis/` of their game repositories, and the tools take an analysis folder.
 
-- The tool makes `analysis/` in the game repository: labels, specs, harness, scenarios, traces and
-  `GAPS.md`, laid out exactly like `wpc-re/games/<rom>/`. wpc-re's `games/` stays the home of the
-  four reference games and the regression suite.
+- For a new game the tool makes `analysis/` in its game repository in the same layout: labels,
+  specs, harness, scenarios, traces and `GAPS.md`.
+- The reference games' `analysis/` folders are the worked examples; wpc-re's `tests/` holds the
+  ROM-free regression fixture.
 - `gen.sh` becomes a description the tool generates, `analysis/analysis.ini`: ROM, OS file, table
   addresses and options. One runner (`ppuc-config analyse`) executes the same steps on every
   platform; no shell.
@@ -147,9 +148,10 @@ play. The analysis stages (2–4) and the probe are. ApexII covers WPC/WPC-S/WPC
 These items from wpc-re's `PUBLISHING.md` are the owner's call. They block shipping the wpc-re
 snapshot:
 
-1. A licence for wpc-re: code and analysis may want different ones.
-2. Walter Haslbeck's Dirty Harry files (`games/dh_lx2/walter/`): his permission, or they move out
-   of the snapshot. The snapshot needs only `tools/` and `wpc/`, not `games/`.
+1. wpc-re's licence: decided, GPL-3.0 for everything.
+2. Walter Haslbeck's Dirty Harry files moved with Dirty Harry's analysis into its private game
+   repository. Still open: many names in `wpc/os_2_46.ini`, `os_3_49.ini` and `os_3_8.ini` come
+   from his annotation (wpc-re's `PUBLISHING.md`, item 2).
 3. Game and trademark names in the reference games.
 
 Shipping ApexII in the bundle is fine under MIT with its notice in `THIRD-PARTY-NOTICES.md`.
