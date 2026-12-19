@@ -1849,6 +1849,43 @@ void testPlayfieldBoards()
         expect(b2sShown && b2sShown->text().contains(QLatin1String("A copy in the project")), "the box says so");
         window.editor()->setTableFile(window.game()->game().id, "directb2s", std::nullopt);
         settle();
+        // The PUP and AltSound packs and the ROM: the same box each.
+        for (const char* box : {"pupPack", "altsoundPack", "romFile"}) {
+            expect(window.editor()->findChild<QGroupBox*>(QString::fromLatin1(box)) != nullptr &&
+                       !window.editor()->findChild<QPushButton*>(QStringLiteral("deactivate") +
+                                                                 QString::fromLatin1(box).left(1).toUpper() +
+                                                                 QString::fromLatin1(box).mid(1)),
+                   std::string("the machine's ") + box + ", without Deactivate");
+        }
+        // A variant: inherits, deactivates, inherits again.
+        {
+            const std::string variantId = runtime::variants(*window.game()).front()->id;
+            window.selectComponent(variantId);
+            settle();
+            auto* romBox = window.editor()->findChild<QGroupBox*>(QStringLiteral("romFile"));
+            auto* off = window.editor()->findChild<QPushButton*>(QStringLiteral("deactivateRomFile"));
+            expect(romBox && off && off->isEnabled(), "a variant's ROM box can deactivate");
+            off->click();
+            settle();
+            const Value* rom = window.game()->find(variantId)->fields.find("romFile");
+            // The page built again: its newest label (the old one may wait to be deleted).
+            const QList<QLabel*> shownLabels = window.editor()->findChildren<QLabel*>(QStringLiteral("romFilePath"));
+            QLabel* romShown = shownLabels.isEmpty() ? nullptr : shownLabels.back();
+            expect(rom && !rom->isString() && rom->toBool() == false && romShown &&
+                       romShown->text().contains(QLatin1String("Deactivated")),
+                   "deactivated: false, and the box says so");
+            const QList<QPushButton*> inherits = window.editor()->findChildren<QPushButton*>(QStringLiteral("clearRomFile"));
+            QPushButton* inherit = inherits.isEmpty() ? nullptr : inherits.back();
+            expect(inherit && inherit->isEnabled() && inherit->text() == QLatin1String("Inherit"), "Inherit");
+            inherit->click();
+            settle();
+            expect(!window.game()->find(variantId)->fields.find("romFile"), "inherits the machine's again");
+            window.selectComponent(window.game()->game().id);
+            window.selectPage("machine");
+            settle();
+            // The variant's page gone for good, not waiting to be deleted.
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
 
         // A table elsewhere: copied into the project, or referenced where it is.
         const std::string machine = window.game()->game().id;

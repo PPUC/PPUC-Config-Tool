@@ -2157,7 +2157,7 @@ void MainWindow::playWithPpuc()
     const std::string id = toUtf8(variant->currentData().toString());
     const std::filesystem::path folder = runFolder(id);
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const project::ExportResult exported = project::exportVariant(*m_game, id, folder);
+    const project::ExportResult exported = project::exportVariant(*m_game, id, folder, m_path);
     QApplication::restoreOverrideCursor();
     if (!exported.ok) {
         QMessageBox::critical(this, tr("Cannot Play"), translated(exported.errorText, exported.error));
@@ -2412,7 +2412,7 @@ void MainWindow::exportToStick()
     const std::filesystem::path target = toPath(stick) / toPath(folder);
     const model::Game& game = *m_game;
     std::vector<std::string> names;
-    runExport([&] { return project::exportStartMenu(game, target, &names); }, target);
+    runExport([&] { return project::exportStartMenu(game, target, &names, m_path); }, target);
 }
 
 void MainWindow::showExportDialog()
@@ -2516,7 +2516,7 @@ void MainWindow::showExportDialog()
         }
         if (!path.isEmpty()) {
             const std::filesystem::path target = toPath(path);
-            runExport([&] { return project::exportVariant(game, id, target); }, target);
+            runExport([&] { return project::exportVariant(game, id, target, m_path); }, target);
         }
     } else if (package->isChecked()) {
         const std::string id = toUtf8(packaged->currentData().toString());
@@ -2540,7 +2540,7 @@ void MainWindow::showExportDialog()
             this, tr("Export To Games Folder (the folder ppuc-menu lists)"));
         if (!path.isEmpty()) {
             const std::filesystem::path target = toPath(path);
-            runExport([&] { return project::exportStartMenu(game, target); }, target);
+            runExport([&] { return project::exportStartMenu(game, target, nullptr, m_path); }, target);
         }
     } else {
         const std::string id = toUtf8(custom->currentData().toString());

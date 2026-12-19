@@ -24,6 +24,7 @@ add_library(ppuc_config_core STATIC
     model/Schema.cpp
     model/Sources.cpp
     project/AgentFiles.cpp
+    project/AssetFields.cpp
     project/KitAddons.cpp
     project/ProjectFile.cpp
     project/TableFolder.cpp

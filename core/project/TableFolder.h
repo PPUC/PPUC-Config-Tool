@@ -102,15 +102,17 @@ tableFile(const std::string& value, const std::optional<std::filesystem::path>& 
 // Whether a file is one of the project's copies (in vpx-tables/).
 [[nodiscard]] bool isCopiedTable(const std::filesystem::path& file,
                                  const std::filesystem::path& project);
-// Copies a table into the project's vpx-tables/: the file there, or nothing and `error`. A
-// table of that name and size already there is taken as it is; another of that name is kept,
-// and the copy named "<name> (2).vpx".
+// Copies a table (or a pack's folder) into the project's vpx-tables/: the file or folder there,
+// or nothing and `error`. One of that name and size already there is taken as it is; another of
+// that name is kept, and the copy named "<name> (2).vpx".
 [[nodiscard]] std::optional<std::filesystem::path>
 copyTableIntoProject(const std::filesystem::path& file, const std::filesystem::path& project,
                      text::Message* error = nullptr);
 
-// The fields that name such a file: the VPX table, the B2S backglass.
-inline constexpr const char* kTableFileKeys[] = {"vpxTable", "directb2s"};
+// The fields that name such a file or folder (project/AssetFields.h): the VPX table, the B2S
+// backglass, the PUP pack, the AltSound pack, the ROM.
+inline constexpr const char* kTableFileKeys[] = {"vpxTable", "directb2s", "pupPack", "altsoundPack",
+                                                 "romFile"};
 
 // A component's vpxTable or directb2s as the project at `project` has it.
 struct TableReference {

@@ -11,45 +11,59 @@ Below it are `Boards`, the boards with everything on them ([Wiring](05-wiring.md
 [Playfield](06-playfield.md)), then its pages and the attract slides ([Slides](11-slides.md)), each in every game
 unless it names some.
 
-## VPX table
+## Assets: default and per variant
 
-`VPX Table` on the machine's page is the Visual Pinball X table the playfield page takes its
-picture, the positions and the playfield from below from: `From VPX Table` and `Draw Underside`
-use it without asking for a file (their menus: `Choose Another Table...`).
+The files a machine plays with but git never keeps are chosen one way, each in a box of its own
+on the machine's page and on each variant's page:
+
+- **VPX Table:** the table, also what `From VPX Table` and `Draw Underside` on the playfield
+  page take without asking (their menus: `Choose Another Table...`).
+- **Backglass (directB2S):** the B2S backglass.
+- **PUP Pack** and **AltSound Pack:** a pack's folder.
+- **ROM:** the ROM's zip.
+
+**On the machine** each box is the default of every variant.
 
 - **Copy or reference:** `Choose...` asks. `Copy Into the Project` puts a copy in the project's
   tables folder (`tables/vpx-tables/`, beside a project file `<name> tables/vpx-tables/`): it
   travels with the project folder and, as all of `tables/`, never goes into git.
-  `Reference Where It Is` keeps only the path to the file. The box says which it is. A reference
-  can be copied in later with `Copy Into the Project`. An unsaved project can only reference.
-- **The path:** relative to the project folder where the table lies in it
-  (`tables/vpx-tables/...vpx`, `tables/dirty-harry-dirty-harry-lua/...vpx`), else absolute. The
-  table is never a file of the project's own, nor of its export to a game folder.
-- **Save As:** the project's copies go along to the new place. A table referenced outside the
-  project can be embedded there as a copy (`Embed Copies`), or stay a reference
+  `Reference Where It Is` keeps only the path. A reference can be copied in later with
+  `Copy Into the Project`. An unsaved project can only reference.
+- **The path:** relative to the project folder where the file lies in it, else absolute.
+- **Save As:** the project's copies go along to the new place. Files referenced outside the
+  project can be embedded there as copies (`Embed Copies`), or stay references
   (`Keep References`).
-- **A variant's own:** the same box on a variant's page sets a table in place of the machine's,
-  for a variant with a playfield of its own (Trinity).
-- **None set:** a variant's table in its table folder is taken; with none at all, the buttons ask.
 
-## Backglass (directB2S)
+**On a variant** each box has three states:
 
-`Backglass (directB2S)`, below the VPX table on the machine's page, is the B2S backglass the
-tables play with in Visual Pinball X.
+- **Inherit** (nothing chosen): the box says what the variant plays with.
+- **Its own:** chosen here, as on the machine. `Inherit` takes it off again.
+- **Deactivated:** `Deactivate`: none for this variant, whatever the machine has. Trinity has no
+  ROM; a variant may play without the PUP pack the machine has.
 
-- **The machine's** is every variant's default: the original table's backglass, for example.
-- **A variant's own**, the same box on its page, takes the machine's place: Trinity's custom
-  backglass.
-- **Which one a table gets**, the first of:
-  - the variant's box;
-  - a `.directb2s` beside its table in its table folder (`tables/<variant>/`);
-  - the machine's box.
-- **Copy or reference, Save As:** as for the VPX table. A copy goes to `tables/vpx-tables/`,
-  which git ignores.
-- **When the table is played:** Visual Pinball X and its B2S plugin, which ppuc loads, find a
-  backglass by the table's name. The tool puts the chosen one beside each table of the
-  variant's table folder as `<Table>.directb2s`, and sets `B2S=true`. The table package takes
-  it along. The game folder and ppuc need nothing else.
+**What a variant plays with**, the first of:
+
+1. its own box (`Deactivated` wins over everything);
+2. its own files of the kind: a `.vpx` or `.directb2s` beside its table in its table folder, a
+   pack or ROM imported on its `Media` page (the pack editors work on these);
+3. the machine's box;
+4. the machine's own files of the kind.
+
+A custom game (engine `script`) has no ROM unless its box names one.
+
+**Where it goes** when the project is saved, a table is played or exported, the variant's game
+folder or table folder is written:
+
+- the table at the top of its table folder, the backglass beside it under the table's name (as
+  Visual Pinball X and its B2S plugin, which ppuc loads, find it);
+- the ROM as `pinmame/roms/<ROM>.zip`, under the ROM's name whatever its file is called. The ROM
+  box warns when the names differ, and on a ROM variant without a ROM;
+- the AltSound pack below `pinmame/altsound/<ROM>/`, the PUP pack below `pup/pupvideos/<ROM>/`
+  (in a table folder `pupvideos/<ROM>/`);
+- `B2S`, `PUP` and `AltSound` in `ppuc.ini` follow from what is there.
+
+These are the places the variant's own files have always had: ppuc and libppuc read the same game
+folder as before.
 
 ## Displays, Operation
 

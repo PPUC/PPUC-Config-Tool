@@ -11,49 +11,61 @@ Darunter stehen `Boards`, die Boards mit allem darauf ([Verkabelung](05-wiring.m
 [Spielfeld](06-playfield.md)), dann ihre Seiten und die Attract-Folien ([Folien](11-slides.md)), jede in allen
 Spielen, sofern sie keine nennt.
 
-## VPX-Tisch
+## Dateien: Standard und je Variante
 
-`VPX-Tisch` auf der Seite der Maschine ist der Visual-Pinball-X-Tisch, aus dem die
-Spielfeld-Seite ihr Bild, die Positionen und das Spielfeld von unten nimmt: `Aus VPX-Tisch` und
-`Unterseite zeichnen` nehmen ihn, ohne nach einer Datei zu fragen (in ihrem Menü: `Anderen Tisch
-wählen …`).
+Die Dateien, mit denen eine Maschine spielt, die git aber nie aufnimmt, werden auf eine Weise
+gewählt, jede in einem eigenen Kasten auf der Seite der Maschine und auf der Seite jeder Variante:
+
+- **VPX-Tisch:** der Tisch, auch das, was `Aus VPX-Tisch` und `Unterseite zeichnen` auf der
+  Spielfeld-Seite ohne Nachfrage nehmen (in ihrem Menü: `Anderen Tisch wählen …`).
+- **Backglass (directB2S):** der B2S-Backglass.
+- **PUP-Paket** und **AltSound-Paket:** der Ordner eines Pakets.
+- **ROM:** das Zip des ROMs.
+
+**An der Maschine** ist jeder Kasten der Standard aller Varianten.
 
 - **Kopie oder Verweis:** `Wählen …` fragt nach. `Ins Projekt kopieren` legt eine Kopie in den
   Tisch-Ordner des Projekts (`tables/vpx-tables/`, neben einer Projektdatei `<Name>
   tables/vpx-tables/`): Sie reist mit dem Projektordner und kommt, wie alles in `tables/`, nie
-  in git. `Dort verweisen, wo er liegt` merkt sich nur den Pfad zur Datei. Der Kasten sagt, was
-  von beidem es ist. Ein Verweis lässt sich später mit `Ins Projekt kopieren` hereinholen. Ein
-  noch nicht gespeichertes Projekt kann nur verweisen.
-- **Der Pfad:** relativ zum Projektordner, wenn der Tisch darin liegt (`tables/vpx-tables/...vpx`,
-  `tables/dirty-harry-dirty-harry-lua/...vpx`), sonst absolut. Der Tisch ist nie eine eigene
-  Datei des Projekts und nicht Teil seines Exports in einen Spielordner.
-- **Speichern unter:** Die Kopien des Projekts gehen mit an den neuen Ort. Ein außerhalb des
-  Projekts verwiesener Tisch lässt sich dort als Kopie einbetten (`Kopien einbetten`) oder
-  bleibt ein Verweis (`Verweise behalten`).
-- **Der eigene einer Variante:** Derselbe Kasten auf der Seite einer Variante setzt einen Tisch
-  statt dem der Maschine, für eine Variante mit eigenem Spielfeld (Trinity).
-- **Keiner gesetzt:** Der Tisch einer Variante in ihrem Tisch-Ordner wird genommen; ohne jeden
-  fragen die Knöpfe.
+  in git. `Dort verweisen, wo er liegt` merkt sich nur den Pfad. Ein Verweis lässt sich später
+  mit `Ins Projekt kopieren` hereinholen. Ein noch nicht gespeichertes Projekt kann nur
+  verweisen.
+- **Der Pfad:** relativ zum Projektordner, wenn die Datei darin liegt, sonst absolut.
+- **Speichern unter:** Die Kopien des Projekts gehen mit an den neuen Ort. Außerhalb des Projekts
+  verwiesene Dateien lassen sich dort als Kopien einbetten (`Kopien einbetten`) oder bleiben
+  Verweise (`Verweise behalten`).
 
-## Backglass (directB2S)
+**An einer Variante** hat jeder Kasten drei Zustände:
 
-`Backglass (directB2S)`, unter dem VPX-Tisch auf der Seite der Maschine, ist der B2S-Backglass,
-mit dem die Tische in Visual Pinball X spielen.
+- **Erben** (nichts gewählt): Der Kasten sagt, womit die Variante spielt.
+- **Ein eigenes:** hier gewählt, wie an der Maschine. `Erben` nimmt es wieder heraus.
+- **Deaktiviert:** `Deaktivieren`: keins für diese Variante, was die Maschine auch hat. Trinity
+  hat kein ROM; eine Variante kann ohne das PUP-Paket der Maschine spielen.
 
-- **Der der Maschine** ist der Standard jeder Variante: zum Beispiel der Backglass des
-  Original-Tisches.
-- **Der eigene einer Variante**, derselbe Kasten auf ihrer Seite, ersetzt den der Maschine:
-  Trinitys eigener Backglass.
-- **Welchen ein Tisch bekommt**, den ersten von:
-  - dem Kasten der Variante;
-  - einer `.directb2s` neben ihrem Tisch in ihrem Tisch-Ordner (`tables/<Variante>/`);
-  - dem Kasten der Maschine.
-- **Kopie oder Verweis, Speichern unter:** wie beim VPX-Tisch. Eine Kopie kommt nach
-  `tables/vpx-tables/`, das git ignoriert.
-- **Wenn der Tisch gespielt wird:** Visual Pinball X und sein B2S-Plugin, das ppuc lädt, finden
-  einen Backglass über den Namen des Tisches. Das Tool legt den gewählten neben jeden Tisch im
-  Tisch-Ordner der Variante als `<Tisch>.directb2s` und setzt `B2S=true`. Das Tisch-Paket nimmt
-  ihn mit. Der Spielordner und ppuc brauchen sonst nichts.
+**Womit eine Variante spielt**, das erste von:
+
+1. ihrem eigenen Kasten (`Deaktiviert` geht vor allem);
+2. ihren eigenen Dateien dieser Art: eine `.vpx` oder `.directb2s` neben ihrem Tisch in ihrem
+   Tisch-Ordner, ein Paket oder ROM, das auf ihrer Seite `Medien` importiert ist (darauf
+   arbeiten die Paket-Editoren);
+3. dem Kasten der Maschine;
+4. den eigenen Dateien der Maschine dieser Art.
+
+Ein eigenes Spiel (Engine `script`) hat kein ROM, außer sein Kasten nennt eines.
+
+**Wohin es kommt**, wenn das Projekt gespeichert, ein Tisch gespielt oder exportiert, der
+Spielordner oder Tisch-Ordner der Variante geschrieben wird:
+
+- der Tisch oben in seinen Tisch-Ordner, der Backglass daneben unter dem Namen des Tisches (so
+  finden ihn Visual Pinball X und sein B2S-Plugin, das ppuc lädt);
+- das ROM als `pinmame/roms/<ROM>.zip`, unter dem Namen des ROMs, wie die Datei auch heißt. Der
+  ROM-Kasten warnt, wenn die Namen abweichen, und bei einer ROM-Variante ohne ROM;
+- das AltSound-Paket unter `pinmame/altsound/<ROM>/`, das PUP-Paket unter `pup/pupvideos/<ROM>/`
+  (im Tisch-Ordner `pupvideos/<ROM>/`);
+- `B2S`, `PUP` und `AltSound` in der `ppuc.ini` folgen aus dem, was da ist.
+
+Das sind die Orte, die die eigenen Dateien einer Variante schon immer hatten: ppuc und libppuc
+lesen denselben Spielordner wie bisher.
 
 ## Anzeigen, Betrieb
 

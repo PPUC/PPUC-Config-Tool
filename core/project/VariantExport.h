@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -11,9 +12,12 @@ namespace ppucconfig::project {
 
 // Exports of a project with variants (runtime/Variants.h, docs/VARIANTS.md).
 
-// The game folder of one variant, to a folder or, for a target ending in .zip, a zip.
+// The game folder of one variant, to a folder or, for a target ending in .zip, a zip. The files
+// the machine's and the variant's fields name (project/AssetFields.h; relative ones against
+// `project`) go where the variant's own would.
 [[nodiscard]] ExportResult exportVariant(const model::Game& game, const std::string& variantId,
-                                         const std::filesystem::path& target);
+                                         const std::filesystem::path& target,
+                                         const std::optional<std::filesystem::path>& project = {});
 
 // Every enabled variant into a games folder for ppuc-menu: a subfolder each
 // (variantFolderName()), with the same io-boards.yaml, and its start menu card: the [Menu]
@@ -21,7 +25,8 @@ namespace ppucconfig::project {
 // from its place). `folders` receives the subfolders' names.
 [[nodiscard]] ExportResult exportStartMenu(const model::Game& game,
                                            const std::filesystem::path& gamesFolder,
-                                           std::vector<std::string>* folders = nullptr);
+                                           std::vector<std::string>* folders = nullptr,
+                                           const std::optional<std::filesystem::path>& project = {});
 
 // A custom game for Visual Pinball X: its game folder in ppuc/<name>/ beside the table, and
 // <table>.ppuc.yaml beside it, which makes ppuc's VPX plugin play the game in place of the

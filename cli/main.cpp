@@ -591,7 +591,7 @@ int exportGame(const std::filesystem::path& source, const std::filesystem::path&
     if (id.empty()) {
         return 1;
     }
-    return finished(project::exportVariant(*game, id, target), target);
+    return finished(project::exportVariant(*game, id, target, source), target);
 }
 
 // Every enabled variant into a games folder for ppuc-menu, with its start menu card.
@@ -602,7 +602,7 @@ int exportStick(const std::filesystem::path& source, const std::filesystem::path
         return 1;
     }
     std::vector<std::string> folders;
-    const int status = finished(project::exportStartMenu(*game, target, &folders), target);
+    const int status = finished(project::exportStartMenu(*game, target, &folders, source), target);
     for (const std::string& folder : folders) {
         std::cout << "  " << folder << '\n';
     }
@@ -654,10 +654,10 @@ int exportTable(const std::filesystem::path& source, const std::filesystem::path
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     if (extension == ".zip") {
-        return finished(project::exportTablePackage(*game, id, own, target), target);
+        return finished(project::exportTablePackage(*game, id, own, target, source), target);
     }
     const std::filesystem::path folder = target.empty() ? own : target;
-    return finished(project::writeTable(*game, id, folder), folder);
+    return finished(project::writeTable(*game, id, folder, nullptr, source), folder);
 }
 
 // The rules made with config-tool's Blockly: is their Lua what their blocks make? With

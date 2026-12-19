@@ -9,6 +9,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
+#include "project/AssetFields.h"
 #include "project/VariantExport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -359,7 +360,9 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         return result;
     }
     const std::string name = variantGameName(game, *variant);
-    const Game resolved = runtime::resolveVariant(game, variantId);
+    // The files the variant plays with as its own: those its fields and the machine's name, none
+    // of a kind it deactivates (project/AssetFields.h).
+    const Game resolved = runtime::resolveVariant(withAssetFields(game, variantId, project), variantId);
 
     // The game folder, without what lies at the table folder's top.
     Game gamePart = resolved;
@@ -373,8 +376,6 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             ++it;
         }
     }
-    // The backglass the fields name, beside the tables below.
-    const std::optional<std::filesystem::path> backglass = backglassOf(game, variantId, project);
     // What the files at the top make the game play with -- a PUP or AltSound pack, a B2S
     // backglass -- follows from the variant with them, as in a machine's export of the variant:
     // without them the game part would not derive it.
@@ -385,11 +386,7 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
             fields.set(runtime::kGameIni, Value::map());
             ini = fields.find(runtime::kGameIni);
         }
-        std::vector<runtime::DerivedIniKey> derivedKeys = runtime::derivedIniKeys(resolved);
-        if (backglass) {
-            derivedKeys.push_back({"Runtime", "B2S", "true", runtime::DerivedReason::Backglass});
-        }
-        for (const runtime::DerivedIniKey& derived : derivedKeys) {
+        for (const runtime::DerivedIniKey& derived : runtime::derivedIniKeys(resolved)) {
             Value* section = ini->find(derived.section);
             if (section && section->isMap() && section->find(derived.key)) {
                 continue;
@@ -426,39 +423,6 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
         }
         if (written) {
             written->push_back(path);
-        }
-    }
-
-    // The backglass the fields name: beside each table, by its name, as VPX finds it.
-    if (backglass) {
-        for (const std::filesystem::path& table : tablesIn(folder)) {
-            std::filesystem::path target = table.parent_path() / table.stem();
-            target += ".directb2s";
-            std::error_code code;
-            const bool same = std::filesystem::exists(target, code) &&
-                              (std::filesystem::equivalent(*backglass, target, code) ||
-                               std::filesystem::file_size(*backglass, code) ==
-                                   std::filesystem::file_size(target, code));
-            if (!same) {
-                std::filesystem::path temporary = target;
-                temporary += ".copying";
-                std::filesystem::copy_file(*backglass, temporary,
-                                           std::filesystem::copy_options::overwrite_existing, code);
-                if (!code) {
-                    std::filesystem::rename(temporary, target, code);
-                }
-                if (code) {
-                    std::error_code ignored;
-                    std::filesystem::remove(temporary, ignored);
-                    result.ok = false;
-                    result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot write %1"),
-                                                  io::utf8FromPath(target)));
-                    return result;
-                }
-            }
-            if (written) {
-                written->push_back(io::utf8FromPath(target.filename()));
-            }
         }
     }
 
@@ -852,15 +816,16 @@ std::optional<std::filesystem::path> copyTableIntoProject(const std::filesystem:
         return std::nullopt;
     };
     std::error_code code;
-    if (!std::filesystem::is_regular_file(file, code)) {
+    const bool folder = std::filesystem::is_directory(file, code);
+    if (!folder && !std::filesystem::is_regular_file(file, code)) {
         return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 is not found"),
                                   io::utf8FromPath(file)));
     }
     if (isCopiedTable(file, project)) {
         return file;
     }
-    const std::filesystem::path folder = vpxTablesFolder(project);
-    std::filesystem::create_directories(folder, code);
+    const std::filesystem::path vpxTables = vpxTablesFolder(project);
+    std::filesystem::create_directories(vpxTables, code);
     // The tables folder ignores itself for git, whether a save made it yet or not.
     const std::filesystem::path tables = tablesFolder(project);
     if (!std::filesystem::exists(tables / ".gitignore", code)) {
@@ -868,32 +833,52 @@ std::optional<std::filesystem::path> copyTableIntoProject(const std::filesystem:
                           "# Local files of the PPUC config tool: tables, backglasses, packs, "
                           "music.\n*\n");
     }
-    const std::uintmax_t size = std::filesystem::file_size(file, code);
-    const std::filesystem::path stem = file.stem();
-    const std::filesystem::path extension = file.extension();
-    std::filesystem::path target = folder / file.filename();
+    // A folder's size: all its files'.
+    auto sizeOf = [](const std::filesystem::path& path) {
+        std::error_code error;
+        if (!std::filesystem::is_directory(path, error)) {
+            return std::filesystem::file_size(path, error);
+        }
+        std::uintmax_t total = 0;
+        for (auto it = std::filesystem::recursive_directory_iterator(path, error);
+             !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error)) {
+            if (it->is_regular_file(error)) {
+                total += it->file_size(error);
+            }
+        }
+        return total;
+    };
+    const std::uintmax_t size = sizeOf(file);
+    const std::filesystem::path stem = folder ? file.filename() : file.stem();
+    const std::filesystem::path extension = folder ? std::filesystem::path() : file.extension();
+    std::filesystem::path target = vpxTables / file.filename();
     for (int n = 2; std::filesystem::exists(target, code); ++n) {
-        std::error_code sizeCode;
-        if (std::filesystem::file_size(target, sizeCode) == size && !sizeCode) {
+        if (sizeOf(target) == size && std::filesystem::is_directory(target, code) == folder) {
             return target;
         }
         std::filesystem::path name = stem;
         name += " (" + std::to_string(n) + ")";
         name += extension;
-        target = folder / name;
+        target = vpxTables / name;
     }
     std::filesystem::path temporary = target;
     temporary += ".copying";
-    std::filesystem::copy_file(file, temporary, std::filesystem::copy_options::overwrite_existing,
-                               code);
+    std::filesystem::remove_all(temporary, code);
+    code.clear();
+    if (folder) {
+        std::filesystem::copy(file, temporary, std::filesystem::copy_options::recursive, code);
+    } else {
+        std::filesystem::copy_file(file, temporary, std::filesystem::copy_options::overwrite_existing,
+                                   code);
+    }
     if (!code) {
         std::filesystem::rename(temporary, target, code);
     }
     if (code) {
         std::error_code ignored;
-        std::filesystem::remove(temporary, ignored);
+        std::filesystem::remove_all(temporary, ignored);
         return fail(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "cannot copy %1 to %2: %3"),
-                                  io::utf8FromPath(file), io::utf8FromPath(folder), code.message()));
+                                  io::utf8FromPath(file), io::utf8FromPath(vpxTables), code.message()));
     }
     return target;
 }
@@ -908,8 +893,11 @@ std::vector<TableReference> tableReferences(const Game& game,
     }
     for (const char* key : kTableFileKeys) {
     for (const Component* component : components) {
+        const Value* value = component->fields.find(key);
+        // A path, not false (deactivated).
         const std::optional<std::filesystem::path> file =
-            tableFile(model::textField(component->fields, key), project);
+            value && value->isScalar() && value->isString() ? tableFile(value->text(), project)
+                                                            : std::nullopt;
         if (!file) {
             continue;
         }
@@ -918,7 +906,7 @@ std::vector<TableReference> tableReferences(const Game& game,
         reference.key = key;
         reference.file = *file;
         std::error_code code;
-        reference.found = std::filesystem::is_regular_file(*file, code);
+        reference.found = std::filesystem::exists(*file, code);
         reference.inProject = project && under(*file, tablesFolder(*project)).has_value();
         references.push_back(std::move(reference));
     }
@@ -929,27 +917,12 @@ std::vector<TableReference> tableReferences(const Game& game,
 std::optional<std::filesystem::path> backglassOf(const Game& game, const std::string& variantId,
                                                  const std::optional<std::filesystem::path>& project)
 {
-    const Component* variant = game.find(variantId);
-    if (!variant) {
-        return std::nullopt;
+    const ResolvedAsset resolved = resolveAsset(game, variantId, AssetKind::Backglass, project);
+    if ((resolved.source == AssetSource::VariantField || resolved.source == AssetSource::MachineField) &&
+        resolved.found) {
+        return resolved.path;
     }
-    auto onDisk = [](const std::optional<std::filesystem::path>& file) -> std::optional<std::filesystem::path> {
-        std::error_code code;
-        return file && std::filesystem::is_regular_file(*file, code) ? file : std::nullopt;
-    };
-    if (const std::optional<std::filesystem::path> own =
-            onDisk(tableFile(model::textField(variant->fields, "directb2s"), project))) {
-        return own;
-    }
-    // A <Table>.directb2s among the variant's own files is its backglass, before the machine's.
-    const std::string prefix = runtime::variantFilesPrefix(variantId);
-    for (const Asset& asset : game.assets()) {
-        if (asset.path.rfind(prefix, 0) == 0 && asset.path.find('/', prefix.size()) == std::string::npos &&
-            endsWithNoCase(asset.path, ".directb2s")) {
-            return std::nullopt;
-        }
-    }
-    return onDisk(tableFile(model::textField(game.game().fields, "directb2s"), project));
+    return std::nullopt;
 }
 
 TableMove moveTables(const Game& game, const std::optional<std::filesystem::path>& from,

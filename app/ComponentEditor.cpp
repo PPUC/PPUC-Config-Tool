@@ -66,6 +66,7 @@
 #include "model/IniTiers.h"
 #include "model/Schema.h"
 #include "model/Sources.h"
+#include "project/AssetFields.h"
 #include "project/KitAddons.h"
 #include "project/TableFolder.h"
 #include "runtime/RuntimePart.h"
@@ -2778,86 +2779,129 @@ void ComponentEditor::addKitAddons(const Component& variant)
 
 void ComponentEditor::addVpxTable(const Component& component)
 {
-    addTableFile(component, "vpxTable");
-    addTableFile(component, "directb2s");
+    for (const project::AssetKindInfo& info : project::assetKinds()) {
+        addAssetBox(component, info.kind);
+    }
 }
 
-void ComponentEditor::addTableFile(const Component& component, const std::string& key)
+void ComponentEditor::addAssetBox(const Component& component, project::AssetKind kind)
 {
-    // The VPX table the playfield's pictures, positions and underside come from, or the B2S
-    // backglass the table plays with: a copy in the project (in its tables folder, which git
-    // ignores), or a reference to the file where it is. A variant's own takes the machine's
-    // place.
-    const bool b2s = key == "directb2s";
-    const QString name = b2s ? QStringLiteral("directb2s") : QStringLiteral("vpxTable");
-    const QString Name = b2s ? QStringLiteral("Directb2s") : QStringLiteral("VpxTable");
-    auto* box = new QGroupBox(b2s ? tr("Backglass (directB2S)") : tr("VPX Table"), m_content);
+    // A file the machine plays with that never goes into git (project/AssetFields.h): the
+    // machine's default and a variant's own, a copy in the project (in its tables folder, which
+    // git ignores) or a reference to the file where it is; on a variant also deactivated.
+    using project::AssetKind;
+    using project::AssetSource;
+    const project::AssetKindInfo& info = project::assetKindInfo(kind);
+    const std::string key = info.key;
+    const QString name = QString::fromLatin1(info.key);
+    const QString Name = name.left(1).toUpper() + name.mid(1);
+    QString title;
+    QString purpose;
+    switch (kind) {
+    case AssetKind::VpxTable:
+        title = tr("VPX Table");
+        purpose = tr("The table every variant plays without one of its own, and the one From VPX "
+                     "Table, Draw Underside and the other playfield buttons take.");
+        break;
+    case AssetKind::Backglass:
+        title = tr("Backglass (directB2S)");
+        purpose = tr("The backglass of every variant without one of its own: beside its table under "
+                     "the table's name, as Visual Pinball X finds it.");
+        break;
+    case AssetKind::PupPack:
+        title = tr("PUP Pack");
+        purpose = tr("The PUP pack of every variant without one of its own, a folder: written below "
+                     "pup/pupvideos/<ROM>/. A pack to edit is imported on a variant's Media page.");
+        break;
+    case AssetKind::AltSoundPack:
+        title = tr("AltSound Pack");
+        purpose = tr("The AltSound pack of every variant without one of its own, a folder: written "
+                     "below pinmame/altsound/<ROM>/. A pack to edit is imported on a variant's Media "
+                     "page.");
+        break;
+    case AssetKind::Rom:
+        title = tr("ROM");
+        purpose = tr("The ROM of every ROM variant without one of its own, a zip: written as "
+                     "pinmame/roms/<ROM>.zip. A custom game has none unless it chooses one.");
+        break;
+    }
+    auto* box = new QGroupBox(title, m_content);
     box->setObjectName(name);
     auto* layout = new QVBoxLayout(box);
     const bool variant = component.kind == ComponentKind::Variant;
-    const std::string value = model::textField(component.fields, key);
     const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
-    const std::optional<std::filesystem::path> path = project::tableFile(value, project);
+    bool deactivated = false;
+    const std::optional<std::filesystem::path> path =
+        project::assetFieldPath(component, kind, project, &deactivated);
+    const Value* stored = component.fields.find(key);
+    const bool hasField = stored != nullptr && !stored->isNull();
     std::error_code code;
-    const bool found = path && std::filesystem::is_regular_file(*path, code);
+    const bool found = path && std::filesystem::exists(*path, code);
     const bool copied = found && project && project::isCopiedTable(*path, *project);
+    const QString value = path ? fromUtf8(model::textField(component.fields, key)).toHtmlEscaped() : QString();
+    auto filesText = [](const std::vector<std::string>& files) {
+        const QString first = fromUtf8(files.front()).toHtmlEscaped();
+        return files.size() == 1 ? first : tr("%1 and %2 more files").arg(first).arg(files.size() - 1);
+    };
     QString text;
-    if (value.empty() && b2s) {
-        // The backglass the table plays with all the same: the variant's own file, the machine's.
-        std::optional<std::filesystem::path> used;
-        if (variant) {
-            const std::string prefix = runtime::variantFilesPrefix(component.id);
-            for (const model::Asset& asset : m_game->assets()) {
-                const QString file = fromUtf8(asset.path);
-                if (asset.path.rfind(prefix, 0) == 0 && asset.path.find('/', prefix.size()) == std::string::npos &&
-                    file.endsWith(QLatin1String(".directb2s"), Qt::CaseInsensitive)) {
-                    used = asset.sourceFile.empty() ? std::filesystem::path(io::pathFromUtf8(asset.path.substr(prefix.size())))
-                                                    : asset.sourceFile;
-                }
-            }
-            if (!used) {
-                used = project::backglassOf(*m_game, component.id, project);
-            }
-        }
-        text = used ? tr("None set; the table plays with %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
-               : variant ? tr("None set: the machine's, if it has one.")
-                         : tr("None set: each variant's own backglass, if it has one.");
-    } else if (value.empty()) {
-        const std::optional<std::filesystem::path> used = knownTable(*m_game, variant ? component.id : std::string());
-        text = used ? tr("None set; the playfield buttons use %1.").arg(fromUtf8(io::utf8FromPath(*used)).toHtmlEscaped())
-               : variant ? tr("None set: the machine's, if it has one.")
-                         : tr("None set: the playfield buttons ask for a table.");
-    } else if (!found) {
-        text = tr("<b>Not found:</b> %1").arg(fromUtf8(value).toHtmlEscaped());
-    } else if (copied) {
-        text = tr("%1<br><i>A copy in the project.</i>").arg(fromUtf8(value).toHtmlEscaped());
+    if (deactivated && variant) {
+        text = tr("<b>Deactivated:</b> none for this variant, whatever the machine has.");
+    } else if (path && !found) {
+        text = tr("<b>Not found:</b> %1").arg(value);
+    } else if (path && copied) {
+        text = tr("%1<br><i>A copy in the project.</i>").arg(value);
+    } else if (path) {
+        text = tr("%1<br><i>Referenced where it is, not in the project.</i>").arg(value);
     } else {
-        text = tr("%1<br><i>Referenced where it is, not in the project.</i>").arg(fromUtf8(value).toHtmlEscaped());
+        const project::ResolvedAsset used = project::resolveAsset(*m_game, component.id, kind, project);
+        switch (used.source) {
+        case AssetSource::VariantFiles:
+            text = tr("None set; the variant's own files: %1.").arg(filesText(used.files));
+            break;
+        case AssetSource::MachineField:
+            text = tr("Inherited from the machine: %1.")
+                       .arg(fromUtf8(model::textField(m_game->game().fields, key)).toHtmlEscaped());
+            break;
+        case AssetSource::MachineFiles:
+            text = variant ? tr("Inherited from the machine's own files: %1.").arg(filesText(used.files))
+                           : tr("None set; the machine's own files: %1.").arg(filesText(used.files));
+            break;
+        case AssetSource::Deactivated:
+            text = tr("None set: a custom game plays without a ROM.");
+            break;
+        case AssetSource::VariantField:
+        case AssetSource::None:
+            if (kind == AssetKind::VpxTable && !variant) {
+                const std::optional<std::filesystem::path> known = knownTable(*m_game, std::string());
+                text = known ? tr("None set; the playfield buttons use %1.").arg(fromUtf8(io::utf8FromPath(*known)).toHtmlEscaped())
+                             : tr("None set: the playfield buttons ask for a table.");
+            } else {
+                text = variant ? tr("None set: the machine's, if it has one.") : tr("None set.");
+            }
+            break;
+        }
     }
     auto* shown = new QLabel(text, box);
     shown->setObjectName(name + QStringLiteral("Path"));
     shown->setWordWrap(true);
     shown->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(shown);
-    QString noteText;
-    if (b2s) {
-        noteText = variant ? tr("The variant's own backglass, in place of the machine's. When its "
-                                "table is played, it lies beside the table under the table's name, "
-                                "as Visual Pinball X finds it.")
-                           : tr("The backglass of every variant without one of its own (a field "
-                                "of its own, or a .directb2s beside its table). A copy in the "
-                                "project travels with its folder, never into git; a reference "
-                                "points at the file where it is, and Save As can embed a copy.");
-    } else {
-        noteText = variant ? tr("The variant's own table, in place of the machine's: for "
-                                "its playfield picture, the positions and the underside.")
-                           : tr("The table From VPX Table, Draw Underside and the other "
-                                "playfield buttons take, without asking for a file. A "
-                                "copy in the project travels with its folder, never into "
-                                "git; a reference points at the file where it is, and "
-                                "Save As can embed a copy.");
+    if (kind == AssetKind::Rom && variant) {
+        if (const std::optional<text::Message> problem = project::romProblem(*m_game, component.id, project)) {
+            auto* warning = new QLabel(QStringLiteral("⚠ ") + translated(*problem), box);
+            warning->setObjectName(QStringLiteral("romProblem"));
+            warning->setWordWrap(true);
+            warning->setStyleSheet(QStringLiteral("color: #c06000;"));
+            layout->addWidget(warning);
+        }
     }
-    auto* note = new QLabel(noteText, box);
+    auto* note = new QLabel(variant ? tr("The machine's, unless one is chosen here; Deactivate: none for "
+                                         "this variant.")
+                                    : purpose + QLatin1Char(' ') +
+                                          tr("A copy in the project travels with its folder, never "
+                                             "into git; a reference points at the file where it is, "
+                                             "and Save As can embed a copy."),
+                            box);
     note->setWordWrap(true);
     note->setEnabled(false);
     layout->addWidget(note);
@@ -2865,19 +2909,38 @@ void ComponentEditor::addTableFile(const Component& component, const std::string
     auto* choose = new QPushButton(tr("Choose..."), box);
     choose->setObjectName(QStringLiteral("choose") + Name);
     const std::string id = component.id;
-    connect(choose, &QPushButton::clicked, this, [this, id, key, path, b2s] {
+    const bool folder = info.folder;
+    connect(choose, &QPushButton::clicked, this, [this, id, key, path, kind, folder] {
         const std::optional<std::filesystem::path> project = MainWindow::currentProjectPath();
         const QString start = path ? fromUtf8(io::utf8FromPath(path->parent_path()))
                                    : fromUtf8(io::utf8FromPath(MainWindow::currentProjectFolder().value_or(std::filesystem::path())));
-        const QString name =
-            b2s ? QFileDialog::getOpenFileName(this, tr("Choose a B2S Backglass"), start,
-                                               tr("B2S backglasses (*.directb2s);;All files (*)"))
-                : QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
-                                               tr("Visual Pinball X tables (*.vpx);;All files (*)"));
-        if (name.isEmpty()) {
+        QString chosen;
+        switch (kind) {
+        case project::AssetKind::VpxTable:
+            chosen = QFileDialog::getOpenFileName(this, tr("Choose a VPX Table"), start,
+                                                  tr("Visual Pinball X tables (*.vpx);;All files (*)"));
+            break;
+        case project::AssetKind::Backglass:
+            chosen = QFileDialog::getOpenFileName(this, tr("Choose a B2S Backglass"), start,
+                                                  tr("B2S backglasses (*.directb2s);;All files (*)"));
+            break;
+        case project::AssetKind::Rom:
+            chosen = QFileDialog::getOpenFileName(this, tr("Choose a ROM"), start,
+                                                  tr("ROMs (*.zip);;All files (*)"));
+            break;
+        case project::AssetKind::PupPack:
+        case project::AssetKind::AltSoundPack:
+            chosen = QFileDialog::getExistingDirectory(
+                this, kind == project::AssetKind::PupPack ? tr("Choose a PUP Pack's Folder")
+                                                          : tr("Choose an AltSound Pack's Folder"),
+                start);
+            break;
+        }
+        (void)folder;
+        if (chosen.isEmpty()) {
             return;
         }
-        const QByteArray utf8 = name.toUtf8();
+        const QByteArray utf8 = chosen.toUtf8();
         const std::filesystem::path file =
             io::pathFromUtf8(std::string(utf8.constData(), static_cast<std::size_t>(utf8.size())));
         // In the project already, or no project folder to copy it to: referenced.
@@ -2891,7 +2954,7 @@ void ComponentEditor::addTableFile(const Component& component, const std::string
                            "travels with the project folder (in its tables folder, which git "
                            "ignores). A reference keeps the file where it is; Save As can still "
                            "embed a copy.")
-                            .arg(QFileInfo(name).fileName()),
+                            .arg(QFileInfo(chosen).fileName()),
                         QMessageBox::Cancel, this);
         QPushButton* copy = ask.addButton(tr("Copy Into the Project"), QMessageBox::AcceptRole);
         QPushButton* reference = ask.addButton(tr("Reference Where It Is"), QMessageBox::AcceptRole);
@@ -2904,7 +2967,7 @@ void ComponentEditor::addTableFile(const Component& component, const std::string
         }
     });
     buttons->addWidget(choose);
-    if (found && !copied && project && !path->empty() &&
+    if (found && !copied && project &&
         project::tableValue(*path, project) == io::utf8FromPath(path->generic_string())) {
         // A reference outside the project: copied in at any time.
         auto* copyIn = new QPushButton(tr("Copy Into the Project"), box);
@@ -2913,24 +2976,44 @@ void ComponentEditor::addTableFile(const Component& component, const std::string
         connect(copyIn, &QPushButton::clicked, this, [this, id, key, file] { copyTableFile(id, key, file); });
         buttons->addWidget(copyIn);
     }
-    auto* clear = new QPushButton(tr("Clear"), box);
+    auto* clear = new QPushButton(variant ? tr("Inherit") : tr("Clear"), box);
     clear->setObjectName(QStringLiteral("clear") + Name);
-    clear->setEnabled(!value.empty());
-    clear->setToolTip(b2s ? tr("Takes the backglass off; a copy in the project stays in its tables folder.")
-                          : tr("Takes the table off; a copy in the project stays in its tables folder."));
+    clear->setEnabled(hasField);
+    clear->setToolTip(variant ? tr("Takes the variant's choice off: the machine's again. A copy in the "
+                                   "project stays in its tables folder.")
+                              : tr("Takes it off; a copy in the project stays in its tables folder."));
     connect(clear, &QPushButton::clicked, this, [this, id, key] { setTableFile(id, key, std::nullopt); });
     buttons->addWidget(clear);
+    if (variant) {
+        auto* off = new QPushButton(tr("Deactivate"), box);
+        off->setObjectName(QStringLiteral("deactivate") + Name);
+        off->setEnabled(!deactivated);
+        off->setToolTip(tr("None for this variant, whatever the machine has."));
+        connect(off, &QPushButton::clicked, this, [this, id, kind] { setAssetDeactivated(id, kind); });
+        buttons->addWidget(off);
+    }
     buttons->addStretch(1);
     layout->addLayout(buttons);
     if (!project) {
-        auto* unsaved = new QLabel(b2s ? tr("Save the project to copy a backglass into it.")
-                                       : tr("Save the project to copy a table into it."),
-                                   box);
+        auto* unsaved = new QLabel(tr("Save the project to copy a file into it."), box);
         unsaved->setWordWrap(true);
         unsaved->setEnabled(false);
         layout->addWidget(unsaved);
     }
     m_fields->addWidget(box);
+}
+
+void ComponentEditor::setAssetDeactivated(const std::string& id, project::AssetKind kind)
+{
+    if (!m_game) {
+        return;
+    }
+    emitEdit(edit::setField(*m_game, id, project::assetKindInfo(kind).key, Value::boolean(false)));
+    QTimer::singleShot(0, this, [this] {
+        if (!m_filling) {
+            rebuild();
+        }
+    });
 }
 
 void ComponentEditor::setTableFile(const std::string& id, const std::string& key,

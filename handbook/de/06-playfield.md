@@ -158,7 +158,7 @@ Rechts daneben steht eine einfache Skizze des Gehäuses, im selben Maßstab:
 
 - **Kein Artwork von unten:** das Holz mit seinen Löchern und Inserts, so wie es unter dem
   Spielfeld aussieht. `Aus VPX-Tisch` übernimmt es mit dem Bild. `Unterseite zeichnen` nimmt es
-  ohne Nachfrage aus dem Tisch des Projekts ([Maschine](04-machine.md), VPX-Tisch); sein Menü,
+  ohne Nachfrage aus dem Tisch des Projekts ([Maschine](04-machine.md), Dateien); sein Menü,
   oder `Unterseite aus VPX-Tisch …`, wenn das Projekt keinen hat, aus einem anderen Tisch. Keiner von beiden übernimmt
   sonst etwas aus dem Tisch, schon gar nicht die Positionen. Ohne Tisch: schlichtes Holz.
 - **Was der Tisch sagt:** Die Inserts sind seine Insert-Lichter (ihr Bild ist das des Spielfelds,

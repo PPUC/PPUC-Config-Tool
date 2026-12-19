@@ -145,7 +145,7 @@ On its right, a simple sketch of the cabinet, at the same scale:
 
 - **No art from below:** the plywood with its holes and its inserts, as it looks under the
   playfield. `From VPX Table` takes it with the picture. `Draw Underside` takes it from the
-  project's table ([Machine](04-machine.md), VPX table) without asking; its menu, or
+  project's table ([Machine](04-machine.md), Assets) without asking; its menu, or
   `Underside from VPX Table...` when the project has none, from another table. Neither takes anything else of the
   table, the positions least of all. Without a table, plain plywood.
 - **What the table says:** the inserts are its insert lights (their image is the playfield's,

@@ -5,6 +5,14 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- One way for the files git never keeps: the VPX table, the backglass, the PUP and AltSound packs
+  and the ROM each have a box on the machine (the default, copied into the project or
+  referenced) and on each variant (inherit, its own, or deactivated). A variant plays with its
+  own, else its own files beside its table or from its Media page, else the machine's; a
+  custom game has no ROM unless it names one. Written games and table folders get them where
+  the variant's own files go (the ROM under the ROM's name, the packs below it), so ppuc reads
+  the same game folder; the ROM box warns of a name that does not match.
+
 - The agent files come from the window too: a new project gets `AGENTS.md` and the skills in
   its repository when it is first saved as a project folder; opening a project folder whose
   repository has none offers them once; `File -> Write Agent Files (AGENTS.md, Skills)...` writes

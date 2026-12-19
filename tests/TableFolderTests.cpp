@@ -10,6 +10,7 @@
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "model/Schema.h"
+#include "project/AssetFields.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
@@ -626,6 +627,113 @@ void testBackglass()
            "beside a project file, the backglass's new path");
 }
 
+// The files a machine plays with, one way for all five kinds (project/AssetFields.h): the
+// machine's default, a variant's own or none, written where the variant's own files would be.
+void testAssetFields()
+{
+    using project::AssetKind;
+    using project::AssetSource;
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    // The fixture's own ROM file is its variant's; this test brings its own.
+    auto& assets = game.assets();
+    assets.erase(std::remove_if(assets.begin(), assets.end(),
+                                [](const model::Asset& a) { return a.path.find("pinmame/") != std::string::npos; }),
+                 assets.end());
+    const std::string rom = runtime::variants(game).front()->id;
+    std::string custom;
+    apply(game, edit::addComponent(game, ComponentKind::Variant, game.game().id, &custom));
+    apply(game, edit::setField(game, custom, "ini.Game.Engine", Value::string("script")));
+    apply(game, edit::setField(game, custom, "ini.Game.Rom", Value::string("ppuc_custom")));
+
+    test::TemporaryFolder temporary;
+    const fs::path downloads = temporary.path() / "Downloads";
+    writeFile(downloads / "minimal_v2.zip", "the ROM");
+    writeFile(downloads / "altsound" / "altsound.csv", "csv");
+    writeFile(downloads / "altsound" / "samples" / "a.wav", "wav");
+    writeFile(downloads / "altsound" / ".DS_Store", "finder");
+    writeFile(downloads / "pup" / "triggers.pup", "pup");
+
+    // Nothing set: the ROM variant has none; a custom game no ROM by default.
+    expect(project::resolveAsset(game, rom, AssetKind::Rom, std::nullopt).source == AssetSource::None &&
+               project::resolveAsset(game, custom, AssetKind::Rom, std::nullopt).source == AssetSource::Deactivated,
+           "no ROM yet; a custom game none");
+    expect(project::romProblem(game, rom, std::nullopt).has_value() &&
+               !project::romProblem(game, custom, std::nullopt),
+           "a ROM variant without a ROM is told so");
+
+    // The machine's defaults: a ROM named otherwise, an AltSound pack's folder.
+    apply(game, edit::setField(game, game.game().id, "romFile", Value::string((downloads / "minimal_v2.zip").generic_string())));
+    apply(game, edit::setField(game, game.game().id, "altsoundPack", Value::string((downloads / "altsound").generic_string())));
+    const project::ResolvedAsset romFile = project::resolveAsset(game, rom, AssetKind::Rom, std::nullopt);
+    expect(romFile.source == AssetSource::MachineField && romFile.found, "the machine's ROM for the ROM variant");
+    const std::optional<text::Message> mismatch = project::romProblem(game, rom, std::nullopt);
+    expect(mismatch && mismatch->pattern.find("PinMAME looks") != std::string::npos,
+           "a ROM file not named after the ROM is told so");
+    const model::Game written = project::withAssetFields(game, rom, std::nullopt);
+    auto has = [](const model::Game& g, const std::string& path) {
+        return std::any_of(g.assets().begin(), g.assets().end(),
+                           [&](const model::Asset& a) { return a.path == path; });
+    };
+    const std::string prefix = runtime::variantFilesPrefix(rom);
+    expect(has(written, prefix + "pinmame/roms/minimal.zip") &&
+               has(written, prefix + "pinmame/altsound/minimal/altsound.csv") &&
+               has(written, prefix + "pinmame/altsound/minimal/samples/a.wav") &&
+               !has(written, prefix + "pinmame/altsound/minimal/.DS_Store") && !has(game, prefix + "pinmame/roms/minimal.zip"),
+           "the ROM under the ROM's name, the pack's files below its name, the project unchanged");
+
+    // Written: the table folder and the game folder have them where ppuc and PinMAME look.
+    const fs::path table = temporary.path() / "table";
+    expect(project::writeTable(game, rom, table).ok, "the ROM variant's table folder");
+    const std::string ini = io::readTextFile(table / "ppuc" / project::variantGameName(game, *game.find(rom)) /
+                                             runtime::kIniFile).value_or("");
+    expect(io::readTextFile(table / "pinmame/roms/minimal.zip") == "the ROM" &&
+               io::readTextFile(table / "pinmame/altsound/minimal/altsound.csv") == "csv" &&
+               ini.find("AltSound=true") != std::string::npos,
+           "the ROM and the AltSound pack in the table folder, AltSound on");
+    const fs::path gameFolder = temporary.path() / "game";
+    expect(project::exportVariant(game, rom, gameFolder).ok &&
+               io::readTextFile(gameFolder / "pinmame/roms/minimal.zip") == "the ROM",
+           "and in the game folder for the machine");
+
+    // A variant deactivates the pack; its own PUP files win over the machine's folder.
+    apply(game, edit::setField(game, rom, "altsoundPack", Value::boolean(false)));
+    expect(project::resolveAsset(game, rom, AssetKind::AltSoundPack, std::nullopt).source == AssetSource::Deactivated,
+           "deactivated");
+    apply(game, edit::setField(game, game.game().id, "pupPack", Value::string((downloads / "pup").generic_string())));
+    addBytes(game, prefix + "pup/pupvideos/minimal/own.pup", "own");
+    expect(project::resolveAsset(game, rom, AssetKind::PupPack, std::nullopt).source == AssetSource::VariantFiles,
+           "the variant's own pack before the machine's");
+    const fs::path second = temporary.path() / "second";
+    expect(project::writeTable(game, rom, second).ok, "written again");
+    const std::string secondIni = io::readTextFile(second / "ppuc" / project::variantGameName(game, *game.find(rom)) /
+                                                   runtime::kIniFile).value_or("");
+    expect(!fs::exists(second / "pinmame/altsound") && secondIni.find("AltSound=true") == std::string::npos &&
+               fs::exists(second / "pupvideos/minimal/own.pup") && !fs::exists(second / "pupvideos/minimal/triggers.pup"),
+           "a deactivated pack not written, nor said; the variant's own PUP pack alone");
+
+    // The custom game inherits the machine's packs, and a ROM only when it names one.
+    expect(project::resolveAsset(game, custom, AssetKind::PupPack, std::nullopt).source == AssetSource::MachineField,
+           "the custom game inherits the PUP pack");
+    const model::Game customWritten = project::withAssetFields(game, custom, std::nullopt);
+    const std::string customPrefix = runtime::variantFilesPrefix(custom);
+    expect(has(customWritten, customPrefix + "pup/pupvideos/ppuc_custom/triggers.pup") &&
+               !has(customWritten, customPrefix + "pinmame/roms/ppuc_custom.zip"),
+           "below its own ROM name, without a ROM");
+
+    // Save As: a pack's folder copied into the project, a deactivated one left as it is.
+    const fs::path folder = temporary.path() / "Project";
+    const project::TableMove move = project::moveTables(game, std::nullopt, folder, true);
+    bool pupMoved = false;
+    for (const project::TableMove::Change& change : move.values) {
+        pupMoved = pupMoved || (change.key == "pupPack" && change.value == "tables/vpx-tables/pup");
+        expect(change.id != rom || change.key != "altsoundPack", "false is no path to move");
+    }
+    expect(move.errors.empty() && pupMoved && fs::exists(folder / "tables/vpx-tables/pup/triggers.pup"),
+           "a pack's folder embedded on Save As");
+}
+
 void runTableFolderTests()
 {
     testPaths();
@@ -638,4 +746,5 @@ void runTableFolderTests()
     testRenamedTableFolder();
     testVpxTables();
     testBackglass();
+    testAssetFields();
 }

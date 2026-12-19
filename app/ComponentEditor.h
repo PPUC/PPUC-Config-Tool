@@ -10,6 +10,7 @@
 
 #include "edit/History.h"
 #include "model/Game.h"
+#include "project/AssetFields.h"
 #include "runtime/Library.h"
 #include "validate/Validation.h"
 
@@ -141,11 +142,14 @@ private:
     // The handbooks: the machine's page lists the author's and every variant's player
     // handbook, a variant's page its own (runtime/Handbooks.h).
     void addHandbooks(const model::Component& component);
-    // The machine's or a variant's VPX table and B2S backglass: a path each, Choose..., Copy Into
-    // the Project and Clear.
+    // The machine's or a variant's files that never go into git (project/AssetFields.h): the VPX
+    // table, the backglass, the PUP and AltSound packs, the ROM; a box each: what it is,
+    // Choose..., Copy Into the Project, Clear (a variant: Inherit) and on a variant Deactivate.
     void addVpxTable(const model::Component& component);
-    void addTableFile(const model::Component& component, const std::string& key);
+    void addAssetBox(const model::Component& component, project::AssetKind kind);
 public:
+    // A variant's file of the kind deactivated: none for it, whatever the machine has.
+    void setAssetDeactivated(const std::string& id, project::AssetKind kind);
     // Sets the component's VPX table (key vpxTable) or B2S backglass (directb2s) to the file (a
     // path relative to the project folder where it lies in it), or clears it.
     void setTableFile(const std::string& id, const std::string& key,

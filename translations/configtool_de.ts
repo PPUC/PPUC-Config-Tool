@@ -2041,16 +2041,20 @@
         <translation>VPX-Tisch</translation>
     </message>
     <message>
+        <source>The table every variant plays without one of its own, and the one From VPX Table, Draw Underside and the other playfield buttons take.</source>
+        <translation>Der Tisch, den jede Variante ohne eigenen spielt, und den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen.</translation>
+    </message>
+    <message>
         <source>Backglass (directB2S)</source>
         <translation>Backglass (directB2S)</translation>
     </message>
     <message>
         <source>None set; the table plays with %1.</source>
-        <translation>Keiner gesetzt; der Tisch spielt mit %1.</translation>
+        <translation type="vanished">Keiner gesetzt; der Tisch spielt mit %1.</translation>
     </message>
     <message>
         <source>None set: each variant&apos;s own backglass, if it has one.</source>
-        <translation>Keiner gesetzt: der eigene Backglass jeder Variante, falls sie einen hat.</translation>
+        <translation type="vanished">Keiner gesetzt: der eigene Backglass jeder Variante, falls sie einen hat.</translation>
     </message>
     <message>
         <source>None set; the playfield buttons use %1.</source>
@@ -2063,6 +2067,10 @@
     <message>
         <source>None set: the playfield buttons ask for a table.</source>
         <translation>Keiner gesetzt: Die Spielfeld-Knöpfe fragen nach einem Tisch.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more files</source>
+        <translation>%1 und %2 weitere Dateien</translation>
     </message>
     <message>
         <source>&lt;b&gt;Not found:&lt;/b&gt; %1</source>
@@ -2078,7 +2086,7 @@
     </message>
     <message>
         <source>The variant&apos;s own table, in place of the machine&apos;s: for its playfield picture, the positions and the underside.</source>
-        <translation>Der eigene Tisch der Variante, statt dem der Maschine: für ihr Spielfeldbild, die Positionen und die Unterseite.</translation>
+        <translation type="vanished">Der eigene Tisch der Variante, statt dem der Maschine: für ihr Spielfeldbild, die Positionen und die Unterseite.</translation>
     </message>
     <message>
         <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. Only its path is kept: the table itself stays out of the project and git.</source>
@@ -2118,19 +2126,19 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Takes the backglass off; a copy in the project stays in its tables folder.</source>
-        <translation>Nimmt den Backglass heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+        <translation type="vanished">Nimmt den Backglass heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
     </message>
     <message>
         <source>Takes the table off; a copy in the project stays in its tables folder.</source>
-        <translation>Nimmt den Tisch heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+        <translation type="vanished">Nimmt den Tisch heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
     </message>
     <message>
         <source>Save the project to copy a backglass into it.</source>
-        <translation>Speichere das Projekt, um einen Backglass hineinzukopieren.</translation>
+        <translation type="vanished">Speichere das Projekt, um einen Backglass hineinzukopieren.</translation>
     </message>
     <message>
         <source>Save the project to copy a table into it.</source>
-        <translation>Speichere das Projekt, um einen Tisch hineinzukopieren.</translation>
+        <translation type="vanished">Speichere das Projekt, um einen Tisch hineinzukopieren.</translation>
     </message>
     <message>
         <source>Table Not Copied</source>
@@ -2351,15 +2359,15 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>The variant&apos;s own backglass, in place of the machine&apos;s. When its table is played, it lies beside the table under the table&apos;s name, as Visual Pinball X finds it.</source>
-        <translation>Der eigene Backglass der Variante, statt dem der Maschine. Wird ihr Tisch gespielt, liegt er neben dem Tisch unter dessen Namen, so wie Visual Pinball X ihn findet.</translation>
+        <translation type="vanished">Der eigene Backglass der Variante, statt dem der Maschine. Wird ihr Tisch gespielt, liegt er neben dem Tisch unter dessen Namen, so wie Visual Pinball X ihn findet.</translation>
     </message>
     <message>
         <source>The backglass of every variant without one of its own (a field of its own, or a .directb2s beside its table). A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
-        <translation>Der Backglass jeder Variante ohne eigenen (ein eigenes Feld oder eine .directb2s neben ihrem Tisch). Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
+        <translation type="vanished">Der Backglass jeder Variante ohne eigenen (ein eigenes Feld oder eine .directb2s neben ihrem Tisch). Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
     </message>
     <message>
         <source>The table From VPX Table, Draw Underside and the other playfield buttons take, without asking for a file. A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
-        <translation>Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
+        <translation type="vanished">Der Tisch, den „Aus VPX-Tisch“, „Unterseite zeichnen“ und die anderen Spielfeld-Knöpfe nehmen, ohne nach einer Datei zu fragen. Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
     </message>
     <message>
         <source>Choose a B2S Backglass</source>
@@ -2368,6 +2376,46 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>B2S backglasses (*.directb2s);;All files (*)</source>
         <translation>B2S-Backglasses (*.directb2s);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Choose a ROM</source>
+        <translation>ROM wählen</translation>
+    </message>
+    <message>
+        <source>ROMs (*.zip);;All files (*)</source>
+        <translation>ROMs (*.zip);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Choose a PUP Pack&apos;s Folder</source>
+        <translation>Ordner eines PUP-Pakets wählen</translation>
+    </message>
+    <message>
+        <source>Choose an AltSound Pack&apos;s Folder</source>
+        <translation>Ordner eines AltSound-Pakets wählen</translation>
+    </message>
+    <message>
+        <source>Inherit</source>
+        <translation>Erben</translation>
+    </message>
+    <message>
+        <source>Takes the variant&apos;s choice off: the machine&apos;s again. A copy in the project stays in its tables folder.</source>
+        <translation>Nimmt die Wahl der Variante heraus: wieder die der Maschine. Eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+    </message>
+    <message>
+        <source>Takes it off; a copy in the project stays in its tables folder.</source>
+        <translation>Nimmt es heraus; eine Kopie im Projekt bleibt in seinem Tisch-Ordner.</translation>
+    </message>
+    <message>
+        <source>Deactivate</source>
+        <translation>Deaktivieren</translation>
+    </message>
+    <message>
+        <source>None for this variant, whatever the machine has.</source>
+        <translation>Keins für diese Variante, was die Maschine auch hat.</translation>
+    </message>
+    <message>
+        <source>Save the project to copy a file into it.</source>
+        <translation>Speichere das Projekt, um eine Datei hineinzukopieren.</translation>
     </message>
     <message numerus="yes">
         <source>%n error(s)</source>
@@ -2477,6 +2525,66 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The backglass of every variant without one of its own: beside its table under the table&apos;s name, as Visual Pinball X finds it.</source>
+        <translation>Der Backglass jeder Variante ohne eigenen: neben ihrem Tisch unter dessen Namen, so wie Visual Pinball X ihn findet.</translation>
+    </message>
+    <message>
+        <source>PUP Pack</source>
+        <translation>PUP-Paket</translation>
+    </message>
+    <message>
+        <source>The PUP pack of every variant without one of its own, a folder: written below pup/pupvideos/&lt;ROM&gt;/. A pack to edit is imported on a variant&apos;s Media page.</source>
+        <translation>Das PUP-Paket jeder Variante ohne eigenes, ein Ordner: geschrieben unter pup/pupvideos/&lt;ROM&gt;/. Ein Paket zum Bearbeiten wird auf der Medien-Seite einer Variante importiert.</translation>
+    </message>
+    <message>
+        <source>AltSound Pack</source>
+        <translation>AltSound-Paket</translation>
+    </message>
+    <message>
+        <source>The AltSound pack of every variant without one of its own, a folder: written below pinmame/altsound/&lt;ROM&gt;/. A pack to edit is imported on a variant&apos;s Media page.</source>
+        <translation>Das AltSound-Paket jeder Variante ohne eigenes, ein Ordner: geschrieben unter pinmame/altsound/&lt;ROM&gt;/. Ein Paket zum Bearbeiten wird auf der Medien-Seite einer Variante importiert.</translation>
+    </message>
+    <message>
+        <source>The ROM of every ROM variant without one of its own, a zip: written as pinmame/roms/&lt;ROM&gt;.zip. A custom game has none unless it chooses one.</source>
+        <translation>Das ROM jeder ROM-Variante ohne eigenes, ein Zip: geschrieben als pinmame/roms/&lt;ROM&gt;.zip. Ein eigenes Spiel hat keins, außer es wählt eines.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Deactivated:&lt;/b&gt; none for this variant, whatever the machine has.</source>
+        <translation>&lt;b&gt;Deaktiviert:&lt;/b&gt; keins für diese Variante, was die Maschine auch hat.</translation>
+    </message>
+    <message>
+        <source>None set; the variant&apos;s own files: %1.</source>
+        <translation>Nichts gesetzt; die eigenen Dateien der Variante: %1.</translation>
+    </message>
+    <message>
+        <source>Inherited from the machine: %1.</source>
+        <translation>Von der Maschine geerbt: %1.</translation>
+    </message>
+    <message>
+        <source>Inherited from the machine&apos;s own files: %1.</source>
+        <translation>Von den eigenen Dateien der Maschine geerbt: %1.</translation>
+    </message>
+    <message>
+        <source>None set; the machine&apos;s own files: %1.</source>
+        <translation>Nichts gesetzt; die eigenen Dateien der Maschine: %1.</translation>
+    </message>
+    <message>
+        <source>None set: a custom game plays without a ROM.</source>
+        <translation>Nichts gesetzt: Ein eigenes Spiel spielt ohne ROM.</translation>
+    </message>
+    <message>
+        <source>None set.</source>
+        <translation>Nichts gesetzt.</translation>
+    </message>
+    <message>
+        <source>The machine&apos;s, unless one is chosen here; Deactivate: none for this variant.</source>
+        <translation>Das der Maschine, außer hier ist eines gewählt; Deaktivieren: keins für diese Variante.</translation>
+    </message>
+    <message>
+        <source>A copy in the project travels with its folder, never into git; a reference points at the file where it is, and Save As can embed a copy.</source>
+        <translation>Eine Kopie im Projekt reist mit seinem Ordner, nie in git; ein Verweis zeigt auf die Datei, wo sie liegt, und „Speichern unter“ kann eine Kopie einbetten.</translation>
     </message>
     <message>
         <source>Choose...</source>
@@ -7071,8 +7179,20 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Entferne, was das Projekt nicht mehr hat</translation>
     </message>
     <message>
+        <source>no ROM file for %1: choose one, here or on the machine</source>
+        <translation>keine ROM-Datei für %1: wähle eine, hier oder an der Maschine</translation>
+    </message>
+    <message>
         <source>%1 is not found</source>
         <translation>%1 wurde nicht gefunden</translation>
+    </message>
+    <message>
+        <source>the ROM file is %1.zip, the ROM %2: PinMAME looks for %2.zip, and the file is written as that</source>
+        <translation>die ROM-Datei heißt %1.zip, das ROM %2: PinMAME sucht %2.zip, und die Datei wird so geschrieben</translation>
+    </message>
+    <message>
+        <source>no %1 among the ROM files: PinMAME looks for it by the ROM&apos;s name</source>
+        <translation>kein %1 unter den ROM-Dateien: PinMAME sucht es über den Namen des ROMs</translation>
     </message>
     <message>
         <source>cannot copy %1 to %2: %3</source>

@@ -1,11 +1,14 @@
 #include "project/VariantExport.h"
 
+#include "project/AssetFields.h"
+
 #include <cctype>
 #include <set>
 
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "model/Schema.h"
+#include "project/AssetFields.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -92,18 +95,21 @@ std::string variantGameName(const Game& game, const Component& variant)
 }
 
 ExportResult exportVariant(const Game& game, const std::string& variantId,
-                           const std::filesystem::path& target)
+                           const std::filesystem::path& target,
+                           const std::optional<std::filesystem::path>& project)
 {
     if (!variantOf(game, variantId)) {
         ExportResult result;
         result.setError(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "no such variant")));
         return result;
     }
-    return exportForDistribution(runtime::resolveVariant(game, variantId), target);
+    return exportForDistribution(runtime::resolveVariant(withAssetFields(game, variantId, project), variantId),
+                                 target);
 }
 
 ExportResult exportStartMenu(const Game& game, const std::filesystem::path& gamesFolder,
-                             std::vector<std::string>* folders)
+                             std::vector<std::string>* folders,
+                             const std::optional<std::filesystem::path>& project)
 {
     ExportResult result;
     std::set<std::string> taken;
@@ -118,7 +124,7 @@ ExportResult exportStartMenu(const Game& game, const std::filesystem::path& game
             name = variantFolderName(game, *variant) + "-" + std::to_string(n);
         }
         // The card: what the variant does not say, from the variant and its place.
-        Game resolved = runtime::resolveVariant(game, variant->id);
+        Game resolved = runtime::resolveVariant(withAssetFields(game, variant->id, project), variant->id);
         Value& fields = resolved.game().fields;
         if (!model::fieldAt(fields, "ini.Menu.Title")) {
             model::setFieldAt(fields, "ini.Menu.Title",
