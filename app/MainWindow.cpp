@@ -75,6 +75,7 @@
 #include "model/BoardTypes.h"
 #include "model/IniPages.h"
 #include "model/Schema.h"
+#include "project/AgentFiles.h"
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
@@ -373,6 +374,11 @@ void MainWindow::createMenus()
         file->addAction(tr("Export To USB &Stick..."), this, &MainWindow::exportToStick);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addAction(tr("Wiring &Diagram..."), this, &MainWindow::showWiringDiagram);
+    m_writeAgents = file->addAction(tr("Write A&gent Files (AGENTS.md, Skills)..."), this,
+                                    [this] { writeAgentFiles(); });
+    m_writeAgents->setToolTip(tr("Writes AGENTS.md and the skills for coding agents into the "
+                                 "project's repository. The skills are written again; an "
+                                 "AGENTS.md there is kept."));
     file->addSeparator();
     // On macOS Qt moves it to the application menu, by its role (set below).
     QAction* settings = file->addAction(tr("Se&ttings..."), QKeySequence::Preferences, this,
@@ -498,6 +504,93 @@ bool MainWindow::openPath(const QString& path)
     if (!opened.messages.empty()) {
         showMessages(opened.imported ? tr("Imported") : tr("Opened"), opened.messageTexts);
     }
+    if (!m_loadingVariant && !opened.imported) {
+        offerAgentFiles();
+    }
+    return true;
+}
+
+std::optional<std::filesystem::path> MainWindow::projectFolder() const
+{
+    std::error_code code;
+    if (m_path && std::filesystem::is_directory(*m_path, code) &&
+        std::filesystem::exists(*m_path / "project" / "manifest.json", code)) {
+        return *m_path;
+    }
+    return std::nullopt;
+}
+
+void MainWindow::offerAgentFiles()
+{
+    const std::optional<std::filesystem::path> folder = projectFolder();
+    if (!m_game || !folder || project::hasAgentsFile(*folder)) {
+        return;
+    }
+    // Once per repository: a No is remembered.
+    const QString repository = fromPath(project::repositoryOf(*folder));
+    QSettings settings;
+    const QStringList declined = settings.value(QStringLiteral("agentFiles/declined")).toStringList();
+    if (declined.contains(repository)) {
+        return;
+    }
+    // Not modal for the application: the project is open and can be worked on meanwhile.
+    auto* box = new QMessageBox(
+        QMessageBox::Question, tr("Write AGENTS.md?"),
+        tr("%1 has no AGENTS.md yet. Write AGENTS.md and the skills there? They tell coding "
+           "agents (Claude Code and others) how the project fits together. Nothing that is "
+           "there is overwritten, and you are not asked again.")
+            .arg(QDir::toNativeSeparators(repository)),
+        QMessageBox::Yes | QMessageBox::No, this);
+    box->setObjectName(QStringLiteral("agentFilesOffer"));
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setWindowModality(Qt::WindowModal);
+    const std::string title = m_game->title();
+    const std::filesystem::path projectFolder = *folder;
+    connect(box, &QMessageBox::finished, this, [this, box, title, projectFolder, repository] {
+        if (box->clickedButton() == box->button(QMessageBox::Yes)) {
+            const project::AgentWrite written = project::writeProjectAgentFiles(projectFolder, title, false);
+            if (!written.ok()) {
+                QMessageBox::warning(this, tr("Cannot Write"), fromUtf8(written.error));
+                return;
+            }
+            statusBar()->showMessage(tr("Wrote AGENTS.md and the skills into %1.")
+                                         .arg(QDir::toNativeSeparators(repository)),
+                                     8000);
+            return;
+        }
+        QSettings settings;
+        QStringList declined = settings.value(QStringLiteral("agentFiles/declined")).toStringList();
+        declined << repository;
+        settings.setValue(QStringLiteral("agentFiles/declined"), declined);
+    });
+    box->open();
+}
+
+bool MainWindow::writeAgentFiles()
+{
+    const std::optional<std::filesystem::path> folder = projectFolder();
+    if (!m_game || !folder) {
+        QMessageBox::information(this, tr("Write Agent Files"),
+                                 tr("The agent files go into the repository of a project folder. "
+                                    "Save the project as a project folder first (File -> Save As "
+                                    "Project Folder)."));
+        return false;
+    }
+    const project::AgentWrite written = project::writeProjectAgentFiles(*folder, m_game->title(), true);
+    if (!written.ok()) {
+        QMessageBox::warning(this, tr("Cannot Write"), fromUtf8(written.error));
+        return false;
+    }
+    QStringList kept;
+    for (const std::string& path : written.kept) {
+        kept << fromUtf8(path);
+    }
+    const QString repository = QDir::toNativeSeparators(fromPath(project::repositoryOf(*folder)));
+    statusBar()->showMessage(
+        kept.isEmpty()
+            ? tr("Wrote AGENTS.md and the skills into %1.").arg(repository)
+            : tr("Wrote the skills into %1; kept %2.").arg(repository, kept.join(QStringLiteral(", "))),
+        8000);
     return true;
 }
 
@@ -1652,6 +1745,8 @@ bool MainWindow::saveToNewPlace(const std::filesystem::path& path, std::optional
     if (!m_game || m_saving) {
         return false;
     }
+    // A new project (or an imported game) saved for the first time.
+    const bool first = !m_path.has_value();
     std::error_code code;
     if (m_path && std::filesystem::equivalent(*m_path, path, code)) {
         return saveTo(path);
@@ -1709,6 +1804,18 @@ bool MainWindow::saveToNewPlace(const std::filesystem::path& path, std::optional
         changed = true;
     }
     if (saveTo(path)) {
+        // A new project folder gets AGENTS.md and the skills in its repository; what is there
+        // already is kept.
+        if (const std::optional<std::filesystem::path> folder = projectFolder(); first && folder) {
+            const project::AgentWrite written =
+                project::writeProjectAgentFiles(*folder, m_game->title(), false);
+            if (written.ok() && !written.written.empty()) {
+                statusBar()->showMessage(
+                    tr("Saved; AGENTS.md and the skills for coding agents are in %1.")
+                        .arg(QDir::toNativeSeparators(fromPath(project::repositoryOf(*folder)))),
+                    8000);
+            }
+        }
         return true;
     }
     if (changed) {
@@ -3292,6 +3399,7 @@ void MainWindow::updateActions()
         m_playPpuc->setEnabled(m_game.has_value());
         m_playVpx->setEnabled(m_game.has_value());
         m_exportStick->setEnabled(m_game.has_value());
+        m_writeAgents->setEnabled(m_game.has_value());
     }
     if (m_back) {
         m_back->setEnabled(m_navigation.canGoBack());

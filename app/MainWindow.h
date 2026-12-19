@@ -100,6 +100,11 @@ public:
     void setDiskAnswer(std::optional<DiskAnswer> answer) { m_diskAnswer = answer; }
     // For the tests: how often the window asked about a change (or took the tests' answer).
     [[nodiscard]] int diskQuestions() const { return m_diskQuestions; }
+
+    // AGENTS.md and the skills coding agents read (project/AgentFiles.h), into the repository of
+    // the project folder, as `ppuc-config agents --update` writes them: the skills again, an
+    // AGENTS.md there kept. False, with a message, when the project is no project folder.
+    bool writeAgentFiles();
     // For the tests: called at each step of a save, while its events are handled, as the
     // watcher's timer or the window coming to the front can be.
     void setSaveStepHook(std::function<void()> hook) { m_saveStepHook = std::move(hook); }
@@ -210,6 +215,10 @@ private:
     void exportToStick();
     void addVariantFrom();
     void showWiring();
+    // The active project's folder, when it is saved as one (not a project file).
+    [[nodiscard]] std::optional<std::filesystem::path> projectFolder() const;
+    // Offers AGENTS.md and the skills once for a project folder whose repository has none.
+    void offerAgentFiles();
     // The wiring as an exploded drawing, to print (app/WiringDiagramWindow.h).
     void showWiringDiagram();
     // Runs an export after asking about errors, and says how it went.
@@ -331,6 +340,7 @@ private:
     QAction* m_playPpuc = nullptr;
     QAction* m_playVpx = nullptr;
     QAction* m_exportStick = nullptr;
+    QAction* m_writeAgents = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
 };

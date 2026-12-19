@@ -40,4 +40,17 @@ struct AgentWrite {
                                          const std::string& title,
                                          const std::string& projectPath, bool updateSkills);
 
+// The project folder's path in the repository, as AGENTS.md names it: "Dirty_Harry", or empty
+// when the project folder is the repository.
+[[nodiscard]] std::string projectPathIn(const std::filesystem::path& repository,
+                                        const std::filesystem::path& projectFolder);
+
+// Whether the repository of the project folder (repositoryOf()) has an AGENTS.md.
+[[nodiscard]] bool hasAgentsFile(const std::filesystem::path& projectFolder);
+
+// writeAgentFiles() into the project folder's repository, as `ppuc-config agents` and the
+// window write them.
+[[nodiscard]] AgentWrite writeProjectAgentFiles(const std::filesystem::path& projectFolder,
+                                                const std::string& title, bool updateSkills);
+
 } // namespace ppucconfig::project

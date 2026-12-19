@@ -79,4 +79,32 @@ AgentWrite writeAgentFiles(const std::filesystem::path& repository, const std::s
     return result;
 }
 
+std::string projectPathIn(const std::filesystem::path& repository,
+                          const std::filesystem::path& projectFolder)
+{
+    std::error_code code;
+    const std::filesystem::path relative =
+        std::filesystem::absolute(projectFolder, code).lexically_normal().lexically_relative(
+            std::filesystem::absolute(repository, code).lexically_normal());
+    std::string path = io::utf8FromPath(relative);
+    while (!path.empty() && path.back() == '/') {
+        path.pop_back();
+    }
+    return path == "." ? std::string() : path;
+}
+
+bool hasAgentsFile(const std::filesystem::path& projectFolder)
+{
+    std::error_code code;
+    return std::filesystem::exists(repositoryOf(projectFolder) / "AGENTS.md", code);
+}
+
+AgentWrite writeProjectAgentFiles(const std::filesystem::path& projectFolder,
+                                  const std::string& title, bool updateSkills)
+{
+    const std::filesystem::path repository = repositoryOf(projectFolder);
+    return writeAgentFiles(repository, title, projectPathIn(repository, projectFolder),
+                           updateSkills);
+}
+
 } // namespace ppucconfig::project

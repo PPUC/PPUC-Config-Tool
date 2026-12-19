@@ -2909,6 +2909,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Verkabelungs&amp;plan …</translation>
     </message>
     <message>
+        <source>Write A&amp;gent Files (AGENTS.md, Skills)...</source>
+        <translation>A&amp;gent-Dateien schreiben (AGENTS.md, Skills)...</translation>
+    </message>
+    <message>
+        <source>Writes AGENTS.md and the skills for coding agents into the project&apos;s repository. The skills are written again; an AGENTS.md there is kept.</source>
+        <translation>Schreibt AGENTS.md und die Skills für Coding-Agenten in das Repository des Projekts. Die Skills werden neu geschrieben; eine vorhandene AGENTS.md bleibt.</translation>
+    </message>
+    <message>
         <source>&amp;Run</source>
         <translation>&amp;Ausführen</translation>
     </message>
@@ -2923,6 +2931,34 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>&amp;Install PPUC Plugin Into Visual Pinball X...</source>
         <translation>PPUC-Plugin in Visual Pinball X &amp;installieren...</translation>
+    </message>
+    <message>
+        <source>Write AGENTS.md?</source>
+        <translation>AGENTS.md schreiben?</translation>
+    </message>
+    <message>
+        <source>%1 has no AGENTS.md yet. Write AGENTS.md and the skills there? They tell coding agents (Claude Code and others) how the project fits together. Nothing that is there is overwritten, and you are not asked again.</source>
+        <translation>%1 hat noch keine AGENTS.md. AGENTS.md und die Skills dort schreiben? Sie erklären Coding-Agenten (Claude Code und anderen), wie das Projekt zusammenhängt. Nichts Vorhandenes wird überschrieben, und du wirst nicht noch einmal gefragt.</translation>
+    </message>
+    <message>
+        <source>Cannot Write</source>
+        <translation>Schreiben nicht möglich</translation>
+    </message>
+    <message>
+        <source>Wrote AGENTS.md and the skills into %1.</source>
+        <translation>AGENTS.md und die Skills nach %1 geschrieben.</translation>
+    </message>
+    <message>
+        <source>Write Agent Files</source>
+        <translation>Agent-Dateien schreiben</translation>
+    </message>
+    <message>
+        <source>The agent files go into the repository of a project folder. Save the project as a project folder first (File -&gt; Save As Project Folder).</source>
+        <translation>Die Agent-Dateien kommen in das Repository eines Projektordners. Speichere das Projekt zuerst als Projektordner (Datei -&gt; Als Projektordner speichern).</translation>
+    </message>
+    <message>
+        <source>Wrote the skills into %1; kept %2.</source>
+        <translation>Skills nach %1 geschrieben; behalten: %2.</translation>
     </message>
     <message>
         <source>Changed Outside the Tool</source>
@@ -3189,6 +3225,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
 %1</source>
         <translation>Diese VPX-Tische ließen sich nicht kopieren; das Projekt verweist weiter auf sie:
 %1</translation>
+    </message>
+    <message>
+        <source>Saved; AGENTS.md and the skills for coding agents are in %1.</source>
+        <translation>Gespeichert; AGENTS.md und die Skills für Coding-Agenten liegen in %1.</translation>
     </message>
     <message>
         <source>Saving</source>

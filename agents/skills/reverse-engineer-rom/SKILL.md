@@ -29,7 +29,8 @@ wpc-re's `games/<rom>/rom/` (git-ignored).
    project with the ROM variant. Check the machine values the wizard cannot
    know (game-on, coin door, flipper boards) and the coil classes against
    the manual.
-3. `ppuc-config agents <Folder>` writes AGENTS.md and these skills.
+3. AGENTS.md and these skills: config-tool-qt writes them with a new project
+   and offers them when it opens one without; or `ppuc-config agents <Folder>`.
 4. The manual as source M1, the known rule sheets as R1 …: config-tool-qt,
    *Machine → Manual and Sources*.
 5. `ppuc-config check <Folder>`; commit.

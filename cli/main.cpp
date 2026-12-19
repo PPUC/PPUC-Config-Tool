@@ -548,15 +548,8 @@ int writeAgents(const std::filesystem::path& source, const std::filesystem::path
     const std::filesystem::path root =
         repository.empty() ? project::repositoryOf(source)
                            : std::filesystem::absolute(repository, code);
-    const std::filesystem::path relative =
-        std::filesystem::absolute(source, code).lexically_normal().lexically_relative(
-            root.lexically_normal());
-    std::string projectPath = io::utf8FromPath(relative);
-    while (!projectPath.empty() && projectPath.back() == '/') {
-        projectPath.pop_back();
-    }
-    const project::AgentWrite written =
-        project::writeAgentFiles(root, game->title(), projectPath, update);
+    const project::AgentWrite written = project::writeAgentFiles(
+        root, game->title(), project::projectPathIn(root, source), update);
     for (const std::string& path : written.written) {
         std::cout << "wrote " << path << '\n';
     }

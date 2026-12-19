@@ -1076,6 +1076,94 @@ void testWiring()
 
 // The wiring diagram: opened from the wiring page, a wire's color entered on its device, the
 // sheets exported as SVG and PDF.
+// The agent files: written with a new project folder, offered once for one without them, and
+// written again from the File menu (the skills; an AGENTS.md there kept).
+void testAgentFiles()
+{
+    QSettings().remove(QStringLiteral("agentFiles/declined"));
+    test::TemporaryFolder folder;
+    const std::filesystem::path repository = folder.path() / "PPUC_Game_Minimal";
+    std::filesystem::create_directories(repository / ".git");
+    const std::filesystem::path other = folder.path() / "PPUC_Game_Other";
+    std::filesystem::create_directories(other / ".git");
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+               "the minimal game is imported");
+        settle();
+        expect(window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer")) == nullptr,
+               "an imported game folder is not offered them");
+        expect(window.saveToNewPlace(repository / "Minimal"), "saved as a new project folder");
+        settle();
+        const std::optional<std::string> agents = io::readTextFile(repository / "AGENTS.md");
+        expect(agents && agents->find("ppuc-config check Minimal") != std::string::npos &&
+                   std::filesystem::exists(repository / ".claude/skills/add-mode/SKILL.md"),
+               "a new project folder gets AGENTS.md and the skills in its repository");
+        // Saved again elsewhere, it is no new project: nothing written there.
+        expect(window.saveToNewPlace(other / "Other"), "saved to another repository");
+        settle();
+        expect(!std::filesystem::exists(other / "AGENTS.md"), "only a new project gets them");
+
+        // From the menu: the skills again, the author's AGENTS.md kept.
+        std::filesystem::create_directories(other / ".claude/skills/add-mode");
+        expect(io::writeTextFile(other / "AGENTS.md", "mine") &&
+                   io::writeTextFile(other / ".claude/skills/add-mode/SKILL.md", "old"),
+               "the author's files");
+        QAction* action = nullptr;
+        for (QAction* candidate : window.findChildren<QAction*>()) {
+            if (candidate->text().contains(QLatin1String("gent Files (AGENTS.md"))) {
+                action = candidate;
+            }
+        }
+        expect(action && action->isEnabled(), "File has Write Agent Files");
+        action->trigger();
+        settle();
+        expect(io::readTextFile(other / "AGENTS.md") == std::optional<std::string>("mine") &&
+                   io::readTextFile(other / ".claude/skills/add-mode/SKILL.md") !=
+                       std::optional<std::string>("old"),
+               "the skills written again, AGENTS.md kept");
+        std::filesystem::remove(other / "AGENTS.md");
+    }
+    // Opened without an AGENTS.md: offered; a No is remembered for the repository.
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString((other / "Other").string())), "opens");
+        settle();
+        auto* offer = window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer"));
+        expect(offer && offer->isVisible(), "AGENTS.md is offered");
+        offer->button(QMessageBox::No)->click();
+        settle();
+        expect(!std::filesystem::exists(other / "AGENTS.md"), "No writes nothing");
+    }
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString((other / "Other").string())), "opens again");
+        settle();
+        expect(window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer")) == nullptr,
+               "and it is not offered again");
+    }
+    QSettings().remove(QStringLiteral("agentFiles/declined"));
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString((other / "Other").string())), "opens");
+        settle();
+        auto* offer = window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer"));
+        expect(offer != nullptr, "offered");
+        offer->button(QMessageBox::Yes)->click();
+        settle();
+        const std::optional<std::string> agents = io::readTextFile(other / "AGENTS.md");
+        expect(agents && agents->find("ppuc-config check Other") != std::string::npos,
+               "Yes writes AGENTS.md naming the project folder");
+    }
+    {
+        app::MainWindow window;
+        expect(window.openPath(QString::fromStdString((other / "Other").string())), "opens");
+        settle();
+        expect(window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer")) == nullptr,
+               "a repository with AGENTS.md is not asked");
+    }
+}
+
 void testWiringDiagram()
 {
     app::MainWindow window;
@@ -4714,6 +4802,7 @@ int main(int argc, char** argv)
     testSlides();
     testWiring();
     testWiringDiagram();
+    testAgentFiles();
     testAddressSwitch();
     testEffectForm();
     testPlayfield();

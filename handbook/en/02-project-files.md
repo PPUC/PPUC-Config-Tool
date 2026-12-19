@@ -136,21 +136,34 @@ one and with `--variant` makes that variant use it (`--remove <name>` takes one 
 ### With Claude Code
 
 A project folder in a git repository can be worked on with Claude Code or another coding agent.
-`ppuc-config agents <project folder> [<repository>]` writes into the repository (the folder with
-`.git` above the project folder, or the one named) an `AGENTS.md` with the project's working rules
-– the project is the truth, new parts through `ppuc-config`, sources cited by their tag, the
-handbooks kept with the rules – and three skills under `.claude/skills/`, the steps PPUC games are
-made by:
+Two kinds of files tell the agent how the project works. They go into the repository: the
+folder with `.git` above the project folder, else the project folder itself.
 
-- `reverse-engineer-rom`: from a ROM and its manual to a machine and a Lua game in the project,
-  with wpc-re;
-- `fill-gaps-from-sources`: what the rule sheets and tips on `Manual and Sources` describe that the
-  Lua game does not do yet;
-- `add-mode`: a new mode from what the author asks for, the player's handbook first, then the Lua
-  rule, a test and `ppuc-config check`.
+- **`AGENTS.md`:** the project's working rules and how its parts fit together. The project is
+  the truth, new parts go through `ppuc-config`, sources are cited by their tag, the two
+  handbooks are kept with the rules. It also covers machine and variants, VPX tables and
+  backglasses, the boards and their wiring, and the GI. It links the chapters of this handbook
+  rather than repeating them.
+- **Three skills** under `.claude/skills/`, the steps PPUC games are made by:
+  - `reverse-engineer-rom`: from a ROM and its manual to a machine and a Lua game in the
+    project, with wpc-re;
+  - `fill-gaps-from-sources`: what the rule sheets and tips on `Manual and Sources` describe
+    that the Lua game does not do yet;
+  - `add-mode`: a new mode from what the author asks for, the player's handbook first, then the
+    Lua rule, a test and `ppuc-config check`.
 
-`AGENTS.md` is yours once written and never overwritten; `--update` writes the skills again as the
-tool has them now.
+**When the tool writes them:**
+
+- **A new project:** when it is first saved as a project folder.
+- **Opening a project folder** whose repository has no `AGENTS.md`: the tool offers to write
+  them, once. Answer No and it does not ask again for that repository.
+- **`File -> Write Agent Files (AGENTS.md, Skills)...`:** writes the skills again as the tool
+  has them now. An `AGENTS.md` that is there is kept.
+- **The command line does the same:** `ppuc-config agents <project folder> [<repository>]`,
+  and with `--update` the skills again.
+
+`AGENTS.md` is yours once written: change it as the project needs. The tool never overwrites
+it. The skills are the tool's.
 
 ## Running it
 

@@ -5,6 +5,15 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The agent files come from the window too: a new project gets `AGENTS.md` and the skills in
+  its repository when it is first saved as a project folder; opening a project folder whose
+  repository has none offers them once; `File -> Write Agent Files (AGENTS.md, Skills)...` writes
+  the skills again and keeps an `AGENTS.md`, as `ppuc-config agents --update` does. The
+  `AGENTS.md` template tells what the tool does now: machine and variants (sound, attract mode
+  and media are a game's), VPX tables and backglasses, boards, bus and wiring diagram (each coil
+  on its own pair of wires, the switches on a common ground), the GI from a VPX table and the
+  two handbooks, with links to this handbook's chapters.
+
 - A B2S backglass for the machine and each variant (`Backglass (directB2S)` below the VPX table,
   the same choices: copy into the project or reference, embedded on Save As). A variant's table
   gets the variant's, else the .directb2s beside it, else the machine's, written beside each

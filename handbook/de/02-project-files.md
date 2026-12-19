@@ -142,21 +142,34 @@ Anmeldenamen.
 ### Mit Claude Code
 
 An einem Projektordner in einem git-Repository kann Claude Code oder ein anderer Coding-Agent
-arbeiten. `ppuc-config agents <Projektordner> [<Repository>]` schreibt in das Repository (den
-Ordner mit `.git` über dem Projektordner, oder den genannten) eine `AGENTS.md` mit den
-Arbeitsregeln des Projekts – das Projekt ist die Wahrheit, neue Teile über `ppuc-config`, Quellen
-mit ihrem Kürzel zitiert, die Handbücher mit den Regeln gepflegt – und drei Skills unter
-`.claude/skills/`, die Schritte, mit denen PPUC-Spiele entstehen:
+arbeiten. Zwei Arten von Dateien sagen dem Agenten, wie das Projekt funktioniert. Sie kommen in
+das Repository: den Ordner mit `.git` über dem Projektordner, sonst den Projektordner selbst.
 
-- `reverse-engineer-rom`: von einem ROM und seinem Handbuch zu einer Maschine und einem Lua-Spiel
-  im Projekt, mit wpc-re;
-- `fill-gaps-from-sources`: was die Regelblätter und Tipps unter `Handbuch und Quellen`
-  beschreiben, das Lua-Spiel aber noch nicht tut;
-- `add-mode`: ein neuer Mode nach den Wünschen des Autors, zuerst im Spielerhandbuch, dann die
-  Lua-Regel, ein Test und `ppuc-config check`.
+- **`AGENTS.md`:** die Arbeitsregeln des Projekts und wie seine Teile zusammenhängen. Das
+  Projekt ist die Wahrheit, neue Teile gehen über `ppuc-config`, Quellen werden mit ihrem Kürzel
+  zitiert, die beiden Handbücher werden mit den Regeln gepflegt. Dazu Maschine und Varianten,
+  VPX-Tische und Backglasses, die Boards und ihre Verkabelung und das GI. Sie verlinkt die
+  Kapitel dieses Handbuchs, statt sie zu wiederholen.
+- **Drei Skills** unter `.claude/skills/`, die Schritte, mit denen PPUC-Spiele entstehen:
+  - `reverse-engineer-rom`: von einem ROM und seinem Handbuch zu einer Maschine und einem
+    Lua-Spiel im Projekt, mit wpc-re;
+  - `fill-gaps-from-sources`: was die Regelblätter und Tipps unter `Handbuch und Quellen`
+    beschreiben, das Lua-Spiel aber noch nicht tut;
+  - `add-mode`: ein neuer Mode nach den Wünschen des Autors, zuerst im Spielerhandbuch, dann
+    die Lua-Regel, ein Test und `ppuc-config check`.
 
-Die `AGENTS.md` gehört dir, sobald sie geschrieben ist, und wird nie überschrieben; `--update`
-schreibt die Skills neu, so wie das Tool sie jetzt hat.
+**Wann das Tool sie schreibt:**
+
+- **Ein neues Projekt:** wenn es zum ersten Mal als Projektordner gespeichert wird.
+- **Beim Öffnen eines Projektordners**, dessen Repository keine `AGENTS.md` hat: Das Tool bietet
+  an, sie zu schreiben, einmal. Bei Nein fragt es für dieses Repository nicht wieder.
+- **`Datei -> Agent-Dateien schreiben (AGENTS.md, Skills)...`:** schreibt die Skills neu, so wie
+  das Tool sie jetzt hat. Eine vorhandene `AGENTS.md` bleibt.
+- **Die Kommandozeile tut dasselbe:** `ppuc-config agents <Projektordner> [<Repository>]`, mit
+  `--update` die Skills neu.
+
+Die `AGENTS.md` gehört dir, sobald sie geschrieben ist: Ändere sie, wie das Projekt es braucht.
+Das Tool überschreibt sie nie. Die Skills gehören dem Tool.
 
 ## Ausführen
 

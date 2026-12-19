@@ -428,6 +428,31 @@ void testAgentFiles()
                    std::optional<std::string>("old") &&
                io::readTextFile(folder.path() / "AGENTS.md") == std::optional<std::string>("mine"),
            "--update writes the skills again, never AGENTS.md");
+
+    // The project folder in its repository, and the window's way of writing them.
+    expect(project::projectPathIn(folder.path(), folder.path() / "Game") == "Game" &&
+               project::projectPathIn(folder.path(), folder.path()).empty(),
+           "the project folder's path in the repository");
+    expect(project::hasAgentsFile(folder.path() / "Game"), "the repository has an AGENTS.md");
+    test::TemporaryFolder fresh;
+    std::filesystem::create_directories(fresh.path() / ".git");
+    std::filesystem::create_directories(fresh.path() / "Congo");
+    expect(!project::hasAgentsFile(fresh.path() / "Congo"), "a new repository has none");
+    const project::AgentWrite written =
+        project::writeProjectAgentFiles(fresh.path() / "Congo", "Congo", false);
+    const std::optional<std::string> agents = io::readTextFile(fresh.path() / "AGENTS.md");
+    expect(written.ok() && written.written.size() == 4 && project::hasAgentsFile(fresh.path() / "Congo") &&
+               agents && agents->find("ppuc-config check Congo") != std::string::npos,
+           "written into the repository, naming the project folder");
+
+    // What the template tells an agent about the tool as it is now.
+    const std::string& text = files[0].text;
+    for (const char* part : {"tables/vpx-tables/", "<table>.directb2s", "sound, attract mode",
+                             "own pair of wires", "common ground", "WPC GI + 1",
+                             "The author's handbook", "The player's handbook",
+                             "termination and bias jumpers", "handbook/en/05-wiring.md"}) {
+        expect(text.find(part) != std::string::npos, std::string("AGENTS.md says: ") + part);
+    }
 }
 
 void runProjectFileTests()
