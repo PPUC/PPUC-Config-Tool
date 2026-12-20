@@ -76,7 +76,9 @@ public:
     // findings.
     void hostSaid(const QString& line);
 
-    // The bench's coil or lamp test stops stepping; the run and its recording go on.
+    // Paused: the bench's coil or lamp test stops stepping and the timeline holds still; the
+    // run and its recording go on (a game keeps playing, the boards keep their outputs, and
+    // ppuc-bus still ends a coil's pulse by itself).
     void setPaused(bool paused);
     [[nodiscard]] bool paused() const { return m_paused; }
 
@@ -190,6 +192,9 @@ private:
     std::vector<int> m_lampsOn;
     QString m_host = QStringLiteral("ppuc-pinmame");
     bool m_paused = false;
+    // Breakpoints: changes after this time of the run pause it.
+    double m_breakArmedAt = 0;
+    void checkBreakpoints();
     // What ppuc-bus said when it could not configure the boards, for the findings; and whether
     // Stop came while it was still configuring them (then that is why).
     std::vector<std::string> m_hostFailure;

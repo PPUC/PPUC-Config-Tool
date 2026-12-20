@@ -702,6 +702,8 @@ public:
     };
 
     static constexpr int kNames = 240;
+    // Left of a track's name: a click there sets or clears its breakpoint.
+    static constexpr int kGutter = 14;
     static constexpr int kRuler = 26;
     static constexpr int kRowHeight = 20;
     // A microsecond is the simulator's resolution: ten pixels for it at the closest.
@@ -824,6 +826,33 @@ public:
         setFollowing(atEnd());
         place();
         QWidget::update();
+    }
+
+    // Breakpoints: a change of one of these tracks pauses the run (see
+    // VirtualMachineWindow::checkBreakpoints). They stay for as long as the window is open.
+    [[nodiscard]] const std::set<Key>& breakpoints() const { return m_breakpoints; }
+    void toggleBreakpoint(const Key& key)
+    {
+        if (!m_breakpoints.erase(key)) {
+            m_breakpoints.insert(key);
+        }
+        if (m_breakpointsChanged) {
+            m_breakpointsChanged();
+        }
+        QWidget::update();
+    }
+    void onBreakpointsChanged(std::function<void()> callback)
+    {
+        m_breakpointsChanged = std::move(callback);
+    }
+    [[nodiscard]] QString labelOf(const Key& key) const
+    {
+        for (const Row& row : m_rows) {
+            if (row.type == Row::Type::Channel && row.key == key) {
+                return row.label;
+            }
+        }
+        return {};
     }
 
     // Paused: the view ends at `at` and stops moving, while the run is still recorded behind
@@ -1144,6 +1173,10 @@ protected:
             setFolded(row.board, !folded(row.board));
             return;
         }
+        if (row.type == Row::Type::Channel && event->position().x() < kGutter) {
+            toggleBreakpoint(row.key);
+            return;
+        }
         uint64_t seq = 0;
         if (event->position().x() >= kNames) {
             seq = eventNear(row, event->position().x());
@@ -1257,8 +1290,16 @@ protected:
                 painter.fillRect(QRect(0, top, kNames, kRowHeight),
                     palette().color(QPalette::Highlight).lighter(185));
             }
-            box.setLeft(16);
-            painter.fillRect(QRect(8, top + 5, 4, kRowHeight - 10), row.colour);
+            box.setLeft(kGutter + 12);
+            if (row.type == Row::Type::Channel && m_breakpoints.count(row.key)) {
+                painter.save();
+                painter.setRenderHint(QPainter::Antialiasing);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(0xd0, 0x30, 0x30));
+                painter.drawEllipse(QPointF(kGutter / 2.0, top + kRowHeight / 2.0), 4.5, 4.5);
+                painter.restore();
+            }
+            painter.fillRect(QRect(kGutter + 4, top + 5, 4, kRowHeight - 10), row.colour);
             const int detailWidth = QFontMetrics(small).horizontalAdvance(row.detail) + 6;
             painter.drawText(box.adjusted(0, 0, -detailWidth, 0), Qt::AlignVCenter | Qt::AlignLeft,
                 fontMetrics().elidedText(row.label, Qt::ElideRight, box.width() - detailWidth));
@@ -2007,6 +2048,16 @@ private:
     void showTip(QMouseEvent* event)
     {
         const int index = rowAt(event->position().y());
+        if (index >= 0 && !m_dragged && event->position().x() < kGutter
+            && m_rows[static_cast<std::size_t>(index)].type == Row::Type::Channel) {
+            QToolTip::showText(event->globalPosition().toPoint(),
+                m_breakpoints.count(m_rows[static_cast<std::size_t>(index)].key)
+                    ? VirtualMachineWindow::tr("Click: clear the breakpoint")
+                    : VirtualMachineWindow::tr(
+                          "Click: set a breakpoint. When this track changes, the run pauses."),
+                this);
+            return;
+        }
         if (index < 0 || event->position().x() < kNames || m_dragged) {
             QToolTip::hideText();
             return;
@@ -2085,6 +2136,8 @@ private:
     int m_top = 0;
     bool m_follow = true;
     std::optional<double> m_heldAt;
+    std::set<Key> m_breakpoints;
+    std::function<void()> m_breakpointsChanged;
     std::optional<double> m_cursor;
     std::optional<QPointF> m_pressed;
     bool m_dragged = false;
@@ -2127,7 +2180,8 @@ public:
         }
         auto* legend = new QLabel(VirtualMachineWindow::tr(
             "Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board "
-            "folds it. Lines: fired by the board itself (solid) or probably through the game "
+            "folds it. A click left of a track's name sets a breakpoint (red dot): when the "
+            "track changes, the run pauses. Lines: fired by the board itself (solid) or probably through the game "
             "(dashed). On the ruler: a click shows the machine at that time in every view "
             "(Esc: live again), a drag chooses a window of time for the bus. Drag the window's "
             "handles to move its edges, its band on the ruler to move it; Shift snaps to "
@@ -2640,9 +2694,10 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_pause = new QPushButton(tr("Pause"));
     m_pause->setObjectName(QStringLiteral("pause"));
     m_pause->setCheckable(true);
-    m_pause->setToolTip(tr("Stops the coil or lamp test stepping and holds the timeline still, so "
-                           "you can scroll and zoom through it. The run is still recorded behind "
-                           "it. Click again to go on."));
+    m_pause->setToolTip(tr("Holds the timeline still, so you can scroll and zoom through it, and "
+                           "stops the coil or lamp test stepping. The run is still recorded "
+                           "behind it, and a game keeps playing. A breakpoint on a track pauses "
+                           "too. Click again to go on."));
     m_time = new QLabel;
     m_time->setObjectName(QStringLiteral("viewTime"));
     m_time->setToolTip(tr("What the playfield and the wiring show: the machine now, or at the "
@@ -2940,11 +2995,8 @@ void VirtualMachineWindow::updateControls()
     m_benchTest->setVisible(mode == Mode::Bench);
     m_benchTest->setEnabled(!on);
     m_startStop->setText(on ? tr("Stop") : tr("Start"));
-    const QString test = m_benchTest->currentData().toString();
-    // Always there in bench mode, so it does not come and go; it works while a coil or lamp
-    // test runs.
-    m_pause->setVisible(mode == Mode::Bench);
-    m_pause->setEnabled(on && (test == QLatin1String("coils") || test == QLatin1String("lamps")));
+    // Always there, so it does not come and go; it works while the machine runs.
+    m_pause->setEnabled(on);
     m_startStop->setEnabled(on || m_variant->count() > 0);
     if (!on) {
         m_status->setText(m_variant->count() == 0
@@ -3001,6 +3053,7 @@ void VirtualMachineWindow::start()
     m_hostFailure.clear();
     m_stoppedConfiguring = false;
     setPaused(false);
+    m_breakArmedAt = 0;
     const value::Value* door = model::fieldAt(game->game().fields, "ioBoards.coinDoorClosedSwitch");
     m_doorSwitch = door ? static_cast<int>(door->toInteger().value_or(0)) : 0;
     m_doorClosed = false;
@@ -3119,10 +3172,57 @@ void VirtualMachineWindow::setPaused(bool paused)
     }
     m_pause->setText(paused ? tr("Go On") : tr("Pause"));
     m_timeline->canvas()->hold(paused ? std::optional<double>(state().now()) : std::nullopt);
-    if (running()) {
-        m_log->appendPlainText(paused ? tr("The bench test pauses; the run goes on.")
-                                      : tr("The bench test goes on."));
+    if (!paused) {
+        m_breakArmedAt = state().now();
     }
+    if (running()) {
+        m_log->appendPlainText(paused ? tr("Paused; the run goes on behind the held timeline.")
+                                      : tr("Goes on."));
+    }
+}
+
+void VirtualMachineWindow::checkBreakpoints()
+{
+    TimelineCanvas* canvas = m_timeline->canvas();
+    if (!running() || m_paused || canvas->breakpoints().empty()) {
+        return;
+    }
+    const sim::MachineState& state = m_session->state();
+    // The earliest change after the armed time of any track with a breakpoint. A track's first
+    // value counts only when it is not 0: a lamp seen off at the start has not changed.
+    std::optional<double> hit;
+    sim::ChannelKey which;
+    for (const sim::ChannelKey& key : canvas->breakpoints()) {
+        const sim::Channel* channel = state.channel(key);
+        if (!channel || channel->samples.empty()) {
+            continue;
+        }
+        const auto& samples = channel->samples;
+        auto it = std::upper_bound(samples.begin(), samples.end(), m_breakArmedAt,
+            [](double at, const sim::Sample& sample) { return at < sample.t; });
+        for (; it != samples.end(); ++it) {
+            const bool changed
+                = it == samples.begin() ? it->value != 0 : it->value != std::prev(it)->value;
+            if (changed) {
+                if (!hit || it->t < *hit) {
+                    hit = it->t;
+                    which = key;
+                }
+                break;
+            }
+        }
+    }
+    m_breakArmedAt = state.now();
+    if (!hit) {
+        return;
+    }
+    QString name = canvas->labelOf(which);
+    if (name.isEmpty()) {
+        name = tr("a track");
+    }
+    m_log->appendPlainText(tr("Breakpoint: %1 changed at %2 s.").arg(name).arg(*hit, 0, 'f', 6));
+    setPaused(true);
+    setTimeCursor(*hit);
 }
 
 void VirtualMachineWindow::setTimeCursor(std::optional<double> t)
@@ -3327,6 +3427,7 @@ void VirtualMachineWindow::stateChanged()
             }
         }
     }
+    checkBreakpoints();
     m_playfield->update();
     m_wiring->refresh();
     m_timeline->update();
@@ -3340,6 +3441,8 @@ void VirtualMachineWindow::stateChanged()
         if (m_paused && m_benchReady) {
             host += m_benchLamp >= 0 ? tr("; lamp test paused at lamp %1").arg(m_benchLamp)
                                      : tr("; bench test paused");
+        } else if (m_paused) {
+            host += tr("; timeline paused");
         }
         if (bus.host && m_bus->running() && !m_benchReady && m_hostFailure.empty()) {
             host = tr("%1 configures the boards: %2 settings acknowledged")
