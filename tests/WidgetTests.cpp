@@ -5017,7 +5017,10 @@ void testVirtualMachineRun()
            "the boards are configured");
     // The game gets going (PPUC_CONFIG_VM_WARMUP_MS, 3 s by default), then a switch is pressed:
     // PPUC_CONFIG_VM_SWITCHES (comma separated), else the first three a board serves.
-    waitFor([] { return false; }, qEnvironmentVariableIntegerValue("PPUC_CONFIG_VM_WARMUP_MS").value_or(3000));
+    // qEnvironmentVariableIntegerValue is Qt 6.10; the Linux CI has an older Qt.
+    bool warmupSet = false;
+    const int warmupMs = qEnvironmentVariableIntValue("PPUC_CONFIG_VM_WARMUP_MS", &warmupSet);
+    waitFor([] { return false; }, warmupSet ? warmupMs : 3000);
     std::vector<int> numbers;
     for (const QString& n : qEnvironmentVariable("PPUC_CONFIG_VM_SWITCHES").split(QLatin1Char(','), Qt::SkipEmptyParts)) {
         numbers.push_back(n.toInt());
