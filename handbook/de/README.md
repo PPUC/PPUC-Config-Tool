@@ -18,3 +18,4 @@ Aktualisiere es in derselben Änderung, sobald sich eine Funktion ändert, die d
 - [Übersichten und Farben](12-tables.md)
 - [Neues Spiel aus der Anleitung](13-wizard.md)
 - [Virtuelle Maschine](14-virtual-machine.md)
+- [Boards](15-boards.md)

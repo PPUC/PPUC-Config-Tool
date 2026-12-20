@@ -22,11 +22,16 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
   - `sim/`: the Virtual Machine's live state (`MachineState`), read from io-boards' board
     simulator's state API (JSON lines; io-boards `docs/SIMULATOR.md`), and where it meets the
     project (`LiveMap`); `runIssues()` turns what a run finds into issues.
+  - `bus/`: the boards on the bus (docs/BOARDS.md): ppuc-bus's JSON lines read and written
+    (`BusProtocol`), and the boards found against the project's (`compareBoards()`).
   - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and
     the import of a game folder.
   - `project/`: the project file (`.ppuc`), its save, open and the export for distribution.
     `ProjectFile.h` documents the layout; change it there when the layout changes.
 - `app/`: the Qt widgets (`MainWindow`, `ComponentEditor`, the rules editor `LuaEditor`).
+  `BusSession` runs ppuc's `ppuc-bus` and is the only code that talks to real boards;
+  `BoardsWindow` (`Run -> Boards...`) is built on it. Nothing in the tool links libppuc for the
+  bus: a new bus feature goes into ppuc-bus (ppuc `docs/PPUC_BUS.md`) and is driven from here.
 - `cli/`: `ppuc-config` (`info`, `import`, `export`, `check`, `new-variant`, `add-rule`,
   `agents` …), the core without a window; `tests/CliTests.cmake` runs the commands that change a
   project.
@@ -37,6 +42,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
 - `tools/libppuc-check/`: libppuc's validator as an executable of its own (its `README.md`).
 - `tests/`: `ppuc_config_tests` (core) and `ppuc_config_widget_tests` (widgets, offscreen), plain
   executables with `run…Tests()` functions; `fixtures/` (its `README.md`).
+  `ppuc_config_boards_tests` runs the Boards window on io-boards' board simulator through
+  ppuc-bus (`PPUC_CONFIG_BUS`, `PPUC_IO_SIM`; defaults `../ppuc/ppuc/`, `../io-boards/sim/bin`),
+  and skips itself without them.
 - `translations/`: the user interface's translations (Qt Linguist; its `README.md`). A text the
   user sees goes through `tr()`; after changing texts, `cmake --build build --target
   update_translations` and translate the new ones.

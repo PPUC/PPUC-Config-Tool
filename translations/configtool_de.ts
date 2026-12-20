@@ -481,6 +481,507 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::BoardsWindow</name>
+    <message>
+        <source>will be updated</source>
+        <translation>wird aktualisiert</translation>
+    </message>
+    <message>
+        <source>did not report its version: flash it over USB</source>
+        <translation>hat keine Version gemeldet: über USB flashen</translation>
+    </message>
+    <message>
+        <source>no image for its type</source>
+        <translation>kein Image für seinen Typ</translation>
+    </message>
+    <message>
+        <source>the image is for another board type</source>
+        <translation>das Image ist für einen anderen Boardtyp</translation>
+    </message>
+    <message>
+        <source>up to date</source>
+        <translation>aktuell</translation>
+    </message>
+    <message>
+        <source>another build of the same version: allow it below</source>
+        <translation>ein anderer Build derselben Version: unten erlauben</translation>
+    </message>
+    <message>
+        <source>runs newer firmware: allow older firmware below</source>
+        <translation>hat neuere Firmware: ältere Firmware unten erlauben</translation>
+    </message>
+    <message>
+        <source>this board type never ran on real hardware: allow it below</source>
+        <translation>dieser Boardtyp lief nie auf echter Hardware: unten erlauben</translation>
+    </message>
+    <message>
+        <source>present</source>
+        <translation>vorhanden</translation>
+    </message>
+    <message>
+        <source>missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message>
+        <source>virtual (played by the host)</source>
+        <translation>virtuell (vom Host gespielt)</translation>
+    </message>
+    <message>
+        <source>virtual, but a board answers</source>
+        <translation>virtuell, aber ein Board antwortet</translation>
+    </message>
+    <message>
+        <source>not in the project</source>
+        <translation>nicht im Projekt</translation>
+    </message>
+    <message>
+        <source>another type</source>
+        <translation>anderer Typ</translation>
+    </message>
+    <message>
+        <source>Boards</source>
+        <translation>Boards</translation>
+    </message>
+    <message>
+        <source>Serial port</source>
+        <translation>Serieller Port</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Look for USB-RS485 adapters again</source>
+        <translation>Erneut nach USB-RS485-Adaptern suchen</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Nicht verbunden</translation>
+    </message>
+    <message>
+        <source>Port:</source>
+        <translation>Port:</translation>
+    </message>
+    <message>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <source>Bench</source>
+        <translation>Prüfstand</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Vergleich</translation>
+    </message>
+    <message>
+        <source>Connected to %1.</source>
+        <translation>Verbunden mit %1.</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Suchen</translation>
+    </message>
+    <message>
+        <source>Ask every address 0 to 7 which board it is</source>
+        <translation>Jede Adresse 0 bis 7 fragen, welches Board sie ist</translation>
+    </message>
+    <message>
+        <source>Diagnostics</source>
+        <translation>Diagnose</translation>
+    </message>
+    <message>
+        <source>The selected board&apos;s own counters (firmware 0.5.7 or later)</source>
+        <translation>Die eigenen Zähler des gewählten Boards (Firmware 0.5.7 oder neuer)</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Build</translation>
+    </message>
+    <message>
+        <source>Last start</source>
+        <translation>Letzter Start</translation>
+    </message>
+    <message>
+        <source>High power</source>
+        <translation>Hochspannung</translation>
+    </message>
+    <message>
+        <source>Coin door</source>
+        <translation>Münztür</translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation>Frames</translation>
+    </message>
+    <message>
+        <source>CRC errors</source>
+        <translation>CRC-Fehler</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>The newest image of each type in a folder</source>
+        <translation>Das neueste Image jedes Typs in einem Ordner</translation>
+    </message>
+    <message>
+        <source>One file</source>
+        <translation>Eine Datei</translation>
+    </message>
+    <message>
+        <source>ppuc&apos;s firmware folder</source>
+        <translation>Firmware-Ordner von ppuc</translation>
+    </message>
+    <message>
+        <source>&lt;board type&gt;-&lt;version&gt;.uf2</source>
+        <translation>&lt;Boardtyp&gt;-&lt;Version&gt;.uf2</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Allow older firmware</source>
+        <translation>Ältere Firmware erlauben</translation>
+    </message>
+    <message>
+        <source>Allow another build of the same version</source>
+        <translation>Anderen Build derselben Version erlauben</translation>
+    </message>
+    <message>
+        <source>Allow board types never run on real hardware</source>
+        <translation>Boardtypen erlauben, die nie auf echter Hardware liefen</translation>
+    </message>
+    <message>
+        <source>Their pin maps are unchecked: a wrong one drives an output into an input.</source>
+        <translation>Ihre Pinbelegung ist ungeprüft: eine falsche treibt einen Ausgang in einen Eingang.</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>What an update would do to each board</source>
+        <translation>Was ein Update mit jedem Board täte</translation>
+    </message>
+    <message>
+        <source>Update Selected</source>
+        <translation>Ausgewählte aktualisieren</translation>
+    </message>
+    <message>
+        <source>Update All</source>
+        <translation>Alle aktualisieren</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Do not switch the machine off.&lt;/b&gt; A board interrupted while it writes its flash needs a USB cable to recover.</source>
+        <translation>&lt;b&gt;Die Maschine nicht ausschalten.&lt;/b&gt; Ein Board, das beim Schreiben seines Flash unterbrochen wird, lässt sich nur noch per USB-Kabel retten.</translation>
+    </message>
+    <message>
+        <source>Board</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Läuft mit</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <source>What happens</source>
+        <translation>Was passiert</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Fortschritt</translation>
+    </message>
+    <message>
+        <source>Firmware Folder</source>
+        <translation>Firmware-Ordner</translation>
+    </message>
+    <message>
+        <source>Firmware Image</source>
+        <translation>Firmware-Image</translation>
+    </message>
+    <message>
+        <source>UF2 images (*.uf2)</source>
+        <translation>UF2-Images (*.uf2)</translation>
+    </message>
+    <message>
+        <source>Start Bench</source>
+        <translation>Prüfstand starten</translation>
+    </message>
+    <message>
+        <source>Configure the boards with the project and drive them by hand</source>
+        <translation>Die Boards mit dem Projekt konfigurieren und von Hand bedienen</translation>
+    </message>
+    <message>
+        <source>All Off</source>
+        <translation>Alles aus</translation>
+    </message>
+    <message>
+        <source>A coil is only pulsed: for its maximum pulse time, at most 100 ms, one coil at a time.</source>
+        <translation>Eine Spule wird nur gepulst: für ihre maximale Pulszeit, höchstens 100 ms, immer nur eine Spule.</translation>
+    </message>
+    <message>
+        <source>Switch</source>
+        <translation>Schalter</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Zustand</translation>
+    </message>
+    <message>
+        <source>Coil</source>
+        <translation>Spule</translation>
+    </message>
+    <message>
+        <source>Pulse</source>
+        <translation>Pulsen</translation>
+    </message>
+    <message>
+        <source>Lamp</source>
+        <translation>Lampe</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>Colour...</source>
+        <translation>Farbe...</translation>
+    </message>
+    <message>
+        <source>Configured Colour</source>
+        <translation>Konfigurierte Farbe</translation>
+    </message>
+    <message>
+        <source>GI string</source>
+        <translation>GI-Strang</translation>
+    </message>
+    <message>
+        <source>GI level</source>
+        <translation>GI-Stufe</translation>
+    </message>
+    <message>
+        <source>Set GI</source>
+        <translation>GI setzen</translation>
+    </message>
+    <message>
+        <source>GI string:</source>
+        <translation>GI-Strang:</translation>
+    </message>
+    <message>
+        <source>Level:</source>
+        <translation>Stufe:</translation>
+    </message>
+    <message>
+        <source>Lamp Colour</source>
+        <translation>Lampenfarbe</translation>
+    </message>
+    <message>
+        <source>The boards found on the bus against the project&apos;s. What is wrong is also in the Issues list while the window is connected. Double-click a board to open it.</source>
+        <translation>Die Boards am Bus im Vergleich zu denen des Projekts. Was nicht stimmt, steht auch in den Meldungen, solange das Fenster verbunden ist. Ein Doppelklick öffnet ein Board.</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Configured</source>
+        <translation>Konfiguriert</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Gefunden</translation>
+    </message>
+    <message>
+        <source>Board simulator</source>
+        <translation>Board-Simulator</translation>
+    </message>
+    <message>
+        <source>No folder for the simulator&apos;s boards.</source>
+        <translation>Kein Ordner für die Boards des Simulators.</translation>
+    </message>
+    <message>
+        <source>The board simulator runs the boards of %1.</source>
+        <translation>Der Board-Simulator betreibt die Boards aus %1.</translation>
+    </message>
+    <message>
+        <source>Opening %1...</source>
+        <translation>Öffne %1...</translation>
+    </message>
+    <message>
+        <source>Disconnected.</source>
+        <translation>Getrennt.</translation>
+    </message>
+    <message>
+        <source>%1 does not say which board type and version it is. Firmware images are named &lt;board type&gt;-&lt;version&gt;.uf2, as ppuc&apos;s are.</source>
+        <translation>%1 sagt nicht, welcher Boardtyp und welche Version es ist. Firmware-Images heißen &lt;Boardtyp&gt;-&lt;Version&gt;.uf2, wie die von ppuc.</translation>
+    </message>
+    <message>
+        <source>No file</source>
+        <translation>Keine Datei</translation>
+    </message>
+    <message>
+        <source>Choose the folder with the firmware images.</source>
+        <translation>Den Ordner mit den Firmware-Images auswählen.</translation>
+    </message>
+    <message>
+        <source>No board to update: check the plan first.</source>
+        <translation>Kein Board zu aktualisieren: zuerst prüfen.</translation>
+    </message>
+    <message>
+        <source>Firmware update finished.</source>
+        <translation>Firmware-Update beendet.</translation>
+    </message>
+    <message>
+        <source>Updating board %1...</source>
+        <translation>Aktualisiere Board %1...</translation>
+    </message>
+    <message>
+        <source>The bench needs a project: it configures the boards with it.</source>
+        <translation>Der Prüfstand braucht ein Projekt: er konfiguriert die Boards damit.</translation>
+    </message>
+    <message>
+        <source>Configuring the boards with the project...</source>
+        <translation>Konfiguriere die Boards mit dem Projekt...</translation>
+    </message>
+    <message>
+        <source>Board %1:</source>
+        <translation>Board %1:</translation>
+    </message>
+    <message>
+        <source>no answer (firmware before 0.5.7?)</source>
+        <translation>keine Antwort (Firmware vor 0.5.7?)</translation>
+    </message>
+    <message>
+        <source>Board %1 took the image; it restarts into it.</source>
+        <translation>Board %1 hat das Image angenommen und startet damit neu.</translation>
+    </message>
+    <message>
+        <source>Board %1 was not updated: %2</source>
+        <translation>Board %1 wurde nicht aktualisiert: %2</translation>
+    </message>
+    <message>
+        <source>Board %1 is back with firmware %2 (%3).</source>
+        <translation>Board %1 ist zurück mit Firmware %2 (%3).</translation>
+    </message>
+    <message>
+        <source>The bench runs: %1 switches, %2 coils, %3 lamps.</source>
+        <translation>Der Prüfstand läuft: %1 Schalter, %2 Spulen, %3 Lampen.</translation>
+    </message>
+    <message>
+        <source>Coil %1 pulsed for %2 ms%3.</source>
+        <translation>Spule %1 für %2 ms gepulst%3.</translation>
+    </message>
+    <message>
+        <source> (limited)</source>
+        <translation> (begrenzt)</translation>
+    </message>
+    <message>
+        <source>The bench stopped; every output is off.</source>
+        <translation>Der Prüfstand ist beendet; alle Ausgänge sind aus.</translation>
+    </message>
+    <message>
+        <source> (not validated)</source>
+        <translation> (nicht validiert)</translation>
+    </message>
+    <message>
+        <source>on</source>
+        <translation>an</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>aus</translation>
+    </message>
+    <message>
+        <source>closed</source>
+        <translation>geschlossen</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>offen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: %n board(s) answer</source>
+        <translation>
+            <numerusform>%1: %n Board antwortet</numerusform>
+            <numerusform>%1: %n Boards antworten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1, after the update</source>
+        <translation>%1, nach dem Update</translation>
+    </message>
+    <message>
+        <source>updated</source>
+        <translation>aktualisiert</translation>
+    </message>
+    <message>
+        <source>failed: %1</source>
+        <translation>fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
+        <source>Stop Bench</source>
+        <translation>Prüfstand beenden</translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation>Fehler: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::BusSession</name>
+    <message>
+        <source>ppuc-bus was not found. It comes with ppuc, beside ppuc-pinmame: choose that ppuc-pinmame in Settings under Run.</source>
+        <translation>ppuc-bus wurde nicht gefunden. Es kommt mit ppuc, neben ppuc-pinmame: dieses ppuc-pinmame in den Einstellungen unter Ausführen wählen.</translation>
+    </message>
+    <message>
+        <source>Choose the serial port of the USB-RS485 adapter.</source>
+        <translation>Den seriellen Port des USB-RS485-Adapters auswählen.</translation>
+    </message>
+    <message>
+        <source>ppuc-bus ended (%1).</source>
+        <translation>ppuc-bus wurde beendet (%1).</translation>
+    </message>
+    <message>
+        <source>ppuc-bus did not start: %1</source>
+        <translation>ppuc-bus startete nicht: %1</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::ColorEdit</name>
     <message>
         <source>Pick a color</source>
@@ -3094,6 +3595,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Virtual &amp;Machine...</source>
         <translation>Virtuelle &amp;Maschine...</translation>
+    </message>
+    <message>
+        <source>&amp;Boards...</source>
+        <translation>&amp;Boards...</translation>
     </message>
     <message>
         <source>&amp;Install PPUC Plugin Into Visual Pinball X...</source>
@@ -8046,6 +8551,42 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Virtual machine: output %1 on board %2 has fast switch %3, which is not an input of that board: it never fires</source>
         <translation>Virtuelle Maschine: Ausgang %1 auf Board %2 hat den Fast-Switch %3, der kein Eingang dieses Boards ist: er löst nie aus</translation>
+    </message>
+    <message>
+        <source>GI colours</source>
+        <translation>GI-Farben</translation>
+    </message>
+    <message>
+        <source>switching a fast flip</source>
+        <translation>das Umschalten eines Fast Flip</translation>
+    </message>
+    <message>
+        <source>lamp colours</source>
+        <translation>Lampenfarben</translation>
+    </message>
+    <message>
+        <source>Board %1 (%2) answers on the bus, but the project has no board with this address.</source>
+        <translation>Board %1 (%2) antwortet am Bus, aber das Projekt hat kein Board mit dieser Adresse.</translation>
+    </message>
+    <message>
+        <source>Board %1 is virtual, played by the host, but a board answers at its address.</source>
+        <translation>Board %1 ist virtuell und wird vom Host gespielt, aber an seiner Adresse antwortet ein Board.</translation>
+    </message>
+    <message>
+        <source>Board %1 does not answer on the bus.</source>
+        <translation>Board %1 antwortet nicht am Bus.</translation>
+    </message>
+    <message>
+        <source>Board %1 is configured as %2 but is a %3: its pins mean something else. Fix the type or the board&apos;s address.</source>
+        <translation>Board %1 ist als %2 konfiguriert, ist aber ein %3: seine Pins bedeuten etwas anderes. Den Typ oder die Adresse des Boards korrigieren.</translation>
+    </message>
+    <message>
+        <source>Board %1 runs firmware %2; ppuc comes with %3. Update it in Run, Boards.</source>
+        <translation>Board %1 läuft mit Firmware %2; ppuc bringt %3 mit. Unter Ausführen, Boards aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Board %1 runs firmware %2, but the rules use %3, which needs %4.</source>
+        <translation>Board %1 läuft mit Firmware %2, aber die Regeln nutzen %3, was %4 braucht.</translation>
     </message>
 </context>
 </TS>

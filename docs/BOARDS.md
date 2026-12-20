@@ -1,6 +1,8 @@
 # The boards on the bus — concept
 
-Status: **draft for review**. Nothing here is built until the maintainer has agreed.
+Status: **agreed** (maintainer, 2026-12-20: ppuc-bus in ppuc, the pins moved, the allow boxes
+off on every open, 100 ms / 30 ms / one coil at a time) and **built** (steps 1 to 3; step 4
+waits). The user's handbook is `handbook/en/15-boards.md`.
 
 The config tool talks to real IO boards through a USB-RS485 adapter (250000 baud), or to
 io-boards' board simulator (`sim:<socket>`), to see which boards answer, update their firmware,
@@ -96,7 +98,7 @@ Commands (one JSON line each; every answer carries the request's `id`):
 | `update {board, image, …same flags}` | the plan for that board re-checked, then the transfer: `progress` events, `updated` with the result, then waits for the board to come back and reports its new version and reset cause |
 | `bench {gameFolder}` | loads the game folder's `io-boards.yaml`, checks board types (`BoardTypeCheck`), configures the boards and starts the runtime loop; `switch` events from then on |
 | `coil {number, pulseMs}` | one pulse, see the limits below |
-| `lamp {number, on}`, `lampColor {number, rgb \| configured}`, `gi {string, level, program}` | lamps, RGB inserts and GI strings |
+| `lamp {number, on}`, `lampColor {number, rgb \| configured}`, `gi {string, level, rgb}` | lamps, RGB inserts and GI strings |
 | `allOff`, `close` | outputs off; end the session and close the port |
 
 Bench safety, in ppuc-bus itself and not only in the window:
@@ -126,7 +128,7 @@ ppuc's package ships `ppuc-bus` beside `ppuc-pinmame`.
 - **Boards window** (`Run → Boards…`), one connection bar and four tabs:
   - *Connection bar*: port (the adapters from `serialPorts()`, "Board simulator", or typed),
     Connect/Disconnect, state. While connected the port belongs to the window; Run on the boards
-    asks to disconnect first.
+    disconnects it first.
   - *Boards*: a row per address 0…7: type, firmware version, build id, capabilities, last reset
     cause, high-power gate, counters; Diagnostics shows the named fields. Rescan.
   - *Firmware*: source = ppuc's `firmware/` folder (beside ppuc-pinmame, or chosen) or one

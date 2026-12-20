@@ -66,6 +66,7 @@
 #include "TableEditor.h"
 #include "Translations.h"
 #include "VirtualMachineWindow.h"
+#include "BoardsWindow.h"
 #include "WiringDiagramWindow.h"
 #include "WizardDialog.h"
 #include "import/Archive.h"
@@ -417,6 +418,7 @@ void MainWindow::createMenus()
                                 this, &MainWindow::playWithPpuc);
     m_playVpx = run->addAction(tr("Play In &Visual Pinball X..."), this, &MainWindow::playInVpx);
     run->addAction(tr("Virtual &Machine..."), this, &MainWindow::showVirtualMachine);
+    run->addAction(tr("&Boards..."), this, &MainWindow::showBoards);
     run->addSeparator();
     run->addAction(tr("&Install PPUC Plugin Into Visual Pinball X..."), this,
                    &MainWindow::installVpxPlugin);
@@ -801,6 +803,9 @@ void MainWindow::afterEdit(const std::string& changedKey)
     }
     if (m_virtualMachine) {
         m_virtualMachine->refresh();
+    }
+    if (m_boards) {
+        m_boards->refresh();
     }
     if (changedKey == "*") {
         QTimer::singleShot(0, this, [this] { refreshEditor(); });
@@ -1989,6 +1994,45 @@ void MainWindow::showVirtualMachine()
     m_virtualMachine->activateWindow();
 }
 
+void MainWindow::showBoards()
+{
+    if (!m_boards) {
+        m_boards = new BoardsWindow(
+            [this]() -> const model::Game* { return m_game ? &*m_game : nullptr; },
+            [this](QString* error) -> std::optional<QString> {
+                if (!m_game) {
+                    return std::nullopt;
+                }
+                const Component* variant = runtime::defaultVariant(*m_game);
+                const std::string variantId = variant ? variant->id : std::string();
+                const std::filesystem::path folder = runFolder(variantId);
+                const project::ExportResult exported =
+                    project::exportVariant(*m_game, variantId, folder, m_path);
+                if (!exported.ok) {
+                    *error = translated(exported.errorText, exported.error);
+                    return std::nullopt;
+                }
+                return fromUtf8(io::utf8FromPath(folder));
+            },
+            this);
+        connect(m_boards, &BoardsWindow::openRequested, this, [this](const std::string& id) {
+            selectComponent(id);
+            raise();
+            activateWindow();
+        });
+        connect(m_boards, &BoardsWindow::issuesChanged, this, [this] {
+            if (m_game) {
+                refreshIssues(false);
+            }
+        });
+    } else {
+        m_boards->refresh();
+    }
+    m_boards->show();
+    m_boards->raise();
+    m_boards->activateWindow();
+}
+
 bool MainWindow::saveWiring(const std::filesystem::path& path)
 {
     if (!m_game) {
@@ -2197,6 +2241,10 @@ void MainWindow::playWithPpuc()
         saveRunSettings(settings);
     }
 
+    // One program on the port: the Boards window lets go of it.
+    if (boards->isChecked() && m_boards && m_boards->isConnected()) {
+        m_boards->disconnectBus();
+    }
     const std::string id = toUtf8(variant->currentData().toString());
     const std::filesystem::path folder = runFolder(id);
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -2756,6 +2804,10 @@ void MainWindow::parkActive()
     }
     if (m_virtualMachine) {
         m_virtualMachine->close();
+    }
+    // The Boards window stays connected; what it compares is the next project.
+    if (m_boards) {
+        m_boards->refresh();
     }
     if (m_active < 0 || m_active >= projectCount()) {
         return;
@@ -3379,6 +3431,12 @@ void MainWindow::refreshIssues(bool rebuild)
     // What a run of the virtual machine found, while its window is open.
     if (m_game && m_virtualMachine) {
         for (const validate::Issue& issue : m_virtualMachine->issues()) {
+            m_issues.push_back(issue);
+        }
+    }
+    // The boards on the bus against the project's, while the Boards window is connected.
+    if (m_game && m_boards) {
+        for (const validate::Issue& issue : m_boards->issues()) {
             m_issues.push_back(issue);
         }
     }

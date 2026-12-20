@@ -53,6 +53,14 @@ inline constexpr const char* kScoreboardPreviewKey = "run/scoreboardPreview";
 // there), else one on the PATH. Empty when there is none.
 [[nodiscard]] QString findBoardSimulator(const RunSettings& settings);
 inline constexpr const char* kBoardSimulatorKey = "run/boardSimulator";
+// ppuc's ppuc-bus, the Boards window's way to the boards: the one chosen (QSettings run/busTool),
+// else beside ppuc-pinmame, else one on the PATH. Empty when there is none.
+[[nodiscard]] QString findBusTool(const RunSettings& settings);
+inline constexpr const char* kBusToolKey = "run/busTool";
+// The firmware images ppuc comes with (its firmware/ folder beside ppuc-pinmame), or the folder
+// chosen in the Boards window (QSettings run/firmwareFolder). Empty when there is none.
+[[nodiscard]] QString findFirmwareFolder(const RunSettings& settings);
+inline constexpr const char* kFirmwareFolderKey = "run/firmwareFolder";
 [[nodiscard]] QString appExecutable(const QString& path);
 
 // The serial ports a USB-RS485 adapter shows up as: /dev/cu.usbserial*, /dev/ttyUSB*, ...

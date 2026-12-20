@@ -29,6 +29,8 @@ add_library(ppuc_config_core STATIC
     project/ProjectFile.cpp
     project/TableFolder.cpp
     project/VariantExport.cpp
+    bus/BoardComparison.cpp
+    bus/BusProtocol.cpp
     sim/MachineState.cpp
     runtime/AltSoundPack.cpp
     runtime/GameFolderImport.cpp

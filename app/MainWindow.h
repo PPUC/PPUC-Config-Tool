@@ -35,6 +35,7 @@ class ComponentEditor;
 class TableEditor;
 class HandbookWindow;
 class WiringDiagramWindow;
+class BoardsWindow;
 class VirtualMachineWindow;
 
 // The editor's window: the open projects as a tree on the left, a root each (boards with what is
@@ -179,6 +180,8 @@ public:
     [[nodiscard]] QListWidget* issueList() const { return m_issueList; }
     // The machine on the board simulator: the Virtual Machine window (Run menu).
     void showVirtualMachine();
+    // Run -> Boards: the IO boards on the bus (BoardsWindow), with or without a project.
+    void showBoards();
     // The overview's count of a step's errors (or warnings), clicked: the Issues list shows just
     // those, and the first of them is opened.
     void showStepIssues(validate::Step step, bool errors);
@@ -327,6 +330,7 @@ private:
     QPointer<HandbookWindow> m_handbook;
     QPointer<WiringDiagramWindow> m_wiringDiagram;
     QPointer<VirtualMachineWindow> m_virtualMachine;
+    QPointer<BoardsWindow> m_boards;
     QListWidget* m_issueList = nullptr;
     QDockWidget* m_issuesDock = nullptr;
     QWidget* m_issueFilterBar = nullptr;

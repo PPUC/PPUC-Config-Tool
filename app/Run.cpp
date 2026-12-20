@@ -146,6 +146,37 @@ QString findBoardSimulator(const RunSettings& settings)
     return QStandardPaths::findExecutable(name);
 }
 
+QString findBusTool(const RunSettings& settings)
+{
+    const QString chosen = QSettings().value(QString::fromLatin1(kBusToolKey)).toString();
+    if (!chosen.isEmpty()) {
+        return chosen;
+    }
+    const QString name = QStringLiteral("ppuc-bus");
+    if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
+        const QString beside = QFileInfo(ppuc).dir().filePath(name);
+        if (QFileInfo(beside).isExecutable()) {
+            return QFileInfo(beside).absoluteFilePath();
+        }
+    }
+    return QStandardPaths::findExecutable(name);
+}
+
+QString findFirmwareFolder(const RunSettings& settings)
+{
+    const QString chosen = QSettings().value(QString::fromLatin1(kFirmwareFolderKey)).toString();
+    if (!chosen.isEmpty()) {
+        return chosen;
+    }
+    if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
+        const QString beside = QFileInfo(ppuc).dir().filePath(QStringLiteral("firmware"));
+        if (QFileInfo(beside).isDir()) {
+            return QFileInfo(beside).absoluteFilePath();
+        }
+    }
+    return {};
+}
+
 QString findVideoPlay(const RunSettings& settings)
 {
     const QString name = QStringLiteral("ppuc-video-play");

@@ -54,6 +54,12 @@ changed when, and why, is in the git history.
   ROM drives by one lamp. Only LEDs: switches and coils keep the machine's numbers
   (docs/VARIANTS.md, decision 1).
 
+- **The boards on the bus go through ppuc's `ppuc-bus`** (maintainer, 2026-12-20,
+  docs/BOARDS.md): the tool does not link libppuc; it drives ppuc-bus with JSON lines, which
+  shares the firmware rules with ppuc-pinmame (ppuc `FirmwarePolicy`). The update's allow boxes
+  are off whenever the window opens (not taken from ppuc.ini). The bench pulses a coil for its
+  maxPulseTime, at most 100 ms (30 ms without one), one coil at a time; ppuc-bus enforces it.
+
 Everything else in `docs/DESIGN.md` waits for review, its open questions in particular.
 
 ## What works
@@ -198,6 +204,14 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   the widget test `testVirtualMachineRun` repeats that where the programs are given
   (`PPUC_CONFIG_VM_*`), CI skips it.
 
+- The Boards window (`app/BoardsWindow`, `Run -> Boards...`, 2026-12-20, docs/BOARDS.md): a
+  serial port or the board simulator; scan with type, firmware, build, last start, gate and
+  counters, diagnostics; firmware plan and update from ppuc's folder or one `.uf2` with the
+  three allow boxes, progress, the version after the restart; a bench (switches live, coil
+  pulses, lamps, lamp colours, GI); the boards against the project's (`bus::compareBoards()`,
+  in Issues while connected). `app/BusSession` is the only code that talks to the bus.
+  `ppuc_config_boards_tests` runs it all on the simulator (`PPUC_CONFIG_BUS`, `PPUC_IO_SIM`).
+
 ## Interim, to be replaced
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
@@ -219,6 +233,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   the trough switches gives it balls.
 - **Virtual Machine needs a ppuc-pinmame with libppuc 538bfdf or later** (the simulator's
   transport); ppuc 2996aa6 pins libppuc 01b0ae8, which has it.
+- **The Boards window needs ppuc 7f0a7ab or later** (ppuc-bus, beside ppuc-pinmame); until
+  ppuc is built with it, set `run/busTool` to a ppuc-bus by hand. Hardware checks waiting at the
+  cabinet: docs/BOARDS.md, section 5.
+- **The Virtual Machine's bench test still runs ppuc-pinmame's tests**; running it on
+  `ppuc-bus bench` (docs/BOARDS.md, step 4) is agreed with the Virtual Machine's work.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 

@@ -35,6 +35,10 @@ public:
         const QStringList& ppucArguments, QString* error);
     void stop();
     [[nodiscard]] bool running() const;
+    // The serial port libppuc reaches the simulator by ("sim:<socket>"), and whether the bus
+    // socket is there yet; empty before start().
+    [[nodiscard]] QString busPort() const;
+    [[nodiscard]] bool listening() const;
 
     // Where the next run writes its log, a folder of its own: what ppuc-pinmame wrote
     // (ppuc-pinmame.log), what the simulator wrote (ppuc-io-sim.log), and every line of the

@@ -5,6 +5,16 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Run -> Boards...` talks to the IO boards: through a USB-RS485 adapter, or on the board
+  simulator. It scans the bus (type, firmware and build, why a board last started, high power and
+  coin door, counters, diagnostics), updates firmware board by board from ppuc's `firmware/`
+  folder or one `.uf2` (by ppuc-pinmame's own rules: older firmware, another build of the same
+  version and board types never run on hardware only when allowed; progress, and the version the
+  board comes back with), runs a bench with the project (switches live, coil pulses limited to
+  their maximum pulse time and 100 ms, lamps, lamp colours, GI), and compares the boards with the
+  project's (missing, another type, not configured, firmware too old for what the rules use),
+  also in Issues. It drives ppuc's `ppuc-bus`, found beside ppuc-pinmame.
+
 - `Run -> Virtual Machine...` runs the machine without a cabinet: its boards on io-boards' board
   simulator (`ppuc-io-sim`) with their real firmware, ppuc-pinmame on them with a bench test, a
   Lua game or the original ROM. Three tabs show the same run: the playfield (what is closed, lit

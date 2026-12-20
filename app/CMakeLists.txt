@@ -7,6 +7,10 @@ add_library(ppuc_config_widgets STATIC
     AddressSwitchView.h
     BoardPicture.cpp
     BoardPicture.h
+    BoardsWindow.cpp
+    BoardsWindow.h
+    BusSession.cpp
+    BusSession.h
     Appearance.cpp
     Appearance.h
     AssetBrowser.cpp

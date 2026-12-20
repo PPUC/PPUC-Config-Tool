@@ -1,0 +1,384 @@
+// The Boards window (app/BoardsWindow.h, docs/BOARDS.md) on io-boards' board simulator, through
+// ppuc's ppuc-bus: the path a cabinet takes, without the cabinet. A test program of its own,
+// apart from WidgetTests.cpp, because it needs two programs from beside this repository:
+//
+//   PPUC_CONFIG_BUS  ppuc-bus (default: ../ppuc/ppuc/ppuc-bus, ppuc's package)
+//   PPUC_IO_SIM      the folder with ppuc-io-sim (default: ../ppuc/ppuc/sim, then
+//                    ../io-boards/sim/bin)
+//
+// Without them every test says it is skipped.
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QMenuBar>
+#include <QSettings>
+#include <QTemporaryDir>
+
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <iostream>
+#include <string>
+
+#include "BoardsWindow.h"
+#include "MainWindow.h"
+#include "Run.h"
+#include "SimulatorSession.h"
+#include "Translations.h"
+#include "model/Game.h"
+#include "io/Utf8Path.h"
+#include "project/VariantExport.h"
+#include "runtime/GameFolderImport.h"
+#include "runtime/Variants.h"
+#include "sim/MachineState.h"
+
+using namespace ppucconfig;
+
+namespace {
+
+int g_failures = 0;
+
+void expect(bool condition, const std::string& what)
+{
+    if (!condition) {
+        ++g_failures;
+        std::cerr << "FAIL: " << what << '\n';
+    }
+}
+
+bool waitFor(const std::function<bool()>& done, int ms)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (!done() && timer.elapsed() < ms) {
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    return done();
+}
+
+QString stackDir()
+{
+    return QFileInfo(QStringLiteral(PPUC_CONFIG_SOURCE_DIR "/..")).absoluteFilePath();
+}
+
+QString busTool()
+{
+    const QString chosen = qEnvironmentVariable("PPUC_CONFIG_BUS");
+    const QString path =
+        chosen.isEmpty() ? stackDir() + QStringLiteral("/ppuc/ppuc/ppuc-bus") : chosen;
+    return QFileInfo(path).isExecutable() ? path : QString();
+}
+
+QString simulator()
+{
+    QStringList folders;
+    if (const QString chosen = qEnvironmentVariable("PPUC_IO_SIM"); !chosen.isEmpty()) {
+        folders << chosen;
+    }
+    folders << stackDir() + QStringLiteral("/ppuc/ppuc/sim")
+            << stackDir() + QStringLiteral("/io-boards/sim/bin");
+    for (const QString& folder : folders) {
+        const QString path = folder + QStringLiteral("/ppuc-io-sim");
+        if (QFileInfo(path).isExecutable()) {
+            return path;
+        }
+    }
+    return {};
+}
+
+// An RP2040 UF2 image of 20 blocks; its content does not matter to the simulator.
+void writeUf2(const QString& path)
+{
+    QByteArray out;
+    const auto le32 = [&out](uint32_t v) {
+        for (int i = 0; i < 4; ++i) {
+            out.append(static_cast<char>((v >> (8 * i)) & 0xff));
+        }
+    };
+    for (uint32_t n = 0; n < 20; ++n) {
+        le32(0x0A324655);
+        le32(0x9E5D5157);
+        le32(0x2000);
+        le32(0x10000000 + n * 256);
+        le32(256);
+        le32(n);
+        le32(20);
+        le32(0xE48BFF56);
+        for (int i = 0; i < 476; ++i) {
+            out.append(static_cast<char>(i < 256 ? (i * 7 + static_cast<int>(n)) & 0xff : 0));
+        }
+        le32(0x0AB16F30);
+    }
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(out);
+    }
+}
+
+bool ready()
+{
+    if (busTool().isEmpty() || simulator().isEmpty()) {
+        std::cout << "skipped: the Boards window on the simulator (PPUC_CONFIG_BUS, PPUC_IO_SIM)\n";
+        return false;
+    }
+    QSettings().setValue(QString::fromLatin1(app::kBusToolKey), busTool());
+    QSettings().setValue(QString::fromLatin1(app::kBoardSimulatorKey), simulator());
+    return true;
+}
+
+bool connectToSimulator(app::BoardsWindow& window)
+{
+    window.setPort(QString::fromLatin1(app::BoardsWindow::kSimulatorPort));
+    window.connectBus();
+    const bool connected = waitFor(
+        [&] { return window.isConnected() && !window.isBusy() && !window.boards().empty(); },
+        30000);
+    if (!connected) {
+        std::cerr << window.log().toStdString() << '\n';
+    }
+    return connected;
+}
+
+int answering(const app::BoardsWindow& window)
+{
+    int n = 0;
+    for (const bus::BoardReport& r : window.boards()) {
+        n += r.responded ? 1 : 0;
+    }
+    return n;
+}
+
+// Without a project: the simulator runs two boards, a scan finds them, the bench needs a project.
+void testScanWithoutProject()
+{
+    app::BoardsWindow window([]() -> const model::Game* { return nullptr; },
+                             [](QString*) -> std::optional<QString> { return std::nullopt; });
+    expect(connectToSimulator(window), "connected to the simulator, and scanned");
+    expect(answering(window) == 2, "two boards answer");
+    bool io = false;
+    bool opto = false;
+    for (const bus::BoardReport& r : window.boards()) {
+        io = io || (r.board == 1 && r.type == "IO_16_8_1" && !r.firmware.empty() && r.validated);
+        opto = opto || (r.board == 2 && r.type == "Opto_16");
+    }
+    expect(io && opto, "with their types and firmware");
+    expect(waitFor([&] { return window.stats().size() == 2; }, 5000),
+           "their counters and gate after the scan");
+    window.queryDiagnostics(1);
+    expect(waitFor([&] { return window.diagnostics().count(1) == 1; }, 5000) &&
+               window.diagnostics().at(1).responded && !window.diagnostics().at(1).fields.empty(),
+           "board 1's diagnostics, named");
+    auto* bench = window.findChild<QWidget*>(QStringLiteral("benchButton"));
+    expect(bench && !bench->isEnabled(), "no bench without a project");
+    expect(window.comparison().rows.empty() && window.issues().empty(),
+           "nothing to compare without a project");
+    window.disconnectBus();
+    expect(!window.isConnected() && !window.simulator()->running(),
+           "disconnected, simulator ended");
+}
+
+void testFirmwareUpdate()
+{
+    QTemporaryDir firmware;
+    writeUf2(firmware.filePath(QStringLiteral("IO_16_8_1-99.0.0.uf2")));
+    QTemporaryDir other;
+    writeUf2(other.filePath(QStringLiteral("IO_16_8_1-0.0.1.uf2")));
+    writeUf2(other.filePath(QStringLiteral("firmware.uf2")));
+
+    app::BoardsWindow window([]() -> const model::Game* { return nullptr; },
+                             [](QString*) -> std::optional<QString> { return std::nullopt; });
+    expect(connectToSimulator(window), "connected for the update");
+    window.setFirmwareFolder(firmware.path());
+    window.planUpdate();
+    expect(waitFor([&] { return !window.isBusy() && window.plan().size() == 2; }, 10000),
+           "a plan for both boards");
+    expect(window.plan().count(1) && window.plan().at(1).decision == "update" &&
+               window.plan().at(1).to == "99.0.0",
+           "the IO_16_8_1 gets the newer image");
+    expect(window.plan().count(2) && window.plan().at(2).decision == "noImage",
+           "no image for the Opto_16");
+
+    // One file, older than what the board runs: only with the box ticked.
+    window.setFirmwareImage(other.filePath(QStringLiteral("IO_16_8_1-0.0.1.uf2")));
+    window.planUpdate();
+    expect(waitFor([&] { return !window.isBusy() && window.plan().count(1); }, 10000) &&
+               window.plan().at(1).decision == "boardNewer",
+           "an older image is not given without asking");
+    window.findChild<QCheckBox*>(QStringLiteral("allowDowngrade"))->setChecked(true);
+    expect(waitFor([&] {
+               return !window.isBusy() && window.plan().count(1) &&
+                      window.plan().at(1).decision == "update";
+           },
+                   10000),
+           "with 'Allow older firmware' it would be");
+    window.findChild<QCheckBox*>(QStringLiteral("allowDowngrade"))->setChecked(false);
+    waitFor([&] { return !window.isBusy(); }, 10000);
+
+    // A name that says nothing is refused before ppuc-bus is asked.
+    window.setFirmwareImage(other.filePath(QStringLiteral("firmware.uf2")));
+    window.planUpdate();
+    expect(window.lastError().contains(QStringLiteral("firmware.uf2")), "a file without type");
+
+    window.setFirmwareFolder(firmware.path());
+    window.planUpdate();
+    waitFor([&] { return !window.isBusy() && window.plan().size() == 2; }, 10000);
+    window.updateAll();
+    expect(waitFor([&] { return !window.isBusy() && window.updateResults().count(1); }, 90000),
+           "the update ran");
+    expect(window.updateResults().count(1) && window.updateResults().at(1) == QLatin1String("ok"),
+           "board 1 took the image");
+    expect(window.updateResults().count(2) == 0, "board 2 was left alone");
+    expect(window.versionsAfterUpdate().count(1) == 1, "board 1 came back");
+    expect(window.log().contains(QStringLiteral("firmware update")),
+           "saying it started for a firmware update");
+    window.disconnectBus();
+}
+
+model::Game minimalGame()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(
+        std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / "minimal-game");
+    return std::move(*imported.game);
+}
+
+// With a project: its boards on the simulator, compared, and the bench.
+void testBenchAndCompare()
+{
+    model::Game game = minimalGame();
+    QTemporaryDir folder;
+    // The game folder the bench and the simulator run, written as the main window writes it.
+    const auto exportGame = [&game, &folder](QString* error) -> std::optional<QString> {
+        const model::Component* variant = runtime::defaultVariant(game);
+        const project::ExportResult exported = project::exportVariant(
+            game, variant ? variant->id : std::string(),
+            io::pathFromUtf8(folder.path().toStdString()), std::nullopt);
+        if (!exported.ok) {
+            *error = QString::fromStdString(exported.error);
+            return std::nullopt;
+        }
+        return folder.path();
+    };
+    app::BoardsWindow window([&game]() -> const model::Game* { return &game; },
+                             exportGame);
+    expect(connectToSimulator(window), "connected with the project");
+    expect(answering(window) == 2, "boards 1 and 2 answer; the virtual board 6 does not");
+    const bus::Comparison& c = window.comparison();
+    expect(c.rows.size() == 3, "three boards compared");
+    expect(c.issues.empty(), "the boards are the project's");
+
+    // A project that says board 1 is an Opto_16.
+    for (const model::Component* board : game.ofKind(model::ComponentKind::Board)) {
+        if (model::intField(board->fields, "number") == 1) {
+            game.find(board->id)->fields.set("type", value::Value::string("Opto_16"));
+        }
+    }
+    window.refresh();
+    expect(window.issues().size() == 1 &&
+               window.issues()[0].message.find("Opto_16") != std::string::npos,
+           "the type the project gives differs from the board's");
+    game = minimalGame();
+    window.refresh();
+    expect(window.issues().empty(), "and is the same again");
+
+    window.startBench();
+    expect(waitFor([&] { return window.benchRunning() && !window.isBusy(); }, 30000),
+           "the bench configured the boards");
+    expect(window.bench().coils.size() >= 2 && window.bench().switches.size() >= 4,
+           "the project's coils and switches");
+    int knockerPulse = 0;
+    for (const bus::BenchDevice& coil : window.bench().coils) {
+        knockerPulse = coil.number == 7 ? coil.pulseMs : knockerPulse;
+    }
+    expect(knockerPulse == 30, "the knocker's pulse is its maxPulseTime");
+
+    // A switch closed on the simulated board reaches the window; the coin door closed lets
+    // the boards drive coils.
+    app::SimulatorSession* sim = window.simulator();
+    sim->setSwitch(13, true);
+    sim->setSwitch(22, true);
+    expect(waitFor([&] { return window.switchStates().count(13) && window.switchStates().at(13); },
+                   5000),
+           "switch 13 closed on the board shows as closed");
+    sim->setSwitch(13, false);
+    expect(waitFor([&] { return window.switchStates().count(13) && !window.switchStates().at(13); },
+                   5000),
+           "and open again");
+
+    const std::size_t mark = sim->state().journal().empty() ? 0 : sim->state().journal().back().seq;
+    window.pulseCoil(7, 1000);
+    const auto knockerFired = [&] {
+        for (const sim::Event& e : sim->state().journal()) {
+            if (e.seq > mark && e.kind == sim::Event::Kind::Output && e.board == 1 && e.pin == 19 &&
+                e.on) {
+                return true;
+            }
+        }
+        return false;
+    };
+    expect(waitFor(knockerFired, 3000), "the board drove the knocker's pin");
+    expect(window.log().contains(QStringLiteral("30 ms")), "for 30 ms, not the 1000 asked");
+    expect(waitFor([&] { return !sim->state().outputOn(1, 19); }, 3000), "and let go of it");
+
+    window.stopBench();
+    expect(waitFor([&] { return !window.benchRunning() && !window.isBusy(); }, 10000),
+           "the bench stopped");
+    window.scan();
+    expect(waitFor([&] { return !window.isBusy() && answering(window) == 2; }, 10000),
+           "a scan after the bench");
+    window.disconnectBus();
+}
+
+// The main window: Run -> Boards, and what the window finds in the Issues list.
+void testMainWindow()
+{
+    app::MainWindow main;
+    expect(main.openPath(QStringLiteral(PPUC_CONFIG_FIXTURES_DIR "/minimal-game")),
+           "the main window opens the minimal game");
+    bool found = false;
+    for (QAction* action : main.menuBar()->actions()) {
+        if (action->menu()) {
+            for (QAction* item : action->menu()->actions()) {
+                found = found || item->text().contains(QStringLiteral("Boards"));
+            }
+        }
+    }
+    expect(found, "Run has Boards...");
+    main.showBoards();
+    auto* window = main.findChild<app::BoardsWindow*>(QStringLiteral("boards"));
+    expect(window != nullptr, "the Boards window");
+    if (!window) {
+        return;
+    }
+    expect(connectToSimulator(*window), "the main window's Boards window connects");
+    expect(window->comparison().rows.size() == 3, "it compares the open project");
+    window->close();
+    expect(!window->isConnected(), "closing it disconnects");
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication application(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("PPUC Config Tool Tests"));
+    QApplication::setOrganizationDomain(QStringLiteral("tests.ppuc.org"));
+    QApplication::setApplicationName(QStringLiteral("PPUC Config Tool Boards Tests"));
+    QSettings().clear();
+    if (ready()) {
+        testScanWithoutProject();
+        testFirmwareUpdate();
+        testBenchAndCompare();
+        testMainWindow();
+    }
+    if (g_failures > 0) {
+        std::cerr << g_failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "Boards window tests passed\n";
+    return 0;
+}

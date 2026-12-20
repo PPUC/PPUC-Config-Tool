@@ -2,6 +2,7 @@ add_executable(ppuc_config_tests
     main.cpp
     ArchiveTests.cpp
     BoardHardwareTests.cpp
+    BusTests.cpp
     ContentImportTests.cpp
     EditTests.cpp
     GameFolderImportTests.cpp
@@ -88,6 +89,16 @@ if(TARGET ppuc_config_widgets)
         PPUC_CONFIG_FAKE_LUA_SERVER="$<TARGET_FILE:fake_lua_language_server>")
     ppuc_config_enable_warnings(ppuc_config_widget_tests)
     add_test(NAME ppuc_config_widget_tests COMMAND ppuc_config_widget_tests)
+
+    # The Boards window on io-boards' board simulator through ppuc's ppuc-bus
+    # (BoardsWidgetTests.cpp); skipped without them (PPUC_CONFIG_BUS, PPUC_IO_SIM).
+    add_executable(ppuc_config_boards_tests BoardsWidgetTests.cpp)
+    target_link_libraries(ppuc_config_boards_tests PRIVATE ppuc_config_widgets)
+    target_compile_definitions(ppuc_config_boards_tests PRIVATE
+        PPUC_CONFIG_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+        PPUC_CONFIG_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    ppuc_config_enable_warnings(ppuc_config_boards_tests)
+    add_test(NAME ppuc_config_boards_tests COMMAND ppuc_config_boards_tests)
 endif()
 
 # libppuc's validator on what the tool generates (tools/libppuc-check).

@@ -18,3 +18,4 @@ whenever a user-visible feature changes.
 - [Summaries and Colors](12-tables.md)
 - [New Game From the Manual](13-wizard.md)
 - [Virtual Machine](14-virtual-machine.md)
+- [Boards](15-boards.md)

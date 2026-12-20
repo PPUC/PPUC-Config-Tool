@@ -34,6 +34,16 @@ bool SimulatorSession::running() const
     return m_simulator && m_simulator->state() != QProcess::NotRunning;
 }
 
+QString SimulatorSession::busPort() const
+{
+    return m_socket.isEmpty() ? QString() : QStringLiteral("sim:") + m_socket;
+}
+
+bool SimulatorSession::listening() const
+{
+    return running() && !m_socket.isEmpty() && QFileInfo::exists(m_socket);
+}
+
 bool SimulatorSession::start(const QString& simulator, const QString& gameFolder,
     const QString& ppucPinmame, const QStringList& ppucArguments, QString* error)
 {
