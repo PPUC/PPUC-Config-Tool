@@ -21,6 +21,7 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
@@ -5344,6 +5345,54 @@ void testVirtualMachineTimeTravel()
                    < details->text().indexOf(QLatin1String("From the host"))
                && details->text().contains(QLatin1String("a5 01 02 07")),
            "a frame chosen in the list is decoded on the right, its words first");
+    // The window's edges move with the mouse, the band on the ruler moves it whole, Shift snaps
+    // to frame starts, and the edges can be typed.
+    auto drag = [&](double from, double to, double y, Qt::KeyboardModifiers modifiers) {
+        auto send = [&](QEvent::Type type, double x, Qt::MouseButtons buttons) {
+            const QPointF at(x, y);
+            QMouseEvent event(type, at, canvas->mapToGlobal(at), Qt::LeftButton, buttons,
+                              modifiers);
+            QApplication::sendEvent(canvas, &event);
+        };
+        send(QEvent::MouseButtonPress, from, Qt::LeftButton);
+        send(QEvent::MouseMove, (from + to) / 2, Qt::LeftButton);
+        send(QEvent::MouseMove, to, Qt::LeftButton);
+        send(QEvent::MouseButtonRelease, to, Qt::NoButton);
+        settle();
+    };
+    const double px = whole.secondsPerPixel;
+    const auto chosen = *vm->timeWindow();
+    drag(wholeX(chosen.second), wholeX(1.3), 10, Qt::NoModifier);
+    expect(std::abs(vm->timeWindow()->first - chosen.first) < 1e-9
+               && std::abs(vm->timeWindow()->second - 1.3) < 2 * px,
+           "the window's right edge is dragged");
+    drag(wholeX(chosen.first), wholeX(0.5), 200, Qt::NoModifier);
+    expect(std::abs(vm->timeWindow()->first - 0.5) < 2 * px
+               && std::abs(vm->timeWindow()->second - 1.3) < 2 * px,
+           "its left edge too, from the tracks as well");
+    const auto before = *vm->timeWindow();
+    drag(wholeX(0.9), wholeX(1.0), 10, Qt::NoModifier);
+    expect(std::abs(vm->timeWindow()->first - (before.first + 0.1)) < 2 * px
+               && std::abs(vm->timeWindow()->second - (before.second + 0.1)) < 2 * px,
+           "the band on the ruler moves it whole");
+    drag(wholeX(vm->timeWindow()->first), wholeX(1.0002), 10, Qt::ShiftModifier);
+    const double snapped = vm->timeWindow()->first;
+    expect(std::abs(snapped - 1.0) < 1e-9 || std::abs(snapped - 1.00062) < 1e-9
+               || std::abs(snapped - 1.004) < 1e-9,
+           "Shift snaps an edge to a frame's start");
+    const auto kept = *vm->timeWindow();
+    mouse(QEvent::MouseButtonPress, QPointF(wholeX(1.1), 10), Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, QPointF(wholeX(1.1), 10), Qt::NoButton);
+    settle();
+    expect(vm->timeCursor() && *vm->timeWindow() == kept,
+           "a click in the band still takes the views to that time");
+    vm->setTimeCursor(std::nullopt);
+    auto* to = vm->findChild<QDoubleSpinBox*>(QStringLiteral("busWindowTo"));
+    expect(to && std::abs(to->value() - kept.second) < 1e-6, "the edges as numbers");
+    to->setValue(1.0045);
+    settle();
+    expect(std::abs(vm->timeWindow()->second - 1.0045) < 1e-9, "typed, they move the window");
+
     auto* showBus = vm->findChild<QCheckBox*>(QStringLiteral("showBus"));
     expect(showBus && showBus->isChecked(), "the bus is shown");
     showBus->setChecked(false);

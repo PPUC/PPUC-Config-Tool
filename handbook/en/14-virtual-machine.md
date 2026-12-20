@@ -143,6 +143,15 @@ up its bus:
 - the longest pause, and the pauses over 10 ms;
 - frames and bytes by sender and type.
 
+**Change the window** with the mouse:
+
+- Drag either edge to move it; near an edge the pointer shows it.
+- Drag the band on the ruler to move the whole window.
+- With Shift, an edge snaps to the nearest frame's start.
+- `From` and `to` take the times as numbers.
+- A click in the band still takes the views to that time; a drag on the ruler outside it
+  chooses a new window.
+
 The frames of the window are listed beside it, in words; the tooltip has the whole of it. A
 click on one chooses it, and the panel on the right decodes it, what it says first. `Export CSV...` and
 `Export JSON...` write them all. `Visible Part` takes what the timeline shows.

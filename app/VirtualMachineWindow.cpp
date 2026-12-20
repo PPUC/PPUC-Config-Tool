@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
@@ -677,6 +678,9 @@ public:
     // What the toolbar shows and hides at once, in every board.
     enum class Category { Switches, Lights, Coils, Bus };
 
+    // What of the chosen window of time is under the mouse: an edge, or the band to move it.
+    enum class WindowPart { None, From, To, Band };
+
     // The bus lanes' group, folded like a board's.
     static constexpr int kBusGroup = -1000;
 
@@ -712,6 +716,7 @@ public:
         setMouseTracking(true);
         setFocusPolicy(Qt::WheelFocus);
         setAttribute(Qt::WA_AcceptTouchEvents);
+        m_liveWindow.start();
     }
 
     void setScrollBars(QScrollBar* horizontal, QScrollBar* vertical)
@@ -1021,12 +1026,52 @@ protected:
         m_dragged = false;
         m_dragFrom = m_t0;
         m_onRuler = event->position().y() < kRuler && event->position().x() >= kNames;
+        // On the chosen window: an edge resizes it, the band on the ruler moves it.
+        m_windowDrag = windowPart(event->position());
+        m_windowAtPress = m_window->timeWindow();
     }
 
     void mouseMoveEvent(QMouseEvent* event) override
     {
         const QPointF at = event->position();
-        if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && m_onRuler) {
+        if (!event->buttons()) {
+            const WindowPart part = windowPart(at);
+            setCursor(part == WindowPart::From || part == WindowPart::To ? Qt::SizeHorCursor
+                    : part == WindowPart::Band                         ? Qt::OpenHandCursor
+                                                                       : Qt::ArrowCursor);
+        }
+        if (event->buttons().testFlag(Qt::LeftButton) && m_pressed
+            && m_windowDrag != WindowPart::None && m_windowAtPress) {
+            const double dx = at.x() - m_pressed->x();
+            if (m_dragged || std::abs(dx) > 3) {
+                m_dragged = true;
+                const bool snap = event->modifiers().testFlag(Qt::ShiftModifier);
+                auto [from, to] = *m_windowAtPress;
+                if (m_windowDrag == WindowPart::Band) {
+                    setCursor(Qt::ClosedHandCursor);
+                    const double shift = dx * m_spp;
+                    from += shift;
+                    to += shift;
+                    if (snap) {
+                        const double snapped = snapToFrame(from);
+                        to += snapped - from;
+                        from = snapped;
+                    }
+                } else {
+                    double& edge = m_windowDrag == WindowPart::From ? from : to;
+                    edge = timeAt(std::max<double>(kNames, at.x()));
+                    if (snap) {
+                        edge = snapToFrame(edge);
+                    }
+                }
+                m_choosing = std::make_pair(std::min(from, to), std::max(from, to));
+                // The summary follows the drag, now and then.
+                if (m_liveWindow.elapsed() > 120) {
+                    m_liveWindow.restart();
+                    m_window->setTimeWindow(m_choosing);
+                }
+            }
+        } else if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && m_onRuler) {
             // Dragged on the ruler: a window of time.
             const double dx = at.x() - m_pressed->x();
             if (m_dragged || std::abs(dx) > 3) {
@@ -1053,9 +1098,20 @@ protected:
     {
         const bool click = !m_dragged;
         const bool ruler = m_onRuler;
+        const bool windowDrag = m_windowDrag != WindowPart::None && m_dragged;
         m_pressed.reset();
         m_dragged = false;
         m_onRuler = false;
+        m_windowDrag = WindowPart::None;
+        if (windowDrag) {
+            if (m_choosing) {
+                m_window->setTimeWindow(m_choosing);
+            }
+            m_choosing.reset();
+            setCursor(Qt::ArrowCursor);
+            QWidget::update();
+            return;
+        }
         if (ruler) {
             // On the ruler: a click takes the views to that time, a drag chooses a window.
             if (click) {
@@ -1725,6 +1781,41 @@ private:
         }
     }
 
+    // What of the chosen window is at a point: an edge, a few pixels either side, at any height;
+    // the band on the ruler.
+    [[nodiscard]] WindowPart windowPart(const QPointF& at) const
+    {
+        const std::optional<std::pair<double, double>> window = m_window->timeWindow();
+        if (!window || at.x() < kNames) {
+            return WindowPart::None;
+        }
+        const double from = x(window->first);
+        const double to = x(window->second);
+        if (std::abs(at.x() - from) <= 5 && std::abs(at.x() - from) <= std::abs(at.x() - to)) {
+            return WindowPart::From;
+        }
+        if (std::abs(at.x() - to) <= 5) {
+            return WindowPart::To;
+        }
+        return at.y() < kRuler && at.x() > from && at.x() < to ? WindowPart::Band : WindowPart::None;
+    }
+
+    // The start of the frame nearest a time, within ten pixels; the time itself without one.
+    [[nodiscard]] double snapToFrame(double t) const
+    {
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = sim::framesBetween(frames, t - 10 * m_spp, t + 10 * m_spp);
+        double best = t;
+        double distance = 10 * m_spp;
+        for (std::size_t i = first; i < last; ++i) {
+            if (std::abs(frames[i].start - t) < distance) {
+                distance = std::abs(frames[i].start - t);
+                best = frames[i].start;
+            }
+        }
+        return best;
+    }
+
     // Where a frame is in the run's frames.
     [[nodiscard]] std::optional<std::size_t> indexOfFrame(const sim::Frame& frame) const
     {
@@ -1967,6 +2058,10 @@ private:
     // A press on the ruler, and the window of time being dragged there.
     bool m_onRuler = false;
     std::optional<std::pair<double, double>> m_choosing;
+    // What of the chosen window a press took.
+    WindowPart m_windowDrag = WindowPart::None;
+    std::optional<std::pair<double, double>> m_windowAtPress;
+    QElapsedTimer m_liveWindow;
 };
 
 class LiveTimeline : public QWidget {
@@ -2126,6 +2221,12 @@ public:
         m_exportCsv->setEnabled(window.has_value());
         m_exportJson->setEnabled(window.has_value());
         m_clearWindow->setEnabled(window.has_value());
+        {
+            const QSignalBlocker blockFrom(m_from);
+            const QSignalBlocker blockTo(m_to);
+            m_from->setValue(window ? window->first : 0);
+            m_to->setValue(window ? window->second : 0);
+        }
         if (!window) {
             m_busSummary->setText(VirtualMachineWindow::tr(
                 "<p>Drag on the timeline's ruler to choose a window of time, or take the "
@@ -2288,6 +2389,26 @@ private:
         m_exportJson->setObjectName(QStringLiteral("busExportJson"));
         m_busNote = new QLabel;
         m_busClock.start();
+        // The window's edges as numbers.
+        for (QDoubleSpinBox** box : { &m_from, &m_to }) {
+            *box = new QDoubleSpinBox;
+            (*box)->setDecimals(6);
+            (*box)->setRange(0, 1e6);
+            (*box)->setSingleStep(0.001);
+            (*box)->setSuffix(QStringLiteral(" s"));
+            (*box)->setKeyboardTracking(false);
+            connect(*box, &QDoubleSpinBox::valueChanged, this, [this](double) {
+                m_window->setTimeWindow(std::make_pair(m_from->value(), m_to->value()));
+            });
+        }
+        m_from->setObjectName(QStringLiteral("busWindowFrom"));
+        m_to->setObjectName(QStringLiteral("busWindowTo"));
+        m_from->setAccessibleName(T::tr("From"));
+        m_to->setAccessibleName(T::tr("To"));
+        bar->addWidget(new QLabel(T::tr("From")));
+        bar->addWidget(m_from);
+        bar->addWidget(new QLabel(T::tr("to")));
+        bar->addWidget(m_to);
         bar->addWidget(visible);
         bar->addWidget(m_clearWindow);
         bar->addWidget(m_exportCsv);
@@ -2367,6 +2488,8 @@ private:
     uint64_t m_last = 0;
     QLabel* m_busSummary = nullptr;
     QLabel* m_busNote = nullptr;
+    QDoubleSpinBox* m_from = nullptr;
+    QDoubleSpinBox* m_to = nullptr;
     QTreeWidget* m_busFrames = nullptr;
     QPushButton* m_clearWindow = nullptr;
     QPushButton* m_exportCsv = nullptr;

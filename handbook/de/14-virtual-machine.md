@@ -152,6 +152,15 @@ Spuren fasst seinen Bus zusammen:
 - die längste Pause, und die Pausen über 10 ms;
 - Frames und Bytes je Sender und Typ.
 
+**Das Fenster ändern** geht mit der Maus:
+
+- Zieh eine Kante, um sie zu verschieben; nahe einer Kante zeigt der Mauszeiger das an.
+- Zieh das Band auf dem Lineal, um das ganze Fenster zu verschieben.
+- Mit Umschalt rastet eine Kante am Anfang des nächsten Frames ein.
+- `Von` und `bis` nehmen die Zeiten als Zahlen.
+- Ein Klick im Band holt die Ansichten weiter zu dieser Zeit; Ziehen auf dem Lineal außerhalb
+  wählt ein neues Fenster.
+
 Die Frames des Fensters stehen daneben, in Worten; der Tooltip hat alles. Ein Klick wählt
 einen, und die Leiste rechts entschlüsselt ihn, zuerst was er sagt. `Als CSV exportieren...` und
 `Als JSON exportieren...` schreiben sie alle. `Sichtbarer Teil` nimmt, was die Zeitleiste zeigt.

@@ -136,6 +136,18 @@
         <translation>Als JSON exportieren...</translation>
     </message>
     <message>
+        <source>From</source>
+        <translation>Von</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>Bis</translation>
+    </message>
+    <message>
+        <source>to</source>
+        <translation>bis</translation>
+    </message>
+    <message>
         <source>Start (s)</source>
         <translation>Start (s)</translation>
     </message>

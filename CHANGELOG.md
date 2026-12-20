@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's window of time is changed with the mouse: drag an edge (Shift snaps it
+  to a frame's start) or the band on the ruler, or type its edges; the bus summary follows.
+
 - The Virtual Machine reads the bus frames in words, with the project's names: a setting with
   its board, device, key and unit and the acknowledgement that answers it, the coils, lamps and
   switches of output and switch frames by name with what changed, a mapping's device. The list
