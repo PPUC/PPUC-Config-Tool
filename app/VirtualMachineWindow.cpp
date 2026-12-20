@@ -2919,8 +2919,10 @@ void VirtualMachineWindow::updateControls()
     m_benchTest->setEnabled(!on);
     m_startStop->setText(on ? tr("Stop") : tr("Start"));
     const QString test = m_benchTest->currentData().toString();
-    m_pause->setVisible(on && mode == Mode::Bench
-        && (test == QLatin1String("coils") || test == QLatin1String("lamps")));
+    // Always there in bench mode, so it does not come and go; it works while a coil or lamp
+    // test runs.
+    m_pause->setVisible(mode == Mode::Bench);
+    m_pause->setEnabled(on && (test == QLatin1String("coils") || test == QLatin1String("lamps")));
     m_startStop->setEnabled(on || m_variant->count() > 0);
     if (!on) {
         m_status->setText(m_variant->count() == 0
