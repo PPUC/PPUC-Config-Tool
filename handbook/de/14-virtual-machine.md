@@ -44,7 +44,8 @@ Sekunden. Die Statuszeile zählt die bestätigten Einstellungen. Ein Stopp vor d
 Boards halb konfiguriert, und ppuc-bus meldet dann Boards, die nicht bestätigt haben; das Log
 sagt, dass das vom Stopp kommt. Scheitert die Konfiguration von selbst, ist es ein Befund.
 
-**Pause** hält das Weiterschalten des Spulen- oder Lampentests an. Der Lauf und seine
+**Pause** hält das Weiterschalten des Spulen- oder Lampentests an; die Statuszeile sagt es, mit
+der Lampe, die sie hält. Der Lauf und seine
 Aufzeichnung gehen weiter; `Weiter` schaltet wieder weiter.
 
 **Stopp behält die Aufzeichnung.** Nach einem Lauf scrollst du in der Zeitleiste durch ihn und
@@ -143,7 +144,8 @@ Moment.
 - Das geht, während der Lauf weitergeht, und nach `Stopp`.
 
 **Ein Zeitfenster.** Zieh auf dem Lineal, um eines zu wählen. `Bus im Zeitfenster` unter den
-Spuren fasst seinen Bus zusammen:
+Spuren fasst seinen Bus links zusammen, oben seine Kanten und eine Überschrift, darunter eine
+Tabelle der Kennzahlen (was schiefging, rot) und eine der Frames je Sender und Typ:
 
 - Frames und Bytes, und wie belegt die Leitung war;
 - den Host-Zyklus (von einem Ausgabe-Frame zum nächsten) und die Schalterkette (vom Ende des
@@ -154,7 +156,8 @@ Spuren fasst seinen Bus zusammen:
 
 **Das Fenster ändern** geht mit der Maus:
 
-- Zieh eine Kante, um sie zu verschieben; nahe einer Kante zeigt der Mauszeiger das an.
+- Zieh eine Kante, um sie zu verschieben, an ihrem Griff auf dem Lineal oder irgendwo
+  entlang; nahe einer Kante wird der Mauszeiger zum Doppelpfeil.
 - Zieh das Band auf dem Lineal, um das ganze Fenster zu verschieben.
 - Mit Umschalt rastet eine Kante am Anfang des nächsten Frames ein.
 - `Von` und `bis` nehmen die Zeiten als Zahlen.

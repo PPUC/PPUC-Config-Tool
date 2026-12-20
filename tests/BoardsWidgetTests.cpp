@@ -553,6 +553,12 @@ void testVirtualMachineBench()
     pause->click();
     expect(vm->paused() && pause->isChecked() && pause->text() == QLatin1String("Go On"),
            "Pause: the button says how to go on");
+    expect(waitFor([&] {
+        return vm->findChild<QLabel*>(QStringLiteral("status"))
+            ->text()
+            .contains(QLatin1String("lamp test paused at lamp"));
+    }, 2000),
+           "and the status line says the lamp test is paused, at which lamp");
     waitFor([&] { return false; }, 400);
     const std::size_t paused = lampChanges();
     waitFor([&] { return false; }, 2000);

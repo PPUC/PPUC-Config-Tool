@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's "Bus in a Window" is laid out anew: on the left the window's edges, a
+  headline and tables of figures (red when something went wrong) and of frames by sender and
+  type; the frames beside them; the chosen frame in the details on the right as a heading, what
+  it says, a table of its fields and its bytes. The window's edges have handles on the ruler,
+  the timeline's help line says how to take them, and a paused bench test says so in the status
+  line.
+
 - The Virtual Machine's window of time is changed with the mouse: drag an edge (Shift snaps it
   to a frame's start) or the band on the ruler, or type its edges; the bus summary follows.
 

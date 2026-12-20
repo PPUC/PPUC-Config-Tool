@@ -5104,6 +5104,12 @@ void testVirtualMachineTimeline()
     click(QPointF(40, board->y));
     expect(vm->timelineView().tracks.size() < all && !track(coil), "a click on the board folds it");
     vm->grab();
+    // Shorter, the list may have scrolled: the board's header where it is now.
+    for (const auto& t : vm->timelineView().tracks) {
+        if (t.header && t.label.startsWith(QLatin1String("Board 2"))) {
+            board = t;
+        }
+    }
     click(QPointF(40, board->y));
     expect(vm->timelineView().tracks.size() == all, "and opens it");
 
@@ -5194,7 +5200,8 @@ void testVirtualMachineTimeTravel()
     auto* vm = window.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
     expect(vm != nullptr, "the virtual machine");
     vm->tabs()->setCurrentIndex(2);
-    vm->resize(1400, 900);
+    // Tall enough for every track above the bottom tabs.
+    vm->resize(1400, 1300);
     settle();
     std::string button;
     std::string coil;
@@ -5307,7 +5314,7 @@ void testVirtualMachineTimeTravel()
            "a click on a frame chooses it");
     expect(details->text().contains(QLatin1String("Frame: output"))
                && details->text().contains(QLatin1String("a5 01 02 07"))
-               && details->text().contains(QLatin1String("Coils on:")),
+               && details->text().contains(QLatin1String("Coils on")),
            "the details decode it, with its bytes");
 
     // A window of time: its bus activity.
@@ -5329,9 +5336,16 @@ void testVirtualMachineTimeTravel()
            "the window's bus: three frames, a collision, the chain time");
     auto* summary = vm->findChild<QLabel*>(QStringLiteral("busSummary"));
     auto* frames = vm->findChild<QTreeWidget*>(QStringLiteral("busFrames"));
-    expect(summary && summary->text().contains(QLatin1String("3 frames"))
-               && summary->text().contains(QLatin1String("1 collision")),
-           "the summary says it");
+    expect(summary && summary->text().contains(QLatin1String("3 frames")),
+           "the headline says how much");
+    auto* figures = vm->findChild<QTreeWidget*>(QStringLiteral("busFigures"));
+    QTreeWidgetItem* collisions = figures ? figures->topLevelItem(0) : nullptr;
+    expect(collisions && collisions->text(0) == QLatin1String("Collisions")
+               && collisions->text(1) == QLatin1String("1")
+               && collisions->foreground(1).color() == QColor(0xc0, 0x26, 0x26),
+           "the figures are rows, what went wrong in red");
+    auto* kinds = vm->findChild<QTreeWidget*>(QStringLiteral("busKinds"));
+    expect(kinds && kinds->topLevelItemCount() == 3, "frames by sender and type in a table");
     expect(frames && frames->topLevelItemCount() == 3
                && frames->topLevelItem(2)->text(5) == QLatin1String("collision"),
            "and lists the frames");
@@ -5340,11 +5354,13 @@ void testVirtualMachineTimeTravel()
            "in words, the whole of it in the tooltip");
     Q_EMIT frames->itemClicked(frames->topLevelItem(0), 0);
     settle();
-    expect(details->text().contains(QLatin1String("Coils on:"))
-               && details->text().indexOf(QLatin1String("Coils on:"))
-                   < details->text().indexOf(QLatin1String("From the host"))
-               && details->text().contains(QLatin1String("a5 01 02 07")),
-           "a frame chosen in the list is decoded on the right, its words first");
+    expect(details->text().contains(QLatin1String("Coils on"))
+               && details->text().indexOf(QLatin1String("Coils on"))
+                   < details->text().indexOf(QLatin1String("Sender"))
+               && details->text().indexOf(QLatin1String("Sender"))
+                   < details->text().indexOf(QLatin1String("a5 01 02 07")),
+           "a frame chosen in the list is decoded on the right: its words, its fields, its "
+           "bytes last");
     // The window's edges move with the mouse, the band on the ruler moves it whole, Shift snaps
     // to frame starts, and the edges can be typed.
     auto drag = [&](double from, double to, double y, Qt::KeyboardModifiers modifiers) {
@@ -5403,6 +5419,10 @@ void testVirtualMachineTimeTravel()
     }
     expect(!anyLane && !vm->session()->framesShown(), "hidden, and the frames no longer asked for");
     showBus->setChecked(true);
+    vm->findChild<QTabWidget*>(QStringLiteral("timelineBottom"))->setCurrentIndex(1);
+    vm->setTimeWindow(std::make_pair(0.9, 1.05));
+    Q_EMIT frames->itemClicked(frames->topLevelItem(1), 0);
+    settle();
     vm->grab().save(QDir::temp().filePath(QStringLiteral("virtual-machine-bus.png")));
     vm->close();
 }
@@ -5797,6 +5817,8 @@ int main(int argc, char** argv)
     QApplication::setOrganizationName(QStringLiteral("PPUC Config Tool Tests"));
     QApplication::setOrganizationDomain(QStringLiteral("tests.ppuc.org"));
     QApplication::setApplicationName(QStringLiteral("PPUC Config Tool Tests"));
+    // What a timeline was left with in an earlier run (folds, kinds hidden) is not this run's.
+    QSettings().remove(QStringLiteral("virtualMachine"));
     QSettings().remove(QStringLiteral("editor/allSettings"));
     testEditThroughTheForm();
     testAddMoveDelete();

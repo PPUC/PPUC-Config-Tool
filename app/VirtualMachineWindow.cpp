@@ -1286,6 +1286,26 @@ protected:
                 shade.setAlpha(140);
                 painter.fillRect(QRectF(left, kRuler - 7, right - left, 6), shade);
             }
+            // The edges, with a handle each on the ruler to take them by.
+            const QColor edge = palette().color(QPalette::Highlight);
+            for (const double t : { window->first, window->second }) {
+                const double at = x(t);
+                if (at < kNames || at > width()) {
+                    continue;
+                }
+                painter.setPen(QPen(edge, 1.5));
+                painter.drawLine(QPointF(at, kRuler), QPointF(at, height()));
+                const QRectF handle(at - 4, 3, 8, kRuler - 6);
+                painter.setBrush(edge);
+                painter.setPen(QPen(edge.darker(140), 1));
+                painter.drawRoundedRect(handle, 2, 2);
+                painter.setPen(QPen(palette().color(QPalette::HighlightedText), 1));
+                for (const double dx : { -1.5, 1.5 }) {
+                    painter.drawLine(QPointF(at + dx, handle.top() + 4),
+                        QPointF(at + dx, handle.bottom() - 4));
+                }
+                painter.setBrush(Qt::NoBrush);
+            }
         }
         if (const std::optional<double> at = m_window->timeCursor()) {
             if (*at >= m_t0 && *at <= t1) {
@@ -2095,7 +2115,9 @@ public:
             "Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board "
             "folds it. Lines: fired by the board itself (solid) or probably through the game "
             "(dashed). On the ruler: a click shows the machine at that time in every view "
-            "(Esc: live again), a drag chooses a window of time for the bus."));
+            "(Esc: live again), a drag chooses a window of time for the bus. Drag the window's "
+            "handles to move its edges, its band on the ruler to move it; Shift snaps to "
+            "frames."));
         legend->setWordWrap(true);
         bar->addWidget(m_follow);
         bar->addWidget(whole);
@@ -2171,8 +2193,10 @@ public:
         m_bottom->addTab(busPanel(), VirtualMachineWindow::tr("Bus in a Window"));
         split->addWidget(view);
         split->addWidget(m_bottom);
+        split->setChildrenCollapsible(false);
         split->setStretchFactor(0, 3);
-        split->setStretchFactor(1, 1);
+        split->setStretchFactor(1, 2);
+        split->setSizes({ 500, 340 });
         layout->addWidget(split, 1);
 
         m_canvas->onFollowChanged([this](bool follow) {
@@ -2210,17 +2234,21 @@ public:
         showBusWindow();
     }
 
-    // The bus in the chosen window of time: what it carried, how full it was, the chain and
-    // cycle times, what went wrong; and the frames themselves.
+    // The bus in the chosen window of time: its figures, what it carried by sender and type,
+    // what went wrong; and the frames themselves.
     void showBusWindow()
     {
+        using T = VirtualMachineWindow;
         m_summedAt = m_window->state().now();
         m_busClock.restart();
         m_busFrames->clear();
+        m_busKinds->clear();
+        m_busFigures->clear();
         const std::optional<std::pair<double, double>> window = m_window->timeWindow();
-        m_exportCsv->setEnabled(window.has_value());
-        m_exportJson->setEnabled(window.has_value());
-        m_clearWindow->setEnabled(window.has_value());
+        for (QWidget* w : std::initializer_list<QWidget*> {
+                 m_exportCsv, m_exportJson, m_clearWindow, m_from, m_to }) {
+            w->setEnabled(window.has_value());
+        }
         {
             const QSignalBlocker blockFrom(m_from);
             const QSignalBlocker blockTo(m_to);
@@ -2228,58 +2256,64 @@ public:
             m_to->setValue(window ? window->second : 0);
         }
         if (!window) {
-            m_busSummary->setText(VirtualMachineWindow::tr(
-                "<p>Drag on the timeline's ruler to choose a window of time, or take the "
-                "visible part. Its bus activity is summed up here.</p>"));
+            m_busHeadline->setText(T::tr("No window chosen. Drag on the timeline's ruler, or "
+                                         "take the visible part."));
+            m_busNote->clear();
             return;
         }
-        using T = VirtualMachineWindow;
         const sim::BusSummary bus = m_window->busSummary();
         const QString host = m_window->hostName();
-        QString text = T::tr("<p><b>%1 s to %2 s</b> (%3): %4 frames, %5 bytes, wire %6 % "
-                             "busy.</p>")
-                           .arg(bus.from, 0, 'f', 6)
-                           .arg(bus.to, 0, 'f', 6)
-                           .arg(TimelineCanvas::duration(bus.to - bus.from))
-                           .arg(bus.frames)
-                           .arg(bus.bytes)
-                           .arg(bus.wireLoad * 100, 0, 'f', 1);
-        text += T::tr("<p>Host cycle: %1 output frames apart, %2 / %3 / %4 ms (least / mean / "
-                      "most).<br>Switch chain: %5 times, %6 / %7 / %8 µs from the output "
-                      "frame's end to the last answer.</p>")
-                    .arg(bus.cycles)
-                    .arg(bus.cycleMinMs, 0, 'f', 2)
-                    .arg(bus.cycleAvgMs, 0, 'f', 2)
-                    .arg(bus.cycleMaxMs, 0, 'f', 2)
-                    .arg(bus.chains)
-                    .arg(bus.chainMinUs, 0, 'f', 0)
-                    .arg(bus.chainAvgUs, 0, 'f', 0)
-                    .arg(bus.chainMaxUs, 0, 'f', 0);
-        const QString bad = bus.collisions + bus.crcErrors + bus.noise
-            ? QStringLiteral("<span style='color:%1'>").arg(kFinding.name())
-            : QStringLiteral("<span>");
-        text += T::tr("<p>%1%2 collision(s), %3 damaged frame(s), %4 time(s) noise</span>. "
-                      "Longest pause %5 at %6 s; %7 pause(s) over 10 ms.</p>")
-                    .arg(bad)
-                    .arg(bus.collisions)
-                    .arg(bus.crcErrors)
-                    .arg(bus.noise)
-                    .arg(TimelineCanvas::duration(bus.longestGap))
-                    .arg(bus.longestGapAt, 0, 'f', 6)
-                    .arg(bus.longGaps);
-        text += QStringLiteral("<table cellspacing='0' cellpadding='2'><tr><th "
-                               "align='left'>%1</th><th align='left'>%2</th><th "
-                               "align='right'>%3</th><th align='right'>%4</th></tr>")
-                    .arg(T::tr("Sender"), T::tr("Type"), T::tr("Frames"), T::tr("Bytes"));
+        m_busHeadline->setText(T::tr("<b>%1</b>: %2 frames, %3 bytes, wire %4 % busy")
+                .arg(TimelineCanvas::duration(bus.to - bus.from))
+                .arg(bus.frames)
+                .arg(bus.bytes)
+                .arg(bus.wireLoad * 100, 0, 'f', 1));
+        // Figures, a row each; what went wrong in red when it happened.
+        auto figure = [&](const QString& what, const QString& value, bool bad = false) {
+            auto* item = new QTreeWidgetItem(m_busFigures, { what, value });
+            item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
+            if (bad) {
+                item->setForeground(0, kFinding);
+                item->setForeground(1, kFinding);
+            }
+        };
+        auto range = [](double least, double mean, double most, const char* unit, int digits) {
+            return QStringLiteral("%1 / %2 / %3 %4")
+                .arg(least, 0, 'f', digits)
+                .arg(mean, 0, 'f', digits)
+                .arg(most, 0, 'f', digits)
+                .arg(QString::fromUtf8(unit));
+        };
+        figure(T::tr("Collisions"), QString::number(bus.collisions), bus.collisions > 0);
+        figure(T::tr("Damaged frames (CRC wrong)"), QString::number(bus.crcErrors),
+            bus.crcErrors > 0);
+        figure(T::tr("Noise (bytes that are no frame)"), QString::number(bus.noise), bus.noise > 0);
+        figure(T::tr("Host cycles (least / mean / most)"),
+            bus.cycles ? range(bus.cycleMinMs, bus.cycleAvgMs, bus.cycleMaxMs, "ms", 2)
+                       : QStringLiteral("–"));
+        figure(T::tr("Switch chain (least / mean / most)"),
+            bus.chains ? range(bus.chainMinUs, bus.chainAvgUs, bus.chainMaxUs, "µs", 0)
+                       : QStringLiteral("–"));
+        figure(T::tr("Longest pause"),
+            T::tr("%1 at %2 s")
+                .arg(TimelineCanvas::duration(bus.longestGap))
+                .arg(bus.longestGapAt, 0, 'f', 6));
+        figure(T::tr("Pauses over 10 ms"), QString::number(bus.longGaps), bus.longGaps > 0);
         for (const sim::BusSummary::Kind& kind : bus.kinds) {
-            text += QStringLiteral("<tr><td>%1</td><td>%2</td><td align='right'>%3</td><td "
-                                   "align='right'>%4</td></tr>")
-                        .arg(frameSender(kind.board, host).toHtmlEscaped(),
-                            fromUtf8(kind.type).toHtmlEscaped())
-                        .arg(kind.frames)
-                        .arg(kind.bytes);
+            auto* item = new QTreeWidgetItem(m_busKinds,
+                { frameSender(kind.board, host), fromUtf8(kind.type), QString::number(kind.frames),
+                    QString::number(kind.bytes) });
+            item->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
+            item->setTextAlignment(3, Qt::AlignRight | Qt::AlignVCenter);
+            if (kind.type == "collision" || kind.type == "noise") {
+                item->setForeground(1, kFinding);
+            }
         }
-        m_busSummary->setText(text + QStringLiteral("</table>"));
+        for (QTreeWidget* tree : { m_busFigures, m_busKinds }) {
+            for (int c = 0; c < tree->columnCount(); ++c) {
+                tree->resizeColumnToContents(c);
+            }
+        }
 
         const std::deque<sim::Frame>& frames = m_window->state().frames();
         const auto [first, last] = sim::framesBetween(frames, window->first, window->second);
@@ -2306,6 +2340,9 @@ public:
             items.push_back(item);
         }
         m_busFrames->addTopLevelItems(items);
+        for (int c = 0; c < 6; ++c) {
+            m_busFrames->resizeColumnToContents(c);
+        }
         m_busNote->setText(last - first > shown
                 ? T::tr("The first %1 of %2 frames; the export has them all.")
                       .arg(shown)
@@ -2378,20 +2415,17 @@ private:
         using T = VirtualMachineWindow;
         auto* panel = new QWidget(m_bottom);
         auto* layout = new QVBoxLayout(panel);
-        auto* bar = new QHBoxLayout;
-        auto* visible = new QPushButton(T::tr("Visible Part"));
-        visible->setObjectName(QStringLiteral("busVisiblePart"));
-        visible->setToolTip(T::tr("Sums up the part of the run the timeline shows."));
-        m_clearWindow = new QPushButton(T::tr("Clear"));
-        m_exportCsv = new QPushButton(T::tr("Export CSV..."));
-        m_exportCsv->setObjectName(QStringLiteral("busExportCsv"));
-        m_exportJson = new QPushButton(T::tr("Export JSON..."));
-        m_exportJson->setObjectName(QStringLiteral("busExportJson"));
-        m_busNote = new QLabel;
-        m_busClock.start();
-        // The window's edges as numbers.
+        layout->setContentsMargins(4, 4, 4, 4);
+        auto* split = new QSplitter(Qt::Horizontal, panel);
+        split->setChildrenCollapsible(false);
+
+        // Left, the window: its edges, its figures, what it carried.
+        auto* left = new QWidget(split);
+        auto* column = new QVBoxLayout(left);
+        column->setContentsMargins(0, 0, 0, 0);
+        auto* edges = new QHBoxLayout;
         for (QDoubleSpinBox** box : { &m_from, &m_to }) {
-            *box = new QDoubleSpinBox;
+            *box = new QDoubleSpinBox(left);
             (*box)->setDecimals(6);
             (*box)->setRange(0, 1e6);
             (*box)->setSingleStep(0.001);
@@ -2405,36 +2439,68 @@ private:
         m_to->setObjectName(QStringLiteral("busWindowTo"));
         m_from->setAccessibleName(T::tr("From"));
         m_to->setAccessibleName(T::tr("To"));
-        bar->addWidget(new QLabel(T::tr("From")));
-        bar->addWidget(m_from);
-        bar->addWidget(new QLabel(T::tr("to")));
-        bar->addWidget(m_to);
-        bar->addWidget(visible);
-        bar->addWidget(m_clearWindow);
-        bar->addWidget(m_exportCsv);
-        bar->addWidget(m_exportJson);
-        bar->addWidget(m_busNote, 1);
-        layout->addLayout(bar);
-        m_busSummary = new QLabel(panel);
-        m_busSummary->setObjectName(QStringLiteral("busSummary"));
-        m_busSummary->setTextFormat(Qt::RichText);
-        m_busSummary->setWordWrap(true);
-        m_busSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        m_busSummary->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-        m_busFrames = new QTreeWidget(panel);
+        edges->addWidget(new QLabel(T::tr("From")));
+        edges->addWidget(m_from);
+        edges->addWidget(new QLabel(T::tr("to")));
+        edges->addWidget(m_to);
+        edges->addStretch(1);
+        column->addLayout(edges);
+        auto* buttons = new QHBoxLayout;
+        auto* visible = new QPushButton(T::tr("Visible Part"));
+        visible->setObjectName(QStringLiteral("busVisiblePart"));
+        visible->setToolTip(T::tr("Sums up the part of the run the timeline shows."));
+        m_clearWindow = new QPushButton(T::tr("Clear"));
+        m_exportCsv = new QPushButton(T::tr("Export CSV..."));
+        m_exportCsv->setObjectName(QStringLiteral("busExportCsv"));
+        m_exportJson = new QPushButton(T::tr("Export JSON..."));
+        m_exportJson->setObjectName(QStringLiteral("busExportJson"));
+        for (QPushButton* button : { visible, m_clearWindow, m_exportCsv, m_exportJson }) {
+            buttons->addWidget(button);
+        }
+        buttons->addStretch(1);
+        column->addLayout(buttons);
+        m_busHeadline = new QLabel(left);
+        m_busHeadline->setObjectName(QStringLiteral("busSummary"));
+        m_busHeadline->setTextFormat(Qt::RichText);
+        m_busHeadline->setWordWrap(true);
+        column->addWidget(m_busHeadline);
+        m_busFigures = new QTreeWidget(left);
+        m_busFigures->setObjectName(QStringLiteral("busFigures"));
+        m_busFigures->setRootIsDecorated(false);
+        m_busFigures->setHeaderLabels({ T::tr("Figure"), T::tr("Value") });
+        m_busFigures->setMinimumHeight(150);
+        column->addWidget(m_busFigures, 2);
+        m_busKinds = new QTreeWidget(left);
+        m_busKinds->setObjectName(QStringLiteral("busKinds"));
+        m_busKinds->setRootIsDecorated(false);
+        m_busKinds->setHeaderLabels(
+            { T::tr("Sender"), T::tr("Type"), T::tr("Frames"), T::tr("Bytes") });
+        m_busKinds->setSortingEnabled(true);
+        column->addWidget(m_busKinds, 3);
+        split->addWidget(left);
+
+        // Right, the window's frames; a click chooses one, the details decode it.
+        auto* right = new QWidget(split);
+        auto* list = new QVBoxLayout(right);
+        list->setContentsMargins(0, 0, 0, 0);
+        m_busFrames = new QTreeWidget(right);
         m_busFrames->setObjectName(QStringLiteral("busFrames"));
         m_busFrames->setRootIsDecorated(false);
         m_busFrames->setUniformRowHeights(true);
         m_busFrames->setHeaderLabels({ T::tr("Start (s)"), T::tr("µs"), T::tr("Sender"),
             T::tr("Type"), T::tr("Bytes"), T::tr("CRC"), T::tr("What it says"), T::tr("Bytes") });
-        auto* split = new QSplitter(Qt::Horizontal, panel);
-        auto* scroll = new QScrollArea(split);
-        scroll->setWidgetResizable(true);
-        scroll->setWidget(m_busSummary);
-        split->addWidget(scroll);
-        split->addWidget(m_busFrames);
-        split->setStretchFactor(1, 2);
+        m_busFrames->header()->setSectionResizeMode(6, QHeaderView::Interactive);
+        m_busFrames->setColumnWidth(6, 420);
+        m_busNote = new QLabel(right);
+        list->addWidget(m_busFrames, 1);
+        list->addWidget(m_busNote);
+        split->addWidget(right);
+        split->setStretchFactor(0, 2);
+        split->setStretchFactor(1, 3);
+        split->setSizes({ 420, 700 });
         layout->addWidget(split, 1);
+
+        m_busClock.start();
         connect(visible, &QPushButton::clicked, this, [this] {
             const double begin = m_canvas->viewBegin();
             m_window->setTimeWindow(std::make_pair(begin, begin + m_canvas->visibleSeconds()));
@@ -2486,7 +2552,9 @@ private:
     QTabWidget* m_bottom = nullptr;
     QTreeWidget* m_table = nullptr;
     uint64_t m_last = 0;
-    QLabel* m_busSummary = nullptr;
+    QLabel* m_busHeadline = nullptr;
+    QTreeWidget* m_busFigures = nullptr;
+    QTreeWidget* m_busKinds = nullptr;
     QLabel* m_busNote = nullptr;
     QDoubleSpinBox* m_from = nullptr;
     QDoubleSpinBox* m_to = nullptr;
@@ -3221,6 +3289,10 @@ void VirtualMachineWindow::stateChanged()
             boards += board.state == "running" ? 1 : 0;
         }
         QString host = bus.host ? tr("%1 on the bus").arg(m_host) : tr("waiting for %1").arg(m_host);
+        if (m_paused && m_benchReady) {
+            host += m_benchLamp >= 0 ? tr("; lamp test paused at lamp %1").arg(m_benchLamp)
+                                     : tr("; bench test paused");
+        }
         if (bus.host && m_bus->running() && !m_benchReady && m_hostFailure.empty()) {
             host = tr("%1 configures the boards: %2 settings acknowledged")
                        .arg(m_host)
@@ -3275,38 +3347,51 @@ void VirtualMachineWindow::updateDetails()
         number >= 0 && std::find(m_held.begin(), m_held.end(), number) != m_held.end());
     m_open->setEnabled(component != nullptr);
     if (const sim::Frame* f = component ? nullptr : selectedFrame()) {
-        QString text = tr("<p><b>Frame: %1</b></p>").arg(fromUtf8(f->type).toHtmlEscaped());
-        // What it says first, in words with the project's names; then where it was.
+        // A heading, what it says, its fields as a table, its bytes last.
+        QString text = tr("<h3>Frame: %1</h3>").arg(fromUtf8(f->type).toHtmlEscaped());
+        QString rows;
+        auto row = [&rows](const QString& key, const QString& value, bool bad = false) {
+            rows += QStringLiteral("<tr><td valign='top' style='padding-right:10px'>%1</td><td%3>%2"
+                                   "</td></tr>")
+                        .arg(key.toHtmlEscaped(), value.toHtmlEscaped(),
+                            bad ? QStringLiteral(" style='color:%1'").arg(kFinding.name())
+                                : QString());
+        };
         if (const std::optional<std::size_t> index = selectedFrameIndex()) {
             const sim::FrameText said = frameText(*index);
-            for (std::size_t i = 1; i < said.lines.size(); ++i) {
-                if (said.lines[i].rfind("Switch token", 0) == 0) {
+            if (said.lines.size() > 1) {
+                text += QStringLiteral("<p><b>%1</b></p>")
+                            .arg(fromUtf8(said.lines[1]).toHtmlEscaped());
+            }
+            for (std::size_t i = 2; i < said.lines.size(); ++i) {
+                const QString line = fromUtf8(said.lines[i]);
+                if (line.startsWith(QLatin1String("Switch token"))) {
                     continue;
                 }
-                const QString line = fromUtf8(said.lines[i]).toHtmlEscaped();
-                text += i == 1 ? QStringLiteral("<p><b>%1</b></p>").arg(line)
-                               : QStringLiteral("<p>%1</p>").arg(line);
+                const qsizetype colon = line.indexOf(QLatin1String(": "));
+                if (colon > 0) {
+                    row(line.left(colon), line.mid(colon + 2));
+                } else {
+                    row(QString(), line);
+                }
             }
         }
-        text += tr("<p>From %1 at %2 s, %3 µs on the wire, %4 bytes.</p>")
-                    .arg(frameSender(f->board, m_host).toHtmlEscaped())
-                    .arg(f->start, 0, 'f', 6)
-                    .arg(f->duration * 1e6, 0, 'f', 0)
-                    .arg(f->length);
-        text += QStringLiteral("<p>%1</p>")
-                    .arg(f->collision ? tr("Collision: two senders were on the wire at once; "
-                                           "nobody could read it.")
-                            : f->crc  ? tr("CRC right.")
-                                      : tr("CRC wrong: the frame is damaged, or these bytes are "
-                                           "no frame."));
+        row(tr("Sender"), frameSender(f->board, m_host));
+        row(tr("Start"), tr("%1 s").arg(f->start, 0, 'f', 6));
+        row(tr("On the wire"),
+            tr("%1 µs, %2 bytes").arg(f->duration * 1e6, 0, 'f', 0).arg(f->length));
+        row(tr("CRC"),
+            f->collision ? tr("collision: two senders at once, nobody could read it")
+                : f->crc ? tr("right")
+                         : tr("wrong: damaged, or these bytes are no frame"),
+            f->bad());
         if (f->sequence >= 0) {
-            text += tr("<p>Switch token to %1, sequence %2, epoch %3, flags %4.</p>")
-                        .arg(f->next < 0 ? tr("nobody") : tr("board %1").arg(f->next))
-                        .arg(f->sequence)
-                        .arg(f->epoch)
-                        .arg(f->flags);
+            row(tr("Switch token to"), f->next < 0 ? tr("nobody") : tr("board %1").arg(f->next));
+            row(tr("Sequence · epoch · flags"),
+                QStringLiteral("%1 · %2 · %3").arg(f->sequence).arg(f->epoch).arg(f->flags));
         }
-        text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f->hex));
+        text += QStringLiteral("<table cellspacing='0' cellpadding='2'>%1</table>").arg(rows);
+        text += tr("<p><b>Bytes</b><br><tt>%1</tt></p>").arg(groupedHex(f->hex));
         m_details->setText(text);
         return;
     }

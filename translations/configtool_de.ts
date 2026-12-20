@@ -73,15 +73,15 @@
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;%1 s to %2 s&lt;/b&gt; (%3): %4 frames, %5 bytes, wire %6 % busy.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;%1 s bis %2 s&lt;/b&gt; (%3): %4 Frames, %5 Bytes, Leitung zu %6 % belegt.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;&lt;b&gt;%1 s bis %2 s&lt;/b&gt; (%3): %4 Frames, %5 Bytes, Leitung zu %6 % belegt.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Host cycle: %1 output frames apart, %2 / %3 / %4 ms (least / mean / most).&lt;br&gt;Switch chain: %5 times, %6 / %7 / %8 µs from the output frame&apos;s end to the last answer.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Host-Zyklus: %1 Abstände zwischen Ausgabe-Frames, %2 / %3 / %4 ms (kleinster / Mittel / größter).&lt;br&gt;Schalterkette: %5-mal, %6 / %7 / %8 µs vom Ende des Ausgabe-Frames bis zur letzten Antwort.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Host-Zyklus: %1 Abstände zwischen Ausgabe-Frames, %2 / %3 / %4 ms (kleinster / Mittel / größter).&lt;br&gt;Schalterkette: %5-mal, %6 / %7 / %8 µs vom Ende des Ausgabe-Frames bis zur letzten Antwort.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1%2 collision(s), %3 damaged frame(s), %4 time(s) noise&lt;/span&gt;. Longest pause %5 at %6 s; %7 pause(s) over 10 ms.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1%2 Kollision(en), %3 beschädigte(r) Frame(s), %4-mal Rauschen&lt;/span&gt;. Längste Pause %5 bei %6 s; %7 Pause(n) über 10 ms.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;%1%2 Kollision(en), %3 beschädigte(r) Frame(s), %4-mal Rauschen&lt;/span&gt;. Längste Pause %5 bei %6 s; %7 Pause(n) über 10 ms.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Sender</source>
@@ -102,6 +102,46 @@
     <message>
         <source>collision</source>
         <translation>Kollision</translation>
+    </message>
+    <message>
+        <source>No window chosen. Drag on the timeline&apos;s ruler, or take the visible part.</source>
+        <translation>Kein Fenster gewählt. Zieh auf dem Lineal der Zeitleiste, oder nimm den sichtbaren Teil.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt;: %2 frames, %3 bytes, wire %4 % busy</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt;: %2 Frames, %3 Bytes, Leitung zu %4 % belegt</translation>
+    </message>
+    <message>
+        <source>Collisions</source>
+        <translation>Kollisionen</translation>
+    </message>
+    <message>
+        <source>Damaged frames (CRC wrong)</source>
+        <translation>Beschädigte Frames (CRC falsch)</translation>
+    </message>
+    <message>
+        <source>Noise (bytes that are no frame)</source>
+        <translation>Rauschen (Bytes, die kein Frame sind)</translation>
+    </message>
+    <message>
+        <source>Host cycles (least / mean / most)</source>
+        <translation>Host-Zyklen (kleinster / Mittel / größter)</translation>
+    </message>
+    <message>
+        <source>Switch chain (least / mean / most)</source>
+        <translation>Schalterkette (kleinster / Mittel / größter)</translation>
+    </message>
+    <message>
+        <source>Longest pause</source>
+        <translation>Längste Pause</translation>
+    </message>
+    <message>
+        <source>%1 at %2 s</source>
+        <translation>%1 bei %2 s</translation>
+    </message>
+    <message>
+        <source>Pauses over 10 ms</source>
+        <translation>Pausen über 10 ms</translation>
     </message>
     <message>
         <source>ok</source>
@@ -146,6 +186,14 @@
     <message>
         <source>to</source>
         <translation>bis</translation>
+    </message>
+    <message>
+        <source>Figure</source>
+        <translation>Kennzahl</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
     </message>
     <message>
         <source>Start (s)</source>
@@ -6364,7 +6412,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed). On the ruler: a click shows the machine at that time in every view (Esc: live again), a drag chooses a window of time for the bus.</source>
-        <translation>Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus.</translation>
+        <translation type="vanished">Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus.</translation>
     </message>
     <message>
         <source>Switches</source>
@@ -6373,6 +6421,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Board %1</source>
         <translation>Board %1</translation>
+    </message>
+    <message>
+        <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed). On the ruler: a click shows the machine at that time in every view (Esc: live again), a drag chooses a window of time for the bus. Drag the window&apos;s handles to move its edges, its band on the ruler to move it; Shift snaps to frames.</source>
+        <translation>Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus. Zieh die Griffe des Fensters, um seine Kanten zu verschieben, sein Band auf dem Lineal, um es zu verschieben; Umschalt rastet an Frames ein.</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -6568,7 +6620,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>&lt;p&gt;Drag on the timeline&apos;s ruler to choose a window of time, or take the visible part. Its bus activity is summed up here.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Zieh auf dem Lineal der Zeitleiste, um ein Zeitfenster zu wählen, oder nimm den sichtbaren Teil. Seine Bus-Aktivität wird hier zusammengefasst.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Zieh auf dem Lineal der Zeitleiste, um ein Zeitfenster zu wählen, oder nimm den sichtbaren Teil. Seine Bus-Aktivität wird hier zusammengefasst.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Board %1 · GPIO %2</source>
@@ -6679,32 +6731,88 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>wartet auf %1</translation>
     </message>
     <message>
+        <source>; lamp test paused at lamp %1</source>
+        <translation>; Lampentest pausiert bei Lampe %1</translation>
+    </message>
+    <message>
+        <source>; bench test paused</source>
+        <translation>; Prüfstandtest pausiert</translation>
+    </message>
+    <message>
         <source>%1 configures the boards: %2 settings acknowledged</source>
         <translation>%1 konfiguriert die Boards: %2 Einstellungen bestätigt</translation>
     </message>
     <message>
+        <source>&lt;h3&gt;Frame: %1&lt;/h3&gt;</source>
+        <translation>&lt;h3&gt;Frame: %1&lt;/h3&gt;</translation>
+    </message>
+    <message>
+        <source>Sender</source>
+        <translation>Sender</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>On the wire</source>
+        <translation>Auf der Leitung</translation>
+    </message>
+    <message>
+        <source>%1 µs, %2 bytes</source>
+        <translation>%1 µs, %2 Bytes</translation>
+    </message>
+    <message>
+        <source>CRC</source>
+        <translation>CRC</translation>
+    </message>
+    <message>
+        <source>collision: two senders at once, nobody could read it</source>
+        <translation>Kollision: zwei Sender gleichzeitig, niemand konnte ihn lesen</translation>
+    </message>
+    <message>
+        <source>right</source>
+        <translation>richtig</translation>
+    </message>
+    <message>
+        <source>wrong: damaged, or these bytes are no frame</source>
+        <translation>falsch: beschädigt, oder diese Bytes sind kein Frame</translation>
+    </message>
+    <message>
+        <source>Switch token to</source>
+        <translation>Schalter-Token an</translation>
+    </message>
+    <message>
+        <source>Sequence · epoch · flags</source>
+        <translation>Sequenz · Epoche · Flags</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Bytes&lt;/b&gt;&lt;br&gt;&lt;tt&gt;%1&lt;/tt&gt;&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Bytes&lt;/b&gt;&lt;br&gt;&lt;tt&gt;%1&lt;/tt&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;From %1 at %2 s, %3 µs on the wire, %4 bytes.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Von %1 bei %2 s, %3 µs auf der Leitung, %4 Bytes.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Von %1 bei %2 s, %3 µs auf der Leitung, %4 Bytes.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Collision: two senders were on the wire at once; nobody could read it.</source>
-        <translation>Kollision: Zwei Sender waren gleichzeitig auf der Leitung; niemand konnte ihn lesen.</translation>
+        <translation type="vanished">Kollision: Zwei Sender waren gleichzeitig auf der Leitung; niemand konnte ihn lesen.</translation>
     </message>
     <message>
         <source>CRC right.</source>
-        <translation>CRC richtig.</translation>
+        <translation type="vanished">CRC richtig.</translation>
     </message>
     <message>
         <source>CRC wrong: the frame is damaged, or these bytes are no frame.</source>
-        <translation>CRC falsch: Der Frame ist beschädigt, oder diese Bytes sind kein Frame.</translation>
+        <translation type="vanished">CRC falsch: Der Frame ist beschädigt, oder diese Bytes sind kein Frame.</translation>
     </message>
     <message>
         <source>&lt;p&gt;Switch token to %1, sequence %2, epoch %3, flags %4.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Schalter-Token an %1, Sequenz %2, Epoche %3, Flags %4.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Schalter-Token an %1, Sequenz %2, Epoche %3, Flags %4.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>nobody</source>

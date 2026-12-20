@@ -42,7 +42,7 @@ seconds. The status line counts the acknowledged settings. Stopping before the e
 boards half configured, and ppuc-bus then reports boards that did not acknowledge; the log says
 that this came from the stop. When the configuration fails by itself, it is a finding.
 
-**Pause** stops the coil or lamp test stepping. The run and its recording go on; `Go On` steps
+**Pause** stops the coil or lamp test stepping; the status line says so, with the lamp it holds. The run and its recording go on; `Go On` steps
 again.
 
 **Stop keeps the recording.** After a run, scroll through it in the timeline and take the views
@@ -134,7 +134,8 @@ board.
 - It works while the run goes on, and after `Stop`.
 
 **A window of time.** Drag on the ruler to choose one. `Bus in a Window` below the tracks sums
-up its bus:
+up its bus on the left, its edges and a headline on top, then a table of figures (what went
+wrong in red) and a table of frames by sender and type:
 
 - frames and bytes, and how busy the wire was;
 - the host's cycle (from one output frame to the next) and the switch chain (from the end of
@@ -145,7 +146,8 @@ up its bus:
 
 **Change the window** with the mouse:
 
-- Drag either edge to move it; near an edge the pointer shows it.
+- Drag either edge to move it, by its handle on the ruler or anywhere along it; near an edge
+  the pointer turns into a resize arrow.
 - Drag the band on the ruler to move the whole window.
 - With Shift, an edge snaps to the nearest frame's start.
 - `From` and `to` take the times as numbers.
