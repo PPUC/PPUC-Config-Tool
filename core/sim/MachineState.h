@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <compare>
 #include <cstdint>
 #include <deque>
 #include <map>
@@ -93,6 +95,38 @@ struct Board {
     std::map<int, std::map<int, std::string>> leds;
 };
 
+// One signal of the run, as a logic analyser keeps it: every change from the start, not only
+// on and off. A switch and a lamp of the lamp matrix by their number, an output by its board and
+// GPIO, an LED by its board, the GPIO of its string and its place on it.
+struct ChannelKey {
+    enum class Kind { Switch, Output, Lamp, Led };
+    Kind kind = Kind::Switch;
+    int board = -1;
+    int pin = -1;
+    int index = -1;
+    int number = -1;
+    auto operator<=>(const ChannelKey&) const = default;
+};
+
+struct Sample {
+    double t = 0;
+    // Switch and lamp: 1 closed or on, 0 not. Output: its value of the channel's range. LED: its
+    // colour as 0xRRGGBB (white bytes left out).
+    uint32_t value = 0;
+};
+
+struct Channel {
+    ChannelKey key;
+    // The board it was seen on, for a switch or a lamp too; -1 when none.
+    int board = -1;
+    // An output's role and number as its board was configured (coil, flasher, lamp, ...).
+    std::string role;
+    int number = -1;
+    uint32_t range = 1;
+    // In time order, each a change.
+    std::vector<Sample> samples;
+};
+
 struct Bus {
     double framesPerSecond = 0;
     double wireLoad = 0;
@@ -120,13 +154,32 @@ public:
     [[nodiscard]] bool outputOn(int board, int pin) const;
     [[nodiscard]] double now() const { return m_now; }
 
+    // Every signal of the run, with its changes since `traceBegin()`.
+    [[nodiscard]] const std::map<ChannelKey, Channel>& channels() const { return m_channels; }
+    [[nodiscard]] const Channel* channel(const ChannelKey& key) const;
+    // When the kept trace begins: 0, or later once a long run has outgrown `traceLimit()`.
+    [[nodiscard]] double traceBegin() const { return m_traceBegin; }
+    // A channel's value at a time: the last change at or before it, or nothing before its first.
+    [[nodiscard]] std::optional<uint32_t> valueAt(const ChannelKey& key, double t) const;
+    // The channel an event is about, if any.
+    [[nodiscard]] static std::optional<ChannelKey> channelOf(const Event& event);
+    // How many changes the trace keeps, of all channels together. Past it the older half of the
+    // run is dropped; each channel keeps its value from where the trace begins.
+    [[nodiscard]] std::size_t traceLimit() const { return m_traceLimit; }
+    void setTraceLimit(std::size_t limit) { m_traceLimit = std::max<std::size_t>(16, limit); }
+    [[nodiscard]] std::size_t traceSize() const { return m_traceSize; }
+
     // The events that followed from one, directly or through others, in order.
     [[nodiscard]] std::vector<const Event*> effectsOf(uint64_t seq) const;
 
     static constexpr std::size_t kJournalSize = 5000;
+    static constexpr std::size_t kTraceSize = 2000000;
 
 private:
     void record(Event event);
+    Channel& channelFor(const ChannelKey& key, int board);
+    void sample(Channel& channel, double t, uint32_t value);
+    void trim();
     void link(Event& event) const;
 
     std::map<int, Board> m_boards;
@@ -135,6 +188,10 @@ private:
     std::vector<Event> m_findings;
     std::set<int> m_closed;
     double m_now = 0;
+    std::map<ChannelKey, Channel> m_channels;
+    double m_traceBegin = 0;
+    std::size_t m_traceSize = 0;
+    std::size_t m_traceLimit = kTraceSize;
 };
 
 // Where the live state meets the project: which component a switch, an output or a lamp of the
@@ -162,6 +219,24 @@ public:
     [[nodiscard]] std::string ledColor(
         const MachineState& state, const std::string& componentId) const;
 
+    // A signal the project knows: its component, where it is, what it does.
+    struct Track {
+        ChannelKey key;
+        std::string componentId;
+        int board = -1;
+        // An output's type (coil, flasher, lamp, motor, ...) or an LED's role (lamp, flasher, gi,
+        // segment, ...).
+        std::string role;
+        int number = -1;
+    };
+    // Every switch, output and LED of the project with its channel, so a timeline has its
+    // tracks before anything changed.
+    [[nodiscard]] const std::vector<Track>& tracks() const { return m_tracks; }
+    // The component of a channel, or empty.
+    [[nodiscard]] std::string componentOf(const ChannelKey& key) const;
+    // The channel of a component, if it has one.
+    [[nodiscard]] std::optional<ChannelKey> channelOf(const std::string& componentId) const;
+
 private:
     std::map<int, std::vector<std::string>> m_switches;
     std::map<std::pair<int, int>, std::string> m_outputs;
@@ -175,6 +250,8 @@ private:
         int index = -1;
     };
     std::map<std::string, LedPlace> m_leds;
+    std::vector<Track> m_tracks;
+    std::map<ChannelKey, std::string> m_byChannel;
 };
 
 // What a run found, as issues for the Issues list (warnings): the simulator's findings, and what

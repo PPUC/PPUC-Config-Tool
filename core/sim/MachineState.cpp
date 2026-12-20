@@ -1,6 +1,7 @@
 #include "sim/MachineState.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "io/Json.h"
 #include "text/Message.h"
@@ -48,10 +49,7 @@ constexpr double kGameWindow = 0.25;
 
 } // namespace
 
-void MachineState::clear()
-{
-    *this = MachineState();
-}
+void MachineState::clear() { *this = MachineState(); }
 
 const Event* MachineState::event(uint64_t seq) const
 {
@@ -136,6 +134,84 @@ void MachineState::link(Event& event) const
     }
 }
 
+const Channel* MachineState::channel(const ChannelKey& key) const
+{
+    const auto it = m_channels.find(key);
+    return it == m_channels.end() ? nullptr : &it->second;
+}
+
+std::optional<uint32_t> MachineState::valueAt(const ChannelKey& key, double t) const
+{
+    const Channel* c = channel(key);
+    if (!c || c->samples.empty()) {
+        return std::nullopt;
+    }
+    const auto after = std::upper_bound(c->samples.begin(), c->samples.end(), t,
+        [](double at, const Sample& sample) { return at < sample.t; });
+    if (after == c->samples.begin()) {
+        return std::nullopt;
+    }
+    return std::prev(after)->value;
+}
+
+std::optional<ChannelKey> MachineState::channelOf(const Event& event)
+{
+    switch (event.kind) {
+    case Event::Kind::Switch:
+        return ChannelKey { ChannelKey::Kind::Switch, -1, -1, -1, event.number };
+    case Event::Kind::Output:
+        return ChannelKey { ChannelKey::Kind::Output, event.board, event.pin, -1, -1 };
+    case Event::Kind::Lamp:
+        return ChannelKey { ChannelKey::Kind::Lamp, -1, -1, -1, event.number };
+    default:
+        return std::nullopt;
+    }
+}
+
+Channel& MachineState::channelFor(const ChannelKey& key, int board)
+{
+    Channel& c = m_channels[key];
+    c.key = key;
+    if (board >= 0) {
+        c.board = board;
+    }
+    return c;
+}
+
+void MachineState::sample(Channel& channel, double t, uint32_t value)
+{
+    if (!channel.samples.empty() && channel.samples.back().value == value) {
+        return;
+    }
+    // The simulator's order is time order; a late line does not go back in time.
+    if (!channel.samples.empty()) {
+        t = std::max(t, channel.samples.back().t);
+    }
+    channel.samples.push_back({ t, value });
+    if (++m_traceSize > m_traceLimit) {
+        trim();
+    }
+}
+
+void MachineState::trim()
+{
+    // The older half of the run goes; each channel keeps where it stood when the trace now
+    // begins.
+    const double cut = m_traceBegin + (m_now - m_traceBegin) / 2;
+    m_traceSize = 0;
+    for (auto& [key, c] : m_channels) {
+        const auto first = std::lower_bound(c.samples.begin(), c.samples.end(), cut,
+            [](const Sample& sample, double at) { return sample.t < at; });
+        if (first != c.samples.begin()) {
+            auto standing = std::prev(first);
+            standing->t = cut;
+            c.samples.erase(c.samples.begin(), standing);
+        }
+        m_traceSize += c.samples.size();
+    }
+    m_traceBegin = cut;
+}
+
 void MachineState::record(Event event)
 {
     link(event);
@@ -191,6 +267,7 @@ bool MachineState::apply(std::string_view line)
         if (board && e.position >= 0) {
             mark(board->closedPositions, e.position);
         }
+        sample(channelFor(*channelOf(e), e.board), e.t, e.on ? 1 : 0);
         record(std::move(e));
         return true;
     }
@@ -208,6 +285,15 @@ bool MachineState::apply(std::string_view line)
         e.on = e.value > 0;
         const bool wasOn = outputOn(e.board, e.pin);
         board->levels[e.pin] = { e.value, e.range };
+        Channel& c = channelFor(*channelOf(e), e.board);
+        c.range = e.range;
+        if (!e.role.empty()) {
+            c.role = e.role;
+        }
+        if (e.number >= 0) {
+            c.number = e.number;
+        }
+        sample(c, e.t, e.value);
         // A change of brightness is state, not news: the journal keeps on and off.
         if (wasOn != e.on) {
             record(std::move(e));
@@ -218,6 +304,9 @@ bool MachineState::apply(std::string_view line)
         e.kind = Event::Kind::Lamp;
         e.number = static_cast<int>(integer(o, "number"));
         e.on = flag(o, "on");
+        Channel& c = channelFor(*channelOf(e), e.board);
+        c.number = e.number;
+        sample(c, e.t, e.on ? 1 : 0);
         record(std::move(e));
         return true;
     }
@@ -225,10 +314,19 @@ bool MachineState::apply(std::string_view line)
         if (!board) {
             return false;
         }
-        auto& strip = board->leds[static_cast<int>(integer(o, "pin"))];
+        const int pin = static_cast<int>(integer(o, "pin"));
+        auto& strip = board->leds[pin];
         if (const Value* pixels = o.find("pixels"); pixels && pixels->isMap()) {
             for (const auto& member : pixels->members()) {
-                strip[std::atoi(member.first.c_str())] = member.second.text();
+                const int index = std::atoi(member.first.c_str());
+                const std::string& colour = member.second.text();
+                strip[index] = colour;
+                // rrggbb, or wwrrggbb: the colour without the white.
+                const std::string rgb
+                    = colour.size() > 6 ? colour.substr(colour.size() - 6) : colour;
+                const auto value = static_cast<uint32_t>(std::strtoul(rgb.c_str(), nullptr, 16));
+                sample(channelFor({ ChannelKey::Kind::Led, e.board, pin, index, -1 }, e.board), e.t,
+                    value);
             }
         }
         return true;
@@ -273,6 +371,12 @@ bool MachineState::apply(std::string_view line)
         board->state = text(o, "state");
         if (board->state != "running") {
             board->levels.clear();
+            // A board that is off or crashed drives nothing.
+            for (auto& [key, c] : m_channels) {
+                if (key.kind == ChannelKey::Kind::Output && key.board == e.board) {
+                    sample(c, e.t, 0);
+                }
+            }
         }
         e.kind = Event::Kind::Board;
         e.what = board->state;
@@ -335,9 +439,16 @@ LiveMap::LiveMap(const model::Game& game)
         if (component.kind == ComponentKind::Led) {
             const auto it = strings.find(model::textField(component.fields, "string"));
             if (it != strings.end()) {
-                m_leds[component.id] = { it->second.first, it->second.second,
+                const LedPlace place { it->second.first, it->second.second,
                     static_cast<int>(model::intField(component.fields, "ledNumber", -1)) };
+                m_leds[component.id] = place;
                 m_kinds[component.id] = component.kind;
+                if (game.isActive(component)) {
+                    m_tracks.push_back({ { ChannelKey::Kind::Led, place.board, place.pin,
+                                             place.index, -1 },
+                        component.id, place.board, model::textField(component.fields, "ledRole"),
+                        static_cast<int>(model::intField(component.fields, "number", -1)) });
+                }
             }
             continue;
         }
@@ -351,6 +462,8 @@ LiveMap::LiveMap(const model::Game& game)
             m_switches[number].push_back(component.id);
             m_switchNumbers[component.id] = number;
             m_kinds[component.id] = component.kind;
+            m_tracks.push_back({ { ChannelKey::Kind::Switch, -1, -1, -1, number }, component.id,
+                boardOf(component), std::string(), number });
             if (component.kind == ComponentKind::Switch) {
                 m_pins[component.id] = { boardOf(component),
                     static_cast<int>(model::intField(component.fields, "port", -1)) };
@@ -362,12 +475,34 @@ LiveMap::LiveMap(const model::Game& game)
             m_outputs[{ board, pin }] = component.id;
             m_pins[component.id] = { board, pin };
             m_kinds[component.id] = component.kind;
+            m_tracks.push_back({ { ChannelKey::Kind::Output, board, pin, -1, -1 }, component.id,
+                board, model::textField(component.fields, "type"), number });
             break;
         }
         default:
             break;
         }
     }
+    // Several switches of one number are one channel: the first names it.
+    for (const Track& track : m_tracks) {
+        m_byChannel.emplace(track.key, track.componentId);
+    }
+}
+
+std::string LiveMap::componentOf(const ChannelKey& key) const
+{
+    const auto it = m_byChannel.find(key);
+    return it == m_byChannel.end() ? std::string() : it->second;
+}
+
+std::optional<ChannelKey> LiveMap::channelOf(const std::string& componentId) const
+{
+    for (const Track& track : m_tracks) {
+        if (track.componentId == componentId) {
+            return track.key;
+        }
+    }
+    return std::nullopt;
 }
 
 std::vector<std::string> LiveMap::switchComponents(int number) const

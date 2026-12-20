@@ -138,6 +138,86 @@ void testRunIssues()
         "a fast switch on another board is an issue of the coil");
 }
 
+// The trace: every change of every signal, from the start, as a logic analyser keeps it.
+void testTrace()
+{
+    MachineState state;
+    for (const char* line : kRun) {
+        state.apply(line);
+    }
+    using Key = sim::ChannelKey;
+    const Key coil { Key::Kind::Output, 2, 19, -1, -1 };
+    const sim::Channel* c = state.channel(coil);
+    expect(c && c->samples.size() == 3 && c->role == "coil" && c->number == 45 && c->range == 255,
+        "the coil's every level: full power, hold, off");
+    expect(state.valueAt(coil, 1.0002) == std::nullopt, "nothing known before its first change");
+    expect(state.valueAt(coil, 1.0003) == 255u && state.valueAt(coil, 1.02) == 200u
+            && state.valueAt(coil, 5.0) == 0u,
+        "its value at a time");
+    const Key button { Key::Kind::Switch, -1, -1, -1, 112 };
+    expect(state.channel(button) && state.channel(button)->samples.size() == 2
+            && state.channel(button)->board == 2,
+        "the switch closed and opened, on board 2");
+    const Key lit { Key::Kind::Led, 2, 29, 0, -1 };
+    const Key dark { Key::Kind::Led, 2, 29, 1, -1 };
+    expect(state.valueAt(lit, 1.06) == 0xff8000u && state.valueAt(dark, 1.06) == 0u,
+        "an LED's colour, and a dark one");
+    state.apply(
+        R"({"seq":30,"t":1.3,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"ff8000","1":"00000010"}})");
+    expect(state.channel(lit)->samples.size() == 1 && state.channel(dark)->samples.size() == 2
+            && state.valueAt(dark, 1.4) == 0x000010u,
+        "an unchanged LED adds nothing; a changed one its colour without the white byte");
+    const Event* fired = state.event(6);
+    expect(fired && MachineState::channelOf(*fired) == coil, "an event's channel");
+
+    // A board that stops drives nothing.
+    state.apply(R"({"seq":31,"t":1.5,"board":2,"ev":"pin","pin":19,"value":255,"range":255})");
+    state.apply(R"({"seq":32,"t":1.6,"board":2,"ev":"boardState","state":"crashed"})");
+    expect(state.valueAt(coil, 1.55) == 255u && state.valueAt(coil, 1.7) == 0u,
+        "a crashed board's outputs are off");
+
+    // A long run keeps its later half, each channel where it stood.
+    MachineState longRun;
+    longRun.setTraceLimit(100);
+    for (int i = 0; i < 300; ++i) {
+        const std::string line = R"({"seq":)" + std::to_string(i + 1) + R"(,"t":)"
+            + std::to_string(i * 0.01) + R"(,"board":1,"ev":"pin","pin":5,"value":)"
+            + std::to_string(i % 2 ? 0 : 255) + R"(,"range":255})";
+        longRun.apply(line);
+    }
+    const Key toggled { Key::Kind::Output, 1, 5, -1, -1 };
+    expect(longRun.traceSize() <= 100 && longRun.traceBegin() > 0, "the older half dropped");
+    expect(longRun.channel(toggled)->samples.front().t == longRun.traceBegin()
+            && longRun.valueAt(toggled, longRun.traceBegin()).has_value(),
+        "the channel starts where the trace does, with its value then");
+    expect(longRun.valueAt(toggled, 2.985) == 255u && longRun.valueAt(toggled, 2.995) == 0u,
+        "and the latest changes are kept");
+}
+
+void testTracks()
+{
+    const model::Game game = minimal();
+    const sim::LiveMap map(game);
+    using Key = sim::ChannelKey;
+    const std::string coil = idOf(game, model::ComponentKind::Output, 45);
+    const std::string button = idOf(game, model::ComponentKind::Switch, 112);
+    bool hasCoil = false;
+    bool hasButton = false;
+    bool hasLed = false;
+    for (const sim::LiveMap::Track& track : map.tracks()) {
+        hasCoil = hasCoil
+            || (track.componentId == coil && track.key == Key { Key::Kind::Output, 2, 19, -1, -1 }
+                && track.board == 2);
+        hasButton = hasButton
+            || (track.componentId == button && track.key.kind == Key::Kind::Switch
+                && track.key.number == 112 && track.board == 2);
+        hasLed = hasLed || (track.key.kind == Key::Kind::Led && track.key.pin == 29);
+    }
+    expect(hasCoil && hasButton && hasLed, "the project's coil, switch and LEDs are tracks");
+    expect(map.componentOf({ Key::Kind::Output, 2, 19, -1, -1 }) == coil, "a channel's component");
+    expect(map.channelOf(button) == Key { Key::Kind::Switch, -1, -1, -1, 112 },
+        "a component's channel");
+}
 } // namespace
 
 void runSimulatorTests()
@@ -145,4 +225,6 @@ void runSimulatorTests()
     testStateFromLines();
     testLiveMap();
     testRunIssues();
+    testTrace();
+    testTracks();
 }
