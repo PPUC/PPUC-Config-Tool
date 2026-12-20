@@ -58,12 +58,16 @@ has a track, grouped under its board. A signal the project does not know gets a 
 does something.
 
 - A switch is high while it is closed.
+- Off is a thin baseline. On is a raised bar.
 - An output is as high as its power: full for a coil's pulse, lower while it holds.
 - An LED is drawn in its colour; brighter is higher.
 - The first track, **Boards and bus**, marks boards starting and stopping, ppuc-pinmame coming
   to the bus, and findings.
 - Click a board's name to fold its tracks away. Folded, it still marks where any of them
   changed.
+- `Switches`, `Lamps` and `Coils` show or hide every track of that kind, in every board, for as
+  long as the window is open. `Lamps` are lamps, flashers, GI and LEDs; `Coils` are coils,
+  motors and the other outputs.
 
 **The whole run is kept.** Zoom and scroll through it:
 
@@ -86,6 +90,17 @@ track chooses its component; a click on one of its edges chooses that event.
 A bench switch test only reads the switches: its outputs stay flat. The other bench tests, a
 Lua game and the ROM drive them.
 
+## The log of a run
+
+Every run writes a log, a folder of its own:
+
+- `ppuc-pinmame.log`: what ppuc-pinmame wrote.
+- `ppuc-io-sim.log`: what the board simulator wrote.
+- `events.jsonl`: every line of the simulator's state API, one JSON object a line.
+
+`Log Folder` opens the last run's. The folders are under the tool's application data, in
+`logs/virtual-machine/`, named by when the run started and what ran. The newest 20 are kept.
+
 ## Found in the run
 
 What the run finds is listed on the right and in the Issues list, as warnings, while the window
@@ -94,8 +109,13 @@ is open:
 - a switch pressed that no board serves,
 - an output that stays on at full power for more than a second (nothing bounds it, or the game
   held it),
-- a setting a board refused, an error a board raised, a board's firmware crashing,
+- a setting a board refused, named (`PWM output 3, max pulse time 0`), an error a board
+  raised, a board's firmware crashing,
 - bytes lost on the bus,
+- damaged frames and collisions: the host sent while a board was still answering. Every board
+  hears the same damaged frame, so all of them report it at once. In the simulator a busy
+  computer can delay a board's answer; run again with less going on before looking for a
+  fault,
 - a coil whose fast switch is an input of another board: it can never fire.
 
 ## Not what the machine does

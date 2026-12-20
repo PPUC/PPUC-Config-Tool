@@ -63,12 +63,16 @@ GI und jede LED der Variante hat eine Spur, gruppiert unter ihrem Board. Ein Sig
 Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
 
 - Ein Schalter ist oben, solange er geschlossen ist.
+- Aus ist eine dünne Grundlinie. An ist ein erhöhter Balken.
 - Ein Ausgang ist so hoch wie seine Leistung: voll beim Puls einer Spule, niedriger beim Halten.
 - Eine LED ist in ihrer Farbe gezeichnet; heller ist höher.
 - Die erste Spur, **Boards und Bus**, markiert Boards, die starten und anhalten, ppuc-pinmame,
   das an den Bus kommt, und Befunde.
 - Ein Klick auf den Namen eines Boards klappt seine Spuren ein. Eingeklappt markiert es weiter,
   wo sich eine davon änderte.
+- `Schalter`, `Lampen` und `Spulen` zeigen oder verbergen jede Spur dieser Art, in jedem Board,
+  solange das Fenster offen ist. `Lampen` sind Lampen, Flasher, GI und LEDs; `Spulen` sind
+  Spulen, Motoren und die anderen Ausgänge.
 
 **Der ganze Lauf bleibt erhalten.** Zoomen und scrollen geht durch ihn hindurch:
 
@@ -93,6 +97,19 @@ auf eine Spur wählt ihr Bauteil, ein Klick auf eine ihrer Flanken dieses Ereign
 Ein Schaltertest am Prüfstand liest nur die Schalter: Seine Ausgänge bleiben flach. Die anderen
 Prüfstand-Tests, ein Lua-Spiel und das ROM treiben sie.
 
+## Das Log eines Laufs
+
+Jeder Lauf schreibt ein Log, einen eigenen Ordner:
+
+- `ppuc-pinmame.log`: was ppuc-pinmame schrieb.
+- `ppuc-io-sim.log`: was der Board-Simulator schrieb.
+- `events.jsonl`: jede Zeile der Zustands-Schnittstelle des Simulators, ein JSON-Objekt je
+  Zeile.
+
+`Log-Ordner` öffnet den des letzten Laufs. Die Ordner liegen in den Anwendungsdaten des Tools,
+unter `logs/virtual-machine/`, benannt nach dem Start des Laufs und dem, was lief. Die neuesten
+20 bleiben erhalten.
+
 ## Im Lauf gefunden
 
 Was der Lauf findet, steht rechts und, solange das Fenster offen ist, als Warnung in der Liste
@@ -101,9 +118,13 @@ Meldungen:
 - ein gedrückter Schalter, den kein Board bedient,
 - ein Ausgang, der länger als eine Sekunde mit voller Leistung an bleibt (nichts begrenzt ihn,
   oder das Spiel hielt ihn),
-- eine Einstellung, die ein Board ablehnte, ein Fehler, den ein Board meldete, ein Absturz der
-  Firmware eines Boards,
+- eine Einstellung, die ein Board ablehnte, mit Namen (`PWM output 3, max pulse time 0`), ein
+  Fehler, den ein Board meldete, ein Absturz der Firmware eines Boards,
 - auf dem Bus verlorene Bytes,
+- beschädigte Frames und Kollisionen: Der Host sendete, während ein Board noch antwortete. Jedes
+  Board hört denselben beschädigten Frame, darum melden es alle zugleich. Im Simulator kann ein
+  ausgelasteter Rechner die Antwort eines Boards verzögern; vor der Fehlersuche mit weniger
+  Last noch einmal laufen lassen,
 - eine Spule, deren Fast-Switch ein Eingang eines anderen Boards ist: Sie löst nie aus.
 
 ## Was nicht die Maschine ist

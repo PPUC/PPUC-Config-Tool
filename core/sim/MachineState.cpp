@@ -388,8 +388,13 @@ bool MachineState::apply(std::string_view line)
         e.what = text(o, "kind");
         e.pin = static_cast<int>(integer(o, "pin"));
         e.number = static_cast<int>(integer(o, "number"));
+        e.topic = static_cast<int>(integer(o, "topic"));
+        e.topicIndex = static_cast<int>(integer(o, "index"));
+        e.key = static_cast<int>(integer(o, "key"));
+        e.value = static_cast<uint32_t>(integer(o, "value", 0));
         const bool known = std::any_of(m_findings.begin(), m_findings.end(), [&](const Event& f) {
-            return f.what == e.what && f.board == e.board && f.pin == e.pin && f.number == e.number;
+            return f.what == e.what && f.board == e.board && f.pin == e.pin && f.number == e.number
+                && f.topic == e.topic && f.topicIndex == e.topicIndex && f.key == e.key;
         });
         if (!known) {
             m_findings.push_back(e);
@@ -608,6 +613,171 @@ std::string LiveMap::ledColor(const MachineState& state, const std::string& comp
                                     : pixel->second;
 }
 
+std::string configSetting(int topic, int index, int key, uint32_t value)
+{
+    // io-boards src/EventDispatcher/Event.h, CONFIG_TOPIC_*: the topics, then the keys, whose
+    // numbers several names share; the topic says which one is meant.
+    std::string what;
+    switch (topic) {
+    case 102:
+        what = "platform";
+        break;
+    case 103:
+        what = "LED string";
+        break;
+    case 104:
+        what = "LED segment";
+        break;
+    case 105:
+        what = "LED effect";
+        break;
+    case 106:
+        what = "PWM effect";
+        break;
+    case 107:
+        what = "lamp matrix";
+        break;
+    case 108:
+        what = "lamp";
+        break;
+    case 109:
+        what = "mech";
+        break;
+    case 112:
+        what = "PWM output";
+        break;
+    case 113:
+        what = "coin door switch";
+        break;
+    case 114:
+        what = "game-on solenoid";
+        break;
+    case 115:
+        what = "switch";
+        break;
+    case 116:
+        what = "trigger";
+        break;
+    case 117:
+        what = "tilt switch";
+        break;
+    case 120:
+        what = "switch matrix";
+        break;
+    case 121:
+        what = "switch chain";
+        break;
+    default:
+        what = "topic " + std::to_string(topic);
+        break;
+    }
+    const bool output = topic == 112;
+    const bool effect = topic == 105 || topic == 106;
+    std::string name;
+    switch (key) {
+    case 65:
+        name = output ? "hold power activation time" : effect ? "duration" : "value";
+        break;
+    case 66:
+        name = effect ? "reverse" : "brightness";
+        break;
+    case 67:
+        name = "colour";
+        break;
+    case 68:
+        name = "stop switch";
+        break;
+    case 69:
+        name = "second stop switch";
+        break;
+    case 70:
+        name = output ? "fast switch" : "frequency";
+        break;
+    case 71:
+        name = "after-glow";
+        break;
+    case 72:
+        name = "hold power";
+        break;
+    case 76:
+        name = "LED number";
+        break;
+    case 77:
+        name = output      ? "min pulse time"
+            : topic == 115 ? "debounce time"
+            : effect       ? "from"
+                           : "min intensity";
+        break;
+    case 78:
+        name = "number";
+        break;
+    case 79:
+        name = topic == 103 ? "LED count" : "rows";
+        break;
+    case 80:
+        name = "port";
+        break;
+    case 83:
+        name = effect ? "speed" : "source";
+        break;
+    case 84:
+        name = output ? "max pulse time" : effect ? "to" : "max intensity";
+        break;
+    case 85:
+        name = "light up";
+        break;
+    case 86:
+        name = "active low";
+        break;
+    case 87:
+        name = "power";
+        break;
+    case 88:
+        name = "next board";
+        break;
+    case 89:
+        name = effect ? "effect" : "type";
+        break;
+    case 90:
+        name = "mode";
+        break;
+    case 91:
+        name = "priority";
+        break;
+    case 92:
+        name = "repeat";
+        break;
+    case 93:
+        name = "switch reply delay";
+        break;
+    case 94:
+        name = "options";
+        break;
+    case 95:
+        name = "second colour";
+        break;
+    case 96:
+        name = "third colour";
+        break;
+    case 97:
+        name = "ignore game-on";
+        break;
+    case 98:
+        name = "switch idle refresh";
+        break;
+    case 99:
+        name = "end";
+        break;
+    case 100:
+        name = "board flipper";
+        break;
+    default:
+        name = "key " + std::to_string(key);
+        break;
+    }
+    return what + " " + std::to_string(index) + ", " + name + " " + std::to_string(value);
+}
+
 std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap& map)
 {
     std::vector<validate::Issue> issues;
@@ -638,13 +808,21 @@ std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap&
             add(id,
                 text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                   "Virtual machine: board %1 refused a setting "
-                                  "it cannot do"),
-                    std::to_string(f.board)));
+                                  "it cannot do: %2"),
+                    std::to_string(f.board), configSetting(f.topic, f.topicIndex, f.key, f.value)));
         } else if (f.what == "boardError") {
             add(id,
                 text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                   "Virtual machine: board %1 raised an error: it "
-                                  "could not set up what it was configured with"),
+                                  "could not set up what it was configured with "
+                                  "(last: %2)"),
+                    std::to_string(f.board), configSetting(f.topic, f.topicIndex, f.key, f.value)));
+        } else if (f.what == "frameDamaged") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: board %1 received damaged frames (a bad "
+                                  "CRC): two senders on the bus at once. Every board hears "
+                                  "the same frame, so all of them say so"),
                     std::to_string(f.board)));
         } else if (f.what == "uartOverflow") {
             add(id,
@@ -659,6 +837,17 @@ std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap&
                                   "crashed"),
                     std::to_string(f.board)));
         }
+    }
+    // Two senders at once: the host started a frame while a board was still answering. On a
+    // cabinet a timing fault; in the simulator also a board program answering late because the
+    // computer is busy.
+    if (state.bus().collisions > 0) {
+        add(std::string(),
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "Virtual machine: %1 collision(s) on the bus: the host sent "
+                              "while a board was still answering. In the simulator a busy "
+                              "computer can delay a board's answer"),
+                std::to_string(state.bus().collisions)));
     }
     // A fast switch fires its coil on the coil's board, without the host: the switch has to be
     // an input of that same board.

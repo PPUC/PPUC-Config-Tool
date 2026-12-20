@@ -70,6 +70,10 @@ public:
     [[nodiscard]] const sim::LiveMap* map() const { return m_map.get(); }
     [[nodiscard]] const sim::MachineState& state() const;
     [[nodiscard]] SimulatorSession* session() const { return m_session; }
+    // Where each run writes its log, a folder per run: the user's application data, under
+    // logs/virtual-machine/. The newest runs are kept.
+    [[nodiscard]] static QString logsFolder();
+    static constexpr int kRunLogsKept = 20;
     [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
     [[nodiscard]] QComboBox* modeBox() const { return m_mode; }
     [[nodiscard]] QComboBox* variantBox() const { return m_variant; }
@@ -130,6 +134,7 @@ private:
     QComboBox* m_variant = nullptr;
     QComboBox* m_benchTest = nullptr;
     QPushButton* m_startStop = nullptr;
+    QPushButton* m_logFolder = nullptr;
     QLabel* m_status = nullptr;
     QTabWidget* m_tabs = nullptr;
     LivePlayfield* m_playfield = nullptr;

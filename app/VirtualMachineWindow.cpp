@@ -4,6 +4,10 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -20,9 +24,11 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSplitter>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QToolTip>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -137,7 +143,11 @@ QString describe(const Event& e)
     case Event::Kind::Board:
         return T::tr("Board %1: %2").arg(e.board).arg(fromUtf8(e.what));
     case Event::Kind::Finding:
-        return T::tr("Finding: %1").arg(fromUtf8(e.what));
+        return e.topic >= 0
+            ? T::tr("Finding: %1 (%2)")
+                  .arg(fromUtf8(e.what),
+                      fromUtf8(sim::configSetting(e.topic, e.topicIndex, e.key, e.value)))
+            : T::tr("Finding: %1").arg(fromUtf8(e.what));
     case Event::Kind::Host:
         return e.on ? T::tr("ppuc-pinmame on the bus") : T::tr("ppuc-pinmame left the bus");
     }
@@ -510,6 +520,9 @@ class TimelineCanvas : public QWidget {
 public:
     using Key = sim::ChannelKey;
 
+    // What the toolbar shows and hides at once, in every board.
+    enum class Category { Switches, Lights, Coils };
+
     struct Row {
         enum class Type { Header, Events, Channel };
         Type type = Type::Channel;
@@ -520,6 +533,7 @@ public:
         QString detail;
         // For the order within a board.
         int order = 0;
+        Category category = Category::Coils;
         int number = 0;
         // A role's colour for outputs and lamps; an LED draws its own.
         QColor colour;
@@ -591,6 +605,18 @@ public:
     [[nodiscard]] bool following() const { return m_follow; }
     [[nodiscard]] const std::vector<Row>& rows() const { return m_rows; }
     [[nodiscard]] int scrollTop() const { return m_top; }
+
+    // Shows or hides every track of a kind, in every board.
+    void setShown(Category category, bool shown)
+    {
+        if (shown) {
+            m_hidden.erase(category);
+        } else {
+            m_hidden.insert(category);
+        }
+        refresh();
+    }
+    [[nodiscard]] bool shown(Category category) const { return !m_hidden.count(category); }
 
     void setView(double begin, double secondsPerPixel)
     {
@@ -1058,8 +1084,8 @@ private:
     {
         const sim::MachineState& state = m_window->state();
         const sim::LiveMap* map = m_window->map();
-        const auto signature
-            = std::make_tuple(map, state.channels().size(), state.boards().size(), m_collapsed);
+        const auto signature = std::make_tuple(
+            map, state.channels().size(), state.boards().size(), m_collapsed, m_hidden);
         if (m_rowsFor && signature == *m_rowsFor) {
             return;
         }
@@ -1081,6 +1107,7 @@ private:
             const QString name = label(id);
             switch (key.kind) {
             case Key::Kind::Switch:
+                row.category = Category::Switches;
                 row.order = 0;
                 row.colour = kSwitchOn;
                 row.label
@@ -1090,6 +1117,8 @@ private:
             case Key::Kind::Output: {
                 const bool coil = role.empty() || role == "coil" || role == "solenoid";
                 row.order = coil ? 1 : role == "flasher" ? 2 : role == "lamp" ? 3 : 4;
+                row.category
+                    = role == "flasher" || role == "lamp" ? Category::Lights : Category::Coils;
                 row.colour = coil                         ? kOutputOn
                     : role == "motor" || role == "shaker" ? kGame
                                                           : kLampOn;
@@ -1102,12 +1131,14 @@ private:
                 break;
             }
             case Key::Kind::Lamp:
+                row.category = Category::Lights;
                 row.order = 5;
                 row.colour = kLampOn;
                 row.label = name.isEmpty() ? VirtualMachineWindow::tr("Lamp %1").arg(number) : name;
                 row.detail = VirtualMachineWindow::tr("L%1").arg(number);
                 break;
             case Key::Kind::Led:
+                row.category = Category::Lights;
                 row.order = role == "lamp" ? 6
                     : role == "flasher"    ? 7
                     : role == "gi"         ? 8
@@ -1154,6 +1185,9 @@ private:
         events.colour = kFinding;
         m_rows.push_back(events);
         for (auto& [address, rows] : boards) {
+            rows.erase(std::remove_if(rows.begin(), rows.end(),
+                           [this](const Row& row) { return m_hidden.count(row.category) > 0; }),
+                rows.end());
             std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
                 return std::tie(a.order, a.number, a.key) < std::tie(b.order, b.number, b.key);
             });
@@ -1266,7 +1300,9 @@ private:
                     painter.drawRect(lit);
                 }
             }
-            painter.setPen(QPen(share > 0 ? colourOf(row, it->value).darker(170) : kDark, 1.5));
+            // Off is a thin, light baseline; on a raised bar with a firm top.
+            painter.setPen(share > 0 ? QPen(colourOf(row, it->value).darker(170), 1.5)
+                                     : QPen(palette().color(QPalette::Mid), 1));
             painter.drawLine(QPointF(x0, y), QPointF(std::max(x0 + 1, x1), y));
             previousY = y;
         }
@@ -1447,8 +1483,10 @@ private:
     std::function<void(bool)> m_followChanged;
     std::function<void()> m_viewChanged;
     std::vector<Row> m_rows;
-    std::optional<std::tuple<const sim::LiveMap*, std::size_t, std::size_t, std::set<int>>>
+    std::optional<std::tuple<const sim::LiveMap*, std::size_t, std::size_t, std::set<int>,
+        std::set<Category>>>
         m_rowsFor;
+    std::set<Category> m_hidden;
     std::set<int> m_collapsed;
     // Five seconds over a thousand pixels to begin with.
     double m_spp = 0.005;
@@ -1497,8 +1535,37 @@ public:
         bar->addWidget(whole);
         bar->addWidget(in);
         bar->addWidget(out);
-        bar->addWidget(legend, 1);
+        bar->addSpacing(12);
+        // Every track of a kind shown or hidden at once, in every board, for as long as the
+        // window is open.
+        const struct {
+            TimelineCanvas::Category category;
+            const char* name;
+            QString text;
+            QString tip;
+        } kinds[] = {
+            { TimelineCanvas::Category::Switches, "showSwitches",
+                VirtualMachineWindow::tr("Switches"),
+                VirtualMachineWindow::tr("Shows or hides every switch's track.") },
+            { TimelineCanvas::Category::Lights, "showLights", VirtualMachineWindow::tr("Lamps"),
+                VirtualMachineWindow::tr("Shows or hides every lamp, flasher, GI and LED track.") },
+            { TimelineCanvas::Category::Coils, "showCoils", VirtualMachineWindow::tr("Coils"),
+                VirtualMachineWindow::tr(
+                    "Shows or hides every coil, motor and other output's track.") },
+        };
+        for (const auto& kind : kinds) {
+            auto* box = new QCheckBox(kind.text);
+            box->setObjectName(QString::fromLatin1(kind.name));
+            box->setToolTip(kind.tip);
+            box->setChecked(true);
+            const TimelineCanvas::Category category = kind.category;
+            connect(box, &QCheckBox::toggled, this,
+                [this, category](bool shown) { m_canvas->setShown(category, shown); });
+            bar->addWidget(box);
+        }
+        bar->addStretch(1);
         layout->addLayout(bar);
+        layout->addWidget(legend);
 
         auto* split = new QSplitter(Qt::Vertical, this);
         auto* view = new QWidget(split);
@@ -1646,12 +1713,18 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_startStop->setObjectName(QStringLiteral("startStop"));
     m_status = new QLabel;
     m_status->setObjectName(QStringLiteral("status"));
+    m_logFolder = new QPushButton(tr("Log Folder"));
+    m_logFolder->setObjectName(QStringLiteral("logFolder"));
+    m_logFolder->setToolTip(tr("Opens the folder of the last run's log: what ppuc-pinmame and "
+                               "the board simulator wrote, and every event as JSON lines."));
+    m_logFolder->setEnabled(false);
     bar->addWidget(new QLabel(tr("Mode")));
     bar->addWidget(m_mode);
     bar->addWidget(m_variant, 1);
     bar->addWidget(m_benchTest);
     bar->addWidget(m_startStop);
     bar->addWidget(m_status, 1);
+    bar->addWidget(m_logFolder);
     layout->addLayout(bar);
 
     auto* vertical = new QSplitter(Qt::Vertical, this);
@@ -1716,6 +1789,11 @@ VirtualMachineWindow::VirtualMachineWindow(
         stateChanged();
     });
     connect(m_startStop, &QPushButton::clicked, this, [this] { running() ? stop() : start(); });
+    connect(m_logFolder, &QPushButton::clicked, this, [this] {
+        if (!m_session->logFolder().isEmpty()) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(m_session->logFolder()));
+        }
+    });
     connect(m_hold, &QPushButton::clicked, this, [this] { press(m_selected, true); });
     connect(m_open, &QPushButton::clicked, this, [this] {
         if (!m_selected.empty()) {
@@ -1756,6 +1834,12 @@ VirtualMachineWindow::TimelineView VirtualMachineWindow::timelineView() const
 }
 
 QWidget* VirtualMachineWindow::timelineCanvas() const { return m_timeline->canvas(); }
+
+QString VirtualMachineWindow::logsFolder()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        .filePath(QStringLiteral("logs/virtual-machine"));
+}
 
 const sim::MachineState& VirtualMachineWindow::state() const { return m_session->state(); }
 
@@ -1882,6 +1966,18 @@ void VirtualMachineWindow::start()
     m_log->clear();
     m_log->appendPlainText(tr("ppuc-io-sim: %1").arg(simulator));
     m_log->appendPlainText(tr("ppuc-pinmame: %1").arg(ppuc));
+    // A folder per run, named by when it started and what ran; the oldest go.
+    QDir logs(logsFolder());
+    const QString run = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))
+        + QStringLiteral("-") + QFileInfo(*folder).fileName();
+    logs.mkpath(run);
+    const QStringList runs = logs.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (qsizetype i = 0; i + kRunLogsKept < runs.size(); ++i) {
+        QDir(logs.filePath(runs[i])).removeRecursively();
+    }
+    m_session->setLogFolder(logs.filePath(run));
+    m_logFolder->setEnabled(true);
+    m_log->appendPlainText(tr("Log: %1").arg(QDir::toNativeSeparators(logs.filePath(run))));
     if (!m_session->start(simulator, *folder, appExecutable(ppuc),
             ppucArguments(*folder, Connection::Boards, QString(), oneRun), &error)) {
         QMessageBox::critical(this, tr("Virtual Machine"), error);
@@ -1967,7 +2063,12 @@ void VirtualMachineWindow::stateChanged()
     }
     if (m_map) {
         std::vector<validate::Issue> issues = sim::runIssues(state, *m_map);
-        if (issues.size() != m_issues.size()) {
+        const bool changed = issues.size() != m_issues.size()
+            || !std::equal(issues.begin(), issues.end(), m_issues.begin(),
+                [](const validate::Issue& a, const validate::Issue& b) {
+                    return a.message == b.message;
+                });
+        if (changed) {
             m_issues = std::move(issues);
             m_findings->clear();
             for (const validate::Issue& issue : m_issues) {

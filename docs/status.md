@@ -190,7 +190,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   analyser's: the state keeps every change of every switch, output, lamp and LED of the run
   (`channels()`, up to 2 million changes, then the older half goes), drawn as tracks by board,
   zoomed from a microsecond to the whole run, with the cause links over it. Run findings in
-  Issues. Checked end to end with Dirty Harry (bench coil
+  Issues; a refused setting named, damaged frames and bus collisions apart from it (io-boards
+  fcc7e95 reports `frameDamaged`; an older simulator says `configRefused` for them). Every run
+  writes a log folder under the application data's `logs/virtual-machine/`, the newest 20
+  kept. Checked end to end with Dirty Harry (bench coil
   test fires coils, a Lua game and the ROM drive the LEDs at about 92 to 113 frames a second);
   the widget test `testVirtualMachineRun` repeats that where the programs are given
   (`PPUC_CONFIG_VM_*`), CI skips it.

@@ -10,6 +10,7 @@
 
 #include "sim/MachineState.h"
 
+class QFile;
 class QLocalSocket;
 class QTemporaryDir;
 class QTimer;
@@ -35,6 +36,12 @@ public:
     void stop();
     [[nodiscard]] bool running() const;
 
+    // Where the next run writes its log, a folder of its own: what ppuc-pinmame wrote
+    // (ppuc-pinmame.log), what the simulator wrote (ppuc-io-sim.log), and every line of the
+    // simulator's state API (events.jsonl). Empty: no log.
+    void setLogFolder(const QString& folder) { m_logFolder = folder; }
+    [[nodiscard]] const QString& logFolder() const { return m_logFolder; }
+
     // A switch by its number: closed or open, or closed for some milliseconds.
     void setSwitch(int number, bool closed);
     void pulseSwitch(int number, int ms);
@@ -57,6 +64,9 @@ private:
     void readState();
     void send(const QString& json);
     void readProcess(QProcess* process, const QString& prefix);
+    void openLogs();
+    void closeLogs();
+    static void writeLine(QFile* file, QByteArrayView line);
 
     sim::MachineState m_state;
     std::unique_ptr<QTemporaryDir> m_dir;
@@ -72,6 +82,10 @@ private:
     bool m_dirty = false;
     bool m_stopping = false;
     int m_connectTries = 0;
+    QString m_logFolder;
+    std::unique_ptr<QFile> m_simulatorLog;
+    std::unique_ptr<QFile> m_gameLog;
+    std::unique_ptr<QFile> m_eventLog;
 };
 
 } // namespace ppucconfig::app

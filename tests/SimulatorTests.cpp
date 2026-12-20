@@ -1,6 +1,7 @@
 // The Virtual Machine's live state (sim/MachineState.h): lines of io-boards' simulator state API,
 // as ppuc-io-sim writes them, and what the views read from them.
 
+#include <algorithm>
 #include <string>
 
 #include "TestSupport.h"
@@ -139,6 +140,39 @@ void testRunIssues()
 }
 
 // The trace: every change of every signal, from the start, as a logic analyser keeps it.
+// What a board refused, named; a damaged frame and a collision are the bus, not a setting.
+void testBusFindings()
+{
+    const model::Game game = minimal();
+    const sim::LiveMap map(game);
+    expect(sim::configSetting(112, 3, 84, 0) == "PWM output 3, max pulse time 0",
+        "a refused tuple in words");
+    expect(sim::configSetting(115, 0, 77, 5) == "switch 0, debounce time 5",
+        "a key's name by its topic");
+    MachineState state;
+    for (int i = 0; i < 3; ++i) {
+        state.apply(kRun[i]);
+    }
+    state.apply(
+        R"({"seq":40,"t":1.0,"board":2,"ev":"finding","kind":"configRefused","topic":112,"index":3,"key":84,"value":0})");
+    state.apply(
+        R"({"seq":41,"t":1.1,"board":2,"ev":"finding","kind":"frameDamaged","crcFailures":1})");
+    state.apply(
+        R"({"seq":42,"t":1.2,"board":2,"ev":"finding","kind":"frameDamaged","crcFailures":2})");
+    state.apply(
+        R"({"seq":43,"t":1.3,"ev":"bus","outputFramesPerSec":250.0,"wireLoad":0.3,"chainUs":1000,"collisions":2})");
+    const std::vector<validate::Issue> issues = sim::runIssues(state, map);
+    auto has = [&](const std::string& text) {
+        return std::count_if(issues.begin(), issues.end(), [&](const validate::Issue& issue) {
+            return issue.message.find(text) != std::string::npos;
+        });
+    };
+    expect(has("refused a setting it cannot do: PWM output 3, max pulse time 0") == 1,
+        "the refusal names the setting");
+    expect(has("damaged frames") == 1, "damaged frames once per board, not a refusal");
+    expect(has("2 collision(s) on the bus") == 1, "the collisions");
+}
+
 void testTrace()
 {
     MachineState state;
@@ -225,6 +259,7 @@ void runSimulatorTests()
     testStateFromLines();
     testLiveMap();
     testRunIssues();
+    testBusFindings();
     testTrace();
     testTracks();
 }

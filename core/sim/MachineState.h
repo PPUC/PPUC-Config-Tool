@@ -58,6 +58,11 @@ struct Event {
     int64_t onMs = -1;
     // Finding: its kind (configRefused, outputStaysOn, ...); Board: its state.
     std::string what;
+    // configRefused and boardError: the configuration tuple the board refused (io-boards
+    // Event.h's CONFIG_TOPIC_*), -1 when not said.
+    int topic = -1;
+    int topicIndex = -1;
+    int key = -1;
     // The event this one followed from, 0 when none is known: an output fired by its board for
     // a fast switch, an output that went on after a switch (through the game), an output going
     // off after it went on.
@@ -253,6 +258,9 @@ private:
     std::vector<Track> m_tracks;
     std::map<ChannelKey, std::string> m_byChannel;
 };
+
+// A configuration tuple in words: "PWM output 3, max pulse time 0", from io-boards' Event.h.
+[[nodiscard]] std::string configSetting(int topic, int index, int key, uint32_t value);
 
 // What a run found, as issues for the Issues list (warnings): the simulator's findings, and what
 // the boards were configured with that cannot work, such as a fast switch on another board than

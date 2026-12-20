@@ -40,6 +40,10 @@
         <translation>Board %1: %2</translation>
     </message>
     <message>
+        <source>Finding: %1 (%2)</source>
+        <translation>Befund: %1 (%2)</translation>
+    </message>
+    <message>
         <source>Finding: %1</source>
         <translation>Befund: %1</translation>
     </message>
@@ -5731,7 +5735,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Switches</source>
-        <translation type="vanished">Schalter</translation>
+        <translation>Schalter</translation>
     </message>
     <message>
         <source>Board %1</source>
@@ -5854,6 +5858,26 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Mausrad: zoomt um die Maus. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es ein. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt).</translation>
     </message>
     <message>
+        <source>Shows or hides every switch&apos;s track.</source>
+        <translation>Zeigt oder verbirgt die Spur jedes Schalters.</translation>
+    </message>
+    <message>
+        <source>Lamps</source>
+        <translation>Lampen</translation>
+    </message>
+    <message>
+        <source>Shows or hides every lamp, flasher, GI and LED track.</source>
+        <translation>Zeigt oder verbirgt die Spur jeder Lampe, jedes Flashers, jedes GI und jeder LED.</translation>
+    </message>
+    <message>
+        <source>Coils</source>
+        <translation>Spulen</translation>
+    </message>
+    <message>
+        <source>Shows or hides every coil, motor and other output&apos;s track.</source>
+        <translation>Zeigt oder verbirgt die Spur jeder Spule, jedes Motors und jedes anderen Ausgangs.</translation>
+    </message>
+    <message>
         <source>seq</source>
         <translation>seq</translation>
     </message>
@@ -5934,6 +5958,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Start</translation>
     </message>
     <message>
+        <source>Log Folder</source>
+        <translation>Log-Ordner</translation>
+    </message>
+    <message>
+        <source>Opens the folder of the last run&apos;s log: what ppuc-pinmame and the board simulator wrote, and every event as JSON lines.</source>
+        <translation>Öffnet den Ordner mit dem Log des letzten Laufs: was ppuc-pinmame und der Board-Simulator schrieben, und jedes Ereignis als JSON-Zeilen.</translation>
+    </message>
+    <message>
         <source>Playfield</source>
         <translation>Spielfeld</translation>
     </message>
@@ -5996,6 +6028,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>ppuc-pinmame: %1</source>
         <translation>ppuc-pinmame: %1</translation>
+    </message>
+    <message>
+        <source>Log: %1</source>
+        <translation>Log: %1</translation>
     </message>
     <message>
         <source>Coin door closed (switch %1); open it with Hold.</source>
@@ -7977,11 +8013,23 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Virtual machine: board %1 refused a setting it cannot do</source>
-        <translation>Virtuelle Maschine: Board %1 lehnte eine Einstellung ab, die es nicht kann</translation>
+        <translation type="vanished">Virtuelle Maschine: Board %1 lehnte eine Einstellung ab, die es nicht kann</translation>
     </message>
     <message>
         <source>Virtual machine: board %1 raised an error: it could not set up what it was configured with</source>
-        <translation>Virtuelle Maschine: Board %1 meldete einen Fehler: es konnte nicht einrichten, womit es konfiguriert wurde</translation>
+        <translation type="vanished">Virtuelle Maschine: Board %1 meldete einen Fehler: es konnte nicht einrichten, womit es konfiguriert wurde</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 refused a setting it cannot do: %2</source>
+        <translation>Virtuelle Maschine: Board %1 hat eine Einstellung abgelehnt, die es nicht kann: %2</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 raised an error: it could not set up what it was configured with (last: %2)</source>
+        <translation>Virtuelle Maschine: Board %1 meldete einen Fehler: Es konnte nicht einrichten, womit es konfiguriert wurde (zuletzt: %2)</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 received damaged frames (a bad CRC): two senders on the bus at once. Every board hears the same frame, so all of them say so</source>
+        <translation>Virtuelle Maschine: Board %1 empfing beschädigte Frames (falsche CRC): zwei Sender gleichzeitig auf dem Bus. Jedes Board hört denselben Frame, darum melden es alle</translation>
     </message>
     <message>
         <source>Virtual machine: board %1 lost bytes on the bus</source>
@@ -7990,6 +8038,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Virtual machine: the firmware of board %1 crashed</source>
         <translation>Virtuelle Maschine: die Firmware von Board %1 ist abgestürzt</translation>
+    </message>
+    <message>
+        <source>Virtual machine: %1 collision(s) on the bus: the host sent while a board was still answering. In the simulator a busy computer can delay a board&apos;s answer</source>
+        <translation>Virtuelle Maschine: %1 Kollision(en) auf dem Bus: Der Host sendete, während ein Board noch antwortete. Im Simulator kann ein ausgelasteter Rechner die Antwort eines Boards verzögern</translation>
     </message>
     <message>
         <source>Virtual machine: output %1 on board %2 has fast switch %3, which is not an input of that board: it never fires</source>

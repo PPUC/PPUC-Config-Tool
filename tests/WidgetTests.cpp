@@ -5058,10 +5058,73 @@ void testVirtualMachineTimeline()
     click(QPointF(40, board->y));
     expect(vm->timelineView().tracks.size() == all, "and opens it");
 
+    // Every switch, every lamp, every coil at once, in all boards.
+    auto* lamps = vm->findChild<QCheckBox*>(QStringLiteral("showLights"));
+    auto* switches = vm->findChild<QCheckBox*>(QStringLiteral("showSwitches"));
+    auto* coils = vm->findChild<QCheckBox*>(QStringLiteral("showCoils"));
+    expect(lamps && switches && coils, "the toolbar shows and hides kinds of tracks");
+    lamps->setChecked(false);
+    settle();
+    expect(!track(led) && track(coil) && track(button), "the lamps hidden, the rest there");
+    switches->setChecked(false);
+    coils->setChecked(false);
+    settle();
+    expect(!track(led) && !track(coil) && !track(button), "and all of them");
+    vm->grab();
+    lamps->setChecked(true);
+    switches->setChecked(true);
+    coils->setChecked(true);
+    settle();
+    expect(vm->timelineView().tracks.size() == all, "shown again");
+
     // The trace keeps the LED's every change and its colour.
     const sim::ChannelKey ledKey{sim::ChannelKey::Kind::Led, 2, 29, 0, -1};
     expect(vm->state().channel(ledKey) && vm->state().channel(ledKey)->samples.size() == 400,
            "the LED's every change is kept");
+}
+
+// A run writes its log: what the simulator and ppuc-pinmame wrote, and the events.
+void testSimulatorSessionLog()
+{
+#ifndef Q_OS_WIN
+    QTemporaryDir folder;
+    const QString game = folder.filePath(QStringLiteral("game"));
+    QDir().mkpath(game);
+    QFile config(game + QStringLiteral("/io-boards.yaml"));
+    expect(config.open(QIODevice::WriteOnly) && config.write("boards: []\n") > 0, "a game folder");
+    config.close();
+    // A stand-in for ppuc-io-sim that only writes.
+    const QString fake = folder.filePath(QStringLiteral("fake-sim.sh"));
+    QFile script(fake);
+    expect(script.open(QIODevice::WriteOnly)
+               && script.write("#!/bin/sh\necho 'READY fake simulator'\nsleep 3\n") > 0,
+           "a fake simulator");
+    script.close();
+    script.setPermissions(script.permissions() | QFileDevice::ExeOwner);
+    app::SimulatorSession session;
+    const QString logs = folder.filePath(QStringLiteral("logs/run-1"));
+    session.setLogFolder(logs);
+    QString error;
+    expect(session.start(fake, game, QString(), {}, &error), "started: " + error.toStdString());
+    QElapsedTimer timer;
+    timer.start();
+    auto read = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+    while (!read(logs + QStringLiteral("/ppuc-io-sim.log")).contains(QLatin1String("READY"))
+           && timer.elapsed() < 3000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    session.stop();
+    expect(read(logs + QStringLiteral("/ppuc-io-sim.log")).contains(QLatin1String("READY fake simulator")),
+           "the simulator's output in its log");
+    expect(QFileInfo::exists(logs + QStringLiteral("/ppuc-pinmame.log"))
+               && QFileInfo::exists(logs + QStringLiteral("/events.jsonl")),
+           "beside ppuc-pinmame's and the events'");
+    expect(app::VirtualMachineWindow::logsFolder().endsWith(QLatin1String("logs/virtual-machine")),
+           "runs log under the application's data");
+#endif
 }
 
 // Choosing a variant shows its machine: its own playfield over the machine's, its devices, its
@@ -5287,6 +5350,9 @@ void testVirtualMachineRun()
                       << static_cast<int>(e.kind) << " number " << e.number << " on " << e.on
                       << " cause " << e.cause << ' ' << e.what << '\n';
         }
+        for (const validate::Issue& issue : vm->issues()) {
+            std::cout << "  issue: " << issue.message << '\n';
+        }
         if (auto* log = vm->findChild<QPlainTextEdit*>(QStringLiteral("log"))) {
             std::cout << log->toPlainText().toStdString() << '\n';
         }
@@ -5320,6 +5386,7 @@ int main(int argc, char** argv)
     testVirtualMachine();
     testVirtualMachineVariants();
     testVirtualMachineTimeline();
+    testSimulatorSessionLog();
     testVirtualMachineRun();
     testAgentFiles();
     testAddressSwitch();

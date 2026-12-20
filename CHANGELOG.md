@@ -19,7 +19,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   switch, output, lamp, flasher, GI and LED, grouped by board and folding away, with every
   change of the whole run kept (an LED's colour, an output's power); the wheel zooms around the
   mouse from a microsecond to the whole run, dragging scrolls, and it follows the run until
-  scrolled back.
+  scrolled back. `Switches`, `Lamps` and `Coils` show or hide every track of a kind; off is a
+  thin baseline, on a raised bar. Every run writes a log folder (`ppuc-pinmame.log`,
+  `ppuc-io-sim.log`, `events.jsonl`, under the application data's `logs/virtual-machine/`),
+  opened by `Log Folder`. A refused setting is named; damaged frames and bus collisions are
+  findings of their own instead of every board "refusing a setting" at once.
 
 - libppuc-check builds libppuc's `BusTransport.cpp` when the checkout has one: it did not link
   against libppuc since the bus became a transport of its own.

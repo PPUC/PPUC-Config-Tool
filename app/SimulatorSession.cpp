@@ -1,6 +1,8 @@
 #include "SimulatorSession.h"
 
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QLocalSocket>
 #include <QTemporaryDir>
@@ -25,10 +27,7 @@ SimulatorSession::SimulatorSession(QObject* parent)
     });
 }
 
-SimulatorSession::~SimulatorSession()
-{
-    stop();
-}
+SimulatorSession::~SimulatorSession() { stop(); }
 
 bool SimulatorSession::running() const
 {
@@ -61,6 +60,7 @@ bool SimulatorSession::start(const QString& simulator, const QString& gameFolder
     m_stopping = false;
     m_connectTries = 0;
 
+    openLogs();
     m_simulator = new QProcess(this);
     m_simulator->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_simulator, &QProcess::readyRead, this,
@@ -113,7 +113,9 @@ void SimulatorSession::connectState()
     connect(m_game, &QProcess::readyRead, this, [this] { readProcess(m_game, QString()); });
     connect(m_game, &QProcess::finished, this, [this](int code) {
         if (!m_stopping) {
-            Q_EMIT output(tr("ppuc-pinmame ended (%1); the boards keep running.").arg(code));
+            const QString why = tr("ppuc-pinmame ended (%1); the boards keep running.").arg(code);
+            writeLine(m_gameLog.get(), why.toUtf8());
+            Q_EMIT output(why);
         }
     });
     m_game->start(m_ppuc,
@@ -122,8 +124,11 @@ void SimulatorSession::connectState()
 
 void SimulatorSession::readProcess(QProcess* process, const QString& prefix)
 {
+    QFile* log = process == m_simulator ? m_simulatorLog.get() : m_gameLog.get();
     while (process->canReadLine()) {
-        const QString line = QString::fromUtf8(process->readLine()).trimmed();
+        const QByteArray bytes = process->readLine();
+        writeLine(log, QByteArrayView(bytes).trimmed());
+        const QString line = QString::fromUtf8(bytes).trimmed();
         if (!line.isEmpty()) {
             Q_EMIT output(prefix + line);
         }
@@ -137,6 +142,8 @@ void SimulatorSession::readState()
     for (qsizetype end = m_pending.indexOf('\n'); end >= 0; end = m_pending.indexOf('\n', start)) {
         const std::string line(
             m_pending.constData() + start, static_cast<std::size_t>(end - start));
+        writeLine(
+            m_eventLog.get(), QByteArrayView(line.data(), static_cast<qsizetype>(line.size())));
         if (m_state.apply(line)) {
             m_dirty = true;
         }
@@ -205,6 +212,44 @@ void SimulatorSession::stop()
     m_notifyTimer->stop();
     m_pending.clear();
     m_dir.reset();
+    closeLogs();
+}
+
+void SimulatorSession::openLogs()
+{
+    closeLogs();
+    if (m_logFolder.isEmpty() || !QDir().mkpath(m_logFolder)) {
+        return;
+    }
+    auto open = [this](const char* name) {
+        auto file = std::make_unique<QFile>(QDir(m_logFolder).filePath(QString::fromLatin1(name)));
+        return file->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)
+            ? std::move(file)
+            : nullptr;
+    };
+    m_simulatorLog = open("ppuc-io-sim.log");
+    m_gameLog = open("ppuc-pinmame.log");
+    m_eventLog = open("events.jsonl");
+    const QByteArray started = QDateTime::currentDateTime().toString(Qt::ISODate).toUtf8();
+    writeLine(m_simulatorLog.get(), "# started " + started);
+    writeLine(m_gameLog.get(), "# started " + started);
+}
+
+void SimulatorSession::closeLogs()
+{
+    m_simulatorLog.reset();
+    m_gameLog.reset();
+    m_eventLog.reset();
+}
+
+void SimulatorSession::writeLine(QFile* file, QByteArrayView line)
+{
+    if (file && !line.isEmpty()) {
+        file->write(line.data(), line.size());
+        file->write("\n", 1);
+        // Line by line: the log is read while the run goes on, or after a crash.
+        file->flush();
+    }
 }
 
 } // namespace ppucconfig::app
