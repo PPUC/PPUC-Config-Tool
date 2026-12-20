@@ -5169,6 +5169,175 @@ void testSimulatorSessionLog()
 
 // Choosing a variant shows its machine: its own playfield over the machine's, its devices, its
 // wiring. Without a run; a run keeps its variant until it is stopped.
+// Back in time and on the bus: a click on the ruler shows the machine at that time in the
+// playfield and the wiring, a drag chooses a window whose bus activity is summed up, and the
+// frames on the wire are lanes, one for each sender, a click on a frame telling what it is.
+void testVirtualMachineTimeTravel()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.showVirtualMachine();
+    settle();
+    auto* vm = window.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
+    expect(vm != nullptr, "the virtual machine");
+    vm->tabs()->setCurrentIndex(2);
+    vm->resize(1400, 900);
+    settle();
+    std::string button;
+    std::string coil;
+    std::string led;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Switch)) {
+        button = model::intField(device->fields, "number") == 112 ? device->id : button;
+    }
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Output)) {
+        coil = model::intField(device->fields, "number") == 45 ? device->id : coil;
+    }
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Led)) {
+        led = model::intField(device->fields, "ledNumber", -1) == 0 ? device->id : led;
+    }
+    const char* const lines[] = {
+        R"({"seq":1,"t":0.01,"board":2,"ev":"board","address":2,"type":"IO_16_8_1","fw":"0.4.0","pio":"fifo","diodes":true})",
+        R"({"seq":2,"t":0.02,"board":2,"ev":"boardState","type":"IO_16_8_1","state":"running","lastStart":"power-on"})",
+        R"({"seq":3,"t":1.0,"board":2,"ev":"switch","number":112,"closed":true,"pin":3})",
+        R"({"seq":4,"t":1.0003,"board":2,"ev":"pin","pin":19,"value":255,"range":255,"role":"coil","number":45})",
+        R"({"seq":5,"t":1.0403,"board":2,"ev":"pin","pin":19,"value":0,"range":255,"role":"coil","number":45})",
+        R"({"seq":6,"t":1.2,"board":2,"ev":"switch","number":112,"closed":false,"pin":3})",
+        R"({"seq":7,"t":1.5,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"00ff00"}})",
+        R"({"seq":8,"t":2.0,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"000000"}})",
+        R"({"seq":9,"t":1.0006,"ev":"frame","start":1.000000,"us":520,"len":13,"type":"output","crc":true,"collision":false,"next":2,"fseq":7,"epoch":1,"flags":0,"info":"coils 0; lamps -; GI 8/8/8/8/8","hex":"a50102070100000000000000ff"})",
+        R"({"seq":10,"t":1.0012,"board":2,"ev":"frame","start":1.000620,"us":440,"len":11,"type":"switches","crc":true,"collision":false,"next":-1,"fseq":3,"epoch":1,"flags":0,"info":"closed 0; status 00","hex":"a502ff030101000001aabb"})",
+        R"({"seq":11,"t":1.0046,"ev":"frame","start":1.004000,"us":520,"len":13,"type":"collision","crc":false,"collision":true,"hex":"ff5a5a5a5a5a5a5a5a5a5a5a5a"})",
+        R"({"seq":12,"t":2.5,"ev":"bus","outputFramesPerSec":250,"wireLoad":0.3,"chainUs":900,"collisions":1})",
+    };
+    for (const char* line : lines) {
+        vm->session()->feed(line);
+    }
+    settle();
+    auto* time = vm->findChild<QLabel*>(QStringLiteral("viewTime"));
+    auto* live = vm->findChild<QPushButton*>(QStringLiteral("backToLive"));
+    expect(time && time->text() == QLatin1String("Live") && live && !live->isEnabled(),
+           "the views show the machine now");
+    expect(!vm->active(button) && !vm->active(coil) && vm->ledColour(led).empty(),
+           "now: the switch open, the coil off, the LED dark");
+
+    // A click on the ruler at 1.02 s: the switch closed and the coil on, in every view.
+    auto* canvas = vm->timelineCanvas();
+    vm->timelineCanvas()->setFocus();
+    QKeyEvent home(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+    QApplication::sendEvent(canvas, &home);
+    settle();
+    const app::VirtualMachineWindow::TimelineView view = vm->timelineView();
+    auto xOf = [&](double t) {
+        return view.namesWidth + (t - view.begin) / view.secondsPerPixel;
+    };
+    auto mouse = [&](QEvent::Type type, QPointF at, Qt::MouseButtons buttons) {
+        QMouseEvent event(type, at, canvas->mapToGlobal(at), Qt::LeftButton, buttons,
+                          Qt::NoModifier);
+        QApplication::sendEvent(canvas, &event);
+    };
+    const QPointF onRuler(xOf(1.02), 10);
+    mouse(QEvent::MouseButtonPress, onRuler, Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, onRuler, Qt::NoButton);
+    settle();
+    expect(vm->timeCursor() && std::abs(*vm->timeCursor() - 1.02) < 3 * view.secondsPerPixel,
+           "a click on the ruler takes the views to that time");
+    expect(vm->active(button) && vm->active(coil), "then: the switch closed and the coil on");
+    expect(vm->wiringLight(coil).isValid(), "the wiring shows the coil on then");
+    expect(time->text().contains(QLatin1String("At 1.0")) && live->isEnabled(),
+           "the window says which time it shows");
+    auto* details = vm->findChild<QLabel*>(QStringLiteral("details"));
+    vm->select(coil);
+    settle();
+    expect(details->text().contains(QLatin1String("On at 1.0")), "the details say on at that time");
+    vm->setTimeCursor(1.7);
+    settle();
+    expect(vm->ledColour(led) == "00ff00" && !vm->active(coil),
+           "at 1.7 s the LED is green and the coil off");
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(canvas, &escape);
+    settle();
+    expect(!vm->timeCursor() && vm->ledColour(led).empty(), "Esc: live again");
+
+    // The bus: a lane for the host and one for board 2, the frames on them.
+    bool busHeader = false;
+    int hostLane = -1;
+    int boardLane = -1;
+    for (const auto& track : vm->timelineView().tracks) {
+        busHeader = busHeader || (track.header && track.label.startsWith(QLatin1String("Bus")));
+        hostLane = track.label.startsWith(QLatin1String("Host")) ? track.y : hostLane;
+        boardLane = !track.header && track.label == QLatin1String("Board 2") ? track.y : boardLane;
+    }
+    expect(busHeader && hostLane >= 0 && boardLane >= 0, "the bus has a lane for each sender");
+    // Close enough to see one frame: the host's output frame at 1.000 s.
+    vm->timelineCanvas()->setFocus();
+    QKeyEvent left(QEvent::KeyPress, Qt::Key_Left, Qt::NoModifier);
+    QApplication::sendEvent(canvas, &left);
+    for (int i = 0; i < 40 && vm->timelineView().secondsPerPixel > 2e-5; ++i) {
+        const app::VirtualMachineWindow::TimelineView now = vm->timelineView();
+        const QPointF at(now.namesWidth + (1.0003 - now.begin) / now.secondsPerPixel, 100);
+        QWheelEvent wheel(at, canvas->mapToGlobal(at), QPoint(), QPoint(0, 240), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(canvas, &wheel);
+    }
+    settle();
+    const app::VirtualMachineWindow::TimelineView close = vm->timelineView();
+    const double frameX = close.namesWidth + (1.00026 - close.begin) / close.secondsPerPixel;
+    int hostY = -1;
+    for (const auto& track : close.tracks) {
+        hostY = track.label.startsWith(QLatin1String("Host")) ? track.y : hostY;
+    }
+    const QPointF onFrame(frameX, hostY);
+    mouse(QEvent::MouseButtonPress, onFrame, Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, onFrame, Qt::NoButton);
+    settle();
+    expect(vm->selectedFrame() && vm->selectedFrame()->type == "output",
+           "a click on a frame chooses it");
+    expect(details->text().contains(QLatin1String("Frame: output"))
+               && details->text().contains(QLatin1String("a5 01 02 07"))
+               && details->text().contains(QLatin1String("coils 0")),
+           "the details decode it, with its bytes");
+
+    // A window of time: its bus activity.
+    QKeyEvent homeAgain(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+    QApplication::sendEvent(canvas, &homeAgain);
+    settle();
+    const app::VirtualMachineWindow::TimelineView whole = vm->timelineView();
+    auto wholeX = [&](double t) {
+        return whole.namesWidth + (t - whole.begin) / whole.secondsPerPixel;
+    };
+    mouse(QEvent::MouseButtonPress, QPointF(wholeX(0.9), 10), Qt::LeftButton);
+    mouse(QEvent::MouseMove, QPointF(wholeX(1.05), 10), Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, QPointF(wholeX(1.05), 10), Qt::NoButton);
+    settle();
+    expect(vm->timeWindow() && !vm->timeCursor(), "a drag on the ruler chooses a window");
+    const sim::BusSummary bus = vm->busSummary();
+    expect(bus.frames == 3 && bus.collisions == 1 && bus.chains == 1
+               && std::abs(bus.chainMaxUs - 540) < 1,
+           "the window's bus: three frames, a collision, the chain time");
+    auto* summary = vm->findChild<QLabel*>(QStringLiteral("busSummary"));
+    auto* frames = vm->findChild<QTreeWidget*>(QStringLiteral("busFrames"));
+    expect(summary && summary->text().contains(QLatin1String("3 frames"))
+               && summary->text().contains(QLatin1String("1 collision")),
+           "the summary says it");
+    expect(frames && frames->topLevelItemCount() == 3
+               && frames->topLevelItem(2)->text(5) == QLatin1String("collision"),
+           "and lists the frames");
+    auto* showBus = vm->findChild<QCheckBox*>(QStringLiteral("showBus"));
+    expect(showBus && showBus->isChecked(), "the bus is shown");
+    showBus->setChecked(false);
+    settle();
+    bool anyLane = false;
+    for (const auto& track : vm->timelineView().tracks) {
+        anyLane = anyLane || track.label.startsWith(QLatin1String("Host"));
+    }
+    expect(!anyLane && !vm->session()->framesShown(), "hidden, and the frames no longer asked for");
+    showBus->setChecked(true);
+    vm->grab().save(QDir::temp().filePath(QStringLiteral("virtual-machine-bus.png")));
+    vm->close();
+}
+
 void testVirtualMachineVariants()
 {
     auto pngOf = [](QColor colour) {
@@ -5426,6 +5595,7 @@ int main(int argc, char** argv)
     testVirtualMachine();
     testVirtualMachineVariants();
     testVirtualMachineTimeline();
+    testVirtualMachineTimeTravel();
     testSimulatorSessionLog();
     testVirtualMachineRun();
     testAgentFiles();

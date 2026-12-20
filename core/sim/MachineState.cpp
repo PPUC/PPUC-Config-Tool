@@ -1,6 +1,7 @@
 #include "sim/MachineState.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 
 #include "io/Json.h"
@@ -243,6 +244,33 @@ bool MachineState::apply(std::string_view line)
         board->address = e.board;
     }
 
+    if (ev == "frame") {
+        Frame frame;
+        frame.start = number(o, "start");
+        frame.duration = number(o, "us") / 1e6;
+        frame.board = e.board;
+        frame.type = text(o, "type");
+        frame.crc = flag(o, "crc");
+        frame.collision = flag(o, "collision");
+        frame.length = static_cast<int>(integer(o, "len", 0));
+        frame.next = static_cast<int>(integer(o, "next"));
+        frame.sequence = static_cast<int>(integer(o, "fseq"));
+        frame.epoch = static_cast<int>(integer(o, "epoch"));
+        frame.flags = static_cast<int>(integer(o, "flags"));
+        frame.info = text(o, "info");
+        frame.hex = text(o, "hex");
+        m_frameSenders.insert(frame.board);
+        // In time order: a frame of one sender may be told after a later one of another.
+        auto at = m_frames.end();
+        while (at != m_frames.begin() && std::prev(at)->start > frame.start) {
+            --at;
+        }
+        m_frames.insert(at, std::move(frame));
+        if (m_frames.size() > kFrameSize) {
+            m_frames.erase(m_frames.begin(), m_frames.begin() + kFrameSize / 2);
+        }
+        return true;
+    }
     if (ev == "switch") {
         e.kind = Event::Kind::Switch;
         e.number = static_cast<int>(integer(o, "number"));
@@ -606,6 +634,43 @@ bool LiveMap::isActive(const MachineState& state, const std::string& componentId
     }
 }
 
+bool LiveMap::isActiveAt(
+    const MachineState& state, const std::string& componentId, double t) const
+{
+    const auto kind = m_kinds.find(componentId);
+    if (kind == m_kinds.end()) {
+        return false;
+    }
+    if (kind->second == model::ComponentKind::LedString) {
+        const auto [board, pin] = m_strings.at(componentId);
+        for (const auto& [key, channel] : state.channels()) {
+            if (key.kind == ChannelKey::Kind::Led && key.board == board && key.pin == pin
+                && state.valueAt(key, t).value_or(0) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+    const std::optional<ChannelKey> key = channelOf(componentId);
+    return key && state.valueAt(*key, t).value_or(0) != 0;
+}
+
+std::string LiveMap::ledColorAt(
+    const MachineState& state, const std::string& componentId, double t) const
+{
+    const std::optional<ChannelKey> key = channelOf(componentId);
+    if (!key || key->kind != ChannelKey::Kind::Led) {
+        return { };
+    }
+    const uint32_t value = state.valueAt(*key, t).value_or(0);
+    if (value == 0) {
+        return { };
+    }
+    char colour[8];
+    std::snprintf(colour, sizeof(colour), "%06x", static_cast<unsigned>(value & 0xffffff));
+    return colour;
+}
+
 std::string LiveMap::ledColor(const MachineState& state, const std::string& componentId) const
 {
     const auto led = m_leds.find(componentId);
@@ -627,6 +692,158 @@ std::string LiveMap::ledColor(const MachineState& state, const std::string& comp
     // rrggbb, or wwrrggbb with white: the colour without the white.
     return pixel->second.size() > 6 ? pixel->second.substr(pixel->second.size() - 6)
                                     : pixel->second;
+}
+
+std::pair<std::size_t, std::size_t> framesBetween(
+    const std::deque<Frame>& frames, double from, double to)
+{
+    const auto first = std::lower_bound(frames.begin(), frames.end(), from,
+        [](const Frame& f, double t) { return f.start < t; });
+    const auto last = std::upper_bound(
+        first, frames.end(), to, [](double t, const Frame& f) { return t < f.start; });
+    return { static_cast<std::size_t>(first - frames.begin()),
+        static_cast<std::size_t>(last - frames.begin()) };
+}
+
+BusSummary summarizeBus(const std::deque<Frame>& frames, double from, double to)
+{
+    BusSummary summary;
+    summary.from = from;
+    summary.to = to;
+    const auto [first, last] = framesBetween(frames, from, to);
+    std::map<std::pair<int, std::string>, BusSummary::Kind> kinds;
+    double busy = 0;
+    // The wire is free from `from` until the first frame.
+    double freeSince = from;
+    double lastOutputStart = -1;
+    double outputEnd = -1;
+    double lastBoardEnd = -1;
+    double cycleSum = 0;
+    double chainSum = 0;
+    auto closeChain = [&] {
+        if (outputEnd >= 0 && lastBoardEnd > outputEnd) {
+            const double us = (lastBoardEnd - outputEnd) * 1e6;
+            summary.chainMinUs = summary.chains ? std::min(summary.chainMinUs, us) : us;
+            summary.chainMaxUs = std::max(summary.chainMaxUs, us);
+            chainSum += us;
+            ++summary.chains;
+        }
+    };
+    auto gap = [&](double begin, double end) {
+        const double length = end - begin;
+        if (length > summary.longestGap) {
+            summary.longestGap = length;
+            summary.longestGapAt = begin;
+        }
+        summary.longGaps += length > BusSummary::kLongGap ? 1 : 0;
+    };
+    for (std::size_t i = first; i < last; ++i) {
+        const Frame& f = frames[i];
+        ++summary.frames;
+        summary.bytes += static_cast<std::size_t>(f.length);
+        BusSummary::Kind& kind = kinds[{ f.board, f.type }];
+        kind.board = f.board;
+        kind.type = f.type;
+        ++kind.frames;
+        kind.bytes += static_cast<std::size_t>(f.length);
+        summary.collisions += f.collision ? 1 : 0;
+        summary.noise += !f.collision && f.type == "noise" ? 1 : 0;
+        summary.crcErrors += !f.collision && f.type != "noise" && !f.crc ? 1 : 0;
+        // What is on the wire, overlaps counted once.
+        const double end = std::min(f.start + f.duration, to);
+        if (f.start > freeSince) {
+            gap(freeSince, f.start);
+        }
+        busy += std::max(0.0, end - std::max(f.start, freeSince));
+        freeSince = std::max(freeSince, end);
+        if (f.board < 0 && f.type == "output") {
+            closeChain();
+            if (lastOutputStart >= 0) {
+                const double ms = (f.start - lastOutputStart) * 1e3;
+                summary.cycleMinMs = summary.cycles ? std::min(summary.cycleMinMs, ms) : ms;
+                summary.cycleMaxMs = std::max(summary.cycleMaxMs, ms);
+                cycleSum += ms;
+                ++summary.cycles;
+            }
+            lastOutputStart = f.start;
+            outputEnd = f.start + f.duration;
+            lastBoardEnd = -1;
+        } else if (f.board >= 0) {
+            lastBoardEnd = f.start + f.duration;
+        }
+    }
+    closeChain();
+    if (to > freeSince) {
+        gap(freeSince, to);
+    }
+    summary.chainAvgUs = summary.chains ? chainSum / static_cast<double>(summary.chains) : 0;
+    summary.cycleAvgMs = summary.cycles ? cycleSum / static_cast<double>(summary.cycles) : 0;
+    summary.wireLoad = to > from ? busy / (to - from) : 0;
+    for (auto& [key, kind] : kinds) {
+        summary.kinds.push_back(std::move(kind));
+    }
+    return summary;
+}
+
+namespace {
+
+std::string sender(int board) { return board < 0 ? "host" : std::to_string(board); }
+
+// In double quotes: a JSON string (backslashes), or a CSV field (quotes doubled).
+std::string quoted(const std::string& text, bool json)
+{
+    std::string out = "\"";
+    for (const char c : text) {
+        if (c == '"' || (json && c == '\\')) {
+            out += json ? '\\' : '"';
+        }
+        out += c;
+    }
+    return out + "\"";
+}
+
+std::string fixed(double value, int digits)
+{
+    char text[64];
+    std::snprintf(text, sizeof(text), "%.*f", digits, value);
+    return text;
+}
+
+} // namespace
+
+std::string framesCsv(const std::deque<Frame>& frames, double from, double to)
+{
+    std::string out = "start_s,duration_us,sender,type,length,crc_ok,collision,next,sequence,"
+                      "epoch,flags,info,hex\n";
+    const auto [first, last] = framesBetween(frames, from, to);
+    for (std::size_t i = first; i < last; ++i) {
+        const Frame& f = frames[i];
+        out += fixed(f.start, 6) + "," + fixed(f.duration * 1e6, 0) + "," + sender(f.board) + ","
+            + f.type + "," + std::to_string(f.length) + "," + (f.crc ? "1" : "0") + ","
+            + (f.collision ? "1" : "0") + "," + std::to_string(f.next) + ","
+            + std::to_string(f.sequence) + "," + std::to_string(f.epoch) + ","
+            + std::to_string(f.flags) + "," + quoted(f.info, false) + "," + f.hex + "\n";
+    }
+    return out;
+}
+
+std::string framesJson(const std::deque<Frame>& frames, double from, double to)
+{
+    std::string out = "[";
+    const auto [first, last] = framesBetween(frames, from, to);
+    for (std::size_t i = first; i < last; ++i) {
+        const Frame& f = frames[i];
+        out += std::string(i == first ? "\n" : ",\n") + "  {\"start\":" + fixed(f.start, 6)
+            + ",\"us\":" + fixed(f.duration * 1e6, 0) + ",\"sender\":"
+            + (f.board < 0 ? std::string("\"host\"") : std::to_string(f.board))
+            + ",\"type\":" + quoted(f.type, true) + ",\"len\":" + std::to_string(f.length)
+            + ",\"crc\":" + (f.crc ? "true" : "false")
+            + ",\"collision\":" + (f.collision ? "true" : "false")
+            + ",\"next\":" + std::to_string(f.next) + ",\"fseq\":" + std::to_string(f.sequence)
+            + ",\"epoch\":" + std::to_string(f.epoch) + ",\"flags\":" + std::to_string(f.flags)
+            + ",\"info\":" + quoted(f.info, true) + ",\"hex\":" + quoted(f.hex, true) + "}";
+    }
+    return out + (first < last ? "\n]\n" : "]\n");
 }
 
 std::string configSetting(int topic, int index, int key, uint32_t value)

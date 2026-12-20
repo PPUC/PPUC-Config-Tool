@@ -8,6 +8,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -173,6 +175,44 @@ QString causeText(const Event& e)
     return VirtualMachineWindow::tr("seq %1").arg(e.cause);
 }
 
+// Who sent a frame.
+QString frameSender(int board, const QString& host)
+{
+    return board < 0 ? VirtualMachineWindow::tr("the host (%1)").arg(host)
+                     : VirtualMachineWindow::tr("board %1").arg(board);
+}
+
+// A frame in a few lines, for a tooltip.
+QString frameSummary(const sim::Frame& f)
+{
+    using T = VirtualMachineWindow;
+    QString text = T::tr("%1 frame, %2 bytes").arg(fromUtf8(f.type)).arg(f.length);
+    text += QStringLiteral("\n")
+        + T::tr("%1 s, %2 µs on the wire").arg(f.start, 0, 'f', 6).arg(f.duration * 1e6, 0, 'f', 0);
+    if (f.collision) {
+        text += QStringLiteral("\n") + T::tr("Collision: two senders at once");
+    } else if (!f.crc) {
+        text += QStringLiteral("\n") + T::tr("CRC wrong: damaged, or no frame");
+    }
+    if (!f.info.empty()) {
+        text += QStringLiteral("\n") + fromUtf8(f.info);
+    }
+    return text;
+}
+
+// Hex bytes in pairs, eight to a group.
+QString groupedHex(const std::string& hex)
+{
+    QString out;
+    for (std::size_t i = 0; i + 1 < hex.size(); i += 2) {
+        if (i > 0) {
+            out += i % 16 == 0 ? QStringLiteral("  ") : QStringLiteral(" ");
+        }
+        out += fromUtf8(hex.substr(i, 2));
+    }
+    return out;
+}
+
 QColor eventColor(const Event& e)
 {
     switch (e.kind) {
@@ -270,8 +310,6 @@ public:
 
     void update()
     {
-        const sim::LiveMap* map = m_window->map();
-        const sim::MachineState& state = m_window->state();
         std::vector<PlayfieldCanvas::Dot> dots;
         dots.reserve(m_base.size());
         for (const Base& base : m_base) {
@@ -281,11 +319,11 @@ public:
             dot.x = base.x;
             dot.y = base.y;
             dot.marker = base.marker;
-            const bool active = map && map->isActive(state, base.id);
+            const bool active = m_window->active(base.id);
             if (isSwitch(base.kind)) {
                 dot.color = active ? kSwitchOn : QColor();
             } else if (base.kind == ComponentKind::Led) {
-                const std::string colour = map ? map->ledColor(state, base.id) : std::string();
+                const std::string colour = m_window->ledColour(base.id);
                 // Lit, in its colour at full brightness: a string dimmed for the room still reads
                 // as lit, not as a grey dot.
                 QColor lit
@@ -362,8 +400,6 @@ public:
     // also while the tab is hidden, so a short coil pulse is seen.
     void refresh()
     {
-        const sim::LiveMap* map = m_window->map();
-        const sim::MachineState& state = m_window->state();
         const qint64 now = m_clock.elapsed();
         std::set<std::string> seen;
         for (const runtime::DiagramSheet& sheet : m_sheets) {
@@ -372,8 +408,8 @@ public:
                     continue;
                 }
                 std::string shown;
-                if (map && map->isActive(state, item.componentId)) {
-                    const std::string colour = map->ledColor(state, item.componentId);
+                if (m_window->active(item.componentId)) {
+                    const std::string colour = m_window->ledColour(item.componentId);
                     shown = colour.empty() ? std::string("on") : colour;
                 }
                 const auto before = m_shown.find(item.componentId);
@@ -393,12 +429,10 @@ public:
     // invalid when it is not live.
     [[nodiscard]] QColor light(const std::string& componentId) const
     {
-        const sim::LiveMap* map = m_window->map();
-        const sim::MachineState& state = m_window->state();
-        if (!map || !map->isActive(state, componentId)) {
+        if (!m_window->active(componentId)) {
             return { };
         }
-        const std::string led = map->ledColor(state, componentId);
+        const std::string led = m_window->ledColour(componentId);
         if (!led.empty()) {
             return QColor(QStringLiteral("#") + QString::fromStdString(led));
         }
@@ -630,10 +664,14 @@ public:
     using Key = sim::ChannelKey;
 
     // What the toolbar shows and hides at once, in every board.
-    enum class Category { Switches, Lights, Coils };
+    enum class Category { Switches, Lights, Coils, Bus };
+
+    // The bus lanes' group, folded like a board's.
+    static constexpr int kBusGroup = -1000;
 
     struct Row {
-        enum class Type { Header, Events, Channel };
+        // Bus: one sender's frames on the wire (`board` -1 the host).
+        enum class Type { Header, Events, Channel, Bus };
         Type type = Type::Channel;
         int board = -1;
         Key key;
@@ -921,6 +959,9 @@ protected:
         case Qt::Key_Right:
             scrollBy(traceWidth() / 4.0);
             break;
+        case Qt::Key_Escape:
+            m_window->setTimeCursor(std::nullopt);
+            break;
         default:
             QWidget::keyPressEvent(event);
         }
@@ -932,12 +973,22 @@ protected:
         m_pressed = event->position();
         m_dragged = false;
         m_dragFrom = m_t0;
+        m_onRuler = event->position().y() < kRuler && event->position().x() >= kNames;
     }
 
     void mouseMoveEvent(QMouseEvent* event) override
     {
         const QPointF at = event->position();
-        if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && at.x() >= kNames) {
+        if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && m_onRuler) {
+            // Dragged on the ruler: a window of time.
+            const double dx = at.x() - m_pressed->x();
+            if (m_dragged || std::abs(dx) > 3) {
+                m_dragged = true;
+                const double from = timeAt(m_pressed->x());
+                const double to = timeAt(std::max<double>(kNames, at.x()));
+                m_choosing = std::make_pair(std::min(from, to), std::max(from, to));
+            }
+        } else if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && at.x() >= kNames) {
             const double dx = at.x() - m_pressed->x();
             if (m_dragged || std::abs(dx) > 3) {
                 m_dragged = true;
@@ -954,8 +1005,21 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override
     {
         const bool click = !m_dragged;
+        const bool ruler = m_onRuler;
         m_pressed.reset();
         m_dragged = false;
+        m_onRuler = false;
+        if (ruler) {
+            // On the ruler: a click takes the views to that time, a drag chooses a window.
+            if (click) {
+                m_window->setTimeCursor(timeAt(event->position().x()));
+            } else if (m_choosing) {
+                m_window->setTimeWindow(m_choosing);
+            }
+            m_choosing.reset();
+            QWidget::update();
+            return;
+        }
         if (!click) {
             return;
         }
@@ -986,6 +1050,11 @@ protected:
         }
         if (row.type == Row::Type::Channel) {
             m_window->select(row.componentId, seq);
+        }
+        if (row.type == Row::Type::Bus) {
+            if (const sim::Frame* frame = frameNear(row, event->position().x())) {
+                m_window->selectFrame(frame->start, frame->board);
+            }
         }
     }
 
@@ -1028,7 +1097,11 @@ protected:
                 painter.setPen(grid);
                 painter.drawLine(band.bottomLeft(), band.bottomRight());
                 if (m_collapsed.count(row.board)) {
-                    paintActivity(painter, row.board, top);
+                    if (row.board == kBusGroup) {
+                        paintBusActivity(painter, top);
+                    } else {
+                        paintActivity(painter, row.board, top);
+                    }
                 }
             } else if (!row.componentId.empty() && row.componentId == selected) {
                 painter.fillRect(band, palette().color(QPalette::Highlight).lighter(185));
@@ -1037,6 +1110,8 @@ protected:
                 paintChannel(painter, row, top);
             } else if (row.type == Row::Type::Events) {
                 paintEvents(painter, top);
+            } else if (row.type == Row::Type::Bus) {
+                paintBus(painter, row, top);
             }
         }
         paintCauses(painter);
@@ -1098,6 +1173,34 @@ protected:
         painter.fillRect(QRect(0, 0, kNames, kRuler - 1), palette().window());
         painter.drawText(QRect(6, 0, kNames - 10, kRuler), Qt::AlignVCenter | Qt::AlignLeft,
             VirtualMachineWindow::tr("%1 per division").arg(duration(step)));
+
+        // The window of time chosen for the bus, and the time the views show.
+        const std::optional<std::pair<double, double>> window
+            = m_choosing ? m_choosing : m_window->timeWindow();
+        if (window) {
+            const double left = std::max<double>(kNames, x(window->first));
+            const double right = std::min<double>(width(), x(window->second));
+            if (right > left) {
+                QColor shade = palette().color(QPalette::Highlight);
+                shade.setAlpha(35);
+                painter.fillRect(QRectF(left, kRuler, right - left, height() - kRuler), shade);
+                shade.setAlpha(140);
+                painter.fillRect(QRectF(left, kRuler - 7, right - left, 6), shade);
+            }
+        }
+        if (const std::optional<double> at = m_window->timeCursor()) {
+            if (*at >= m_t0 && *at <= t1) {
+                const QColor mark = palette().color(QPalette::Highlight);
+                painter.setPen(QPen(mark, 2));
+                painter.drawLine(QPointF(x(*at), kRuler - 8), QPointF(x(*at), height()));
+                QPolygonF head;
+                head << QPointF(x(*at), kRuler - 1) << QPointF(x(*at) - 6, kRuler - 9)
+                     << QPointF(x(*at) + 6, kRuler - 9);
+                painter.setBrush(mark);
+                painter.drawPolygon(head);
+                painter.setBrush(Qt::NoBrush);
+            }
+        }
 
         // What is chosen, and where the mouse is.
         if (const Event* chosen
@@ -1193,8 +1296,8 @@ private:
     {
         const sim::MachineState& state = m_window->state();
         const sim::LiveMap* map = m_window->map();
-        const auto signature = std::make_tuple(
-            map, state.channels().size(), state.boards().size(), m_collapsed, m_hidden);
+        const auto signature = std::make_tuple(map, state.channels().size(),
+            state.boards().size(), m_collapsed, m_hidden, state.frameSenders());
         if (m_rowsFor && signature == *m_rowsFor) {
             return;
         }
@@ -1293,6 +1396,33 @@ private:
         events.label = VirtualMachineWindow::tr("Boards and bus");
         events.colour = kFinding;
         m_rows.push_back(events);
+        if (!m_hidden.count(Category::Bus)) {
+            // The wire, a lane for each sender: the host, then the boards.
+            std::set<int> senders = state.frameSenders();
+            senders.insert(-1);
+            for (const auto& [address, board] : state.boards()) {
+                senders.insert(address);
+            }
+            Row header;
+            header.type = Row::Type::Header;
+            header.board = kBusGroup;
+            header.label = VirtualMachineWindow::tr("Bus (%1)").arg(senders.size());
+            m_rows.push_back(header);
+            if (!m_collapsed.count(kBusGroup)) {
+                for (const int sender : senders) {
+                    Row lane;
+                    lane.type = Row::Type::Bus;
+                    lane.board = sender;
+                    lane.category = Category::Bus;
+                    lane.colour = kGame;
+                    lane.label = sender < 0
+                        ? VirtualMachineWindow::tr("Host (%1)").arg(m_window->hostName())
+                        : VirtualMachineWindow::tr("Board %1").arg(sender);
+                    lane.detail = VirtualMachineWindow::tr("frames");
+                    m_rows.push_back(lane);
+                }
+            }
+        }
         for (auto& [address, rows] : boards) {
             rows.erase(std::remove_if(rows.begin(), rows.end(),
                            [this](const Row& row) { return m_hidden.count(row.category) > 0; }),
@@ -1415,6 +1545,140 @@ private:
             painter.drawLine(QPointF(x0, y), QPointF(std::max(x0 + 1, x1), y));
             previousY = y;
         }
+    }
+
+    // A frame's colour: what it is, red when it collided or its CRC failed.
+    static QColor frameColour(const sim::Frame& frame)
+    {
+        if (frame.bad()) {
+            return kFinding;
+        }
+        if (frame.type == "output") {
+            return kOutputOn;
+        }
+        if (frame.type == "switches") {
+            return kSwitchOn;
+        }
+        if (frame.type == "noChange") {
+            return QColor(0x94, 0xa3, 0xb8);
+        }
+        if (frame.type == "config" || frame.type == "configAck" || frame.type == "setup"
+            || frame.type == "mapping") {
+            return QColor(0x7c, 0x3a, 0xed);
+        }
+        if (frame.type == "admin") {
+            return QColor(0x0d, 0x94, 0x88);
+        }
+        return kGame;
+    }
+
+    // The frames on the wire that may show between two times: a frame is a few milliseconds
+    // long at most, so the search starts a little earlier.
+    [[nodiscard]] std::pair<std::size_t, std::size_t> framesIn(double from, double to) const
+    {
+        return sim::framesBetween(m_window->state().frames(), from - 0.01, to);
+    }
+
+    // One sender's frames as bars over their time on the wire, as PulseView's RS485 decoder
+    // draws them; closer than a pixel, one busy column.
+    void paintBus(QPainter& painter, const Row& row, int top) const
+    {
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = framesIn(m_t0, m_t0 + visibleSeconds());
+        const sim::Frame* chosen = m_window->selectedFrame();
+        QFont small = font();
+        small.setPointSizeF(small.pointSizeF() * 0.8);
+        painter.setFont(small);
+        const QFontMetrics metrics(small);
+        int busyColumn = std::numeric_limits<int>::min();
+        for (std::size_t i = first; i < last; ++i) {
+            const sim::Frame& frame = frames[i];
+            if (frame.board != row.board) {
+                continue;
+            }
+            const double x0 = x(frame.start);
+            const double x1 = x(frame.start + frame.duration);
+            if (x1 < kNames) {
+                continue;
+            }
+            const QColor colour = frameColour(frame);
+            if (x1 - x0 < 2 && &frame != chosen) {
+                const int column = static_cast<int>(x0);
+                if (column != busyColumn || frame.bad()) {
+                    busyColumn = column;
+                    painter.setPen(QPen(colour, 1));
+                    painter.drawLine(QPointF(column + 0.5, top + 4),
+                        QPointF(column + 0.5, top + kRowHeight - 4));
+                }
+                continue;
+            }
+            const QRectF bar(x0, top + 3, std::max(2.0, x1 - x0), kRowHeight - 6);
+            QColor fill = colour;
+            fill.setAlpha(140);
+            painter.fillRect(bar, fill);
+            painter.setPen(QPen(&frame == chosen ? palette().color(QPalette::Highlight)
+                                                 : colour.darker(150),
+                &frame == chosen ? 2.5 : 1));
+            painter.drawRect(bar);
+            if (bar.width() > 30) {
+                QString text = fromUtf8(frame.type);
+                if (bar.width() > 160 && !frame.info.empty()) {
+                    text += QStringLiteral(": ") + fromUtf8(frame.info);
+                }
+                painter.setPen(palette().color(QPalette::Text));
+                painter.drawText(bar.adjusted(3, 0, -2, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                    metrics.elidedText(text, Qt::ElideRight, static_cast<int>(bar.width()) - 5));
+            }
+        }
+    }
+
+    // The bus folded away: where frames were on the wire, red where one was bad.
+    void paintBusActivity(QPainter& painter, int top) const
+    {
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = framesIn(m_t0, m_t0 + visibleSeconds());
+        std::vector<int> marked(static_cast<std::size_t>(traceWidth()) + 2, 0);
+        for (std::size_t i = first; i < last; ++i) {
+            const double at = x(frames[i].start) - kNames;
+            if (at < 0) {
+                continue;
+            }
+            const auto column = static_cast<std::size_t>(at);
+            if (column < marked.size()) {
+                marked[column] = std::max(marked[column], frames[i].bad() ? 2 : 1);
+            }
+        }
+        for (std::size_t column = 0; column < marked.size(); ++column) {
+            if (marked[column]) {
+                painter.setPen(
+                    QPen(marked[column] == 2 ? kFinding : palette().color(QPalette::Text), 1));
+                painter.drawLine(QPointF(kNames + column + 0.5, top + 6),
+                    QPointF(kNames + column + 0.5, top + kRowHeight - 6));
+            }
+        }
+    }
+
+    // A sender's frame under x, within a few pixels.
+    [[nodiscard]] const sim::Frame* frameNear(const Row& row, double px) const
+    {
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = framesIn(timeAt(px - 3), timeAt(px + 3));
+        const sim::Frame* best = nullptr;
+        double distance = 4;
+        for (std::size_t i = first; i < last; ++i) {
+            const sim::Frame& frame = frames[i];
+            if (frame.board != row.board) {
+                continue;
+            }
+            const double x0 = x(frame.start);
+            const double x1 = std::max(x0 + 1, x(frame.start + frame.duration));
+            const double d = px < x0 ? x0 - px : px > x1 ? px - x1 : 0;
+            if (d < distance) {
+                distance = d;
+                best = &frame;
+            }
+        }
+        return best;
     }
 
     // A board folded away: where any of its signals changed.
@@ -1546,6 +1810,14 @@ private:
         const Row& row = m_rows[static_cast<std::size_t>(index)];
         const double at = timeAt(event->position().x());
         QString tip = QStringLiteral("%1 s").arg(at, 0, 'f', 6);
+        if (row.type == Row::Type::Bus) {
+            const sim::Frame* frame = frameNear(row, event->position().x());
+            if (frame) {
+                tip = frameSummary(*frame);
+            }
+            QToolTip::showText(event->globalPosition().toPoint(), tip, this);
+            return;
+        }
         if (row.type == Row::Type::Channel) {
             tip = row.label + QStringLiteral("\n") + tip;
             if (const std::optional<uint32_t> value = m_window->state().valueAt(row.key, at)) {
@@ -1595,7 +1867,7 @@ private:
     std::function<void()> m_viewChanged;
     std::vector<Row> m_rows;
     std::optional<std::tuple<const sim::LiveMap*, std::size_t, std::size_t, std::set<int>,
-        std::set<Category>>>
+        std::set<Category>, std::set<int>>>
         m_rowsFor;
     std::set<Category> m_hidden;
     std::set<int> m_collapsed;
@@ -1608,6 +1880,9 @@ private:
     std::optional<QPointF> m_pressed;
     bool m_dragged = false;
     double m_dragFrom = 0;
+    // A press on the ruler, and the window of time being dragged there.
+    bool m_onRuler = false;
+    std::optional<std::pair<double, double>> m_choosing;
 };
 
 class LiveTimeline : public QWidget {
@@ -1640,7 +1915,8 @@ public:
         auto* legend = new QLabel(VirtualMachineWindow::tr(
             "Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board "
             "folds it. Lines: fired by the board itself (solid) or probably through the game "
-            "(dashed)."));
+            "(dashed). On the ruler: a click shows the machine at that time in every view "
+            "(Esc: live again), a drag chooses a window of time for the bus."));
         legend->setWordWrap(true);
         bar->addWidget(m_follow);
         bar->addWidget(whole);
@@ -1663,6 +1939,10 @@ public:
             { TimelineCanvas::Category::Coils, "showCoils", VirtualMachineWindow::tr("Coils"),
                 VirtualMachineWindow::tr(
                     "Shows or hides every coil, motor and other output's track.") },
+            { TimelineCanvas::Category::Bus, "showBus", VirtualMachineWindow::tr("Bus"),
+                VirtualMachineWindow::tr("Shows or hides the bus: every frame on the wire, a "
+                                         "lane for each sender. Hidden, the simulator stops "
+                                         "telling the frames.") },
         };
         for (const auto& kind : kinds) {
             auto* box = new QCheckBox(kind.text);
@@ -1670,8 +1950,12 @@ public:
             box->setToolTip(kind.tip);
             box->setChecked(true);
             const TimelineCanvas::Category category = kind.category;
-            connect(box, &QCheckBox::toggled, this,
-                [this, category](bool shown) { m_canvas->setShown(category, shown); });
+            connect(box, &QCheckBox::toggled, this, [this, category](bool shown) {
+                m_canvas->setShown(category, shown);
+                if (category == TimelineCanvas::Category::Bus) {
+                    m_window->session()->showFrames(shown);
+                }
+            });
             bar->addWidget(box);
         }
         bar->addStretch(1);
@@ -1692,7 +1976,9 @@ public:
         grid->addWidget(horizontal, 1, 0);
         m_canvas->setScrollBars(horizontal, vertical);
 
-        m_table = new QTreeWidget(split);
+        m_bottom = new QTabWidget(split);
+        m_bottom->setObjectName(QStringLiteral("timelineBottom"));
+        m_table = new QTreeWidget(m_bottom);
         m_table->setObjectName(QStringLiteral("journal"));
         m_table->setRootIsDecorated(false);
         m_table->setUniformRowHeights(true);
@@ -1701,8 +1987,10 @@ public:
                 VirtualMachineWindow::tr("Board · pin"), VirtualMachineWindow::tr("No."),
                 VirtualMachineWindow::tr("Event"), VirtualMachineWindow::tr("Cause") });
         m_table->header()->setSectionResizeMode(4, QHeaderView::Stretch);
+        m_bottom->addTab(m_table, VirtualMachineWindow::tr("Events"));
+        m_bottom->addTab(busPanel(), VirtualMachineWindow::tr("Bus in a Window"));
         split->addWidget(view);
-        split->addWidget(m_table);
+        split->addWidget(m_bottom);
         split->setStretchFactor(0, 3);
         split->setStretchFactor(1, 1);
         layout->addWidget(split, 1);
@@ -1739,11 +2027,108 @@ public:
         m_table->clear();
         m_last = 0;
         m_canvas->clear();
+        showBusWindow();
+    }
+
+    // The bus in the chosen window of time: what it carried, how full it was, the chain and
+    // cycle times, what went wrong; and the frames themselves.
+    void showBusWindow()
+    {
+        m_summedAt = m_window->state().now();
+        m_busClock.restart();
+        m_busFrames->clear();
+        const std::optional<std::pair<double, double>> window = m_window->timeWindow();
+        m_exportCsv->setEnabled(window.has_value());
+        m_exportJson->setEnabled(window.has_value());
+        m_clearWindow->setEnabled(window.has_value());
+        if (!window) {
+            m_busSummary->setText(VirtualMachineWindow::tr(
+                "<p>Drag on the timeline's ruler to choose a window of time, or take the "
+                "visible part. Its bus activity is summed up here.</p>"));
+            return;
+        }
+        using T = VirtualMachineWindow;
+        const sim::BusSummary bus = m_window->busSummary();
+        const QString host = m_window->hostName();
+        QString text = T::tr("<p><b>%1 s to %2 s</b> (%3): %4 frames, %5 bytes, wire %6 % "
+                             "busy.</p>")
+                           .arg(bus.from, 0, 'f', 6)
+                           .arg(bus.to, 0, 'f', 6)
+                           .arg(TimelineCanvas::duration(bus.to - bus.from))
+                           .arg(bus.frames)
+                           .arg(bus.bytes)
+                           .arg(bus.wireLoad * 100, 0, 'f', 1);
+        text += T::tr("<p>Host cycle: %1 output frames apart, %2 / %3 / %4 ms (least / mean / "
+                      "most).<br>Switch chain: %5 times, %6 / %7 / %8 µs from the output "
+                      "frame's end to the last answer.</p>")
+                    .arg(bus.cycles)
+                    .arg(bus.cycleMinMs, 0, 'f', 2)
+                    .arg(bus.cycleAvgMs, 0, 'f', 2)
+                    .arg(bus.cycleMaxMs, 0, 'f', 2)
+                    .arg(bus.chains)
+                    .arg(bus.chainMinUs, 0, 'f', 0)
+                    .arg(bus.chainAvgUs, 0, 'f', 0)
+                    .arg(bus.chainMaxUs, 0, 'f', 0);
+        const QString bad = bus.collisions + bus.crcErrors + bus.noise
+            ? QStringLiteral("<span style='color:%1'>").arg(kFinding.name())
+            : QStringLiteral("<span>");
+        text += T::tr("<p>%1%2 collision(s), %3 damaged frame(s), %4 time(s) noise</span>. "
+                      "Longest pause %5 at %6 s; %7 pause(s) over 10 ms.</p>")
+                    .arg(bad)
+                    .arg(bus.collisions)
+                    .arg(bus.crcErrors)
+                    .arg(bus.noise)
+                    .arg(TimelineCanvas::duration(bus.longestGap))
+                    .arg(bus.longestGapAt, 0, 'f', 6)
+                    .arg(bus.longGaps);
+        text += QStringLiteral("<table cellspacing='0' cellpadding='2'><tr><th "
+                               "align='left'>%1</th><th align='left'>%2</th><th "
+                               "align='right'>%3</th><th align='right'>%4</th></tr>")
+                    .arg(T::tr("Sender"), T::tr("Type"), T::tr("Frames"), T::tr("Bytes"));
+        for (const sim::BusSummary::Kind& kind : bus.kinds) {
+            text += QStringLiteral("<tr><td>%1</td><td>%2</td><td align='right'>%3</td><td "
+                                   "align='right'>%4</td></tr>")
+                        .arg(frameSender(kind.board, host).toHtmlEscaped(),
+                            fromUtf8(kind.type).toHtmlEscaped())
+                        .arg(kind.frames)
+                        .arg(kind.bytes);
+        }
+        m_busSummary->setText(text + QStringLiteral("</table>"));
+
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = sim::framesBetween(frames, window->first, window->second);
+        const std::size_t shown = std::min<std::size_t>(last - first, kFramesListed);
+        QList<QTreeWidgetItem*> items;
+        for (std::size_t i = first; i < first + shown; ++i) {
+            const sim::Frame& f = frames[i];
+            auto* item = new QTreeWidgetItem({ QStringLiteral("%1").arg(f.start, 0, 'f', 6),
+                QString::number(f.duration * 1e6, 'f', 0), frameSender(f.board, host),
+                fromUtf8(f.type), QString::number(f.length),
+                f.collision ? T::tr("collision") : f.crc ? T::tr("ok") : T::tr("wrong"),
+                fromUtf8(f.info), groupedHex(f.hex) });
+            item->setData(0, Qt::UserRole, f.start);
+            item->setData(1, Qt::UserRole, f.board);
+            if (f.bad()) {
+                item->setForeground(5, kFinding);
+            }
+            items.push_back(item);
+        }
+        m_busFrames->addTopLevelItems(items);
+        m_busNote->setText(last - first > shown
+                ? T::tr("The first %1 of %2 frames; the export has them all.")
+                      .arg(shown)
+                      .arg(last - first)
+                : QString());
     }
 
     void update()
     {
         m_canvas->refresh();
+        // A window still filling: summed up again, now and then.
+        if (const auto window = m_window->timeWindow();
+            window && window->second > m_summedAt && m_busClock.elapsed() > 500) {
+            showBusWindow();
+        }
         const sim::MachineState& state = m_window->state();
         for (const Event& e : state.journal()) {
             if (e.seq <= m_last) {
@@ -1783,11 +2168,108 @@ public:
     [[nodiscard]] TimelineCanvas* canvas() const { return m_canvas; }
 
 private:
+    static constexpr std::size_t kFramesListed = 5000;
+
+    QWidget* busPanel()
+    {
+        using T = VirtualMachineWindow;
+        auto* panel = new QWidget(m_bottom);
+        auto* layout = new QVBoxLayout(panel);
+        auto* bar = new QHBoxLayout;
+        auto* visible = new QPushButton(T::tr("Visible Part"));
+        visible->setObjectName(QStringLiteral("busVisiblePart"));
+        visible->setToolTip(T::tr("Sums up the part of the run the timeline shows."));
+        m_clearWindow = new QPushButton(T::tr("Clear"));
+        m_exportCsv = new QPushButton(T::tr("Export CSV..."));
+        m_exportCsv->setObjectName(QStringLiteral("busExportCsv"));
+        m_exportJson = new QPushButton(T::tr("Export JSON..."));
+        m_exportJson->setObjectName(QStringLiteral("busExportJson"));
+        m_busNote = new QLabel;
+        m_busClock.start();
+        bar->addWidget(visible);
+        bar->addWidget(m_clearWindow);
+        bar->addWidget(m_exportCsv);
+        bar->addWidget(m_exportJson);
+        bar->addWidget(m_busNote, 1);
+        layout->addLayout(bar);
+        m_busSummary = new QLabel(panel);
+        m_busSummary->setObjectName(QStringLiteral("busSummary"));
+        m_busSummary->setTextFormat(Qt::RichText);
+        m_busSummary->setWordWrap(true);
+        m_busSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        m_busSummary->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+        m_busFrames = new QTreeWidget(panel);
+        m_busFrames->setObjectName(QStringLiteral("busFrames"));
+        m_busFrames->setRootIsDecorated(false);
+        m_busFrames->setUniformRowHeights(true);
+        m_busFrames->setHeaderLabels({ T::tr("Start (s)"), T::tr("µs"), T::tr("Sender"),
+            T::tr("Type"), T::tr("Bytes"), T::tr("CRC"), T::tr("What it says"), T::tr("Bytes") });
+        auto* split = new QSplitter(Qt::Horizontal, panel);
+        auto* scroll = new QScrollArea(split);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(m_busSummary);
+        split->addWidget(scroll);
+        split->addWidget(m_busFrames);
+        split->setStretchFactor(1, 2);
+        layout->addWidget(split, 1);
+        connect(visible, &QPushButton::clicked, this, [this] {
+            const double begin = m_canvas->viewBegin();
+            m_window->setTimeWindow(std::make_pair(begin, begin + m_canvas->visibleSeconds()));
+        });
+        connect(m_clearWindow, &QPushButton::clicked, this,
+            [this] { m_window->setTimeWindow(std::nullopt); });
+        connect(m_exportCsv, &QPushButton::clicked, this, [this] { exportFrames(false); });
+        connect(m_exportJson, &QPushButton::clicked, this, [this] { exportFrames(true); });
+        connect(m_busFrames, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) {
+            m_window->selectFrame(
+                item->data(0, Qt::UserRole).toDouble(), item->data(1, Qt::UserRole).toInt());
+        });
+        return panel;
+    }
+
+    void exportFrames(bool json)
+    {
+        const std::optional<std::pair<double, double>> window = m_window->timeWindow();
+        if (!window) {
+            return;
+        }
+        const QString path
+            = QFileDialog::getSaveFileName(this, VirtualMachineWindow::tr("Export the Frames"),
+                QStringLiteral("frames-%1-%2.%3")
+                    .arg(window->first, 0, 'f', 3)
+                    .arg(window->second, 0, 'f', 3)
+                    .arg(json ? QStringLiteral("json") : QStringLiteral("csv")),
+                json ? VirtualMachineWindow::tr("JSON (*.json)")
+                     : VirtualMachineWindow::tr("CSV (*.csv)"));
+        if (path.isEmpty()) {
+            return;
+        }
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const std::string text = json ? sim::framesJson(frames, window->first, window->second)
+                                      : sim::framesCsv(frames, window->first, window->second);
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)
+            || file.write(text.data(), static_cast<qint64>(text.size()))
+                != static_cast<qint64>(text.size())) {
+            QMessageBox::warning(this, VirtualMachineWindow::tr("Export the Frames"),
+                VirtualMachineWindow::tr("Cannot write %1: %2").arg(path, file.errorString()));
+        }
+    }
+
     VirtualMachineWindow* m_window;
     QCheckBox* m_follow = nullptr;
     TimelineCanvas* m_canvas = nullptr;
+    QTabWidget* m_bottom = nullptr;
     QTreeWidget* m_table = nullptr;
     uint64_t m_last = 0;
+    QLabel* m_busSummary = nullptr;
+    QLabel* m_busNote = nullptr;
+    QTreeWidget* m_busFrames = nullptr;
+    QPushButton* m_clearWindow = nullptr;
+    QPushButton* m_exportCsv = nullptr;
+    QPushButton* m_exportJson = nullptr;
+    double m_summedAt = 0;
+    QElapsedTimer m_busClock;
 };
 
 // --- The window ---------------------------------------------------------------------------
@@ -1823,6 +2305,18 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_benchTest->addItem(tr("Lamp test"), QStringLiteral("lamps"));
     m_startStop = new QPushButton(tr("Start"));
     m_startStop->setObjectName(QStringLiteral("startStop"));
+    m_pause = new QPushButton(tr("Pause"));
+    m_pause->setObjectName(QStringLiteral("pause"));
+    m_pause->setCheckable(true);
+    m_pause->setToolTip(tr("Stops the coil or lamp test stepping; the run and its recording go "
+                           "on. Click again to go on."));
+    m_time = new QLabel;
+    m_time->setObjectName(QStringLiteral("viewTime"));
+    m_time->setToolTip(tr("What the playfield and the wiring show: the machine now, or at the "
+                          "time chosen on the timeline's ruler."));
+    m_live = new QPushButton(tr("Back to Live"));
+    m_live->setObjectName(QStringLiteral("backToLive"));
+    m_live->setToolTip(tr("Shows the machine now again (Esc in the timeline)."));
     m_status = new QLabel;
     m_status->setObjectName(QStringLiteral("status"));
     m_logFolder = new QPushButton(tr("Log Folder"));
@@ -1836,7 +2330,10 @@ VirtualMachineWindow::VirtualMachineWindow(
     bar->addWidget(m_variant, 1);
     bar->addWidget(m_benchTest);
     bar->addWidget(m_startStop);
+    bar->addWidget(m_pause);
     bar->addWidget(m_status, 1);
+    bar->addWidget(m_time);
+    bar->addWidget(m_live);
     bar->addWidget(m_logFolder);
     layout->addLayout(bar);
 
@@ -1902,6 +2399,8 @@ VirtualMachineWindow::VirtualMachineWindow(
         stateChanged();
     });
     connect(m_startStop, &QPushButton::clicked, this, [this] { running() ? stop() : start(); });
+    connect(m_pause, &QPushButton::toggled, this, [this](bool paused) { setPaused(paused); });
+    connect(m_live, &QPushButton::clicked, this, [this] { setTimeCursor(std::nullopt); });
     connect(m_logFolder, &QPushButton::clicked, this, [this] {
         if (!m_session->logFolder().isEmpty()) {
             QDesktopServices::openUrl(QUrl::fromLocalFile(m_session->logFolder()));
@@ -1973,6 +2472,8 @@ VirtualMachineWindow::VirtualMachineWindow(
     });
     connect(m_benchTimer, &QTimer::timeout, this, &VirtualMachineWindow::benchStep);
 
+    updateTime();
+    m_timeline->showBusWindow();
     refresh();
     resize(1400, 900);
 }
@@ -2103,6 +2604,9 @@ void VirtualMachineWindow::updateControls()
     m_benchTest->setVisible(mode == Mode::Bench);
     m_benchTest->setEnabled(!on);
     m_startStop->setText(on ? tr("Stop") : tr("Start"));
+    const QString test = m_benchTest->currentData().toString();
+    m_pause->setVisible(on && mode == Mode::Bench
+        && (test == QLatin1String("coils") || test == QLatin1String("lamps")));
     m_startStop->setEnabled(on || m_variant->count() > 0);
     if (!on) {
         m_status->setText(m_variant->count() == 0
@@ -2153,11 +2657,16 @@ void VirtualMachineWindow::start()
     m_issues.clear();
     m_held.clear();
     m_selectedEvent = 0;
+    m_frame.reset();
+    m_span.reset();
+    m_at.reset();
+    setPaused(false);
     const value::Value* door = model::fieldAt(game->game().fields, "ioBoards.coinDoorClosedSwitch");
     m_doorSwitch = door ? static_cast<int>(door->toInteger().value_or(0)) : 0;
     m_doorClosed = false;
     m_findings->clear();
     m_timeline->clear();
+    updateTime();
     m_log->clear();
     m_host = bench ? QStringLiteral("ppuc-bus") : QStringLiteral("ppuc-pinmame");
     m_log->appendPlainText(tr("ppuc-io-sim: %1").arg(simulator));
@@ -2207,7 +2716,7 @@ void VirtualMachineWindow::startBench(const QString& gameFolder)
 
 void VirtualMachineWindow::benchStep()
 {
-    if (!m_benchReady) {
+    if (!m_benchReady || m_paused) {
         return;
     }
     const QString test = m_benchTest->currentData().toString();
@@ -2250,8 +2759,111 @@ void VirtualMachineWindow::closeEvent(QCloseEvent* event)
     QWidget::closeEvent(event);
 }
 
+void VirtualMachineWindow::setPaused(bool paused)
+{
+    if (paused == m_paused) {
+        return;
+    }
+    m_paused = paused;
+    {
+        const QSignalBlocker block(m_pause);
+        m_pause->setChecked(paused);
+    }
+    m_pause->setText(paused ? tr("Go On") : tr("Pause"));
+    if (running()) {
+        m_log->appendPlainText(paused ? tr("The bench test pauses; the run goes on.")
+                                      : tr("The bench test goes on."));
+    }
+}
+
+void VirtualMachineWindow::setTimeCursor(std::optional<double> t)
+{
+    m_at = t;
+    updateTime();
+    m_playfield->update();
+    m_wiring->refresh();
+    m_timeline->update();
+    updateDetails();
+}
+
+void VirtualMachineWindow::updateTime()
+{
+    if (m_at) {
+        m_time->setText(tr("<b>At %1 s</b>").arg(*m_at, 0, 'f', 6));
+        m_time->setStyleSheet(QStringLiteral("QLabel { background: %1; color: %2; padding: 2px "
+                                             "6px; border-radius: 3px; }")
+                                  .arg(palette().color(QPalette::Highlight).name(),
+                                      palette().color(QPalette::HighlightedText).name()));
+    } else {
+        m_time->setText(tr("Live"));
+        m_time->setStyleSheet(QString());
+    }
+    m_live->setEnabled(m_at.has_value());
+}
+
+bool VirtualMachineWindow::active(const std::string& componentId) const
+{
+    if (!m_map) {
+        return false;
+    }
+    return m_at ? m_map->isActiveAt(state(), componentId, *m_at)
+                : m_map->isActive(state(), componentId);
+}
+
+std::string VirtualMachineWindow::ledColour(const std::string& componentId) const
+{
+    if (!m_map) {
+        return { };
+    }
+    return m_at ? m_map->ledColorAt(state(), componentId, *m_at)
+                : m_map->ledColor(state(), componentId);
+}
+
+void VirtualMachineWindow::setTimeWindow(std::optional<std::pair<double, double>> window)
+{
+    if (window && window->first > window->second) {
+        std::swap(window->first, window->second);
+    }
+    m_span = window;
+    m_timeline->canvas()->update();
+    m_timeline->showBusWindow();
+}
+
+sim::BusSummary VirtualMachineWindow::busSummary() const
+{
+    return m_span ? sim::summarizeBus(state().frames(), m_span->first, m_span->second)
+                  : sim::BusSummary();
+}
+
+void VirtualMachineWindow::selectFrame(double start, int board)
+{
+    m_frame = std::make_pair(start, board);
+    m_selected.clear();
+    m_selectedEvent = 0;
+    m_playfield->update();
+    m_wiring->update();
+    m_timeline->canvas()->update();
+    updateDetails();
+}
+
+const sim::Frame* VirtualMachineWindow::selectedFrame() const
+{
+    if (!m_frame) {
+        return nullptr;
+    }
+    const std::deque<sim::Frame>& frames = state().frames();
+    const auto [first, last] = sim::framesBetween(frames, m_frame->first, m_frame->first);
+    for (std::size_t i = first; i < last; ++i) {
+        if (frames[i].board == m_frame->second) {
+            return &frames[i];
+        }
+    }
+    return nullptr;
+}
+
 void VirtualMachineWindow::select(const std::string& componentId, uint64_t seq)
 {
+    m_frame.reset();
     m_selected = componentId;
     m_selectedEvent = seq;
     m_playfield->update();
@@ -2365,6 +2977,33 @@ void VirtualMachineWindow::updateDetails()
     m_hold->setChecked(
         number >= 0 && std::find(m_held.begin(), m_held.end(), number) != m_held.end());
     m_open->setEnabled(component != nullptr);
+    if (const sim::Frame* f = component ? nullptr : selectedFrame()) {
+        QString text = tr("<p><b>Frame: %1</b></p>").arg(fromUtf8(f->type).toHtmlEscaped());
+        text += tr("<p>From %1 at %2 s, %3 µs on the wire, %4 bytes.</p>")
+                    .arg(frameSender(f->board, m_host).toHtmlEscaped())
+                    .arg(f->start, 0, 'f', 6)
+                    .arg(f->duration * 1e6, 0, 'f', 0)
+                    .arg(f->length);
+        text += QStringLiteral("<p>%1</p>")
+                    .arg(f->collision ? tr("Collision: two senders were on the wire at once; "
+                                           "nobody could read it.")
+                            : f->crc  ? tr("CRC right.")
+                                      : tr("CRC wrong: the frame is damaged, or these bytes are "
+                                           "no frame."));
+        if (f->sequence >= 0) {
+            text += tr("<p>Switch token to %1, sequence %2, epoch %3, flags %4.</p>")
+                        .arg(f->next < 0 ? tr("nobody") : tr("board %1").arg(f->next))
+                        .arg(f->sequence)
+                        .arg(f->epoch)
+                        .arg(f->flags);
+        }
+        if (!f->info.empty()) {
+            text += QStringLiteral("<p>%1</p>").arg(fromUtf8(f->info).toHtmlEscaped());
+        }
+        text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f->hex));
+        m_details->setText(text);
+        return;
+    }
     if (!component) {
         m_details->setText(tr("<p>Click a switch to press it: on the playfield, in the wiring "
                               "(Alt-click), or choose it in the timeline. Shift-click or the "
@@ -2383,11 +3022,17 @@ void VirtualMachineWindow::updateDetails()
     if (board >= 0) {
         text += tr("<p>Board %1, GPIO %2</p>").arg(board).arg(pin);
     }
-    if (running()) {
-        const bool active = m_map && m_map->isActive(state, m_selected);
+    if (m_at) {
+        const bool on = active(m_selected);
         text += QStringLiteral("<p>%1</p>")
-                    .arg(number >= 0 ? (active ? tr("Closed now.") : tr("Open now."))
-                                     : (active ? tr("On now.") : tr("Off now.")));
+                    .arg((number >= 0 ? (on ? tr("Closed at %1 s.") : tr("Open at %1 s."))
+                                      : (on ? tr("On at %1 s.") : tr("Off at %1 s.")))
+                            .arg(*m_at, 0, 'f', 6));
+    } else if (running()) {
+        const bool on = active(m_selected);
+        text += QStringLiteral("<p>%1</p>")
+                    .arg(number >= 0 ? (on ? tr("Closed now.") : tr("Open now."))
+                                     : (on ? tr("On now.") : tr("Off now.")));
     }
     if (const Event* chosen = m_selectedEvent ? state.event(m_selectedEvent) : nullptr) {
         text += tr("<p>Event %1 at %2 s: %3</p>")

@@ -56,6 +56,102 @@
         <translation>%1 hat den Bus verlassen</translation>
     </message>
     <message>
+        <source>%1 frame, %2 bytes</source>
+        <translation>%1-Frame, %2 Bytes</translation>
+    </message>
+    <message>
+        <source>%1 s, %2 µs on the wire</source>
+        <translation>%1 s, %2 µs auf der Leitung</translation>
+    </message>
+    <message>
+        <source>Collision: two senders at once</source>
+        <translation>Kollision: zwei Sender gleichzeitig</translation>
+    </message>
+    <message>
+        <source>CRC wrong: damaged, or no frame</source>
+        <translation>CRC falsch: beschädigt oder kein Frame</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;%1 s to %2 s&lt;/b&gt; (%3): %4 frames, %5 bytes, wire %6 % busy.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;%1 s bis %2 s&lt;/b&gt; (%3): %4 Frames, %5 Bytes, Leitung zu %6 % belegt.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Host cycle: %1 output frames apart, %2 / %3 / %4 ms (least / mean / most).&lt;br&gt;Switch chain: %5 times, %6 / %7 / %8 µs from the output frame&apos;s end to the last answer.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Host-Zyklus: %1 Abstände zwischen Ausgabe-Frames, %2 / %3 / %4 ms (kleinster / Mittel / größter).&lt;br&gt;Schalterkette: %5-mal, %6 / %7 / %8 µs vom Ende des Ausgabe-Frames bis zur letzten Antwort.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;%1%2 collision(s), %3 damaged frame(s), %4 time(s) noise&lt;/span&gt;. Longest pause %5 at %6 s; %7 pause(s) over 10 ms.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;%1%2 Kollision(en), %3 beschädigte(r) Frame(s), %4-mal Rauschen&lt;/span&gt;. Längste Pause %5 bei %6 s; %7 Pause(n) über 10 ms.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Sender</source>
+        <translation>Sender</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation>Frames</translation>
+    </message>
+    <message>
+        <source>Bytes</source>
+        <translation>Bytes</translation>
+    </message>
+    <message>
+        <source>collision</source>
+        <translation>Kollision</translation>
+    </message>
+    <message>
+        <source>ok</source>
+        <translation>ok</translation>
+    </message>
+    <message>
+        <source>wrong</source>
+        <translation>falsch</translation>
+    </message>
+    <message>
+        <source>The first %1 of %2 frames; the export has them all.</source>
+        <translation>Die ersten %1 von %2 Frames; der Export enthält alle.</translation>
+    </message>
+    <message>
+        <source>Visible Part</source>
+        <translation>Sichtbarer Teil</translation>
+    </message>
+    <message>
+        <source>Sums up the part of the run the timeline shows.</source>
+        <translation>Fasst den Teil des Laufs zusammen, den die Zeitleiste zeigt.</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Export CSV...</source>
+        <translation>Als CSV exportieren...</translation>
+    </message>
+    <message>
+        <source>Export JSON...</source>
+        <translation>Als JSON exportieren...</translation>
+    </message>
+    <message>
+        <source>Start (s)</source>
+        <translation>Start (s)</translation>
+    </message>
+    <message>
+        <source>µs</source>
+        <translation>µs</translation>
+    </message>
+    <message>
+        <source>CRC</source>
+        <translation>CRC</translation>
+    </message>
+    <message>
+        <source>What it says</source>
+        <translation>Was er sagt</translation>
+    </message>
+    <message>
         <source>ppuc-pinmame on the bus</source>
         <translation type="vanished">ppuc-pinmame am Bus</translation>
     </message>
@@ -6231,6 +6327,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>seq %1</translation>
     </message>
     <message>
+        <source>the host (%1)</source>
+        <translation>der Host (%1)</translation>
+    </message>
+    <message>
+        <source>board %1</source>
+        <translation>Board %1</translation>
+    </message>
+    <message>
         <source>No playfield picture: take one on the Playfield page (From VPX Table).</source>
         <translation>Kein Spielfeldbild: eines auf der Seite Spielfeld übernehmen (Aus VPX-Tisch).</translation>
     </message>
@@ -6247,6 +6351,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Vergrößern</translation>
     </message>
     <message>
+        <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed). On the ruler: a click shows the machine at that time in every view (Esc: live again), a drag chooses a window of time for the bus.</source>
+        <translation>Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus.</translation>
+    </message>
+    <message>
         <source>Switches</source>
         <translation>Schalter</translation>
     </message>
@@ -6256,7 +6364,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Pause</source>
-        <translation type="vanished">Anhalten</translation>
+        <translation>Anhalten</translation>
     </message>
     <message>
         <source>Keeps the timeline where it is, to read it; the machine runs on.</source>
@@ -6315,6 +6423,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Boards und Bus</translation>
     </message>
     <message>
+        <source>Bus (%1)</source>
+        <translation>Bus (%1)</translation>
+    </message>
+    <message>
+        <source>Host (%1)</source>
+        <translation>Host (%1)</translation>
+    </message>
+    <message>
+        <source>frames</source>
+        <translation>Frames</translation>
+    </message>
+    <message>
         <source>Without a board</source>
         <translation>Ohne Board</translation>
     </message>
@@ -6368,7 +6488,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed).</source>
-        <translation>Mausrad: zoomt um die Maus. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es ein. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt).</translation>
+        <translation type="vanished">Mausrad: zoomt um die Maus. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es ein. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt).</translation>
     </message>
     <message>
         <source>Shows or hides every switch&apos;s track.</source>
@@ -6389,6 +6509,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Shows or hides every coil, motor and other output&apos;s track.</source>
         <translation>Zeigt oder verbirgt die Spur jeder Spule, jedes Motors und jedes anderen Ausgangs.</translation>
+    </message>
+    <message>
+        <source>Bus</source>
+        <translation>Bus</translation>
+    </message>
+    <message>
+        <source>Shows or hides the bus: every frame on the wire, a lane for each sender. Hidden, the simulator stops telling the frames.</source>
+        <translation>Zeigt oder verbirgt den Bus: jeden Frame auf der Leitung, eine Spur je Sender. Verborgen meldet der Simulator die Frames nicht mehr.</translation>
     </message>
     <message>
         <source>seq</source>
@@ -6415,12 +6543,40 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Ursache</translation>
     </message>
     <message>
+        <source>Events</source>
+        <translation>Ereignisse</translation>
+    </message>
+    <message>
+        <source>Bus in a Window</source>
+        <translation>Bus im Zeitfenster</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Drag on the timeline&apos;s ruler to choose a window of time, or take the visible part. Its bus activity is summed up here.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Zieh auf dem Lineal der Zeitleiste, um ein Zeitfenster zu wählen, oder nimm den sichtbaren Teil. Seine Bus-Aktivität wird hier zusammengefasst.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>Board %1 · GPIO %2</source>
         <translation>Board %1 · GPIO %2</translation>
     </message>
     <message>
         <source>Board %1 · matrix %2</source>
         <translation>Board %1 · Matrix %2</translation>
+    </message>
+    <message>
+        <source>Export the Frames</source>
+        <translation>Frames exportieren</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation>CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 kann nicht geschrieben werden: %2</translation>
     </message>
     <message>
         <source>Virtual Machine</source>
@@ -6451,6 +6607,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Von Hand</translation>
     </message>
     <message>
+        <source>Stops the coil or lamp test stepping; the run and its recording go on. Click again to go on.</source>
+        <translation>Hält das Weiterschalten des Spulen- oder Lampentests an; der Lauf und seine Aufzeichnung gehen weiter. Noch ein Klick macht weiter.</translation>
+    </message>
+    <message>
+        <source>What the playfield and the wiring show: the machine now, or at the time chosen on the timeline&apos;s ruler.</source>
+        <translation>Was Spielfeld und Verkabelung zeigen: die Maschine jetzt, oder zu der Zeit, die auf dem Lineal der Zeitleiste gewählt ist.</translation>
+    </message>
+    <message>
+        <source>Back to Live</source>
+        <translation>Zurück zu live</translation>
+    </message>
+    <message>
+        <source>Shows the machine now again (Esc in the timeline).</source>
+        <translation>Zeigt wieder die Maschine jetzt (Esc in der Zeitleiste).</translation>
+    </message>
+    <message>
         <source>Opens the folder of the last run&apos;s log: what ppuc-pinmame (or ppuc-bus) and the board simulator wrote, and every event as JSON lines.</source>
         <translation>Öffnet den Ordner mit dem Log des letzten Laufs: was ppuc-pinmame (oder ppuc-bus) und der Board-Simulator schrieben, und jedes Ereignis als JSON-Zeilen.</translation>
     </message>
@@ -6459,12 +6631,60 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Was ppuc-pinmame (oder ppuc-bus) und der Board-Simulator ausgeben.</translation>
     </message>
     <message>
+        <source>Go On</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>The bench test pauses; the run goes on.</source>
+        <translation>Der Prüfstandtest pausiert; der Lauf geht weiter.</translation>
+    </message>
+    <message>
+        <source>The bench test goes on.</source>
+        <translation>Der Prüfstandtest geht weiter.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;At %1 s&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Bei %1 s&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>Live</translation>
+    </message>
+    <message>
         <source>%1 on the bus</source>
         <translation>%1 am Bus</translation>
     </message>
     <message>
         <source>waiting for %1</source>
         <translation>wartet auf %1</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;From %1 at %2 s, %3 µs on the wire, %4 bytes.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Von %1 bei %2 s, %3 µs auf der Leitung, %4 Bytes.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Collision: two senders were on the wire at once; nobody could read it.</source>
+        <translation>Kollision: Zwei Sender waren gleichzeitig auf der Leitung; niemand konnte ihn lesen.</translation>
+    </message>
+    <message>
+        <source>CRC right.</source>
+        <translation>CRC richtig.</translation>
+    </message>
+    <message>
+        <source>CRC wrong: the frame is damaged, or these bytes are no frame.</source>
+        <translation>CRC falsch: Der Frame ist beschädigt, oder diese Bytes sind kein Frame.</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Switch token to %1, sequence %2, epoch %3, flags %4.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Schalter-Token an %1, Sequenz %2, Epoche %3, Flags %4.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>nobody</source>
+        <translation>niemanden</translation>
     </message>
     <message>
         <source>Switch test</source>
@@ -6605,6 +6825,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>&lt;p&gt;Board %1, GPIO %2&lt;/p&gt;</source>
         <translation>&lt;p&gt;Board %1, GPIO %2&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Closed at %1 s.</source>
+        <translation>Geschlossen bei %1 s.</translation>
+    </message>
+    <message>
+        <source>Open at %1 s.</source>
+        <translation>Offen bei %1 s.</translation>
+    </message>
+    <message>
+        <source>On at %1 s.</source>
+        <translation>An bei %1 s.</translation>
+    </message>
+    <message>
+        <source>Off at %1 s.</source>
+        <translation>Aus bei %1 s.</translation>
     </message>
     <message>
         <source>Closed now.</source>

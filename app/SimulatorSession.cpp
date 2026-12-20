@@ -114,6 +114,7 @@ void SimulatorSession::connectState()
         return;
     }
     send(QStringLiteral(R"({"cmd":"subscribe"})"));
+    showFrames(m_frames);
 
     if (m_ppuc.isEmpty()) {
         return;
@@ -175,6 +176,13 @@ void SimulatorSession::send(const QString& json)
         m_stateSocket->write(json.toUtf8() + '\n');
         m_stateSocket->flush();
     }
+}
+
+void SimulatorSession::showFrames(bool on)
+{
+    m_frames = on;
+    send(QStringLiteral(R"({"cmd":"frames","on":%1})")
+            .arg(on ? QStringLiteral("true") : QStringLiteral("false")));
 }
 
 void SimulatorSession::setSwitch(int number, bool closed)

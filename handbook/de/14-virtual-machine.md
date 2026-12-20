@@ -38,6 +38,12 @@ Du siehst, was passiert, und kannst Schalter drücken, bevor irgendetwas verkabe
 Es gelten dieselben Grenzen wie am Kabinett, weil dasselbe Programm sie setzt: immer nur eine
 Spule, eine halbe Sekunde zwischen zwei Pulsen einer Spule. Stopp schaltet alle Ausgänge aus.
 
+**Pause** hält das Weiterschalten des Spulen- oder Lampentests an. Der Lauf und seine
+Aufzeichnung gehen weiter; `Weiter` schaltet wieder weiter.
+
+**Stopp behält die Aufzeichnung.** Nach einem Lauf scrollst du in der Zeitleiste durch ihn und
+holst die Ansichten zu jedem Moment davon zurück. Der nächste `Start` beginnt eine neue.
+
 Für die eigenen Schalter-, Flasher- und LED-Strang-Tests von ppuc-pinmame
 `Ausführen -> Mit ppuc-pinmame spielen...` nehmen.
 
@@ -97,6 +103,41 @@ Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
   solange das Fenster offen ist. `Lampen` sind Lampen, Flasher, GI und LEDs; `Spulen` sind
   Spulen, Motoren und die anderen Ausgänge.
 
+**Der Bus.** Die Gruppe `Bus` hat eine Spur je Sender auf der Leitung: den Host, dann jedes
+Board.
+
+- Jeder Frame ist ein Balken über seiner Zeit auf der Leitung, wie der RS485-Decoder eines
+  Logikanalysators ihn zeichnet.
+- **Farben**: Ausgabe-Frames orange, Schalter-Antworten blau, „keine Änderung“ grau,
+  Konfiguration violett, Verwaltung petrol.
+- **Rot**: eine Kollision (zwei Sender gleichzeitig) oder ein Frame mit falscher CRC.
+- Herangezoomt sagt ein Balken seinen Typ und was er trägt.
+- Ein Klick auf einen Frame zeigt ihn in der Leiste: Sender, Zeit, Länge, CRC, seinen Kopf
+  (Schalter-Token, Sequenz, Epoche, Flags), was er sagt, und seine Bytes.
+- `Bus` blendet die Spuren aus; der Simulator meldet die Frames dann nicht mehr.
+
+**Zurück in der Zeit.** Ein Klick auf das Lineal holt Spielfeld und Verkabelung zu diesem
+Moment.
+
+- Sie zeigen Lampen, LED-Farben, Ausgänge und Schalter, wie sie damals waren, aus den
+  aufgezeichneten Änderungen.
+- Die Werkzeugleiste sagt `Bei … s` statt `Live`.
+- `Zurück zu live` oder `Esc` in der Zeitleiste zeigt wieder die Maschine jetzt.
+- Das geht, während der Lauf weitergeht, und nach `Stopp`.
+
+**Ein Zeitfenster.** Zieh auf dem Lineal, um eines zu wählen. `Bus im Zeitfenster` unter den
+Spuren fasst seinen Bus zusammen:
+
+- Frames und Bytes, und wie belegt die Leitung war;
+- den Host-Zyklus (von einem Ausgabe-Frame zum nächsten) und die Schalterkette (vom Ende des
+  Ausgabe-Frames bis zur Antwort des letzten Boards), kleinster, Mittel und größter Wert;
+- Kollisionen, beschädigte Frames und Rauschen;
+- die längste Pause, und die Pausen über 10 ms;
+- Frames und Bytes je Sender und Typ.
+
+Die Frames des Fensters stehen darunter; ein Klick wählt einen. `Als CSV exportieren...` und
+`Als JSON exportieren...` schreiben sie alle. `Sichtbarer Teil` nimmt, was die Zeitleiste zeigt.
+
 **Der ganze Lauf bleibt erhalten.** Zoomen und scrollen geht durch ihn hindurch:
 
 - Das Mausrad zoomt um die Maus, von einer Mikrosekunde bis zum ganzen Lauf. Auf dem Trackpad
@@ -113,7 +154,7 @@ Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
   auslöst, oder ein Puls, der endete.
 - **Gestrichelt**: vermutlich über das Spiel, ein Ausgang, der kurz nach einem Schalter anging.
 
-**Die Tabelle** darunter listet jedes Ereignis mit `seq`, Zeit, Board und Pin, Nummer und
+**Die Tabelle** (`Ereignisse`) darunter listet jedes Ereignis mit `seq`, Zeit, Board und Pin, Nummer und
 Ursache. Wählst du eines, listet die Leiste, was daraus folgte, mit den Millisekunden. Ein Klick
 auf eine Spur wählt ihr Bauteil, ein Klick auf eine ihrer Flanken dieses Ereignis.
 
@@ -128,7 +169,7 @@ Jeder Lauf schreibt ein Log, einen eigenen Ordner:
   schrieb.
 - `ppuc-io-sim.log`: was der Board-Simulator schrieb.
 - `events.jsonl`: jede Zeile der Zustands-Schnittstelle des Simulators, ein JSON-Objekt je
-  Zeile.
+  Zeile, jeder Frame auf dem Bus eingeschlossen.
 
 `Log-Ordner` öffnet den des letzten Laufs. Die Ordner liegen in den Anwendungsdaten des Tools,
 unter `logs/virtual-machine/`, benannt nach dem Start des Laufs und dem, was lief. Die neuesten

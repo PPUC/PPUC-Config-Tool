@@ -2,9 +2,11 @@
 // as ppuc-io-sim writes them, and what the views read from them.
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "TestSupport.h"
+#include "io/Json.h"
 #include "model/Game.h"
 #include "runtime/GameFolderImport.h"
 #include "sim/MachineState.h"
@@ -252,6 +254,109 @@ void testTracks()
     expect(map.channelOf(button) == Key { Key::Kind::Switch, -1, -1, -1, 112 },
         "a component's channel");
 }
+
+// Frames on the wire: kept in time order, summed up in a window (load, chain and cycle times,
+// collisions, damaged frames, gaps), and written out as CSV and JSON.
+void testFrames()
+{
+    sim::MachineState state;
+    auto frame = [&](double start, int board, const char* type, int length, bool crc,
+                     bool collision = false) {
+        std::string line = R"({"seq":1,"t":)" + std::to_string(start + 0.001);
+        if (board >= 0) {
+            line += R"(,"board":)" + std::to_string(board);
+        }
+        line += R"(,"ev":"frame","start":)" + std::to_string(start) + R"(,"us":)"
+            + std::to_string(length * 40) + R"(,"len":)" + std::to_string(length)
+            + R"(,"type":")" + type + R"(","crc":)" + (crc ? "true" : "false")
+            + R"(,"collision":)" + (collision ? "true" : "false")
+            + R"(,"next":0,"fseq":5,"epoch":1,"flags":0,"info":"coils 0; say \"hi\"","hex":"a501"})";
+        expect(state.apply(line), "a frame line is applied");
+    };
+    // Two 4 ms cycles: the host's output frame (13 bytes, 520 us), board 0's answer after
+    // 100 us (11 bytes, 440 us); a collision in the second, a damaged frame, a long pause.
+    frame(1.000, -1, "output", 13, true);
+    frame(1.000620, 0, "switches", 11, true);
+    frame(1.004, -1, "output", 13, true);
+    frame(1.004520, 0, "collision", 11, false, true);
+    frame(1.002, 1, "noChange", 11, false); // told late: sorted in
+    frame(1.050, -1, "output", 13, true);
+    expect(state.frames().size() == 6 && state.frames()[2].board == 1,
+        "frames are kept in the order they were on the wire");
+    expect(state.frameSenders() == std::set<int> { -1, 0, 1 }, "the senders seen");
+    expect(state.frames()[0].info == "coils 0; say \"hi\"" && state.frames()[0].next == 0,
+        "a frame's decoded fields");
+
+    const sim::BusSummary all = sim::summarizeBus(state.frames(), 1.0, 1.06);
+    expect(all.frames == 6 && all.bytes == 72, "frames and bytes in the window");
+    expect(all.collisions == 1 && all.crcErrors == 1, "a collision and a damaged frame");
+    expect(all.cycles == 2 && std::abs(all.cycleMinMs - 4) < 1e-6
+            && std::abs(all.cycleMaxMs - 46) < 1e-6,
+        "the host's cycle: 4 ms, then 46 ms");
+    // Chain 1: output ends 1.000520, board 1's frame ends 1.002440 (after board 0's).
+    expect(all.chains == 2 && std::abs(all.chainMaxUs - 1920) < 0.5
+            && std::abs(all.chainMinUs - 440) < 0.5,
+        "the switch chain from the output frame's end to the last answer");
+    expect(std::abs(all.wireLoad - 72 * 40e-6 / 0.06) < 1e-6, "the wire's load");
+    expect(std::abs(all.longestGap - (1.050 - 1.004960)) < 1e-6 && all.longGaps == 1,
+        "the longest pause, and the one over 10 ms");
+    bool host = false;
+    for (const sim::BusSummary::Kind& kind : all.kinds) {
+        host = host || (kind.board == -1 && kind.type == "output" && kind.frames == 3);
+    }
+    expect(host && all.kinds.front().board == -1, "frames by sender and type, the host first");
+
+    const sim::BusSummary window = sim::summarizeBus(state.frames(), 1.003, 1.0045);
+    expect(window.frames == 1 && window.cycles == 0, "only the frames that start in the window");
+    const std::string csv = sim::framesCsv(state.frames(), 1.003, 1.0045);
+    expect(csv.find("start_s,duration_us,sender") == 0
+            && csv.find("1.004000,520,host,output,13,1,0,0,5,1,0,\"coils 0; say \"\"hi\"\"\",a501")
+                != std::string::npos,
+        "CSV: a header and a line a frame, quotes doubled");
+    const std::string json = sim::framesJson(state.frames(), 1.003, 1.0045);
+    const io::YamlParseResult parsed = io::parseJson(json);
+    expect(parsed.error.empty() && parsed.document.isList()
+            && parsed.document.items().size() == 1,
+        "JSON: an array of the frames");
+    expect(sim::framesJson(state.frames(), 2, 3) == "[]\n", "an empty window");
+}
+
+// What the views show at a time of the run, from the recorded changes.
+void testStateAtTime()
+{
+    const model::Game game = minimal();
+    const sim::LiveMap map(game);
+    sim::MachineState state;
+    const char* const lines[] = {
+        R"({"seq":1,"t":1.0,"board":2,"ev":"switch","number":112,"closed":true,"pin":3})",
+        R"({"seq":2,"t":1.5,"board":2,"ev":"pin","pin":19,"value":255,"range":255,"role":"coil","number":45})",
+        R"({"seq":3,"t":1.6,"board":2,"ev":"pin","pin":19,"value":0,"range":255,"role":"coil","number":45})",
+        R"({"seq":4,"t":2.0,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"ff8000"}})",
+        R"({"seq":5,"t":3.0,"board":2,"ev":"switch","number":112,"closed":false,"pin":3})",
+        R"({"seq":6,"t":3.5,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"000000"}})",
+    };
+    for (const char* line : lines) {
+        state.apply(line);
+    }
+    const std::string coil = idOf(game, model::ComponentKind::Output, 45);
+    const std::string button = idOf(game, model::ComponentKind::Switch, 112);
+    std::string led;
+    for (const model::Component* device : game.ofKind(model::ComponentKind::Led)) {
+        led = model::intField(device->fields, "ledNumber", -1) == 0 ? device->id : led;
+    }
+    const model::Component* ledComponent = game.find(led);
+    const std::string string = model::textField(ledComponent->fields, "string");
+    expect(!map.isActive(state, button) && !map.isActive(state, led), "now all is off");
+    expect(map.isActiveAt(state, button, 1.55) && map.isActiveAt(state, coil, 1.55)
+            && !map.isActiveAt(state, led, 1.55),
+        "at 1.55 s the switch is closed and the coil on");
+    expect(!map.isActiveAt(state, coil, 1.7) && !map.isActiveAt(state, button, 0.5),
+        "the coil off after its pulse, the switch open before it closed");
+    expect(map.ledColorAt(state, led, 2.5) == "ff8000" && map.isActiveAt(state, string, 2.5),
+        "at 2.5 s the LED in its colour, its string lit");
+    expect(map.ledColorAt(state, led, 3.6).empty() && !map.isActiveAt(state, string, 3.6),
+        "and dark again");
+}
 } // namespace
 
 void runSimulatorTests()
@@ -262,4 +367,6 @@ void runSimulatorTests()
     testBusFindings();
     testTrace();
     testTracks();
+    testFrames();
+    testStateAtTime();
 }

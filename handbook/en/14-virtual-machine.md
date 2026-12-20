@@ -36,6 +36,12 @@ You see what happens and can press switches, before anything is wired.
 The same limits as at the cabinet hold, because the same program sets them: one coil at a time,
 half a second between two pulses of one coil. Stop switches every output off.
 
+**Pause** stops the coil or lamp test stepping. The run and its recording go on; `Go On` steps
+again.
+
+**Stop keeps the recording.** After a run, scroll through it in the timeline and take the views
+back to any moment of it. The next `Start` begins a new one.
+
 For ppuc-pinmame's own switch, flasher and LED string tests, use `Run -> Play With
 ppuc-pinmame...`.
 
@@ -92,6 +98,39 @@ does something.
   long as the window is open. `Lamps` are lamps, flashers, GI and LEDs; `Coils` are coils,
   motors and the other outputs.
 
+**The bus.** The group `Bus` has a lane for each sender on the wire: the host, then every
+board.
+
+- Each frame is a bar over its time on the wire, as a logic analyser's RS485 decoder draws it.
+- **Colours**: output frames orange, switch answers blue, "no change" grey, configuration
+  purple, administration teal.
+- **Red**: a collision (two senders at once) or a frame whose CRC is wrong.
+- Zoomed in, a bar says its type and what it carries.
+- A click on a frame shows it in the panel: sender, time, length, CRC, its header (switch
+  token, sequence, epoch, flags), what it says, and its bytes.
+- `Bus` hides the lanes; the simulator then stops telling the frames.
+
+**Back in time.** A click on the ruler takes the playfield and the wiring to that moment.
+
+- They show the lamps, LED colours, outputs and switches as they were then, from the recorded
+  changes.
+- The toolbar says `At … s` instead of `Live`.
+- `Back to Live`, or `Esc` in the timeline, shows the machine now again.
+- It works while the run goes on, and after `Stop`.
+
+**A window of time.** Drag on the ruler to choose one. `Bus in a Window` below the tracks sums
+up its bus:
+
+- frames and bytes, and how busy the wire was;
+- the host's cycle (from one output frame to the next) and the switch chain (from the end of
+  the output frame to the last board's answer), least, mean and most;
+- collisions, damaged frames and noise;
+- the longest pause, and the pauses over 10 ms;
+- frames and bytes by sender and type.
+
+The frames of the window are listed below; a click on one chooses it. `Export CSV...` and
+`Export JSON...` write them all. `Visible Part` takes what the timeline shows.
+
 **The whole run is kept.** Zoom and scroll through it:
 
 - The wheel zooms around the mouse, from a microsecond to the whole run. On a trackpad, pinch.
@@ -106,7 +145,7 @@ does something.
   pulse that ended.
 - **Dashed**: probably through the game, an output that went on shortly after a switch.
 
-**The table** below lists every event with its `seq`, time, board and pin, number and cause.
+**The table** (`Events`) below lists every event with its `seq`, time, board and pin, number and cause.
 Choose one, and the panel lists what followed from it, with the milliseconds. A click on a
 track chooses its component; a click on one of its edges chooses that event.
 
@@ -120,7 +159,8 @@ Every run writes a log, a folder of its own:
 - `ppuc-pinmame.log`: what ppuc-pinmame wrote; in the bench `ppuc-bus.log`, what ppuc-bus
   wrote.
 - `ppuc-io-sim.log`: what the board simulator wrote.
-- `events.jsonl`: every line of the simulator's state API, one JSON object a line.
+- `events.jsonl`: every line of the simulator's state API, one JSON object a line, every
+  frame on the bus included.
 
 `Log Folder` opens the last run's. The folders are under the tool's application data, in
 `logs/virtual-machine/`, named by when the run started and what ran. The newest 20 are kept.

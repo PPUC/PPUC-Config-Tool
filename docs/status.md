@@ -215,6 +215,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   pulses a coil or switches a lamp); ppuc-pinmame's own bench tests stay in Run -> Play.
   Its Wiring tab lights LED chains in their colours, pins and data lines, and flashes what
   changed; the host is named as what runs (ppuc-bus or ppuc-pinmame).
+  The timeline has bus lanes from the simulator's `frame` events (`sim::Frame`,
+  `sim::summarizeBus()`, `framesCsv`/`framesJson`), a time cursor the playfield and wiring follow
+  (`LiveMap::isActiveAt()`/`ledColorAt()` from the trace), a window of time for the bus, and the
+  bench tests' pause.
 
 ## Interim, to be replaced
 

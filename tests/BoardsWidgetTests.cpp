@@ -437,7 +437,67 @@ void testVirtualMachineBench()
     mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
     expect(waitFor([&] { return firedSince(mark, 19) > 0; }, 8000),
            "the coil test reaches the knocker");
+    // Every frame on the wire, by sender: the host's output frames and the boards' answers.
+    // A simulator from before io-boards 4c9a856 tells no frames.
+    const bool frames = !vm->state().frames().empty();
+    if (!frames) {
+        std::cout << "skipped: bus frames (a simulator without frame events)\n";
+    } else {
+        const auto framesOf = [&](int board, const char* type) {
+            int n = 0;
+            for (const sim::Frame& f : vm->state().frames()) {
+                n += f.board == board && f.type == type && f.crc ? 1 : 0;
+            }
+            return n;
+        };
+        expect(framesOf(-1, "output") > 50 && framesOf(-1, "config") > 0,
+               "the host's output and config frames are on the wire");
+        expect(framesOf(1, "switches") + framesOf(1, "noChange") > 50,
+               "and board 1's answers to the switch token");
+        // The whole run so far, summed up.
+        vm->setTimeWindow(std::make_pair(vm->state().frames().front().start, vm->state().now()));
+        const sim::BusSummary bus = vm->busSummary();
+        const bool summed
+            = bus.cycles > 50 && bus.chains > 50 && bus.wireLoad > 0 && bus.cycleMinMs > 0
+            && bus.cycleMinMs <= bus.cycleAvgMs && bus.cycleAvgMs <= bus.cycleMaxMs;
+        if (!summed) {
+            std::cerr << "bus: " << bus.frames << " frames, " << bus.cycles << " cycles of "
+                      << bus.cycleMinMs << " / " << bus.cycleAvgMs << " / " << bus.cycleMaxMs
+                      << " ms, " << bus.chains << " chains\n";
+        }
+        expect(summed, "the bus: the host's cycles and the switch chain");
+    }
+
+    // Paused, the coil test fires nothing more; the run and its recording go on.
+    vm->setPaused(true);
+    // A pulse sent just before is let through.
+    waitFor([&] { return false; }, 400);
+    mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
+    const std::size_t framesBefore = vm->state().frames().size();
+    waitFor([&] { return false; }, 2500);
+    int pulses = 0;
+    for (const sim::Event& e : vm->state().journal()) {
+        pulses += e.seq > mark && e.kind == sim::Event::Kind::Output && e.on ? 1 : 0;
+    }
+    expect(pulses == 0, "paused, the coil test pulses no coil");
+    expect(!frames || vm->state().frames().size() > framesBefore + 100,
+           "while the bus keeps running");
+    vm->setPaused(false);
+    mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
+    expect(waitFor([&] {
+        for (const sim::Event& e : vm->state().journal()) {
+            if (e.seq > mark && e.kind == sim::Event::Kind::Output && e.on) {
+                return true;
+            }
+        }
+        return false;
+    }, 3000),
+           "going on, it pulses again");
     vm->stop();
+    expect((!frames || !vm->state().frames().empty()) && !vm->state().journal().empty(),
+           "stopped, the recording stays");
+    vm->setTimeCursor(vm->state().now() / 2);
+    expect(vm->timeCursor().has_value(), "and the views can go back in it");
     vm->close();
 }
 

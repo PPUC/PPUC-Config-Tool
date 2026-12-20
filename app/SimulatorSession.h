@@ -49,6 +49,11 @@ public:
     void logHost(const QString& line);
     [[nodiscard]] const QString& logFolder() const { return m_logFolder; }
 
+    // Whether the simulator tells every frame on the bus wire (its `frame` events): on by
+    // default, from the run's start, so the timeline's bus lanes have the configuration too.
+    void showFrames(bool on);
+    [[nodiscard]] bool framesShown() const { return m_frames; }
+
     // A switch by its number: closed or open, or closed for some milliseconds.
     void setSwitch(int number, bool closed);
     void pulseSwitch(int number, int ms);
@@ -88,6 +93,7 @@ private:
     QByteArray m_pending;
     bool m_dirty = false;
     bool m_stopping = false;
+    bool m_frames = true;
     int m_connectTries = 0;
     QString m_logFolder;
     std::unique_ptr<QFile> m_simulatorLog;

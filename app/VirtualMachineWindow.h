@@ -71,6 +71,26 @@ public:
     [[nodiscard]] const bus::Bench& bench() const { return m_bench; }
     [[nodiscard]] QComboBox* benchTestBox() const { return m_benchTest; }
 
+    // The bench's coil or lamp test stops stepping; the run and its recording go on.
+    void setPaused(bool paused);
+    [[nodiscard]] bool paused() const { return m_paused; }
+
+    // What the views show: the machine now, or at a time of the run the timeline's cursor went
+    // back to (from the recorded changes). Empty: live.
+    void setTimeCursor(std::optional<double> t);
+    [[nodiscard]] std::optional<double> timeCursor() const { return m_at; }
+    // Whether a component is closed, on or lit, and an LED's colour, at the time the views show.
+    [[nodiscard]] bool active(const std::string& componentId) const;
+    [[nodiscard]] std::string ledColour(const std::string& componentId) const;
+    // The window of time the bus activity is summed up for, chosen on the timeline's ruler.
+    void setTimeWindow(std::optional<std::pair<double, double>> window);
+    [[nodiscard]] std::optional<std::pair<double, double>> timeWindow() const { return m_span; }
+    [[nodiscard]] sim::BusSummary busSummary() const;
+    // A frame on the bus chosen in the timeline, by its start and sender; the details say what
+    // it is.
+    void selectFrame(double start, int board);
+    [[nodiscard]] const sim::Frame* selectedFrame() const;
+
     // The project, with its variants.
     [[nodiscard]] const model::Game* project() const { return m_game(); }
     // The machine as the chosen variant runs it (runtime::resolveVariant()): what the views show.
@@ -132,6 +152,7 @@ private:
     void updateControls();
     void startBench(const QString& gameFolder);
     void benchStep();
+    void updateTime();
 
     std::function<const model::Game*()> m_game;
     ExportVariant m_export;
@@ -158,11 +179,18 @@ private:
     int m_benchLamp = -1;
     std::vector<int> m_lampsOn;
     QString m_host = QStringLiteral("ppuc-pinmame");
+    bool m_paused = false;
+    std::optional<double> m_at;
+    std::optional<std::pair<double, double>> m_span;
+    std::optional<std::pair<double, int>> m_frame;
 
     QComboBox* m_mode = nullptr;
     QComboBox* m_variant = nullptr;
     QComboBox* m_benchTest = nullptr;
     QPushButton* m_startStop = nullptr;
+    QPushButton* m_pause = nullptr;
+    QLabel* m_time = nullptr;
+    QPushButton* m_live = nullptr;
     QPushButton* m_logFolder = nullptr;
     QLabel* m_status = nullptr;
     QTabWidget* m_tabs = nullptr;

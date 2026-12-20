@@ -5,6 +5,15 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's timeline shows the bus: a lane for each sender, every frame as a bar
+  over its time on the wire (collisions and wrong CRCs in red), a click on one decodes it with
+  its bytes. A click on the ruler takes the playfield and the wiring back to that moment of the
+  run (`Back to Live`, or Esc); a drag chooses a window of time whose bus is summed up (frames
+  and bytes by sender and type, wire load, host cycle and switch chain times, collisions, damaged
+  frames, pauses) and listed, with export as CSV or JSON. The bench's coil and lamp tests can be
+  paused; Stop keeps the recording. Needs an io-boards simulator with frame events (io-boards
+  4c9a856).
+
 - The Virtual Machine's Wiring tab is live like the playfield: the LEDs of an LED string's chain
   light in their own colour and brightness, the string's data line and an active output's pin
   and wires light with them, and what just changed flashes for a moment (a coil pulse, the next
