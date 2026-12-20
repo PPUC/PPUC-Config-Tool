@@ -1,5 +1,6 @@
 #include "sim/FrameDecode.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <map>
@@ -500,7 +501,10 @@ FrameText describeFrame(const MachineState& state, std::size_t index, const mode
     if (out.summary.empty()) {
         out.summary = f.info.empty() ? f.type : f.info;
     }
-    out.lines.insert(out.lines.begin() + 1, out.summary);
+    // The summary goes second, under the first line. Appended and rotated into place rather than
+    // inserted: GCC 13 at -O3 reports a false -Warray-bounds for vector<string>::insert here.
+    out.lines.push_back(out.summary);
+    std::rotate(out.lines.begin() + 1, out.lines.end() - 1, out.lines.end());
     return out;
 }
 
