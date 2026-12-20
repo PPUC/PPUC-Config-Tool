@@ -857,6 +857,21 @@ public:
         return {};
     }
 
+    [[nodiscard]] std::optional<double> heldAt() const { return m_heldAt; }
+    // Scrolls so that `t` is in view, a little left of the right edge.
+    void showTime(double t)
+    {
+        const double visible = visibleSeconds();
+        if (t >= m_t0 + visible * 0.05 && t <= m_t0 + visible * 0.9) {
+            QWidget::update();
+            return;
+        }
+        m_t0 = t - visible * 0.7;
+        setFollowing(false);
+        place();
+        QWidget::update();
+    }
+
     // Paused: the view ends at `at` and stops moving, while the run is still recorded behind
     // it. std::nullopt: live again.
     void hold(std::optional<double> at)
@@ -2790,6 +2805,14 @@ VirtualMachineWindow::VirtualMachineWindow(
                            "stops the coil or lamp test stepping. The run is still recorded "
                            "behind it, and a game keeps playing. A breakpoint on a track pauses "
                            "too. Click again to go on."));
+    m_stepFrame = new QPushButton(tr("Step: Message"));
+    m_stepFrame->setObjectName(QStringLiteral("stepFrame"));
+    m_stepFrame->setToolTip(tr("To the next frame on the bus, whoever sent it: it is chosen, its "
+                               "details show, and every view shows the machine when it ended."));
+    m_stepCycle = new QPushButton(tr("Step: Cycle"));
+    m_stepCycle->setObjectName(QStringLiteral("stepCycle"));
+    m_stepCycle->setToolTip(tr("To the host's next output frame: one whole cycle further, the "
+                               "host's frame and every board's answer."));
     m_time = new QLabel;
     m_time->setObjectName(QStringLiteral("viewTime"));
     m_time->setToolTip(tr("What the playfield and the wiring show: the machine now, or at the "
@@ -2799,6 +2822,22 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_live->setToolTip(tr("Shows the machine now again (Esc in the timeline)."));
     m_status = new QLabel;
     m_status->setObjectName(QStringLiteral("status"));
+    // The status changes several times a second: its width must not move the bar's other
+    // controls. It takes the room there is and is cut at its end.
+    m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_status->setMinimumWidth(200);
+    {
+        // The time and Pause/Go On, as wide as their widest text.
+        const QFontMetrics bold(QFont(m_time->font().family(), m_time->font().pointSize(), QFont::Bold));
+        m_time->setMinimumWidth(bold.horizontalAdvance(tr("<b>At %1 s</b>")
+                                         .arg(99999.999999, 0, 'f', 6)
+                                         .remove(QStringLiteral("<b>"))
+                                         .remove(QStringLiteral("</b>"))) + 16);
+        m_time->setAlignment(Qt::AlignCenter);
+        const QFontMetrics plain(m_pause->font());
+        m_pause->setMinimumWidth(
+            std::max(plain.horizontalAdvance(tr("Pause")), plain.horizontalAdvance(tr("Go On"))) + 32);
+    }
     m_logFolder = new QPushButton(tr("Log Folder"));
     m_logFolder->setObjectName(QStringLiteral("logFolder"));
     m_logFolder->setToolTip(tr("Opens the folder of the last run's log: what ppuc-pinmame (or "
@@ -2811,7 +2850,9 @@ VirtualMachineWindow::VirtualMachineWindow(
     bar->addWidget(m_benchTest);
     bar->addWidget(m_startStop);
     bar->addWidget(m_pause);
-    bar->addWidget(m_status, 1);
+    bar->addWidget(m_stepFrame);
+    bar->addWidget(m_stepCycle);
+    bar->addWidget(m_status, 2);
     bar->addWidget(m_time);
     bar->addWidget(m_live);
     bar->addWidget(m_logFolder);
@@ -2880,6 +2921,8 @@ VirtualMachineWindow::VirtualMachineWindow(
     });
     connect(m_startStop, &QPushButton::clicked, this, [this] { running() ? stop() : start(); });
     connect(m_pause, &QPushButton::toggled, this, [this](bool paused) { setPaused(paused); });
+    connect(m_stepFrame, &QPushButton::clicked, this, [this] { step(false); });
+    connect(m_stepCycle, &QPushButton::clicked, this, [this] { step(true); });
     connect(m_live, &QPushButton::clicked, this, [this] { setTimeCursor(std::nullopt); });
     connect(m_logFolder, &QPushButton::clicked, this, [this] {
         if (!m_session->logFolder().isEmpty()) {
@@ -3089,6 +3132,7 @@ void VirtualMachineWindow::updateControls()
     m_startStop->setText(on ? tr("Stop") : tr("Start"));
     // Always there, so it does not come and go; it works while the machine runs.
     m_pause->setEnabled(on);
+    updateStepper();
     m_startStop->setEnabled(on || m_variant->count() > 0);
     if (!on) {
         m_status->setText(m_variant->count() == 0
@@ -3267,6 +3311,7 @@ void VirtualMachineWindow::setPaused(bool paused)
     if (!paused) {
         m_breakArmedAt = state().now();
     }
+    updateStepper();
     if (running()) {
         m_log->appendPlainText(paused ? tr("Paused; the run goes on behind the held timeline.")
                                       : tr("Goes on."));
@@ -3315,6 +3360,45 @@ void VirtualMachineWindow::checkBreakpoints()
     m_log->appendPlainText(tr("Breakpoint: %1 changed at %2 s.").arg(name).arg(*hit, 0, 'f', 6));
     setPaused(true);
     setTimeCursor(*hit);
+}
+
+void VirtualMachineWindow::updateStepper()
+{
+    const bool can = (!running() || m_paused) && !state().frames().empty();
+    m_stepFrame->setEnabled(can);
+    m_stepCycle->setEnabled(can);
+}
+
+void VirtualMachineWindow::step(bool cycle)
+{
+    const std::deque<sim::Frame>& frames = state().frames();
+    if (frames.empty()) {
+        return;
+    }
+    // From the chosen frame, else the time shown, else where the timeline holds or the run is.
+    TimelineCanvas* canvas = m_timeline->canvas();
+    const double from = m_frame ? m_frame->first
+        : m_at                  ? *m_at
+        : canvas->heldAt()      ? *canvas->heldAt()
+                                : state().now();
+    auto it = std::upper_bound(frames.begin(), frames.end(), from + 1e-9,
+        [](double at, const sim::Frame& f) { return at < f.start; });
+    while (cycle && it != frames.end() && !(it->board < 0 && it->type == "output")) {
+        ++it;
+    }
+    if (it == frames.end()) {
+        m_log->appendPlainText(cycle ? tr("No later cycle recorded yet.")
+                                     : tr("No later frame recorded yet."));
+        return;
+    }
+    const double end = it->start + it->duration;
+    // Past where the timeline holds: it holds there now.
+    if (canvas->heldAt() && end > *canvas->heldAt()) {
+        canvas->hold(end);
+    }
+    selectFrame(it->start, it->board);
+    setTimeCursor(end);
+    canvas->showTime(it->start);
 }
 
 void VirtualMachineWindow::setTimeCursor(std::optional<double> t)

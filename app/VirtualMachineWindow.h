@@ -96,6 +96,10 @@ public:
     // A frame on the bus chosen in the timeline, by its start and sender; the details say what
     // it is.
     void selectFrame(double start, int board);
+    // While paused or after a run: to the next frame on the bus (`cycle` false), or to the
+    // host's next output frame, the start of the next cycle of the host and every board. The
+    // frame is chosen and the views show the machine at its end.
+    void step(bool cycle);
     [[nodiscard]] const sim::Frame* selectedFrame() const;
     [[nodiscard]] std::optional<std::size_t> selectedFrameIndex() const;
     // A frame of the run in words, with the project's names (sim::describeFrame()).
@@ -208,6 +212,9 @@ private:
     QComboBox* m_benchTest = nullptr;
     QPushButton* m_startStop = nullptr;
     QPushButton* m_pause = nullptr;
+    QPushButton* m_stepFrame = nullptr;
+    QPushButton* m_stepCycle = nullptr;
+    void updateStepper();
     QLabel* m_time = nullptr;
     QPushButton* m_live = nullptr;
     QPushButton* m_logFolder = nullptr;

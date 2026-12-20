@@ -6767,6 +6767,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>&lt;b&gt;Bei %1 s&lt;/b&gt;</translation>
     </message>
     <message>
+        <source>No later cycle recorded yet.</source>
+        <translation>Noch kein späterer Zyklus aufgezeichnet.</translation>
+    </message>
+    <message>
+        <source>No later frame recorded yet.</source>
+        <translation>Noch kein späterer Frame aufgezeichnet.</translation>
+    </message>
+    <message>
         <source>Live</source>
         <translation>Live</translation>
     </message>
@@ -6897,6 +6905,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Holds the timeline still, so you can scroll and zoom through it, and stops the coil or lamp test stepping. The run is still recorded behind it, and a game keeps playing. A breakpoint on a track pauses too. Click again to go on.</source>
         <translation>Hält die Timeline an, damit du in ihr scrollen und zoomen kannst, und hält den Spulen- oder Lampentest an. Der Lauf wird dahinter weiter aufgezeichnet, ein Spiel läuft weiter. Auch ein Breakpoint auf einer Spur pausiert. Erneut klicken, um weiterzumachen.</translation>
+    </message>
+    <message>
+        <source>Step: Message</source>
+        <translation>Schritt: Nachricht</translation>
+    </message>
+    <message>
+        <source>To the next frame on the bus, whoever sent it: it is chosen, its details show, and every view shows the machine when it ended.</source>
+        <translation>Zum nächsten Frame auf dem Bus, gleich wer ihn sendete: Er wird gewählt, seine Details erscheinen, und jede Ansicht zeigt die Maschine, als er endete.</translation>
+    </message>
+    <message>
+        <source>Step: Cycle</source>
+        <translation>Schritt: Zyklus</translation>
+    </message>
+    <message>
+        <source>To the host&apos;s next output frame: one whole cycle further, the host&apos;s frame and every board&apos;s answer.</source>
+        <translation>Zum nächsten Output-Frame des Hosts: einen ganzen Zyklus weiter, der Frame des Hosts und die Antwort jedes Boards.</translation>
     </message>
     <message>
         <source>Log Folder</source>

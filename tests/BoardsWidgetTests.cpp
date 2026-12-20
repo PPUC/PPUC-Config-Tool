@@ -512,6 +512,54 @@ void testVirtualMachineBench()
            "the lamp the bench switched on is lit in the wiring");
     expect(waitFor([&] { return vm->paused(); }, 3000),
            "the breakpoint on the lamp paused the run when it went on");
+    // Paused, the stepper walks the recorded bus: a message, then a whole cycle.
+    if (!vm->state().frames().empty()) {
+        expect(waitFor([&] {
+            const double at = vm->timeCursor().value_or(0);
+            int hosts = 0;
+            for (const sim::Frame& f : vm->state().frames()) {
+                hosts += f.start > at && f.board < 0 && f.type == "output" ? 1 : 0;
+            }
+            return hosts >= 2;
+        }, 3000), "two later cycles recorded behind the pause");
+        vm->step(false);
+        const std::optional<std::size_t> first = vm->selectedFrameIndex();
+        expect(first.has_value(), "a step chooses the next frame");
+        vm->step(false);
+        const std::optional<std::size_t> second = vm->selectedFrameIndex();
+        expect(first && second && *second > *first, "and the next step the one after it");
+        // The host's next cycle may not be on the wire yet.
+        const double after = second ? vm->state().frames()[*second].start : 0;
+        expect(waitFor([&] {
+            for (const sim::Frame& f : vm->state().frames()) {
+                if (f.start > after && f.board < 0 && f.type == "output") {
+                    return true;
+                }
+            }
+            return false;
+        }, 5000), "a later cycle recorded");
+        vm->step(true);
+        const std::optional<std::size_t> cycle = vm->selectedFrameIndex();
+        const auto& frames = vm->state().frames();
+        if (!(cycle && *cycle > *second && frames[*cycle].board < 0)) {
+            fail();
+            std::cerr << "step: first " << (first ? int(*first) : -1) << " second "
+                      << (second ? int(*second) : -1) << " cycle " << (cycle ? int(*cycle) : -1)
+                      << " of " << frames.size() << "\n";
+            if (second) {
+                for (std::size_t i = *second; i < std::min(frames.size(), *second + 12); ++i) {
+                    std::cerr << "  " << i << " " << frames[i].start << " b" << frames[i].board
+                              << " " << frames[i].type << "\n";
+                }
+            }
+        }
+        expect(cycle && *cycle > *second && frames[*cycle].board < 0
+                && frames[*cycle].type == "output",
+            "a cycle step goes to the host's next output frame");
+        expect(vm->timeCursor() && *vm->timeCursor() >= frames[*cycle].start,
+            "and the views show the machine there");
+    }
+    vm->setTimeCursor(std::nullopt);
     vm->setPaused(false);
     vm->stop();
     expect(!vm->running() && !vm->benchReady(), "stopped");
