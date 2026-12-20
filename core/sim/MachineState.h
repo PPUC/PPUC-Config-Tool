@@ -209,10 +209,20 @@ struct BusSummary {
     double longestGapAt = 0;
     std::size_t longGaps = 0;
     static constexpr double kLongGap = 0.010;
+    // Frames the simulator did not tell because this reader was behind (its framesDropped
+    // events in the window). The bus itself ran on; only the view has a hole.
+    uint64_t framesMissed = 0;
+};
+
+// The simulator skipped `count` frame events before `t` for a reader that fell behind.
+struct FramesDropped {
+    double t = 0;
+    uint64_t count = 0;
 };
 
 // The bus activity of the frames that started in [from, to].
-[[nodiscard]] BusSummary summarizeBus(const std::deque<Frame>& frames, double from, double to);
+[[nodiscard]] BusSummary summarizeBus(const std::deque<Frame>& frames, double from, double to,
+    const std::vector<FramesDropped>& dropped = {});
 // Those frames, one a line, for a spreadsheet; and as a JSON array.
 [[nodiscard]] std::string framesCsv(const std::deque<Frame>& frames, double from, double to);
 [[nodiscard]] std::string framesJson(const std::deque<Frame>& frames, double from, double to);
@@ -269,6 +279,8 @@ public:
     [[nodiscard]] const std::set<int>& frameSenders() const { return m_frameSenders; }
     // The bit layout the host set up last.
     [[nodiscard]] const BusMapping& busMapping() const { return m_busMapping; }
+    // Where the simulator skipped frames because this reader was behind.
+    [[nodiscard]] const std::vector<FramesDropped>& framesDropped() const { return m_framesDropped; }
     static constexpr std::size_t kFrameSize = 600000;
 
     // The events that followed from one, directly or through others, in order.
@@ -297,6 +309,7 @@ private:
     std::deque<Frame> m_frames;
     std::set<int> m_frameSenders;
     BusMapping m_busMapping;
+    std::vector<FramesDropped> m_framesDropped;
 };
 
 // Where the live state meets the project: which component a switch, an output or a lamp of the

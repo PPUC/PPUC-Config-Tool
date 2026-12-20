@@ -142,7 +142,22 @@ wrong in red) and a table of frames by sender and type:
   the output frame to the last board's answer), least, mean and most;
 - collisions, damaged frames and noise;
 - the longest pause, and the pauses over 10 ms;
+- the frames the view missed, in red: the computer was too busy to take every frame. The
+  simulator does not wait for the view, so the bus ran on as before; pauses and cycles in that
+  stretch are the view's holes, not the bus's;
 - frames and bytes by sender and type.
+
+**The host's cycle** depends on `OutputFrameFixedRate` in the variant's runtime settings:
+
+- **Off** (the default): the host waits the whole `OutputFrameIntervalMs` after each switch
+  chain. A cycle is the interval plus the output frame plus the chain: with five boards and
+  4 ms, about 7.5 ms, 130 frames a second. The pause before each output frame is the interval.
+- **On**: a frame every `OutputFrameIntervalMs`, the chain inside it. With five boards, a
+  4 ms cycle, 250 frames a second. The pause after the chain is what is left of the interval,
+  never less than `OutputFrameMinGapUs`.
+
+The machine's own bus shows the same with a logic analyser (ppuc `docs/BUS_MEASUREMENT.md`);
+measure it there before keeping `OutputFrameFixedRate` on.
 
 **Change the window** with the mouse:
 

@@ -152,7 +152,24 @@ Tabelle der Kennzahlen (was schiefging, rot) und eine der Frames je Sender und T
   Ausgabe-Frames bis zur Antwort des letzten Boards), kleinster, Mittel und größter Wert;
 - Kollisionen, beschädigte Frames und Rauschen;
 - die längste Pause, und die Pausen über 10 ms;
+- die Frames, die der Ansicht fehlen, rot: der Rechner war zu beschäftigt, um jeden Frame
+  anzunehmen. Der Simulator wartet nicht auf die Ansicht, der Bus lief also weiter wie zuvor;
+  Pausen und Zyklen in dieser Strecke sind Lücken der Ansicht, nicht des Busses;
 - Frames und Bytes je Sender und Typ.
+
+**Der Host-Zyklus** hängt von `OutputFrameFixedRate` in den Laufzeit-Einstellungen der Variante
+ab:
+
+- **Aus** (die Voreinstellung): der Host wartet nach jeder Schalterkette das ganze
+  `OutputFrameIntervalMs`. Ein Zyklus ist das Intervall plus der Ausgabe-Frame plus die Kette:
+  mit fünf Boards und 4 ms etwa 7,5 ms, 130 Frames je Sekunde. Die Pause vor jedem
+  Ausgabe-Frame ist das Intervall.
+- **An**: ein Frame alle `OutputFrameIntervalMs`, die Kette darin. Mit fünf Boards ein Zyklus
+  von 4 ms, 250 Frames je Sekunde. Die Pause nach der Kette ist der Rest des Intervalls, nie
+  weniger als `OutputFrameMinGapUs`.
+
+Der Bus der Maschine zeigt dasselbe mit einem Logikanalysator (ppuc `docs/BUS_MEASUREMENT.md`);
+dort messen, bevor `OutputFrameFixedRate` an bleibt.
 
 **Das Fenster ändern** geht mit der Maus:
 

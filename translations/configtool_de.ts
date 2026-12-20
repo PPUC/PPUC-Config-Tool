@@ -144,6 +144,10 @@
         <translation>Pausen über 10 ms</translation>
     </message>
     <message>
+        <source>Frames the view missed (the computer was busy)</source>
+        <translation>Frames, die der Ansicht fehlen (der Rechner war beschäftigt)</translation>
+    </message>
+    <message>
         <source>ok</source>
         <translation>ok</translation>
     </message>

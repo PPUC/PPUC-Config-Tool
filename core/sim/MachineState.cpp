@@ -244,6 +244,10 @@ bool MachineState::apply(std::string_view line)
         board->address = e.board;
     }
 
+    if (ev == "framesDropped") {
+        m_framesDropped.push_back({ e.t, static_cast<uint64_t>(integer(o, "count", 0)) });
+        return true;
+    }
     if (ev == "frame") {
         Frame frame;
         frame.start = number(o, "start");
@@ -735,11 +739,15 @@ std::pair<std::size_t, std::size_t> framesBetween(
         static_cast<std::size_t>(last - frames.begin()) };
 }
 
-BusSummary summarizeBus(const std::deque<Frame>& frames, double from, double to)
+BusSummary summarizeBus(const std::deque<Frame>& frames, double from, double to,
+    const std::vector<FramesDropped>& dropped)
 {
     BusSummary summary;
     summary.from = from;
     summary.to = to;
+    for (const FramesDropped& d : dropped) {
+        summary.framesMissed += d.t >= from && d.t <= to ? d.count : 0;
+    }
     const auto [first, last] = framesBetween(frames, from, to);
     std::map<std::pair<int, std::string>, BusSummary::Kind> kinds;
     double busy = 0;

@@ -310,6 +310,16 @@ void testFrames()
 
     const sim::BusSummary window = sim::summarizeBus(state.frames(), 1.003, 1.0045);
     expect(window.frames == 1 && window.cycles == 0, "only the frames that start in the window");
+
+    // A reader that fell behind: the simulator skipped frames and says how many.
+    expect(state.apply(R"({"seq":2,"t":1.03,"ev":"framesDropped","count":17})"),
+        "a framesDropped line is applied");
+    expect(state.framesDropped().size() == 1 && state.frames().size() == 6,
+        "dropped frames are counted, not added as frames");
+    expect(sim::summarizeBus(state.frames(), 1.0, 1.06, state.framesDropped()).framesMissed == 17
+            && sim::summarizeBus(state.frames(), 1.0, 1.02, state.framesDropped()).framesMissed
+                == 0,
+        "the frames the view missed, in the window where it was told");
     const std::string csv = sim::framesCsv(state.frames(), 1.003, 1.0045);
     expect(csv.find("start_s,duration_us,sender") == 0
             && csv.find("1.004000,520,host,output,13,1,0,0,5,1,0,\"coils 0; say \"\"hi\"\"\",a501")

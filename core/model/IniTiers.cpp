@@ -94,6 +94,8 @@ const std::vector<TierEntry>& tiers()
         {"Runtime", "SwitchRefreshIdleMs", E},
         {"Runtime", "SwitchMinHoldMs", E},
         {"Runtime", "OutputFrameIntervalMs", E},
+        {"Runtime", "OutputFrameFixedRate", E},
+        {"Runtime", "OutputFrameMinGapUs", E},
         {"Runtime", "BallSearch", O},
         {"Runtime", "BallSearchDelayMs", E},
         {"Runtime", "BallSearchRoundDelayMs", E},

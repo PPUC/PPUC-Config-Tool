@@ -2299,6 +2299,13 @@ public:
                 .arg(TimelineCanvas::duration(bus.longestGap))
                 .arg(bus.longestGapAt, 0, 'f', 6));
         figure(T::tr("Pauses over 10 ms"), QString::number(bus.longGaps), bus.longGaps > 0);
+        if (bus.framesMissed > 0) {
+            // The simulator does not wait for a reader that is behind: the bus ran on, and
+            // these frames are missing from the view only. Its pauses and cycles are then
+            // the view's, not the bus's.
+            figure(T::tr("Frames the view missed (the computer was busy)"),
+                QString::number(bus.framesMissed), true);
+        }
         for (const sim::BusSummary::Kind& kind : bus.kinds) {
             auto* item = new QTreeWidgetItem(m_busKinds,
                 { frameSender(kind.board, host), fromUtf8(kind.type), QString::number(kind.frames),
@@ -3133,7 +3140,8 @@ void VirtualMachineWindow::setTimeWindow(std::optional<std::pair<double, double>
 
 sim::BusSummary VirtualMachineWindow::busSummary() const
 {
-    return m_span ? sim::summarizeBus(state().frames(), m_span->first, m_span->second)
+    return m_span ? sim::summarizeBus(state().frames(), m_span->first, m_span->second,
+                        state().framesDropped())
                   : sim::BusSummary();
 }
 
