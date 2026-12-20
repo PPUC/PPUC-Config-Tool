@@ -266,7 +266,16 @@ public:
                 dot.color = active ? kSwitchOn : QColor();
             } else if (base.kind == ComponentKind::Led) {
                 const std::string colour = map ? map->ledColor(state, base.id) : std::string();
-                dot.color = colour.empty() ? kDark : QColor(QStringLiteral("#") + fromUtf8(colour));
+                // Lit, in its colour at full brightness: a string dimmed for the room still reads
+                // as lit, not as a grey dot.
+                QColor lit
+                    = colour.empty() ? kDark : QColor(QStringLiteral("#") + fromUtf8(colour));
+                if (!colour.empty()) {
+                    const int top = std::max({ lit.red(), lit.green(), lit.blue(), 1 });
+                    lit = QColor(
+                        lit.red() * 255 / top, lit.green() * 255 / top, lit.blue() * 255 / top);
+                }
+                dot.color = lit;
             } else if (base.marker == PlayfieldCanvas::Marker::Coil) {
                 dot.color = active ? kOutputOn : kDark;
             } else {
@@ -847,6 +856,7 @@ VirtualMachineWindow::VirtualMachineWindow(
     findingsTitle->setFont(bold);
     m_findings = new QListWidget(side);
     m_findings->setObjectName(QStringLiteral("findings"));
+    m_findings->setWordWrap(true);
     sideLayout->addWidget(m_details);
     auto* buttons = new QHBoxLayout;
     buttons->addWidget(m_hold);

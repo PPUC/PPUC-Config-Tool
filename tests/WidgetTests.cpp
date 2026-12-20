@@ -4980,7 +4980,31 @@ void testVirtualMachineRun()
               << " outputs on, " << linked << " linked to a cause, "
               << vm->state().bus().framesPerSecond << " frames/s, " << vm->issues().size()
               << " issues\n";
+    // PPUC_CONFIG_VM_SHOTS: a folder for a picture of each tab, as the run left it.
+    if (const QString shots = qEnvironmentVariable("PPUC_CONFIG_VM_SHOTS"); !shots.isEmpty()) {
+        vm->resize(1500, 950);
+        for (int tab = 0; tab < vm->tabs()->count(); ++tab) {
+            vm->tabs()->setCurrentIndex(tab);
+            settle();
+            vm->grab().save(shots + QStringLiteral("/virtual-machine-%1.png").arg(tab + 1));
+        }
+    }
     if (qEnvironmentVariableIsSet("PPUC_CONFIG_VM_VERBOSE")) {
+        int litLeds = 0;
+        for (const model::Component* led : window.game()->ofKind(ComponentKind::Led)) {
+            litLeds += vm->map()->isActive(vm->state(), led->id) ? 1 : 0;
+        }
+        for (const auto& [address, board] : vm->state().boards()) {
+            for (const auto& [pin, strip] : board.leds) {
+                int on = 0;
+                for (const auto& [index, colour] : strip) {
+                    on += colour.find_first_not_of('0') != std::string::npos ? 1 : 0;
+                }
+                std::cout << "  board " << address << " string on GPIO " << pin << ": "
+                          << strip.size() << " pixels, " << on << " lit\n";
+            }
+        }
+        std::cout << "  LEDs lit in the project: " << litLeds << '\n';
         for (const sim::Event& e : vm->state().journal()) {
             std::cout << "  " << e.seq << " " << e.t << " board " << e.board << " kind "
                       << static_cast<int>(e.kind) << " number " << e.number << " on " << e.on
