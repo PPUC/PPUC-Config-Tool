@@ -8,8 +8,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The Virtual Machine reads the bus frames in words, with the project's names: a setting with
   its board, device, key and unit and the acknowledgement that answers it, the coils, lamps and
   switches of output and switch frames by name with what changed, a mapping's device. The list
-  of a window says it in a column with the whole in a tooltip, and the left side decodes the
-  frame chosen. While ppuc-bus configures the boards the status line counts the acknowledged
+  of a window says it in a column with the whole in a tooltip, and the details on the right
+  decode the frame chosen, what it says first. While ppuc-bus configures the boards the status line counts the acknowledged
   settings; a configuration that fails is a finding, and Stop during it says so in the log.
 
 - The Virtual Machine's timeline keeps its folded groups and hidden kinds when a run starts or

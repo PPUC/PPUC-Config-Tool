@@ -153,7 +153,7 @@ Spuren fasst seinen Bus zusammen:
 - Frames und Bytes je Sender und Typ.
 
 Die Frames des Fensters stehen daneben, in Worten; der Tooltip hat alles. Ein Klick wählt
-einen, und die linke Seite entschlüsselt ihn unter der Zusammenfassung. `Als CSV exportieren...` und
+einen, und die Leiste rechts entschlüsselt ihn, zuerst was er sagt. `Als CSV exportieren...` und
 `Als JSON exportieren...` schreiben sie alle. `Sichtbarer Teil` nimmt, was die Zeitleiste zeigt.
 
 **Der ganze Lauf bleibt erhalten.** Zoomen und scrollen geht durch ihn hindurch:

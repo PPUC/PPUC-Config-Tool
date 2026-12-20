@@ -6552,7 +6552,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>&lt;p&gt;Choose a frame in the list or on the bus lanes: what it says is shown here, with the project&apos;s names.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Wähle einen Frame in der Liste oder auf den Bus-Spuren: Was er sagt, steht hier, mit den Namen aus dem Projekt.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Wähle einen Frame in der Liste oder auf den Bus-Spuren: Was er sagt, steht hier, mit den Namen aus dem Projekt.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Drag on the timeline&apos;s ruler to choose a window of time, or take the visible part. Its bus activity is summed up here.&lt;/p&gt;</source>

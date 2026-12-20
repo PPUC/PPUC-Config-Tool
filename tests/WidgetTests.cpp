@@ -5339,10 +5339,11 @@ void testVirtualMachineTimeTravel()
            "in words, the whole of it in the tooltip");
     Q_EMIT frames->itemClicked(frames->topLevelItem(0), 0);
     settle();
-    auto* decode = vm->findChild<QLabel*>(QStringLiteral("busFrameDecode"));
-    expect(decode && decode->text().contains(QLatin1String("Coils on:"))
-               && decode->text().contains(QLatin1String("a5 01 02 07")),
-           "a frame chosen in the list is decoded beside it");
+    expect(details->text().contains(QLatin1String("Coils on:"))
+               && details->text().indexOf(QLatin1String("Coils on:"))
+                   < details->text().indexOf(QLatin1String("From the host"))
+               && details->text().contains(QLatin1String("a5 01 02 07")),
+           "a frame chosen in the list is decoded on the right, its words first");
     auto* showBus = vm->findChild<QCheckBox*>(QStringLiteral("showBus"));
     expect(showBus && showBus->isChecked(), "the bus is shown");
     showBus->setChecked(false);
@@ -5579,6 +5580,46 @@ void testVirtualMachineRun()
     bool warmupSet = false;
     const int warmupMs = qEnvironmentVariableIntValue("PPUC_CONFIG_VM_WARMUP_MS", &warmupSet);
     waitFor([] { return false; }, warmupSet ? warmupMs : 3000);
+    // PPUC_CONFIG_VM_PAUSE: a bench test paused for 3 s steps nothing, the host's output frames
+    // change nothing; going on, it steps again.
+    if (qEnvironmentVariableIsSet("PPUC_CONFIG_VM_PAUSE")) {
+        const auto outputChanges = [&] {
+            std::size_t changes = 0;
+            std::string last;
+            for (const sim::Frame& f : vm->state().frames()) {
+                if (f.board < 0 && f.type == "output" && f.hex.size() > 14) {
+                    // The payload: not the header's sequence, not the CRC.
+                    const std::string payload = f.hex.substr(10, f.hex.size() - 14);
+                    changes += payload != last ? 1 : 0;
+                    last = payload;
+                }
+            }
+            return changes;
+        };
+        vm->findChild<QPushButton*>(QStringLiteral("pause"))->click();
+        waitFor([] { return false; }, 400);
+        const std::size_t paused = outputChanges();
+        waitFor([] { return false; }, 3000);
+        std::cout << "paused: " << outputChanges() - paused << " output changes in 3 s\n";
+        {
+            const double from = vm->state().now() - 2.5;
+            std::map<int, int> byPin;
+            for (const auto& [key, channel] : vm->state().channels()) {
+                if (key.kind == sim::ChannelKey::Kind::Led) {
+                    for (const sim::Sample& sample : channel.samples) {
+                        byPin[key.board * 100 + key.pin] += sample.t > from ? 1 : 0;
+                    }
+                }
+            }
+            for (const auto& [where, n] : byPin) {
+                std::cout << "  LED changes while paused, board/pin " << where << ": " << n << "\n";
+            }
+        }
+        expect(outputChanges() == paused, "paused, the bench test changes no output");
+        vm->findChild<QPushButton*>(QStringLiteral("pause"))->click();
+        waitFor([] { return false; }, 1500);
+        expect(outputChanges() > paused, "going on, it steps again");
+    }
     std::vector<int> numbers;
     for (const QString& n : qEnvironmentVariable("PPUC_CONFIG_VM_SWITCHES").split(QLatin1Char(','), Qt::SkipEmptyParts)) {
         numbers.push_back(n.toInt());

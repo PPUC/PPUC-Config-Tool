@@ -144,7 +144,7 @@ up its bus:
 - frames and bytes by sender and type.
 
 The frames of the window are listed beside it, in words; the tooltip has the whole of it. A
-click on one chooses it, and the left side decodes it below the summary. `Export CSV...` and
+click on one chooses it, and the panel on the right decodes it, what it says first. `Export CSV...` and
 `Export JSON...` write them all. `Visible Part` takes what the timeline shows.
 
 **The whole run is kept.** Zoom and scroll through it:

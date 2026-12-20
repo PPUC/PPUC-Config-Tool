@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -26,6 +27,7 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <set>
 #include <string>
 
 #include "BoardsWindow.h"
@@ -526,6 +528,53 @@ void testVirtualMachineBench()
            "stopped, the recording stays");
     vm->setTimeCursor(vm->state().now() / 2);
     expect(vm->timeCursor().has_value(), "and the views can go back in it");
+
+    // The lamp test: Pause keeps the lamp lit that is lit, Go On steps to the next.
+    vm->setTimeCursor(std::nullopt);
+    vm->benchTestBox()->setCurrentIndex(vm->benchTestBox()->findData(QStringLiteral("lamps")));
+    vm->start();
+    expect(waitFor([&] { return vm->benchReady(); }, 30000), "the lamp test's bench");
+    auto* pause = vm->findChild<QPushButton*>(QStringLiteral("pause"));
+    expect(pause && pause->isVisible() && pause->text() == QLatin1String("Pause"),
+           "the lamp test can pause");
+    // The lamps' changes so far: LEDs and lamp outputs.
+    const auto lampChanges = [&] {
+        std::size_t n = 0;
+        for (const auto& [key, channel] : vm->state().channels()) {
+            n += key.kind == sim::ChannelKey::Kind::Led
+                    || (key.kind == sim::ChannelKey::Kind::Output && channel.role == "lamp")
+                ? channel.samples.size()
+                : 0;
+        }
+        return n;
+    };
+    const std::size_t started = lampChanges();
+    expect(waitFor([&] { return lampChanges() > started; }, 3000), "the lamp test steps");
+    pause->click();
+    expect(vm->paused() && pause->isChecked() && pause->text() == QLatin1String("Go On"),
+           "Pause: the button says how to go on");
+    waitFor([&] { return false; }, 400);
+    const std::size_t paused = lampChanges();
+    waitFor([&] { return false; }, 2000);
+    expect(lampChanges() == paused, "paused, the lamp test steps no further");
+    bool lit = false;
+    for (const model::Component* led : vm->game()->ofKind(model::ComponentKind::Led)) {
+        lit = lit || vm->active(led->id);
+    }
+    for (const model::Component* o : vm->game()->ofKind(model::ComponentKind::Output)) {
+        lit = lit || (model::textField(o->fields, "type") == "lamp" && vm->active(o->id));
+    }
+    expect(lit, "and the lamp it was at stays lit");
+    pause->click();
+    expect(!vm->paused() && pause->text() == QLatin1String("Pause"), "Go On: Pause again");
+    // With one lamp number the next step is the same lamp, off and on in one output frame.
+    std::set<int> numbers;
+    for (const bus::BenchDevice& lamp : vm->bench().lamps) {
+        numbers.insert(lamp.number);
+    }
+    expect(numbers.size() < 2 || waitFor([&] { return lampChanges() > paused; }, 2000),
+           "it steps on");
+    vm->stop();
     vm->close();
 }
 

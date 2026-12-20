@@ -414,6 +414,15 @@ public:
                     const std::string colour = m_window->ledColour(item.componentId);
                     shown = colour.empty() ? std::string("on") : colour;
                 }
+                // How often it changed, too: a coil's pulse can begin and end between two
+                // looks.
+                if (const sim::LiveMap* map = m_window->map(); map && !m_window->timeCursor()) {
+                    if (const auto key = map->channelOf(item.componentId)) {
+                        if (const sim::Channel* channel = m_window->state().channel(*key)) {
+                            shown += "#" + std::to_string(channel->samples.size());
+                        }
+                    }
+                }
                 const auto before = m_shown.find(item.componentId);
                 if (before != m_shown.end() && before->second != shown) {
                     m_changed[item.componentId] = now;
@@ -2106,28 +2115,6 @@ public:
         showBusWindow();
     }
 
-    // The chosen frame in words, beside the window's frames.
-    void showFrame()
-    {
-        const std::optional<std::size_t> index = m_window->selectedFrameIndex();
-        if (!index) {
-            m_busDecode->setText(VirtualMachineWindow::tr(
-                "<p>Choose a frame in the list or on the bus lanes: what it says is shown "
-                "here, with the project's names.</p>"));
-            return;
-        }
-        const sim::FrameText said = m_window->frameText(*index);
-        QString text;
-        for (std::size_t i = 0; i < said.lines.size(); ++i) {
-            const QString line = fromUtf8(said.lines[i]).toHtmlEscaped();
-            text += i == 1 ? QStringLiteral("<p><b>%1</b></p>").arg(line)
-                           : QStringLiteral("<p>%1</p>").arg(line);
-        }
-        const sim::Frame& f = m_window->state().frames()[*index];
-        text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f.hex));
-        m_busDecode->setText(text);
-    }
-
     // The bus in the chosen window of time: what it carried, how full it was, the chain and
     // cycle times, what went wrong; and the frames themselves.
     void showBusWindow()
@@ -2218,7 +2205,6 @@ public:
             items.push_back(item);
         }
         m_busFrames->addTopLevelItems(items);
-        showFrame();
         m_busNote->setText(last - first > shown
                 ? T::tr("The first %1 of %2 frames; the export has them all.")
                       .arg(shown)
@@ -2320,21 +2306,11 @@ private:
         m_busFrames->setUniformRowHeights(true);
         m_busFrames->setHeaderLabels({ T::tr("Start (s)"), T::tr("µs"), T::tr("Sender"),
             T::tr("Type"), T::tr("Bytes"), T::tr("CRC"), T::tr("What it says"), T::tr("Bytes") });
-        m_busDecode = new QLabel(panel);
-        m_busDecode->setObjectName(QStringLiteral("busFrameDecode"));
-        m_busDecode->setTextFormat(Qt::RichText);
-        m_busDecode->setWordWrap(true);
-        m_busDecode->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        m_busDecode->setAlignment(Qt::AlignTop | Qt::AlignLeft);
         auto* split = new QSplitter(Qt::Horizontal, panel);
-        auto* left = new QSplitter(Qt::Vertical, split);
-        for (QLabel* label : { m_busSummary, m_busDecode }) {
-            auto* scroll = new QScrollArea(left);
-            scroll->setWidgetResizable(true);
-            scroll->setWidget(label);
-            left->addWidget(scroll);
-        }
-        split->addWidget(left);
+        auto* scroll = new QScrollArea(split);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(m_busSummary);
+        split->addWidget(scroll);
         split->addWidget(m_busFrames);
         split->setStretchFactor(1, 2);
         layout->addWidget(split, 1);
@@ -2390,7 +2366,6 @@ private:
     QTreeWidget* m_table = nullptr;
     uint64_t m_last = 0;
     QLabel* m_busSummary = nullptr;
-    QLabel* m_busDecode = nullptr;
     QLabel* m_busNote = nullptr;
     QTreeWidget* m_busFrames = nullptr;
     QPushButton* m_clearWindow = nullptr;
@@ -2979,7 +2954,6 @@ void VirtualMachineWindow::selectFrame(double start, int board)
     m_playfield->update();
     m_wiring->update();
     m_timeline->canvas()->update();
-    m_timeline->showFrame();
     updateDetails();
 }
 
@@ -3179,6 +3153,18 @@ void VirtualMachineWindow::updateDetails()
     m_open->setEnabled(component != nullptr);
     if (const sim::Frame* f = component ? nullptr : selectedFrame()) {
         QString text = tr("<p><b>Frame: %1</b></p>").arg(fromUtf8(f->type).toHtmlEscaped());
+        // What it says first, in words with the project's names; then where it was.
+        if (const std::optional<std::size_t> index = selectedFrameIndex()) {
+            const sim::FrameText said = frameText(*index);
+            for (std::size_t i = 1; i < said.lines.size(); ++i) {
+                if (said.lines[i].rfind("Switch token", 0) == 0) {
+                    continue;
+                }
+                const QString line = fromUtf8(said.lines[i]).toHtmlEscaped();
+                text += i == 1 ? QStringLiteral("<p><b>%1</b></p>").arg(line)
+                               : QStringLiteral("<p>%1</p>").arg(line);
+            }
+        }
         text += tr("<p>From %1 at %2 s, %3 µs on the wire, %4 bytes.</p>")
                     .arg(frameSender(f->board, m_host).toHtmlEscaped())
                     .arg(f->start, 0, 'f', 6)
@@ -3196,14 +3182,6 @@ void VirtualMachineWindow::updateDetails()
                         .arg(f->sequence)
                         .arg(f->epoch)
                         .arg(f->flags);
-        }
-        if (const std::optional<std::size_t> index = selectedFrameIndex()) {
-            const sim::FrameText said = frameText(*index);
-            for (std::size_t i = 1; i < said.lines.size(); ++i) {
-                if (!(f->sequence >= 0 && said.lines[i].rfind("Switch token", 0) == 0)) {
-                    text += QStringLiteral("<p>%1</p>").arg(fromUtf8(said.lines[i]).toHtmlEscaped());
-                }
-            }
         }
         text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f->hex));
         m_details->setText(text);
