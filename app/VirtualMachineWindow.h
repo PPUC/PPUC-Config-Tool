@@ -1,0 +1,117 @@
+#pragma once
+
+#include <QWidget>
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "model/Game.h"
+#include "sim/MachineState.h"
+#include "validate/Validation.h"
+
+class QComboBox;
+class QLabel;
+class QListWidget;
+class QPlainTextEdit;
+class QPushButton;
+class QTabWidget;
+
+namespace ppucconfig::app {
+
+class SimulatorSession;
+class LivePlayfield;
+class LiveWiring;
+class LiveTimeline;
+
+// The machine running on io-boards' board simulator, without a cabinet: the game (a ROM, a Lua
+// game, or a bench test) on ppuc-pinmame, its boards simulated with their real firmware. Three
+// views of the same run, as tabs: the playfield with what is lit, closed and firing; the wiring
+// diagram with the same, wire by wire; and a timeline of what followed from what. A selection is
+// one component in all three. A switch is pressed by clicking it (held with Shift or the context
+// menu). What the run finds goes to the Issues list.
+class VirtualMachineWindow : public QWidget {
+    Q_OBJECT
+
+public:
+    // `exportVariant` writes a variant's game folder for ppuc-pinmame and returns it, or nothing
+    // with what went wrong.
+    using ExportVariant
+        = std::function<std::optional<QString>(const std::string& variantId, QString* error)>;
+
+    VirtualMachineWindow(std::function<const model::Game*()> game, ExportVariant exportVariant,
+        QWidget* parent = nullptr);
+    ~VirtualMachineWindow() override;
+
+    // The project changed: the variants, the pictures, the wiring.
+    void refresh();
+    void start();
+    void stop();
+    [[nodiscard]] bool running() const;
+    // What the run found so far, for the Issues list.
+    [[nodiscard]] const std::vector<validate::Issue>& issues() const { return m_issues; }
+
+    // The one selection of all three views: a component, and the event chosen in the timeline.
+    void select(const std::string& componentId, uint64_t seq = 0);
+    [[nodiscard]] const std::string& selected() const { return m_selected; }
+    [[nodiscard]] uint64_t selectedEvent() const { return m_selectedEvent; }
+    // A click on a switch: closed for a moment, or held until clicked again.
+    void press(const std::string& componentId, bool hold);
+
+    [[nodiscard]] const model::Game* game() const { return m_game(); }
+    [[nodiscard]] const sim::LiveMap* map() const { return m_map.get(); }
+    [[nodiscard]] const sim::MachineState& state() const;
+    [[nodiscard]] SimulatorSession* session() const { return m_session; }
+    [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
+    [[nodiscard]] QComboBox* modeBox() const { return m_mode; }
+    [[nodiscard]] QComboBox* variantBox() const { return m_variant; }
+
+    // The mode: a bench test of the machine, a Lua game, or the original ROM.
+    enum class Mode { Bench, Lua, Rom };
+
+Q_SIGNALS:
+    void openRequested(const std::string& id);
+    void issuesChanged();
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private:
+    void fillVariants();
+    void stateChanged();
+    void updateDetails();
+    void updateControls();
+
+    std::function<const model::Game*()> m_game;
+    ExportVariant m_export;
+    std::unique_ptr<sim::LiveMap> m_map;
+    SimulatorSession* m_session = nullptr;
+    std::vector<validate::Issue> m_issues;
+    std::string m_selected;
+    uint64_t m_selectedEvent = 0;
+    // Switches held by the user, by number.
+    std::vector<int> m_held;
+    // The coin door's switch: closed as soon as a board serves it, as in a cabinet, where the
+    // boards' high power needs it (a bench test of coils too). Open it with Hold.
+    int m_doorSwitch = 0;
+    bool m_doorClosed = false;
+
+    QComboBox* m_mode = nullptr;
+    QComboBox* m_variant = nullptr;
+    QComboBox* m_benchTest = nullptr;
+    QPushButton* m_startStop = nullptr;
+    QLabel* m_status = nullptr;
+    QTabWidget* m_tabs = nullptr;
+    LivePlayfield* m_playfield = nullptr;
+    LiveWiring* m_wiring = nullptr;
+    LiveTimeline* m_timeline = nullptr;
+    QLabel* m_details = nullptr;
+    QPushButton* m_hold = nullptr;
+    QPushButton* m_open = nullptr;
+    QListWidget* m_findings = nullptr;
+    QPlainTextEdit* m_log = nullptr;
+};
+
+} // namespace ppucconfig::app

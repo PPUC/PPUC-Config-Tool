@@ -183,6 +183,13 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   run), unknown `ppuc.*` functions and handlers, literal device numbers the game lacks. ppuc's
   Lua API is a table in `core/model/LuaApi.cpp`; a test compares its names with ppuc's
   registrations.
+- The Virtual Machine (`app/VirtualMachineWindow`, `Run -> Virtual Machine...`, 2026-12-20):
+  the machine on io-boards' board simulator with ppuc-pinmame on it, bench test, Lua game or ROM;
+  three tabs of one state (`core/sim/MachineState`): playfield, wiring diagram, timeline of
+  cause and effect. Run findings in Issues. Checked end to end with Dirty Harry (bench coil
+  test fires coils, a Lua game and the ROM drive the LEDs at about 92 to 113 frames a second);
+  the widget test `testVirtualMachineRun` repeats that where the programs are given
+  (`PPUC_CONFIG_VM_*`), CI skips it.
 
 ## Interim, to be replaced
 
@@ -196,6 +203,16 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   it does.
 - **Assets** of a zipped game folder below a folder of the zip are unpacked into memory when
   saved; copying them as they are needs the entry renamed in miniz.
+- **Virtual Machine: cause and effect through the game is a guess.** An output that goes on
+  within 250 ms of a switch is shown as probably caused by it; the simulator does not see the
+  game. A bench test's coil can be linked to a switch pressed just before. Fast switches and
+  pulse ends are exact (the board's wiring and the simulator's order).
+- **Virtual Machine: no balls.** The trough's switches start open, so a ROM or Lua game cannot
+  start a game by itself; slingshots and jets fire only in a game, as in the machine. Holding
+  the trough switches gives it balls.
+- **Virtual Machine needs a ppuc-pinmame with libppuc 538bfdf or later** (the simulator's
+  transport); until ppuc's `LIBPPUC_SHA` is bumped, only one built against a local libppuc has
+  it.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 

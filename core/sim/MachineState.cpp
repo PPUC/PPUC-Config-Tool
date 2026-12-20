@@ -1,0 +1,549 @@
+#include "sim/MachineState.h"
+
+#include <algorithm>
+
+#include "io/Json.h"
+#include "text/Message.h"
+
+namespace ppucconfig::sim {
+
+namespace {
+
+using value::Value;
+
+std::string text(const Value& object, std::string_view key)
+{
+    const Value* v = object.find(key);
+    return v && v->isScalar() ? v->text() : std::string();
+}
+
+int64_t integer(const Value& object, std::string_view key, int64_t fallback = -1)
+{
+    const Value* v = object.find(key);
+    if (!v) {
+        return fallback;
+    }
+    if (const std::optional<int64_t> i = v->toInteger()) {
+        return *i;
+    }
+    return fallback;
+}
+
+double number(const Value& object, std::string_view key)
+{
+    const Value* v = object.find(key);
+    return v ? v->toDouble().value_or(0) : 0;
+}
+
+bool flag(const Value& object, std::string_view key)
+{
+    const Value* v = object.find(key);
+    return v && v->toBool().value_or(false);
+}
+
+// How long after a switch closed an output that goes on is still taken to have followed from
+// it: a board's fast switch fires within a millisecond, a game answers within a few frames.
+constexpr double kFastSwitchWindow = 0.05;
+constexpr double kGameWindow = 0.25;
+
+} // namespace
+
+void MachineState::clear()
+{
+    *this = MachineState();
+}
+
+const Event* MachineState::event(uint64_t seq) const
+{
+    // The journal is in seq order.
+    const auto it = std::lower_bound(m_journal.begin(), m_journal.end(), seq,
+        [](const Event& e, uint64_t s) { return e.seq < s; });
+    return it != m_journal.end() && it->seq == seq ? &*it : nullptr;
+}
+
+bool MachineState::outputOn(int board, int pin) const
+{
+    const auto b = m_boards.find(board);
+    if (b == m_boards.end()) {
+        return false;
+    }
+    const auto level = b->second.levels.find(pin);
+    return level != b->second.levels.end() && level->second.first > 0;
+}
+
+std::vector<const Event*> MachineState::effectsOf(uint64_t seq) const
+{
+    std::set<uint64_t> causes { seq };
+    std::vector<const Event*> effects;
+    for (const Event& e : m_journal) {
+        if (e.seq <= seq || e.cause == 0) {
+            continue;
+        }
+        if (causes.count(e.cause)) {
+            causes.insert(e.seq);
+            effects.push_back(&e);
+        }
+    }
+    return effects;
+}
+
+void MachineState::link(Event& event) const
+{
+    if (event.kind != Event::Kind::Output && event.kind != Event::Kind::Lamp) {
+        return;
+    }
+    if (!event.on) {
+        // Off: it followed from going on.
+        for (auto it = m_journal.rbegin(); it != m_journal.rend(); ++it) {
+            if (it->kind == event.kind && it->board == event.board && it->pin == event.pin
+                && it->number == event.number && it->on) {
+                event.cause = it->seq;
+                event.origin = Event::Origin::Board;
+                break;
+            }
+        }
+        return;
+    }
+    // On: fired by its own board for a fast switch that just closed?
+    const auto board = m_boards.find(event.board);
+    if (board != m_boards.end() && event.kind == Event::Kind::Output) {
+        for (const WiredOutput& output : board->second.outputs) {
+            if (output.pin != event.pin || output.fastSwitch == 0) {
+                continue;
+            }
+            for (auto it = m_journal.rbegin(); it != m_journal.rend(); ++it) {
+                if (event.t - it->t > kFastSwitchWindow) {
+                    break;
+                }
+                if (it->kind == Event::Kind::Switch && it->on && it->number == output.fastSwitch) {
+                    event.cause = it->seq;
+                    event.origin = Event::Origin::Board;
+                    return;
+                }
+            }
+        }
+    }
+    // Else the game: the last switch that closed shortly before. A guess, which the views say.
+    for (auto it = m_journal.rbegin(); it != m_journal.rend(); ++it) {
+        if (event.t - it->t > kGameWindow) {
+            break;
+        }
+        if (it->kind == Event::Kind::Switch && it->on) {
+            event.cause = it->seq;
+            event.origin = Event::Origin::Game;
+            return;
+        }
+    }
+}
+
+void MachineState::record(Event event)
+{
+    link(event);
+    m_journal.push_back(std::move(event));
+    while (m_journal.size() > kJournalSize) {
+        m_journal.pop_front();
+    }
+}
+
+bool MachineState::apply(std::string_view line)
+{
+    if (line.empty() || line.front() != '{') {
+        return false;
+    }
+    const io::YamlParseResult parsed = io::parseJson(std::string(line));
+    if (!parsed.error.empty() || !parsed.document.isMap()) {
+        return false;
+    }
+    const Value& o = parsed.document;
+    const std::string ev = text(o, "ev");
+    Event e;
+    e.seq = static_cast<uint64_t>(integer(o, "seq", 0));
+    e.t = number(o, "t");
+    e.board = static_cast<int>(integer(o, "board"));
+    m_now = std::max(m_now, e.t);
+    Board* board = nullptr;
+    if (e.board >= 0) {
+        board = &m_boards[e.board];
+        board->address = e.board;
+    }
+
+    if (ev == "switch") {
+        e.kind = Event::Kind::Switch;
+        e.number = static_cast<int>(integer(o, "number"));
+        e.pin = static_cast<int>(integer(o, "pin"));
+        e.position = static_cast<int>(integer(o, "position"));
+        e.on = flag(o, "closed");
+        if (e.on) {
+            m_closed.insert(e.number);
+        } else {
+            m_closed.erase(e.number);
+        }
+        auto mark = [&](std::set<int>& closed, int at) {
+            if (e.on) {
+                closed.insert(at);
+            } else {
+                closed.erase(at);
+            }
+        };
+        if (board && e.pin >= 0) {
+            mark(board->closedPins, e.pin);
+        }
+        if (board && e.position >= 0) {
+            mark(board->closedPositions, e.position);
+        }
+        record(std::move(e));
+        return true;
+    }
+    if (ev == "pin") {
+        if (!board) {
+            return false;
+        }
+        e.kind = Event::Kind::Output;
+        e.pin = static_cast<int>(integer(o, "pin"));
+        e.value = static_cast<uint32_t>(integer(o, "value", 0));
+        e.range = static_cast<uint32_t>(std::max<int64_t>(1, integer(o, "range", 1)));
+        e.role = text(o, "role");
+        e.number = static_cast<int>(integer(o, "number"));
+        e.onMs = integer(o, "onMs");
+        e.on = e.value > 0;
+        const bool wasOn = outputOn(e.board, e.pin);
+        board->levels[e.pin] = { e.value, e.range };
+        // A change of brightness is state, not news: the journal keeps on and off.
+        if (wasOn != e.on) {
+            record(std::move(e));
+        }
+        return true;
+    }
+    if (ev == "lamp") {
+        e.kind = Event::Kind::Lamp;
+        e.number = static_cast<int>(integer(o, "number"));
+        e.on = flag(o, "on");
+        record(std::move(e));
+        return true;
+    }
+    if (ev == "leds") {
+        if (!board) {
+            return false;
+        }
+        auto& strip = board->leds[static_cast<int>(integer(o, "pin"))];
+        if (const Value* pixels = o.find("pixels"); pixels && pixels->isMap()) {
+            for (const auto& member : pixels->members()) {
+                strip[std::atoi(member.first.c_str())] = member.second.text();
+            }
+        }
+        return true;
+    }
+    if (ev == "wiring") {
+        if (!board) {
+            return false;
+        }
+        board->switches.clear();
+        board->outputs.clear();
+        if (const Value* switches = o.find("switches"); switches && switches->isList()) {
+            for (const Value& s : switches->items()) {
+                board->switches.push_back(static_cast<int>(s.toInteger().value_or(-1)));
+            }
+        }
+        if (const Value* outputs = o.find("outputs"); outputs && outputs->isList()) {
+            for (const Value& out : outputs->items()) {
+                board->outputs.push_back({ static_cast<int>(integer(out, "pin")),
+                    static_cast<int>(integer(out, "number")), text(out, "role"),
+                    static_cast<int>(integer(out, "maxPulseTime", 0)),
+                    static_cast<int>(integer(out, "fastSwitch", 0)) });
+            }
+        }
+        return true;
+    }
+    if (ev == "board") {
+        if (!board) {
+            return false;
+        }
+        board->type = text(o, "type");
+        board->pio = text(o, "pio");
+        board->diodes = !o.find("diodes") || flag(o, "diodes");
+        return true;
+    }
+    if (ev == "boardState") {
+        if (!board) {
+            return false;
+        }
+        if (!text(o, "type").empty()) {
+            board->type = text(o, "type");
+        }
+        board->state = text(o, "state");
+        if (board->state != "running") {
+            board->levels.clear();
+        }
+        e.kind = Event::Kind::Board;
+        e.what = board->state;
+        record(std::move(e));
+        return true;
+    }
+    if (ev == "finding") {
+        e.kind = Event::Kind::Finding;
+        e.what = text(o, "kind");
+        e.pin = static_cast<int>(integer(o, "pin"));
+        e.number = static_cast<int>(integer(o, "number"));
+        const bool known = std::any_of(m_findings.begin(), m_findings.end(), [&](const Event& f) {
+            return f.what == e.what && f.board == e.board && f.pin == e.pin && f.number == e.number;
+        });
+        if (!known) {
+            m_findings.push_back(e);
+        }
+        record(std::move(e));
+        return true;
+    }
+    if (ev == "bus") {
+        m_bus.framesPerSecond = number(o, "outputFramesPerSec");
+        m_bus.wireLoad = number(o, "wireLoad");
+        m_bus.chainUs = number(o, "chainUs");
+        m_bus.collisions = static_cast<int>(integer(o, "collisions", 0));
+        return true;
+    }
+    if (ev == "host") {
+        m_bus.host = flag(o, "connected");
+        e.kind = Event::Kind::Host;
+        e.on = m_bus.host;
+        record(std::move(e));
+        return true;
+    }
+    return false;
+}
+
+// --- LiveMap
+
+LiveMap::LiveMap(const model::Game& game)
+{
+    using model::ComponentKind;
+    std::map<std::string, int> boardNumbers;
+    for (const model::Component* board : game.ofKind(ComponentKind::Board)) {
+        const int number = static_cast<int>(model::intField(board->fields, "number", -1));
+        boardNumbers[board->id] = number;
+        m_boards[number] = board->id;
+        m_kinds[board->id] = ComponentKind::Board;
+    }
+    auto boardOf = [&](const model::Component& component) {
+        const auto it = boardNumbers.find(model::textField(component.fields, "board"));
+        return it == boardNumbers.end() ? -1 : it->second;
+    };
+    std::map<std::string, std::pair<int, int>> strings;
+    for (const model::Component* string : game.ofKind(ComponentKind::LedString)) {
+        strings[string->id]
+            = { boardOf(*string), static_cast<int>(model::intField(string->fields, "port", -1)) };
+    }
+    for (const model::Component& component : game.components()) {
+        if (component.kind == ComponentKind::Led) {
+            const auto it = strings.find(model::textField(component.fields, "string"));
+            if (it != strings.end()) {
+                m_leds[component.id] = { it->second.first, it->second.second,
+                    static_cast<int>(model::intField(component.fields, "ledNumber", -1)) };
+                m_kinds[component.id] = component.kind;
+            }
+            continue;
+        }
+        if (!game.isActive(component)) {
+            continue;
+        }
+        const int number = static_cast<int>(model::intField(component.fields, "number", -1));
+        switch (component.kind) {
+        case ComponentKind::Switch:
+        case ComponentKind::MatrixSwitch:
+            m_switches[number].push_back(component.id);
+            m_switchNumbers[component.id] = number;
+            m_kinds[component.id] = component.kind;
+            if (component.kind == ComponentKind::Switch) {
+                m_pins[component.id] = { boardOf(component),
+                    static_cast<int>(model::intField(component.fields, "port", -1)) };
+            }
+            break;
+        case ComponentKind::Output: {
+            const int board = boardOf(component);
+            const int pin = static_cast<int>(model::intField(component.fields, "port", -1));
+            m_outputs[{ board, pin }] = component.id;
+            m_pins[component.id] = { board, pin };
+            m_kinds[component.id] = component.kind;
+            break;
+        }
+        default:
+            break;
+        }
+    }
+}
+
+std::vector<std::string> LiveMap::switchComponents(int number) const
+{
+    const auto it = m_switches.find(number);
+    return it == m_switches.end() ? std::vector<std::string>() : it->second;
+}
+
+std::string LiveMap::outputComponent(int board, int pin) const
+{
+    const auto it = m_outputs.find({ board, pin });
+    return it == m_outputs.end() ? std::string() : it->second;
+}
+
+std::string LiveMap::boardComponent(int board) const
+{
+    const auto it = m_boards.find(board);
+    return it == m_boards.end() ? std::string() : it->second;
+}
+
+std::vector<std::string> LiveMap::componentsOf(const Event& event) const
+{
+    switch (event.kind) {
+    case Event::Kind::Switch:
+        return switchComponents(event.number);
+    case Event::Kind::Output:
+        if (std::string id = outputComponent(event.board, event.pin); !id.empty()) {
+            return { id };
+        }
+        return { };
+    case Event::Kind::Board:
+    case Event::Kind::Finding:
+        if (event.kind == Event::Kind::Finding && event.number >= 0 && event.pin < 0) {
+            return switchComponents(event.number);
+        }
+        if (event.kind == Event::Kind::Finding && event.pin >= 0) {
+            if (std::string id = outputComponent(event.board, event.pin); !id.empty()) {
+                return { id };
+            }
+        }
+        if (std::string id = boardComponent(event.board); !id.empty()) {
+            return { id };
+        }
+        return { };
+    default:
+        return { };
+    }
+}
+
+int LiveMap::switchNumber(const std::string& componentId) const
+{
+    const auto it = m_switchNumbers.find(componentId);
+    return it == m_switchNumbers.end() ? -1 : it->second;
+}
+
+std::pair<int, int> LiveMap::boardPin(const std::string& componentId) const
+{
+    const auto it = m_pins.find(componentId);
+    return it == m_pins.end() ? std::make_pair(-1, -1) : it->second;
+}
+
+bool LiveMap::isActive(const MachineState& state, const std::string& componentId) const
+{
+    const auto kind = m_kinds.find(componentId);
+    if (kind == m_kinds.end()) {
+        return false;
+    }
+    switch (kind->second) {
+    case model::ComponentKind::Switch:
+    case model::ComponentKind::MatrixSwitch:
+        return state.closedSwitches().count(switchNumber(componentId)) > 0;
+    case model::ComponentKind::Output: {
+        const auto [board, pin] = boardPin(componentId);
+        return state.outputOn(board, pin);
+    }
+    case model::ComponentKind::Led:
+        return !ledColor(state, componentId).empty();
+    default:
+        return false;
+    }
+}
+
+std::string LiveMap::ledColor(const MachineState& state, const std::string& componentId) const
+{
+    const auto led = m_leds.find(componentId);
+    if (led == m_leds.end()) {
+        return { };
+    }
+    const auto board = state.boards().find(led->second.board);
+    if (board == state.boards().end()) {
+        return { };
+    }
+    const auto strip = board->second.leds.find(led->second.pin);
+    if (strip == board->second.leds.end()) {
+        return { };
+    }
+    const auto pixel = strip->second.find(led->second.index);
+    if (pixel == strip->second.end() || pixel->second.find_first_not_of('0') == std::string::npos) {
+        return { };
+    }
+    // rrggbb, or wwrrggbb with white: the colour without the white.
+    return pixel->second.size() > 6 ? pixel->second.substr(pixel->second.size() - 6)
+                                    : pixel->second;
+}
+
+std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap& map)
+{
+    std::vector<validate::Issue> issues;
+    auto add = [&](std::string componentId, text::Message message) {
+        issues.push_back({ validate::Severity::Warning, std::move(componentId), { },
+            text::render(message), 0, std::move(message) });
+    };
+    auto first = [](const std::vector<std::string>& ids) {
+        return ids.empty() ? std::string() : ids.front();
+    };
+    for (const Event& f : state.findings()) {
+        const std::string id = first(map.componentsOf(f));
+        if (f.what == "switchNotWired") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: switch %1 was pressed, "
+                                  "but no board serves it"),
+                    std::to_string(f.number)));
+        } else if (f.what == "outputStaysOn") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: output %1 on board %2 stayed "
+                                  "on at full power for more than a second: "
+                                  "nothing bounds it (maxPulseTime), or the game "
+                                  "held it"),
+                    std::to_string(f.number), std::to_string(f.board)));
+        } else if (f.what == "configRefused") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: board %1 refused a setting "
+                                  "it cannot do"),
+                    std::to_string(f.board)));
+        } else if (f.what == "boardError") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: board %1 raised an error: it "
+                                  "could not set up what it was configured with"),
+                    std::to_string(f.board)));
+        } else if (f.what == "uartOverflow") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: board %1 lost bytes on the "
+                                  "bus"),
+                    std::to_string(f.board)));
+        } else if (f.what == "boardCrashed") {
+            add(id,
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: the firmware of board %1 "
+                                  "crashed"),
+                    std::to_string(f.board)));
+        }
+    }
+    // A fast switch fires its coil on the coil's board, without the host: the switch has to be
+    // an input of that same board.
+    for (const auto& [address, board] : state.boards()) {
+        for (const WiredOutput& output : board.outputs) {
+            if (output.fastSwitch == 0
+                || std::find(board.switches.begin(), board.switches.end(), output.fastSwitch)
+                    != board.switches.end()) {
+                continue;
+            }
+            add(map.outputComponent(address, output.pin),
+                text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "Virtual machine: output %1 on board %2 has fast "
+                                  "switch %3, which is not an input of that board: "
+                                  "it never fires"),
+                    std::to_string(output.number), std::to_string(address),
+                    std::to_string(output.fastSwitch)));
+        }
+    }
+    return issues;
+}
+
+} // namespace ppucconfig::sim

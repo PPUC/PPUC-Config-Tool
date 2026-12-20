@@ -11,6 +11,7 @@ void runEditTests();
 void runLuaTests();
 void runArchiveTests();
 void runWiringTests();
+void runSimulatorTests();
 void runWizardTests();
 void runTextTests();
 void runVariantTests();
@@ -99,6 +100,7 @@ int main()
     runLuaTests();
     runArchiveTests();
     runWiringTests();
+    runSimulatorTests();
     runWizardTests();
     runTextTests();
     runVariantTests();

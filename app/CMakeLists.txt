@@ -39,6 +39,8 @@ add_library(ppuc_config_widgets STATIC
     Run.cpp
     Run.h
     SettingsDialog.cpp
+    SimulatorSession.cpp
+    SimulatorSession.h
     SettingsDialog.h
     SlideEditor.cpp
     SlideEditor.h
@@ -51,6 +53,8 @@ add_library(ppuc_config_widgets STATIC
     TableEditor.h
     Translations.cpp
     Translations.h
+    VirtualMachineWindow.cpp
+    VirtualMachineWindow.h
     WheelGuard.cpp
     WiringDiagramWindow.cpp
     WiringDiagramWindow.h

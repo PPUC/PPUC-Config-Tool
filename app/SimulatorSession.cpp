@@ -1,0 +1,210 @@
+#include "SimulatorSession.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QLocalSocket>
+#include <QTemporaryDir>
+#include <QTimer>
+
+namespace ppucconfig::app {
+
+SimulatorSession::SimulatorSession(QObject* parent)
+    : QObject(parent)
+{
+    m_connectTimer = new QTimer(this);
+    m_connectTimer->setInterval(100);
+    connect(m_connectTimer, &QTimer::timeout, this, &SimulatorSession::connectState);
+    // The views are drawn at most about 30 times a second, however fast the events come.
+    m_notifyTimer = new QTimer(this);
+    m_notifyTimer->setInterval(33);
+    connect(m_notifyTimer, &QTimer::timeout, this, [this] {
+        if (m_dirty) {
+            m_dirty = false;
+            Q_EMIT stateChanged();
+        }
+    });
+}
+
+SimulatorSession::~SimulatorSession()
+{
+    stop();
+}
+
+bool SimulatorSession::running() const
+{
+    return m_simulator && m_simulator->state() != QProcess::NotRunning;
+}
+
+bool SimulatorSession::start(const QString& simulator, const QString& gameFolder,
+    const QString& ppucPinmame, const QStringList& ppucArguments, QString* error)
+{
+    stop();
+    const QString config = QDir(gameFolder).filePath(QStringLiteral("io-boards.yaml"));
+    if (!QFileInfo(simulator).isExecutable()) {
+        *error = tr("The board simulator (ppuc-io-sim) was not found.");
+        return false;
+    }
+    if (!QFileInfo::exists(config)) {
+        *error = tr("The game folder has no io-boards.yaml.");
+        return false;
+    }
+    // A socket's path is short on every system: a folder of its own under the temporary one.
+    m_dir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/ppuc-vm-XXXXXX"));
+    if (!m_dir->isValid()) {
+        *error = tr("No temporary folder for the simulator's socket.");
+        return false;
+    }
+    m_socket = m_dir->filePath(QStringLiteral("bus.sock"));
+    m_state.clear();
+    m_ppuc = ppucPinmame;
+    m_ppucArguments = ppucArguments;
+    m_stopping = false;
+    m_connectTries = 0;
+
+    m_simulator = new QProcess(this);
+    m_simulator->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_simulator, &QProcess::readyRead, this,
+        [this] { readProcess(m_simulator, QStringLiteral("ppuc-io-sim: ")); });
+    connect(m_simulator, &QProcess::finished, this, [this](int code) {
+        if (!m_stopping) {
+            Q_EMIT finished(tr("The board simulator ended (%1).").arg(code));
+            stop();
+        }
+    });
+    m_simulator->start(
+        simulator, { QStringLiteral("--config"), config, QStringLiteral("--socket"), m_socket });
+    if (!m_simulator->waitForStarted(3000)) {
+        *error = tr("The board simulator did not start: %1").arg(m_simulator->errorString());
+        stop();
+        return false;
+    }
+    m_connectTimer->start();
+    m_notifyTimer->start();
+    return true;
+}
+
+void SimulatorSession::connectState()
+{
+    if (!QFileInfo::exists(m_socket + QStringLiteral(".state"))) {
+        if (++m_connectTries > 50) {
+            m_connectTimer->stop();
+            Q_EMIT finished(tr("The board simulator did not open its state socket."));
+            stop();
+        }
+        return;
+    }
+    m_connectTimer->stop();
+    m_stateSocket = new QLocalSocket(this);
+    connect(m_stateSocket, &QLocalSocket::readyRead, this, &SimulatorSession::readState);
+    m_stateSocket->connectToServer(m_socket + QStringLiteral(".state"));
+    if (!m_stateSocket->waitForConnected(2000)) {
+        Q_EMIT finished(
+            tr("Cannot read the board simulator: %1").arg(m_stateSocket->errorString()));
+        stop();
+        return;
+    }
+    send(QStringLiteral(R"({"cmd":"subscribe"})"));
+
+    if (m_ppuc.isEmpty()) {
+        return;
+    }
+    m_game = new QProcess(this);
+    m_game->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_game, &QProcess::readyRead, this, [this] { readProcess(m_game, QString()); });
+    connect(m_game, &QProcess::finished, this, [this](int code) {
+        if (!m_stopping) {
+            Q_EMIT output(tr("ppuc-pinmame ended (%1); the boards keep running.").arg(code));
+        }
+    });
+    m_game->start(m_ppuc,
+        QStringList(m_ppucArguments) << QStringLiteral("-s") << QStringLiteral("sim:") + m_socket);
+}
+
+void SimulatorSession::readProcess(QProcess* process, const QString& prefix)
+{
+    while (process->canReadLine()) {
+        const QString line = QString::fromUtf8(process->readLine()).trimmed();
+        if (!line.isEmpty()) {
+            Q_EMIT output(prefix + line);
+        }
+    }
+}
+
+void SimulatorSession::readState()
+{
+    m_pending += m_stateSocket->readAll();
+    qsizetype start = 0;
+    for (qsizetype end = m_pending.indexOf('\n'); end >= 0; end = m_pending.indexOf('\n', start)) {
+        const std::string line(
+            m_pending.constData() + start, static_cast<std::size_t>(end - start));
+        if (m_state.apply(line)) {
+            m_dirty = true;
+        }
+        start = end + 1;
+    }
+    m_pending.remove(0, start);
+}
+
+void SimulatorSession::feed(std::string_view line)
+{
+    if (m_state.apply(line)) {
+        Q_EMIT stateChanged();
+    }
+}
+
+void SimulatorSession::send(const QString& json)
+{
+    if (m_stateSocket && m_stateSocket->state() == QLocalSocket::ConnectedState) {
+        m_stateSocket->write(json.toUtf8() + '\n');
+        m_stateSocket->flush();
+    }
+}
+
+void SimulatorSession::setSwitch(int number, bool closed)
+{
+    send(QStringLiteral(R"({"cmd":"switch","number":%1,"closed":%2})")
+            .arg(number)
+            .arg(closed ? QStringLiteral("true") : QStringLiteral("false")));
+}
+
+void SimulatorSession::pulseSwitch(int number, int ms)
+{
+    send(QStringLiteral(R"({"cmd":"switch","number":%1,"pulseMs":%2})").arg(number).arg(ms));
+}
+
+void SimulatorSession::stop()
+{
+    m_stopping = true;
+    m_connectTimer->stop();
+    if (m_game) {
+        m_game->terminate();
+        if (!m_game->waitForFinished(2000)) {
+            m_game->kill();
+            m_game->waitForFinished(1000);
+        }
+        m_game->deleteLater();
+        m_game = nullptr;
+    }
+    if (m_stateSocket) {
+        send(QStringLiteral(R"({"cmd":"quit"})"));
+        m_stateSocket->disconnectFromServer();
+        m_stateSocket->deleteLater();
+        m_stateSocket = nullptr;
+    }
+    if (m_simulator) {
+        if (!m_simulator->waitForFinished(1500)) {
+            m_simulator->terminate();
+            if (!m_simulator->waitForFinished(2000)) {
+                m_simulator->kill();
+                m_simulator->waitForFinished(1000);
+            }
+        }
+        m_simulator->deleteLater();
+        m_simulator = nullptr;
+    }
+    m_notifyTimer->stop();
+    m_pending.clear();
+    m_dir.reset();
+}
+
+} // namespace ppucconfig::app

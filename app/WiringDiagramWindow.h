@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QRectF>
 #include <QWidget>
 
 #include <functional>
@@ -21,6 +22,8 @@ class WiringCanvas;
 
 // Paints a sheet of the wiring diagram, its millimetres at the painter's scale.
 void paintDiagramSheet(QPainter& painter, const runtime::DiagramSheet& sheet);
+// The rectangle an item covers on its sheet, in millimetres: what a click or a highlight takes.
+[[nodiscard]] QRectF diagramItemArea(const runtime::DiagramItem& item);
 
 // The machine's wiring as an exploded drawing (runtime/WiringDiagram.h): the bus and the power
 // between the boards, then every board with what is wired to it, in the wires' colors. A click

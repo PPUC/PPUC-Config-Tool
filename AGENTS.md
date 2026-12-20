@@ -19,6 +19,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
   - `wizard/`: config-tool's new game wizard (Wizard/*.php), ported: the prompt, the JSON parser,
     the platform numbers and defaults, the hardware allocator and the game builder. The prompt is
     built from the parser's constants; keep them together.
+  - `sim/`: the Virtual Machine's live state (`MachineState`), read from io-boards' board
+    simulator's state API (JSON lines; io-boards `docs/SIMULATOR.md`), and where it meets the
+    project (`LiveMap`); `runIssues()` turns what a run finds into issues.
   - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and
     the import of a game folder.
   - `project/`: the project file (`.ppuc`), its save, open and the export for distribution.

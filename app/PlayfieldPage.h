@@ -143,6 +143,9 @@ public:
     void setGrid(bool shown, const wizard::Corners& corners);
     [[nodiscard]] bool gridShown() const { return m_grid; }
     [[nodiscard]] const std::vector<Dot>& dots() const { return m_dots; }
+    // Live, as the Virtual Machine shows it: dots are not dragged, and the context menu on a dot
+    // is dotHeld() instead.
+    void setLive(bool live) { m_live = live; }
 
     // A dot's radius on the widget: in proportion to the picture as it is shown.
     [[nodiscard]] double dotRadius() const;
@@ -154,6 +157,8 @@ public:
 Q_SIGNALS:
     // A dot was clicked.
     void dotSelected(const std::string& id);
+    // Live: the context menu was asked for on a dot.
+    void dotHeld(const std::string& id);
     // A dot was dragged to a position.
     void dotMoved(const std::string& id, double x, double y);
     // The picture was clicked where there is no dot.
@@ -184,6 +189,7 @@ private:
 
     std::vector<Dot> m_dots;
     std::string m_selected;
+    bool m_live = false;
     bool m_grid = false;
     wizard::Corners m_gridCorners = wizard::uprightCorners();
     int m_dragging = -1;

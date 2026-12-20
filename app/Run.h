@@ -48,6 +48,11 @@ void saveRunSettings(const RunSettings& settings);
 // ppuc-pinmame, or on the PATH. Empty when there is none.
 [[nodiscard]] QString findVideoPlay(const RunSettings& settings);
 inline constexpr const char* kScoreboardPreviewKey = "run/scoreboardPreview";
+// io-boards' board simulator, ppuc-io-sim, for the Virtual Machine: the one chosen (QSettings
+// run/boardSimulator), else beside ppuc-pinmame or in its sim/ folder (ppuc's build.sh puts it
+// there), else one on the PATH. Empty when there is none.
+[[nodiscard]] QString findBoardSimulator(const RunSettings& settings);
+inline constexpr const char* kBoardSimulatorKey = "run/boardSimulator";
 [[nodiscard]] QString appExecutable(const QString& path);
 
 // The serial ports a USB-RS485 adapter shows up as: /dev/cu.usbserial*, /dev/ttyUSB*, ...

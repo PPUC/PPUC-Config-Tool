@@ -65,6 +65,7 @@
 #include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
+#include "VirtualMachineWindow.h"
 #include "WiringDiagramWindow.h"
 #include "WizardDialog.h"
 #include "import/Archive.h"
@@ -415,6 +416,7 @@ void MainWindow::createMenus()
     m_playPpuc = run->addAction(tr("Play With &ppuc-pinmame..."), QKeySequence(Qt::CTRL | Qt::Key_R),
                                 this, &MainWindow::playWithPpuc);
     m_playVpx = run->addAction(tr("Play In &Visual Pinball X..."), this, &MainWindow::playInVpx);
+    run->addAction(tr("Virtual &Machine..."), this, &MainWindow::showVirtualMachine);
     run->addSeparator();
     run->addAction(tr("&Install PPUC Plugin Into Visual Pinball X..."), this,
                    &MainWindow::installVpxPlugin);
@@ -796,6 +798,9 @@ void MainWindow::afterEdit(const std::string& changedKey)
     // the signal of the widget that made the edit.
     if (m_wiringDiagram) {
         m_wiringDiagram->refresh();
+    }
+    if (m_virtualMachine) {
+        m_virtualMachine->refresh();
     }
     if (changedKey == "*") {
         QTimer::singleShot(0, this, [this] { refreshEditor(); });
@@ -1946,6 +1951,44 @@ void MainWindow::showWiringDiagram()
     m_wiringDiagram->activateWindow();
 }
 
+void MainWindow::showVirtualMachine()
+{
+    if (!m_game) {
+        return;
+    }
+    if (!m_virtualMachine) {
+        m_virtualMachine = new VirtualMachineWindow(
+            [this]() -> const model::Game* { return m_game ? &*m_game : nullptr; },
+            [this](const std::string& variantId, QString* error) -> std::optional<QString> {
+                if (!m_game) {
+                    return std::nullopt;
+                }
+                const std::filesystem::path folder = runFolder(variantId);
+                const project::ExportResult exported =
+                    project::exportVariant(*m_game, variantId, folder, m_path);
+                if (!exported.ok) {
+                    *error = translated(exported.errorText, exported.error);
+                    return std::nullopt;
+                }
+                return fromUtf8(io::utf8FromPath(folder));
+            },
+            this);
+        connect(m_virtualMachine, &VirtualMachineWindow::openRequested, this,
+                [this](const std::string& id) {
+                    selectComponent(id);
+                    raise();
+                    activateWindow();
+                });
+        connect(m_virtualMachine, &VirtualMachineWindow::issuesChanged, this,
+                [this] { refreshIssues(false); });
+    } else {
+        m_virtualMachine->refresh();
+    }
+    m_virtualMachine->show();
+    m_virtualMachine->raise();
+    m_virtualMachine->activateWindow();
+}
+
 bool MainWindow::saveWiring(const std::filesystem::path& path)
 {
     if (!m_game) {
@@ -2707,9 +2750,12 @@ void MainWindow::setGame(model::Game game, std::optional<std::filesystem::path> 
 
 void MainWindow::parkActive()
 {
-    // The diagram is the active project's.
+    // The diagram and the virtual machine are the active project's.
     if (m_wiringDiagram) {
         m_wiringDiagram->close();
+    }
+    if (m_virtualMachine) {
+        m_virtualMachine->close();
     }
     if (m_active < 0 || m_active >= projectCount()) {
         return;
@@ -2807,6 +2853,9 @@ bool MainWindow::closeProject(int index, bool ask)
         m_active = -1;
         if (m_wiringDiagram) {
             m_wiringDiagram->close();
+        }
+        if (m_virtualMachine) {
+            m_virtualMachine->close();
         }
         m_game.reset();
         m_path.reset();
@@ -3325,6 +3374,12 @@ void MainWindow::refreshIssues(bool rebuild)
     if (m_game) {
         for (validate::Issue& issue : blockly::issues(*m_game)) {
             m_issues.push_back(std::move(issue));
+        }
+    }
+    // What a run of the virtual machine found, while its window is open.
+    if (m_game && m_virtualMachine) {
+        for (const validate::Issue& issue : m_virtualMachine->issues()) {
+            m_issues.push_back(issue);
         }
     }
     m_issueList->clear();

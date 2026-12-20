@@ -173,6 +173,11 @@ void paintDiagramSheet(QPainter& painter, const DiagramSheet& sheet)
 }
 
 // The sheets one below the other, at a zoom.
+QRectF diagramItemArea(const runtime::DiagramItem& item)
+{
+    return area(item);
+}
+
 class WiringCanvas : public QWidget {
 public:
     WiringCanvas(WiringDiagramWindow* window, QWidget* parent)

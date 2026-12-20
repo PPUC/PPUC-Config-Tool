@@ -17,3 +17,4 @@ Aktualisiere es in derselben Änderung, sobald sich eine Funktion ändert, die d
 - [Folien](11-slides.md)
 - [Übersichten und Farben](12-tables.md)
 - [Neues Spiel aus der Anleitung](13-wizard.md)
+- [Virtuelle Maschine](14-virtual-machine.md)

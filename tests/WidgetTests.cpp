@@ -4,6 +4,7 @@
 #include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QPlainTextEdit>
 #include <QMenuBar>
 #include <QTranslator>
 #include <QTextBrowser>
@@ -61,6 +62,8 @@
 #include "ComponentEditor.h"
 #include "LuaEditor.h"
 #include "LuaLanguageServer.h"
+#include "SimulatorSession.h"
+#include "VirtualMachineWindow.h"
 #include "WiringDiagramWindow.h"
 #include "MainWindow.h"
 #include "HandbookWindow.h"
@@ -4818,6 +4821,180 @@ void testGiImport()
            "the string chosen: its next bulb not placed is placed, the others stay");
 }
 
+// The Virtual Machine: three views of one run of the board simulator, fed here with lines of
+// its state API as ppuc-io-sim writes them (no processes).
+void testVirtualMachine()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.showVirtualMachine();
+    settle();
+    auto* vm = window.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
+    expect(vm && vm->isVisible(), "Run -> Virtual Machine opens its window");
+    expect(vm->tabs()->count() == 3, "playfield, wiring and timeline are tabs of one window");
+    expect(vm->variantBox()->count() > 0 || vm->modeBox()->count() == 3, "the modes and variants");
+
+    std::string button;
+    std::string coil;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Switch)) {
+        if (model::intField(device->fields, "number") == 112) {
+            button = device->id;
+        }
+    }
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Output)) {
+        if (model::intField(device->fields, "number") == 45) {
+            coil = device->id;
+        }
+    }
+    const char* const lines[] = {
+        R"({"seq":1,"t":0.01,"board":2,"ev":"board","address":2,"type":"IO_16_8_1","fw":"0.4.0","pio":"fifo","diodes":true})",
+        R"({"seq":2,"t":0.02,"board":2,"ev":"boardState","type":"IO_16_8_1","state":"running","lastStart":"power-on"})",
+        R"({"seq":3,"t":0.5,"board":2,"ev":"wiring","switches":[112,111],"outputs":[{"pin":19,"number":45,"role":"coil","power":255,"minPulseTime":0,"maxPulseTime":40,"holdPower":0,"fastSwitch":112}],"lamps":[]})",
+        R"({"seq":4,"t":1.0,"board":2,"ev":"switch","number":112,"closed":true,"pin":3})",
+        R"({"seq":5,"t":1.0003,"board":2,"ev":"pin","pin":19,"value":255,"range":255,"role":"coil","number":45})",
+    };
+    for (const char* line : lines) {
+        vm->session()->feed(line);
+    }
+    settle();
+    expect(vm->map()->isActive(vm->state(), button) && vm->map()->isActive(vm->state(), coil),
+           "the pressed switch and the coil it fired are live");
+    auto* journal = vm->findChild<QTreeWidget*>(QStringLiteral("journal"));
+    expect(journal && journal->topLevelItemCount() == 3, "the timeline lists board, switch and coil");
+    QTreeWidgetItem* fired = journal->topLevelItem(2);
+    expect(fired->text(5).contains(QLatin1String("seq 4")), "the coil names the switch as its cause");
+    Q_EMIT journal->itemClicked(fired, 0);
+    settle();
+    expect(vm->selected() == coil && vm->selectedEvent() == 5,
+           "choosing the event in the timeline chooses its component in every view");
+    auto* details = vm->findChild<QLabel*>(QStringLiteral("details"));
+    expect(details && details->text().contains(QLatin1String("seq 4")), "and says what caused it");
+    vm->tabs()->setCurrentIndex(0);
+    vm->grab();
+    vm->tabs()->setCurrentIndex(1);
+    vm->grab();
+    vm->tabs()->setCurrentIndex(2);
+    vm->grab();
+
+    // What the run finds goes to the Issues list.
+    vm->session()->feed(R"({"seq":6,"t":2.0,"board":2,"ev":"finding","kind":"switchNotWired","number":77})");
+    settle();
+    bool listed = false;
+    for (int i = 0; i < window.issueList()->count(); ++i) {
+        listed = listed || window.issueList()->item(i)->text().contains(QLatin1String("switch 77"));
+    }
+    expect(listed, "a switch no board serves is in the Issues list");
+    vm->close();
+}
+
+// The Virtual Machine with the real programs: ppuc-io-sim and a ppuc-pinmame whose libppuc has
+// the simulator transport, on a project named by PPUC_CONFIG_VM_PROJECT (with PPUC_CONFIG_VM_PPUC
+// and PPUC_CONFIG_VM_SIM for the two programs). Skipped without them.
+void testVirtualMachineRun()
+{
+    const QString project = qEnvironmentVariable("PPUC_CONFIG_VM_PROJECT");
+    const QString ppuc = qEnvironmentVariable("PPUC_CONFIG_VM_PPUC");
+    const QString simulator = qEnvironmentVariable("PPUC_CONFIG_VM_SIM");
+    if (project.isEmpty() || ppuc.isEmpty() || simulator.isEmpty()) {
+        std::cout << "skipped: the virtual machine with the real programs (PPUC_CONFIG_VM_*)\n";
+        return;
+    }
+    app::RunSettings settings = app::loadRunSettings();
+    settings.ppucPinmame = ppuc;
+    app::saveRunSettings(settings);
+    QSettings().setValue(QString::fromLatin1(app::kBoardSimulatorKey), simulator);
+
+    app::MainWindow window;
+    expect(window.openPath(project), "the window opens the project");
+    settle();
+    window.showVirtualMachine();
+    settle();
+    auto* vm = window.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
+    expect(vm != nullptr, "the virtual machine");
+    // PPUC_CONFIG_VM_MODE: 0 a bench test (the default), 1 a Lua game, 2 the original ROM.
+    vm->modeBox()->setCurrentIndex(qEnvironmentVariableIntValue("PPUC_CONFIG_VM_MODE"));
+    auto* benchTest = vm->findChild<QComboBox*>(QStringLiteral("benchTest"));
+    // PPUC_CONFIG_VM_BENCH: which bench test (0 switches, 1 coils, ...).
+    benchTest->setCurrentIndex(qEnvironmentVariableIntValue("PPUC_CONFIG_VM_BENCH"));
+    vm->start();
+    expect(vm->running(), "the simulator runs");
+    auto waitFor = [&](const std::function<bool()>& done, int ms) {
+        QElapsedTimer timer;
+        timer.start();
+        while (!done() && timer.elapsed() < ms) {
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        }
+        return done();
+    };
+    if (!waitFor([&] { return vm->state().bus().host; }, 30000)) {
+        if (auto* log = vm->findChild<QPlainTextEdit*>(QStringLiteral("log"))) {
+            std::cout << log->toPlainText().toStdString() << '\n';
+        }
+        test::fail("ppuc-pinmame reaches the bus");
+    }
+    expect(waitFor([&] {
+               int running = 0;
+               for (const auto& [address, board] : vm->state().boards()) {
+                   running += board.state == "running" && !board.switches.empty() ? 1 : 0;
+               }
+               return running > 0;
+           }, 30000),
+           "the boards are configured");
+    // The game gets going (PPUC_CONFIG_VM_WARMUP_MS, 3 s by default), then a switch is pressed:
+    // PPUC_CONFIG_VM_SWITCHES (comma separated), else the first three a board serves.
+    waitFor([] { return false; }, qEnvironmentVariableIntegerValue("PPUC_CONFIG_VM_WARMUP_MS").value_or(3000));
+    std::vector<int> numbers;
+    for (const QString& n : qEnvironmentVariable("PPUC_CONFIG_VM_SWITCHES").split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        numbers.push_back(n.toInt());
+    }
+    for (const auto& [address, board] : vm->state().boards()) {
+        for (int number : board.switches) {
+            if (numbers.size() < 3 && qEnvironmentVariable("PPUC_CONFIG_VM_SWITCHES").isEmpty()) {
+                numbers.push_back(number);
+            }
+        }
+    }
+    int pressed = 0;
+    for (int number : numbers) {
+        const std::vector<std::string> ids = vm->map()->switchComponents(number);
+        if (!ids.empty()) {
+            vm->press(ids.front(), false);
+            ++pressed;
+            waitFor([] { return false; }, 600);
+        }
+    }
+    bool switchSeen = false;
+    for (const sim::Event& e : vm->state().journal()) {
+        switchSeen = switchSeen || e.kind == sim::Event::Kind::Switch;
+    }
+    expect(pressed > 0 && switchSeen, "pressed switches are in the journal");
+    int linked = 0;
+    int outputs = 0;
+    for (const sim::Event& e : vm->state().journal()) {
+        linked += e.cause != 0 && e.kind == sim::Event::Kind::Output ? 1 : 0;
+        outputs += e.kind == sim::Event::Kind::Output && e.on ? 1 : 0;
+    }
+    std::cout << "virtual machine run: " << vm->state().journal().size() << " events, " << outputs
+              << " outputs on, " << linked << " linked to a cause, "
+              << vm->state().bus().framesPerSecond << " frames/s, " << vm->issues().size()
+              << " issues\n";
+    if (qEnvironmentVariableIsSet("PPUC_CONFIG_VM_VERBOSE")) {
+        for (const sim::Event& e : vm->state().journal()) {
+            std::cout << "  " << e.seq << " " << e.t << " board " << e.board << " kind "
+                      << static_cast<int>(e.kind) << " number " << e.number << " on " << e.on
+                      << " cause " << e.cause << ' ' << e.what << '\n';
+        }
+        if (auto* log = vm->findChild<QPlainTextEdit*>(QStringLiteral("log"))) {
+            std::cout << log->toPlainText().toStdString() << '\n';
+        }
+    }
+    vm->stop();
+    expect(!vm->running(), "stopped");
+    vm->close();
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -4839,6 +5016,8 @@ int main(int argc, char** argv)
     testSlides();
     testWiring();
     testWiringDiagram();
+    testVirtualMachine();
+    testVirtualMachineRun();
     testAgentFiles();
     testAddressSwitch();
     testEffectForm();

@@ -2,6 +2,57 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de_DE">
 <context>
+    <name></name>
+    <message>
+        <source>Switch %1 closed</source>
+        <translation>Schalter %1 geschlossen</translation>
+    </message>
+    <message>
+        <source>Switch %1 opened</source>
+        <translation>Schalter %1 geöffnet</translation>
+    </message>
+    <message>
+        <source>GPIO %1</source>
+        <translation>GPIO %1</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 an</translation>
+    </message>
+    <message>
+        <source>%1 off after %2 ms</source>
+        <translation>%1 aus nach %2 ms</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 aus</translation>
+    </message>
+    <message>
+        <source>Lamp %1 on</source>
+        <translation>Lampe %1 an</translation>
+    </message>
+    <message>
+        <source>Lamp %1 off</source>
+        <translation>Lampe %1 aus</translation>
+    </message>
+    <message>
+        <source>Board %1: %2</source>
+        <translation>Board %1: %2</translation>
+    </message>
+    <message>
+        <source>Finding: %1</source>
+        <translation>Befund: %1</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame on the bus</source>
+        <translation>ppuc-pinmame am Bus</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame left the bus</source>
+        <translation>ppuc-pinmame hat den Bus verlassen</translation>
+    </message>
+</context>
+<context>
     <name>ProjectDocument</name>
     <message>
         <source>Open in Default App</source>
@@ -3037,6 +3088,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>In &amp;Visual Pinball X spielen...</translation>
     </message>
     <message>
+        <source>Virtual &amp;Machine...</source>
+        <translation>Virtuelle &amp;Maschine...</translation>
+    </message>
+    <message>
         <source>&amp;Install PPUC Plugin Into Visual Pinball X...</source>
         <translation>PPUC-Plugin in Visual Pinball X &amp;installieren...</translation>
     </message>
@@ -5172,6 +5227,41 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::SimulatorSession</name>
+    <message>
+        <source>The board simulator (ppuc-io-sim) was not found.</source>
+        <translation>Der Board-Simulator (ppuc-io-sim) wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>The game folder has no io-boards.yaml.</source>
+        <translation>Der Spielordner hat keine io-boards.yaml.</translation>
+    </message>
+    <message>
+        <source>No temporary folder for the simulator&apos;s socket.</source>
+        <translation>Kein temporärer Ordner für den Socket des Simulators.</translation>
+    </message>
+    <message>
+        <source>The board simulator ended (%1).</source>
+        <translation>Der Board-Simulator wurde beendet (%1).</translation>
+    </message>
+    <message>
+        <source>The board simulator did not start: %1</source>
+        <translation>Der Board-Simulator startete nicht: %1</translation>
+    </message>
+    <message>
+        <source>The board simulator did not open its state socket.</source>
+        <translation>Der Board-Simulator hat seinen Status-Socket nicht geöffnet.</translation>
+    </message>
+    <message>
+        <source>Cannot read the board simulator: %1</source>
+        <translation>Der Board-Simulator ist nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame ended (%1); the boards keep running.</source>
+        <translation>ppuc-pinmame wurde beendet (%1); die Boards laufen weiter.</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::SlideCanvas</name>
     <message>
         <source>No picture: a slide of words only</source>
@@ -5583,6 +5673,293 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Delete</source>
         <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::VirtualMachineWindow</name>
+    <message>
+        <source>Coil</source>
+        <translation>Spule</translation>
+    </message>
+    <message>
+        <source>Flasher</source>
+        <translation>Flasher</translation>
+    </message>
+    <message>
+        <source>Lamp</source>
+        <translation>Lampe</translation>
+    </message>
+    <message>
+        <source>Motor</source>
+        <translation>Motor</translation>
+    </message>
+    <message>
+        <source>Shaker</source>
+        <translation>Shaker</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgang</translation>
+    </message>
+    <message>
+        <source>seq %1, on the board</source>
+        <translation>seq %1, auf dem Board</translation>
+    </message>
+    <message>
+        <source>seq %1, probably through the game</source>
+        <translation>seq %1, vermutlich über das Spiel</translation>
+    </message>
+    <message>
+        <source>seq %1</source>
+        <translation>seq %1</translation>
+    </message>
+    <message>
+        <source>No playfield picture: take one on the Playfield page (From VPX Table).</source>
+        <translation>Kein Spielfeldbild: eines auf der Seite Spielfeld übernehmen (Aus VPX-Tisch).</translation>
+    </message>
+    <message>
+        <source>Click to choose. Alt-click a switch to press it, Alt-Shift-click to hold it. Ctrl and the wheel zoom.</source>
+        <translation>Klick wählt aus. Alt-Klick drückt einen Schalter, Alt-Umschalt-Klick hält ihn. Strg und Mausrad zoomen.</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Verkleinern</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Vergrößern</translation>
+    </message>
+    <message>
+        <source>Switches</source>
+        <translation>Schalter</translation>
+    </message>
+    <message>
+        <source>Board %1</source>
+        <translation>Board %1</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Keeps the timeline where it is, to read it; the machine runs on.</source>
+        <translation>Hält die Zeitleiste zum Lesen an; die Maschine läuft weiter.</translation>
+    </message>
+    <message>
+        <source>Time shown</source>
+        <translation>Gezeigte Zeit</translation>
+    </message>
+    <message>
+        <source>100 ms</source>
+        <translation>100 ms</translation>
+    </message>
+    <message>
+        <source>1 s</source>
+        <translation>1 s</translation>
+    </message>
+    <message>
+        <source>10 s</source>
+        <translation>10 s</translation>
+    </message>
+    <message>
+        <source>Square: a switch. Dot: an output. Solid line: fired by the board itself; dashed: probably through the game.</source>
+        <translation>Quadrat: ein Schalter. Punkt: ein Ausgang. Durchgezogene Linie: vom Board selbst ausgelöst; gestrichelt: vermutlich über das Spiel.</translation>
+    </message>
+    <message>
+        <source>seq</source>
+        <translation>seq</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Zeit</translation>
+    </message>
+    <message>
+        <source>Board · pin</source>
+        <translation>Board · Pin</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nr.</translation>
+    </message>
+    <message>
+        <source>Event</source>
+        <translation>Ereignis</translation>
+    </message>
+    <message>
+        <source>Cause</source>
+        <translation>Ursache</translation>
+    </message>
+    <message>
+        <source>Board %1 · GPIO %2</source>
+        <translation>Board %1 · GPIO %2</translation>
+    </message>
+    <message>
+        <source>Board %1 · matrix %2</source>
+        <translation>Board %1 · Matrix %2</translation>
+    </message>
+    <message>
+        <source>Virtual Machine</source>
+        <translation>Virtuelle Maschine</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Bench test</source>
+        <translation>Prüfstand</translation>
+    </message>
+    <message>
+        <source>Lua game</source>
+        <translation>Lua-Spiel</translation>
+    </message>
+    <message>
+        <source>Original ROM</source>
+        <translation>Original-ROM</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Switch test</source>
+        <translation>Schaltertest</translation>
+    </message>
+    <message>
+        <source>Coil test</source>
+        <translation>Spulentest</translation>
+    </message>
+    <message>
+        <source>Lamp test</source>
+        <translation>Lampentest</translation>
+    </message>
+    <message>
+        <source>Flasher test</source>
+        <translation>Flashertest</translation>
+    </message>
+    <message>
+        <source>LED string test</source>
+        <translation>LED-Strang-Test</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Playfield</source>
+        <translation>Spielfeld</translation>
+    </message>
+    <message>
+        <source>Wiring</source>
+        <translation>Verkabelung</translation>
+    </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Zeitleiste</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Halten</translation>
+    </message>
+    <message>
+        <source>Keeps the switch closed until you click again.</source>
+        <translation>Hält den Schalter geschlossen, bis du wieder klickst.</translation>
+    </message>
+    <message>
+        <source>Open in the Project</source>
+        <translation>Im Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>Found in this run</source>
+        <translation>In diesem Lauf gefunden</translation>
+    </message>
+    <message>
+        <source>What ppuc-pinmame and the board simulator write.</source>
+        <translation>Was ppuc-pinmame und der Board-Simulator ausgeben.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>The project has no Lua game.</source>
+        <translation>Das Projekt hat kein Lua-Spiel.</translation>
+    </message>
+    <message>
+        <source>The project has no ROM variant.</source>
+        <translation>Das Projekt hat keine ROM-Variante.</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Gestoppt.</translation>
+    </message>
+    <message>
+        <source>The board simulator, ppuc-io-sim, was not found beside ppuc-pinmame or on the PATH. ppuc&apos;s build.sh builds it into ppuc/sim/; io-boards&apos; sim/build.sh builds it on its own.</source>
+        <translation>Der Board-Simulator ppuc-io-sim wurde weder neben ppuc-pinmame noch im PATH gefunden. ppucs build.sh baut ihn nach ppuc/sim/, die sim/build.sh von io-boards baut ihn einzeln.</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame was not found: choose it in Settings, under Run.</source>
+        <translation>ppuc-pinmame wurde nicht gefunden: in den Einstellungen unter Ausführen wählen.</translation>
+    </message>
+    <message>
+        <source>ppuc-io-sim: %1</source>
+        <translation>ppuc-io-sim: %1</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame: %1</source>
+        <translation>ppuc-pinmame: %1</translation>
+    </message>
+    <message>
+        <source>Coin door closed (switch %1); open it with Hold.</source>
+        <translation>Münztür geschlossen (Schalter %1); mit Halten öffnen.</translation>
+    </message>
+    <message>
+        <source>Running: %1 boards, %2 frames/s, bus %3 %; %4</source>
+        <translation>Läuft: %1 Boards, %2 Frames/s, Bus %3 %; %4</translation>
+    </message>
+    <message>
+        <source>ppuc-pinmame on the bus</source>
+        <translation>ppuc-pinmame am Bus</translation>
+    </message>
+    <message>
+        <source>waiting for ppuc-pinmame</source>
+        <translation>wartet auf ppuc-pinmame</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Click a switch to press it: on the playfield, in the wiring (Alt-click), or choose it in the timeline. Shift-click or the context menu holds it.&lt;/p&gt;&lt;p&gt;Every view shows the same run: what you choose in one is chosen in the others.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Ein Klick auf einen Schalter drückt ihn: auf dem Spielfeld, in der Verkabelung (Alt-Klick) oder ausgewählt in der Zeitleiste. Umschalt-Klick oder das Kontextmenü hält ihn.&lt;/p&gt;&lt;p&gt;Alle Ansichten zeigen denselben Lauf: was du in einer auswählst, ist in den anderen ausgewählt.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Board %1, GPIO %2&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Board %1, GPIO %2&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Closed now.</source>
+        <translation>Jetzt geschlossen.</translation>
+    </message>
+    <message>
+        <source>Open now.</source>
+        <translation>Jetzt offen.</translation>
+    </message>
+    <message>
+        <source>On now.</source>
+        <translation>Jetzt an.</translation>
+    </message>
+    <message>
+        <source>Off now.</source>
+        <translation>Jetzt aus.</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Event %1 at %2 s: %3&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Ereignis %1 bei %2 s: %3&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Caused by: %1&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Ursache: %1&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;What followed:&lt;/p&gt;&lt;ul&gt;</source>
+        <translation>&lt;p&gt;Was folgte:&lt;/p&gt;&lt;ul&gt;</translation>
     </message>
 </context>
 <context>
@@ -7501,6 +7878,34 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Leave %1 open: %2 biases the bus.</source>
         <translation>%1 offen lassen: %2 spannt den Bus vor.</translation>
+    </message>
+    <message>
+        <source>Virtual machine: switch %1 was pressed, but no board serves it</source>
+        <translation>Virtuelle Maschine: Schalter %1 wurde gedrückt, aber kein Board bedient ihn</translation>
+    </message>
+    <message>
+        <source>Virtual machine: output %1 on board %2 stayed on at full power for more than a second: nothing bounds it (maxPulseTime), or the game held it</source>
+        <translation>Virtuelle Maschine: Ausgang %1 auf Board %2 blieb länger als eine Sekunde mit voller Leistung an: nichts begrenzt ihn (maxPulseTime), oder das Spiel hielt ihn</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 refused a setting it cannot do</source>
+        <translation>Virtuelle Maschine: Board %1 lehnte eine Einstellung ab, die es nicht kann</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 raised an error: it could not set up what it was configured with</source>
+        <translation>Virtuelle Maschine: Board %1 meldete einen Fehler: es konnte nicht einrichten, womit es konfiguriert wurde</translation>
+    </message>
+    <message>
+        <source>Virtual machine: board %1 lost bytes on the bus</source>
+        <translation>Virtuelle Maschine: Board %1 hat Bytes auf dem Bus verloren</translation>
+    </message>
+    <message>
+        <source>Virtual machine: the firmware of board %1 crashed</source>
+        <translation>Virtuelle Maschine: die Firmware von Board %1 ist abgestürzt</translation>
+    </message>
+    <message>
+        <source>Virtual machine: output %1 on board %2 has fast switch %3, which is not an input of that board: it never fires</source>
+        <translation>Virtuelle Maschine: Ausgang %1 auf Board %2 hat den Fast-Switch %3, der kein Eingang dieses Boards ist: er löst nie aus</translation>
     </message>
 </context>
 </TS>

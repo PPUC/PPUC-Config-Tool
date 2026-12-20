@@ -127,6 +127,25 @@ QString findScoreboardPreview(const RunSettings& settings)
                           QStringLiteral("/opt/ppuc/ppuc-scoreboard-preview")});
 }
 
+QString findBoardSimulator(const RunSettings& settings)
+{
+    const QString chosen = QSettings().value(QString::fromLatin1(kBoardSimulatorKey)).toString();
+    if (!chosen.isEmpty()) {
+        return chosen;
+    }
+    const QString name = QStringLiteral("ppuc-io-sim");
+    if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
+        const QDir dir = QFileInfo(ppuc).dir();
+        for (const QString& beside : {dir.filePath(name), dir.filePath(QStringLiteral("sim/") + name),
+                                      dir.filePath(QStringLiteral("../sim/") + name)}) {
+            if (QFileInfo(beside).isExecutable()) {
+                return QFileInfo(beside).absoluteFilePath();
+            }
+        }
+    }
+    return QStandardPaths::findExecutable(name);
+}
+
 QString findVideoPlay(const RunSettings& settings)
 {
     const QString name = QStringLiteral("ppuc-video-play");

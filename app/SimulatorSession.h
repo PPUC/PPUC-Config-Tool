@@ -1,0 +1,77 @@
+#pragma once
+
+#include <QObject>
+#include <QProcess>
+#include <QString>
+#include <QStringList>
+
+#include <memory>
+#include <string_view>
+
+#include "sim/MachineState.h"
+
+class QLocalSocket;
+class QTemporaryDir;
+class QTimer;
+
+namespace ppucconfig::app {
+
+// A run of the machine on io-boards' board simulator: ppuc-io-sim with the game folder's
+// io-boards.yaml, then ppuc-pinmame on it (its serial port "sim:<socket>", libppuc's simulator
+// transport). The simulator's state API is read into one MachineState, which the Virtual
+// Machine's views draw; switches go to the simulator by number.
+class SimulatorSession : public QObject {
+    Q_OBJECT
+
+public:
+    explicit SimulatorSession(QObject* parent = nullptr);
+    ~SimulatorSession() override;
+
+    // Starts the simulator for a game folder, and ppuc-pinmame with its arguments once the
+    // simulator listens (`ppucArguments` without the serial port; "-s sim:<socket>" is added).
+    // An empty ppuc-pinmame runs the boards alone. False, with what is wrong, when it cannot.
+    bool start(const QString& simulator, const QString& gameFolder, const QString& ppucPinmame,
+        const QStringList& ppucArguments, QString* error);
+    void stop();
+    [[nodiscard]] bool running() const;
+
+    // A switch by its number: closed or open, or closed for some milliseconds.
+    void setSwitch(int number, bool closed);
+    void pulseSwitch(int number, int ms);
+
+    [[nodiscard]] const sim::MachineState& state() const { return m_state; }
+    // A line of the state API as if the simulator had sent it, for tests and replays; the views
+    // are told at once.
+    void feed(std::string_view line);
+
+Q_SIGNALS:
+    // The state changed; sent at most about 30 times a second.
+    void stateChanged();
+    // A line ppuc-pinmame or the simulator wrote, for the log.
+    void output(const QString& line);
+    // The run ended: by Stop, or a program ended by itself (with why).
+    void finished(const QString& why);
+
+private:
+    void connectState();
+    void readState();
+    void send(const QString& json);
+    void readProcess(QProcess* process, const QString& prefix);
+
+    sim::MachineState m_state;
+    std::unique_ptr<QTemporaryDir> m_dir;
+    QString m_socket;
+    QString m_ppuc;
+    QStringList m_ppucArguments;
+    QProcess* m_simulator = nullptr;
+    QProcess* m_game = nullptr;
+    QLocalSocket* m_stateSocket = nullptr;
+    QTimer* m_connectTimer = nullptr;
+    QTimer* m_notifyTimer = nullptr;
+    QByteArray m_pending;
+    bool m_dirty = false;
+    bool m_stopping = false;
+    int m_connectTries = 0;
+};
+
+} // namespace ppucconfig::app

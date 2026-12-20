@@ -919,6 +919,9 @@ void PlayfieldCanvas::mouseMoveEvent(QMouseEvent* event)
         }
         return;
     }
+    if (m_live) {
+        return;
+    }
     setCursor(Qt::ClosedHandCursor);
     const QPointF at = toPicture(event->position());
     m_dots[static_cast<std::size_t>(m_dragging)].x = at.x();
@@ -1028,6 +1031,12 @@ void PlayfieldCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 void PlayfieldCanvas::contextMenuEvent(QContextMenuEvent* event)
 {
     const int index = dotAt(event->pos());
+    if (m_live) {
+        if (index >= 0) {
+            Q_EMIT dotHeld(m_dots[static_cast<std::size_t>(index)].id);
+        }
+        return;
+    }
     const std::optional<std::pair<int, int>> corner = index < 0 ? routeCornerAt(event->pos()) : std::nullopt;
     const std::optional<std::pair<int, int>> line =
         index < 0 && !corner && boardAt(event->pos()) < 0 ? routeLineAt(event->pos()) : std::nullopt;

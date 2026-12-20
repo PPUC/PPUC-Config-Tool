@@ -5,6 +5,19 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Run -> Virtual Machine...` runs the machine without a cabinet: its boards on io-boards' board
+  simulator (`ppuc-io-sim`) with their real firmware, ppuc-pinmame on them with a bench test, a
+  Lua game or the original ROM. Three tabs show the same run: the playfield (what is closed, lit
+  and firing; a click presses a switch, Shift-click holds it), the wiring diagram with the same
+  drawn over it, and a timeline of what followed from what (a fast switch's kick on its board, an
+  output the game set after a switch). A selection is the same in every tab. What the run finds
+  (a switch no board serves, an output that stays on, a fast switch on another board than its
+  coil, a refused setting) is listed in Issues. The coin door is closed at the start, as in a
+  cabinet. Needs a ppuc-pinmame whose libppuc has the simulator's transport (libppuc 538bfdf).
+
+- libppuc-check builds libppuc's `BusTransport.cpp` when the checkout has one: it did not link
+  against libppuc since the bus became a transport of its own.
+
 - One way for the files git never keeps: the VPX table, the backglass, the PUP and AltSound packs
   and the ROM each have a box on the machine (the default, copied into the project or
   referenced) and on each variant (inherit, its own, or deactivated). A variant plays with its
