@@ -156,8 +156,10 @@ void SimulatorSession::readState()
     for (qsizetype end = m_pending.indexOf('\n'); end >= 0; end = m_pending.indexOf('\n', start)) {
         const std::string line(
             m_pending.constData() + start, static_cast<std::size_t>(end - start));
-        writeLine(
-            m_eventLog.get(), QByteArrayView(line.data(), static_cast<qsizetype>(line.size())));
+        if (m_eventLog) {
+            m_eventLog->write(line.data(), line.size());
+            m_eventLog->write("\n", 1);
+        }
         if (m_state.apply(line)) {
             m_dirty = true;
         }
@@ -260,7 +262,10 @@ void SimulatorSession::openLogs()
     };
     m_simulatorLog = open("ppuc-io-sim.log");
     m_gameLog = open(m_ppuc.isEmpty() ? "ppuc-bus.log" : "ppuc-pinmame.log");
-    m_eventLog = open("events.jsonl");
+    m_eventLog = std::make_unique<io::GzipWriter>();
+    if (!m_eventLog->open(QDir(m_logFolder).filePath(QStringLiteral("events.jsonl.gz")).toStdU16String())) {
+        m_eventLog.reset();
+    }
     const QByteArray started = QDateTime::currentDateTime().toString(Qt::ISODate).toUtf8();
     writeLine(m_simulatorLog.get(), "# started " + started);
     writeLine(m_gameLog.get(), "# started " + started);

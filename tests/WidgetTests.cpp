@@ -5238,7 +5238,7 @@ void testSimulatorSessionLog()
     // Started without ppuc-pinmame, the boards alone: the host on the bus is ppuc-bus (the bench).
     expect(QFileInfo::exists(logs + QStringLiteral("/ppuc-bus.log"))
                && !QFileInfo::exists(logs + QStringLiteral("/ppuc-pinmame.log"))
-               && QFileInfo::exists(logs + QStringLiteral("/events.jsonl")),
+               && QFileInfo::exists(logs + QStringLiteral("/events.jsonl.gz")),
            "beside ppuc-bus's and the events'");
     expect(app::VirtualMachineWindow::logsFolder().endsWith(QLatin1String("logs/virtual-machine")),
            "runs log under the application's data");

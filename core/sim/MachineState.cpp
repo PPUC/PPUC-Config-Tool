@@ -1072,8 +1072,60 @@ std::string configSetting(int topic, int index, int key, uint32_t value)
         + " " + std::to_string(value);
 }
 
+namespace {
+
+// Collisions after a late answer: in the 100 ms before, a sender held the token for more than
+// 5 ms before it answered. Real boards answer within a millisecond; a simulated board (or the
+// host) that long is a program the computer held up. Then the host's timeout and the late
+// answer meet on the wire. Returns how many such collisions, of how many, and the longest wait.
+struct LateCollisions {
+    int late = 0;
+    int all = 0;
+    double longestMs = 0;
+};
+LateCollisions lateCollisions(const MachineState& state)
+{
+    constexpr double kLate = 0.005;
+    constexpr double kBefore = 0.1;
+    LateCollisions out;
+    const std::deque<Frame>& frames = state.frames();
+    for (std::size_t i = 0; i < frames.size(); ++i) {
+        if (!frames[i].collision) {
+            continue;
+        }
+        // One collision: both senders' frames are marked; count the first.
+        if (i > 0 && frames[i - 1].collision && frames[i].start - frames[i - 1].start < 0.01) {
+            continue;
+        }
+        ++out.all;
+        double longest = 0;
+        for (std::size_t j = i; j-- > 0;) {
+            const Frame& f = frames[j + 1];
+            const Frame& before = frames[j];
+            if (frames[i].start - before.start > kBefore) {
+                break;
+            }
+            // Only while somebody held the token: the host's pause between cycles is meant.
+            if (!before.collision && before.crc && before.next >= 0) {
+                longest = std::max(longest, f.start - (before.start + before.duration));
+            }
+        }
+        if (longest > kLate) {
+            ++out.late;
+            out.longestMs = std::max(out.longestMs, longest * 1000);
+        }
+    }
+    return out;
+}
+
+} // namespace
+
 std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap& map)
 {
+    const LateCollisions late = lateCollisions(state);
+    // Every collision came after a late answer: the computer, not the bus. Then one finding says
+    // so, instead of every board's damaged frames.
+    const bool onlyLate = late.all > 0 && late.late == late.all;
     std::vector<validate::Issue> issues;
     auto add = [&](std::string componentId, text::Message message) {
         issues.push_back({ validate::Severity::Warning, std::move(componentId), { },
@@ -1111,7 +1163,7 @@ std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap&
                                   "could not set up what it was configured with "
                                   "(last: %2)"),
                     std::to_string(f.board), configSetting(f.topic, f.topicIndex, f.key, f.value)));
-        } else if (f.what == "frameDamaged") {
+        } else if (f.what == "frameDamaged" && !onlyLate) {
             add(id,
                 text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                   "Virtual machine: board %1 received damaged frames (a bad "
@@ -1135,7 +1187,15 @@ std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap&
     // Two senders at once: the host started a frame while a board was still answering. On a
     // cabinet a timing fault; in the simulator also a board program answering late because the
     // computer is busy.
-    if (state.bus().collisions > 0) {
+    if (onlyLate) {
+        add(std::string(),
+            text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "Virtual machine: %1 collision(s) on the bus, each after the "
+                              "simulator answered late (up to %2 ms, where a board answers "
+                              "within one): the computer held the simulator up. Not a fault "
+                              "of the bus or the boards"),
+                std::to_string(late.all), std::to_string(static_cast<int>(late.longestMs))));
+    } else if (state.bus().collisions > 0) {
         add(std::string(),
             text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                               "Virtual machine: %1 collision(s) on the bus: the host sent "

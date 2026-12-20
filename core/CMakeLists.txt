@@ -8,6 +8,7 @@ add_library(ppuc_config_core STATIC
     import/ContentImport.cpp
     import/DrupalTerms.cpp
     io/Csv.cpp
+    io/Gzip.cpp
     io/Ini.cpp
     io/Json.cpp
     io/TarGz.cpp

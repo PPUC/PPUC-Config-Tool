@@ -175,6 +175,43 @@ void testBusFindings()
         "the refusal names the setting");
     expect(has("damaged frames") == 1, "damaged frames once per board, not a refusal");
     expect(has("2 collision(s) on the bus") == 1, "the collisions");
+    expect(has("answered late") == 0, "collisions without a late answer stay bus collisions");
+
+    // A board 30 ms late with its answer (a real one takes under a millisecond): the host's
+    // next frame and the late answer collide. The computer, not the bus.
+    MachineState late;
+    for (int i = 0; i < 3; ++i) {
+        late.apply(kRun[i]);
+    }
+    int seq = 50;
+    auto frame = [&](int board, double start, const char* type, int next, bool collision) {
+        std::string line = "{\"seq\":" + std::to_string(seq++) + ",\"t\":" + std::to_string(start);
+        if (board >= 0) {
+            line += ",\"board\":" + std::to_string(board);
+        }
+        line += ",\"ev\":\"frame\",\"start\":" + std::to_string(start)
+            + ",\"us\":440,\"len\":11,\"type\":\"" + type + "\",\"crc\":"
+            + (collision ? "false" : "true") + ",\"collision\":" + (collision ? "true" : "false")
+            + ",\"next\":" + std::to_string(next) + ",\"fseq\":1,\"epoch\":1,\"flags\":0,\"hex\":\"\"}";
+        expect(late.apply(line), "a frame is applied");
+    };
+    frame(-1, 2.000, "output", 1, false);
+    frame(1, 2.001, "noChange", 2, false);
+    frame(2, 2.032, "collision", -1, true);
+    frame(-1, 2.0321, "collision", -1, true);
+    late.apply(
+        R"({"seq":60,"t":2.1,"board":1,"ev":"finding","kind":"frameDamaged","crcFailures":1})");
+    late.apply(
+        R"({"seq":61,"t":2.2,"ev":"bus","outputFramesPerSec":250.0,"wireLoad":0.3,"chainUs":1000,"collisions":1})");
+    const std::vector<validate::Issue> lateIssues = sim::runIssues(late, map);
+    auto lateHas = [&](const std::string& text) {
+        return std::count_if(lateIssues.begin(), lateIssues.end(),
+            [&](const validate::Issue& issue) { return issue.message.find(text) != std::string::npos; });
+    };
+    expect(lateHas("1 collision(s) on the bus, each after the simulator answered late (up to 30 ms")
+            == 1,
+        "a collision after a late answer is the simulator's");
+    expect(lateHas("damaged frames") == 0, "and not every board's damaged frames");
 }
 
 void testTrace()

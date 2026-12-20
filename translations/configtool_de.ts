@@ -180,6 +180,10 @@
         <translation>Als JSON exportieren...</translation>
     </message>
     <message>
+        <source>Senders:</source>
+        <translation>Absender:</translation>
+    </message>
+    <message>
         <source>From</source>
         <translation>Von</translation>
     </message>
@@ -6444,7 +6448,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed). On the ruler: a click shows the machine at that time in every view (Esc: live again), a drag chooses a window of time for the bus. Drag the window&apos;s handles to move its edges, its band on the ruler to move it; Shift snaps to frames.</source>
-        <translation>Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus. Zieh die Griffe des Fensters, um seine Kanten zu verschieben, sein Band auf dem Lineal, um es zu verschieben; Umschalt rastet an Frames ein.</translation>
+        <translation type="vanished">Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus. Zieh die Griffe des Fensters, um seine Kanten zu verschieben, sein Band auf dem Lineal, um es zu verschieben; Umschalt rastet an Frames ein.</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -6473,6 +6477,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Square: a switch. Dot: an output. Solid line: fired by the board itself; dashed: probably through the game.</source>
         <translation type="vanished">Quadrat: ein Schalter. Punkt: ein Ausgang. Durchgezogene Linie: vom Board selbst ausgelöst; gestrichelt: vermutlich über das Spiel.</translation>
+    </message>
+    <message>
+        <source>Clear Breakpoint</source>
+        <translation>Breakpoint entfernen</translation>
+    </message>
+    <message>
+        <source>Set Breakpoint: Pause When This Track Changes</source>
+        <translation>Breakpoint setzen: Pause, wenn sich diese Spur ändert</translation>
+    </message>
+    <message>
+        <source>Clear All Breakpoints</source>
+        <translation>Alle Breakpoints entfernen</translation>
     </message>
     <message>
         <source>%1 per division</source>
@@ -6523,6 +6539,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Ohne Board</translation>
     </message>
     <message>
+        <source>Click: clear the breakpoint</source>
+        <translation>Klick: Breakpoint entfernen</translation>
+    </message>
+    <message>
+        <source>Click: set a breakpoint. When this track changes, the run pauses.</source>
+        <translation>Klick: Breakpoint setzen. Ändert sich diese Spur, pausiert der Lauf.</translation>
+    </message>
+    <message>
         <source>off</source>
         <translation>aus</translation>
     </message>
@@ -6569,6 +6593,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Zoom out (-)</source>
         <translation>Herauszoomen (-)</translation>
+    </message>
+    <message>
+        <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. A click on the ring left of a track&apos;s name (or a right-click on the track) sets a breakpoint, a red dot: when the track changes, the run pauses. Lines: fired by the board itself (solid) or probably through the game (dashed). On the ruler: a click shows the machine at that time in every view (Esc: live again), a drag chooses a window of time for the bus. Drag the window&apos;s handles to move its edges, its band on the ruler to move it; Shift snaps to frames.</source>
+        <translation>Mausrad: zoomt um den Mauszeiger. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es zu. Ein Klick auf den Kreis links vom Namen einer Spur (oder ein Rechtsklick auf die Spur) setzt einen Breakpoint, einen roten Punkt: Ändert sich die Spur, pausiert der Lauf. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt). Auf dem Lineal: Ein Klick zeigt die Maschine zu dieser Zeit in jeder Ansicht (Esc: wieder live), Ziehen wählt ein Zeitfenster für den Bus. Zieh die Griffe des Fensters, um seine Kanten zu verschieben, sein Band auf dem Lineal, um es zu verschieben; Umschalt rastet an Frames ein.</translation>
     </message>
     <message>
         <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed).</source>
@@ -6696,7 +6724,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Stops the coil or lamp test stepping; the run and its recording go on. Click again to go on.</source>
-        <translation>Hält das Weiterschalten des Spulen- oder Lampentests an; der Lauf und seine Aufzeichnung gehen weiter. Noch ein Klick macht weiter.</translation>
+        <translation type="vanished">Hält das Weiterschalten des Spulen- oder Lampentests an; der Lauf und seine Aufzeichnung gehen weiter. Noch ein Klick macht weiter.</translation>
     </message>
     <message>
         <source>What the playfield and the wiring show: the machine now, or at the time chosen on the timeline&apos;s ruler.</source>
@@ -6728,11 +6756,11 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>The bench test pauses; the run goes on.</source>
-        <translation>Der Prüfstandtest pausiert; der Lauf geht weiter.</translation>
+        <translation type="vanished">Der Prüfstandtest pausiert; der Lauf geht weiter.</translation>
     </message>
     <message>
         <source>The bench test goes on.</source>
-        <translation>Der Prüfstandtest geht weiter.</translation>
+        <translation type="vanished">Der Prüfstandtest geht weiter.</translation>
     </message>
     <message>
         <source>&lt;b&gt;At %1 s&lt;/b&gt;</source>
@@ -6757,6 +6785,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>; bench test paused</source>
         <translation>; Prüfstandtest pausiert</translation>
+    </message>
+    <message>
+        <source>; timeline paused</source>
+        <translation>; Timeline pausiert</translation>
     </message>
     <message>
         <source>%1 configures the boards: %2 settings acknowledged</source>
@@ -6863,6 +6895,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Start</translation>
     </message>
     <message>
+        <source>Holds the timeline still, so you can scroll and zoom through it, and stops the coil or lamp test stepping. The run is still recorded behind it, and a game keeps playing. A breakpoint on a track pauses too. Click again to go on.</source>
+        <translation>Hält die Timeline an, damit du in ihr scrollen und zoomen kannst, und hält den Spulen- oder Lampentest an. Der Lauf wird dahinter weiter aufgezeichnet, ein Spiel läuft weiter. Auch ein Breakpoint auf einer Spur pausiert. Erneut klicken, um weiterzumachen.</translation>
+    </message>
+    <message>
         <source>Log Folder</source>
         <translation>Log-Ordner</translation>
     </message>
@@ -6949,6 +6985,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Log: %1</source>
         <translation>Log: %1</translation>
+    </message>
+    <message>
+        <source>Paused; the run goes on behind the held timeline.</source>
+        <translation>Pausiert; der Lauf geht hinter der angehaltenen Timeline weiter.</translation>
+    </message>
+    <message>
+        <source>Goes on.</source>
+        <translation>Geht weiter.</translation>
+    </message>
+    <message>
+        <source>a track</source>
+        <translation>eine Spur</translation>
+    </message>
+    <message>
+        <source>Breakpoint: %1 changed at %2 s.</source>
+        <translation>Breakpoint: %1 hat sich bei %2 s geändert.</translation>
     </message>
     <message>
         <source>Coin door closed (switch %1); open it with Hold.</source>
@@ -9051,6 +9103,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Virtual machine: the firmware of board %1 crashed</source>
         <translation>Virtuelle Maschine: die Firmware von Board %1 ist abgestürzt</translation>
+    </message>
+    <message>
+        <source>Virtual machine: %1 collision(s) on the bus, each after the simulator answered late (up to %2 ms, where a board answers within one): the computer held the simulator up. Not a fault of the bus or the boards</source>
+        <translation>Virtuelle Maschine: %1 Kollision(en) auf dem Bus, jede nachdem der Simulator zu spät antwortete (bis zu %2 ms, wo ein Board in unter einer antwortet): Der Computer hat den Simulator aufgehalten. Kein Fehler des Busses oder der Boards</translation>
     </message>
     <message>
         <source>Virtual machine: %1 collision(s) on the bus: the host sent while a board was still answering. In the simulator a busy computer can delay a board&apos;s answer</source>

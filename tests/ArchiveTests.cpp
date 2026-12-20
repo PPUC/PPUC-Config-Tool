@@ -1,6 +1,9 @@
 // config-tool's downloads (.tar.gz): unpacking them in each tar format, telling a game folder
 // from a content export, and what a hostile or damaged archive cannot do.
 
+#include <fstream>
+#include <optional>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -8,6 +11,7 @@
 
 #include "TestSupport.h"
 #include "import/Archive.h"
+#include "io/Gzip.h"
 #include "io/TarGz.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
@@ -244,8 +248,45 @@ void packs()
 
 } // namespace
 
+// The virtual machine's event log: written compressed as it goes, read back whole; a run that
+// ended without closing it still gives what was flushed.
+void gzipLog()
+{
+    test::TemporaryFolder folder;
+    std::string text;
+    for (int i = 0; i < 60000; ++i) {
+        text += "{\"seq\":" + std::to_string(i) + ",\"ev\":\"frame\",\"type\":\"noChange\"}\n";
+    }
+    const std::filesystem::path path = folder.path() / "events.jsonl.gz";
+    {
+        io::GzipWriter writer;
+        expect(writer.open(path), "the log opens");
+        for (std::size_t at = 0; at < text.size(); at += 997) {
+            writer.write(text.data() + at, std::min<std::size_t>(997, text.size() - at));
+        }
+    }
+    const std::optional<std::string> back = io::readGzip(path);
+    expect(back && *back == text, "it reads back as written");
+    expect(std::filesystem::file_size(path) * 5 < text.size(), "and is much smaller");
+
+    // Cut after the first flush (a megabyte of input): the flushed part reads back.
+    const std::string whole = [&] {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    }();
+    std::filesystem::path cut = folder.path() / "cut.gz";
+    {
+        std::ofstream out(cut, std::ios::binary);
+        out.write(whole.data(), static_cast<std::streamsize>(whole.size() - 8 - 64));
+    }
+    const std::optional<std::string> part = io::readGzip(cut);
+    expect(part && part->size() >= (1u << 20) && text.compare(0, part->size(), *part) == 0,
+        "a log without its end gives what was flushed");
+}
+
 void runArchiveTests()
 {
+    gzipLog();
     gameFolderDownloads();
     contentDownload();
     hostileAndDamaged();

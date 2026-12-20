@@ -19,6 +19,8 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QPainter>
@@ -1128,8 +1130,37 @@ protected:
             }
         }
         m_cursor = at.x() >= kNames ? std::optional<double>(at.x()) : std::nullopt;
+        m_hoverRow = at.x() < kNames ? rowAt(at.y()) : -1;
         QWidget::update();
         showTip(event);
+    }
+
+    // Right-click on a track: its breakpoint.
+    void contextMenuEvent(QContextMenuEvent* event) override
+    {
+        const int index = rowAt(event->pos().y());
+        if (index < 0 || m_rows[static_cast<std::size_t>(index)].type != Row::Type::Channel) {
+            return;
+        }
+        const Key key = m_rows[static_cast<std::size_t>(index)].key;
+        QMenu menu(this);
+        QAction* toggle = menu.addAction(m_breakpoints.count(key)
+                ? VirtualMachineWindow::tr("Clear Breakpoint")
+                : VirtualMachineWindow::tr("Set Breakpoint: Pause When This Track Changes"));
+        QAction* clearAll = nullptr;
+        if (!m_breakpoints.empty()) {
+            clearAll = menu.addAction(VirtualMachineWindow::tr("Clear All Breakpoints"));
+        }
+        QAction* chosen = menu.exec(event->globalPos());
+        if (chosen == toggle) {
+            toggleBreakpoint(key);
+        } else if (chosen && chosen == clearAll) {
+            m_breakpoints.clear();
+            if (m_breakpointsChanged) {
+                m_breakpointsChanged();
+            }
+            QWidget::update();
+        }
     }
 
     void mouseReleaseEvent(QMouseEvent* event) override
@@ -1202,6 +1233,7 @@ protected:
     void leaveEvent(QEvent* event) override
     {
         m_cursor.reset();
+        m_hoverRow = -1;
         QWidget::update();
         QWidget::leaveEvent(event);
     }
@@ -1291,11 +1323,23 @@ protected:
                     palette().color(QPalette::Highlight).lighter(185));
             }
             box.setLeft(kGutter + 12);
-            if (row.type == Row::Type::Channel && m_breakpoints.count(row.key)) {
+            if (row.type == Row::Type::Channel) {
+                // The breakpoint's place: a faint ring on every track, stronger under the
+                // mouse, a red dot when set.
+                const bool set = m_breakpoints.count(row.key) > 0;
+                const bool hover = static_cast<int>(i) == m_hoverRow;
                 painter.save();
                 painter.setRenderHint(QPainter::Antialiasing);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor(0xd0, 0x30, 0x30));
+                const QColor red(0xd0, 0x30, 0x30);
+                if (set) {
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(red);
+                } else {
+                    QColor ring = hover ? red : palette().color(QPalette::Mid);
+                    ring.setAlpha(hover ? 200 : 90);
+                    painter.setPen(QPen(ring, 1));
+                    painter.setBrush(Qt::NoBrush);
+                }
                 painter.drawEllipse(QPointF(kGutter / 2.0, top + kRowHeight / 2.0), 4.5, 4.5);
                 painter.restore();
             }
@@ -2137,6 +2181,7 @@ private:
     bool m_follow = true;
     std::optional<double> m_heldAt;
     std::set<Key> m_breakpoints;
+    int m_hoverRow = -1;
     std::function<void()> m_breakpointsChanged;
     std::optional<double> m_cursor;
     std::optional<QPointF> m_pressed;
@@ -2180,8 +2225,8 @@ public:
         }
         auto* legend = new QLabel(VirtualMachineWindow::tr(
             "Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board "
-            "folds it. A click left of a track's name sets a breakpoint (red dot): when the "
-            "track changes, the run pauses. Lines: fired by the board itself (solid) or probably through the game "
+            "folds it. A click on the ring left of a track's name (or a right-click on the track) "
+            "sets a breakpoint, a red dot: when the track changes, the run pauses. Lines: fired by the board itself (solid) or probably through the game "
             "(dashed). On the ruler: a click shows the machine at that time in every view "
             "(Esc: live again), a drag chooses a window of time for the bus. Drag the window's "
             "handles to move its edges, its band on the ruler to move it; Shift snaps to "

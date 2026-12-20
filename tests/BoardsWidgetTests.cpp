@@ -488,9 +488,31 @@ void testVirtualMachineBench()
         shootAgain = model::intField(c->fields, "number") == 11 ? c->id : shootAgain;
     }
     expect(vm->wiringShows(shootAgain), "the wiring draws the Shoot Again LED");
+    // A breakpoint on its track: a click left of its name. Its change pauses the run.
+    vm->tabs()->setCurrentIndex(2);
+    QApplication::processEvents();
+    bool breakpoint = false;
+    for (const auto& track : vm->timelineView().tracks) {
+        if (!track.header && track.componentId == shootAgain && !breakpoint) {
+            QWidget* timeline = vm->timelineCanvas();
+            const QPointF at(5, track.y);
+            QMouseEvent press(QEvent::MouseButtonPress, at, timeline->mapToGlobal(at),
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(timeline, &press);
+            QMouseEvent release(QEvent::MouseButtonRelease, at, timeline->mapToGlobal(at),
+                                Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(timeline, &release);
+            breakpoint = true;
+        }
+    }
+    expect(breakpoint, "the timeline has the Shoot Again track");
+    expect(!vm->paused(), "not paused before the change");
     vm->press(shootAgain, false);
     expect(waitFor([&] { return vm->wiringLight(shootAgain).isValid(); }, 3000),
            "the lamp the bench switched on is lit in the wiring");
+    expect(waitFor([&] { return vm->paused(); }, 3000),
+           "the breakpoint on the lamp paused the run when it went on");
+    vm->setPaused(false);
     vm->stop();
     expect(!vm->running() && !vm->benchReady(), "stopped");
 

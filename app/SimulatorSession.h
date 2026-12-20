@@ -8,6 +8,7 @@
 #include <memory>
 #include <string_view>
 
+#include "io/Gzip.h"
 #include "sim/MachineState.h"
 
 class QFile;
@@ -44,7 +45,7 @@ public:
 
     // Where the next run writes its log, a folder of its own: what ppuc-pinmame wrote
     // (ppuc-pinmame.log), what the simulator wrote (ppuc-io-sim.log), and every line of the
-    // simulator's state API (events.jsonl). Empty: no log.
+    // simulator's state API (events.jsonl.gz, gzip-compressed). Empty: no log.
     void setLogFolder(const QString& folder) { m_logFolder = folder; }
     // A line of the program on the bus that is not ppuc-pinmame (ppuc-bus, which the Virtual
     // Machine's bench runs), for its log: ppuc-bus.log when no ppuc-pinmame was started.
@@ -100,7 +101,8 @@ private:
     QString m_logFolder;
     std::unique_ptr<QFile> m_simulatorLog;
     std::unique_ptr<QFile> m_gameLog;
-    std::unique_ptr<QFile> m_eventLog;
+    // Compressed: a long run writes some 10 MB of events a minute.
+    std::unique_ptr<io::GzipWriter> m_eventLog;
 };
 
 } // namespace ppucconfig::app
