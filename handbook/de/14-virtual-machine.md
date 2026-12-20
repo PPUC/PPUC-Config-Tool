@@ -99,6 +99,9 @@ Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
   das an den Bus kommt, und Befunde.
 - Ein Klick auf den Namen eines Boards klappt seine Spuren ein. Eingeklappt markiert es weiter,
   wo sich eine davon änderte.
+- **Eingeklappt bleibt eingeklappt.** Ein neuer Lauf, eine andere Variante und das nächste
+  Fenster auf dem Projekt behalten eingeklappte Gruppen und ausgeblendete Arten, wie du sie
+  verlassen hast.
 - `Schalter`, `Lampen` und `Spulen` zeigen oder verbergen jede Spur dieser Art, in jedem Board,
   solange das Fenster offen ist. `Lampen` sind Lampen, Flasher, GI und LEDs; `Spulen` sind
   Spulen, Motoren und die anderen Ausgänge.

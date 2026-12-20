@@ -5338,6 +5338,101 @@ void testVirtualMachineTimeTravel()
     vm->close();
 }
 
+// The timeline's folds and the kinds it hides are the user's: a variant switch keeps them, and
+// the next window on the same project opens them as they were left.
+void testVirtualMachineTimelineFolds()
+{
+    model::Game game;
+    game.setProjectId("timeline-folds-test");
+    game.game().fields.set("title", Value::string("Machine"));
+    for (const char* title : { "ROM", "Other ROM" }) {
+        Value fields = Value::map();
+        fields.set("title", Value::string(title));
+        game.add(ComponentKind::Variant, fields);
+    }
+    Value boardFields = Value::map();
+    boardFields.set("number", Value::integer(1));
+    const std::string board = game.add(ComponentKind::Board, boardFields).id;
+    Value switchFields = Value::map();
+    switchFields.set("board", Value::string(board));
+    switchFields.set("number", Value::integer(13));
+    switchFields.set("port", Value::integer(3));
+    game.add(ComponentKind::Switch, switchFields);
+    QSettings().remove(QStringLiteral("virtualMachine/timeline-folds-test"));
+    auto exporter = [](const std::string&, QString* error) -> std::optional<QString> {
+        *error = QStringLiteral("not exported in this test");
+        return std::nullopt;
+    };
+    const char* const boards[] = {
+        R"({"seq":1,"t":0.01,"board":1,"ev":"boardState","type":"IO_16_8_1","state":"running","lastStart":"power-on"})",
+        R"({"seq":2,"t":0.02,"board":2,"ev":"boardState","type":"Opto_16","state":"running","lastStart":"power-on"})",
+    };
+    auto open = [&](app::VirtualMachineWindow& vm) {
+        vm.resize(1400, 900);
+        vm.show();
+        vm.tabs()->setCurrentIndex(2);
+        for (const char* line : boards) {
+            vm.session()->feed(line);
+        }
+        settle();
+    };
+    auto header = [](const app::VirtualMachineWindow& vm, const char* label) {
+        for (const auto& track : vm.timelineView().tracks) {
+            if (track.header && track.label.startsWith(QLatin1String(label))) {
+                return track.y;
+            }
+        }
+        return -1;
+    };
+    // The rows right under a group's header: a lane or a track when it is open.
+    auto unfolded = [](const app::VirtualMachineWindow& vm, const char* label) {
+        const auto tracks = vm.timelineView().tracks;
+        for (std::size_t i = 0; i + 1 < tracks.size(); ++i) {
+            if (tracks[i].header && tracks[i].label.startsWith(QLatin1String(label))) {
+                return !tracks[i + 1].header;
+            }
+        }
+        return false;
+    };
+    {
+        app::VirtualMachineWindow vm([&game] { return &game; }, exporter);
+        open(vm);
+        expect(unfolded(vm, "Bus") && unfolded(vm, "Board 1"), "the groups start open");
+        QWidget* canvas = vm.timelineCanvas();
+        for (const char* label : { "Bus", "Board 1" }) {
+            const QPointF at(100, header(vm, label));
+            QMouseEvent press(QEvent::MouseButtonPress, at, canvas->mapToGlobal(at), Qt::LeftButton,
+                              Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(canvas, &press);
+            QMouseEvent release(QEvent::MouseButtonRelease, at, canvas->mapToGlobal(at),
+                                Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(canvas, &release);
+            settle();
+        }
+        expect(!unfolded(vm, "Bus") && !unfolded(vm, "Board 1"),
+               "a click on a group's header folds it");
+        auto* coils = vm.findChild<QCheckBox*>(QStringLiteral("showCoils"));
+        coils->setChecked(false);
+        settle();
+        const double zoom = vm.timelineView().secondsPerPixel;
+        vm.variantBox()->setCurrentIndex(1);
+        settle();
+        expect(!unfolded(vm, "Bus") && !unfolded(vm, "Board 1") && !coils->isChecked()
+                   && vm.timelineView().secondsPerPixel == zoom,
+               "another variant keeps the folds, the kinds hidden and the zoom");
+        vm.close();
+    }
+    app::VirtualMachineWindow again(
+        [&game] { return &game; }, exporter);
+    open(again);
+    expect(!unfolded(again, "Bus") && !unfolded(again, "Board 1"),
+           "the next window on the project folds the same groups");
+    auto* coils = again.findChild<QCheckBox*>(QStringLiteral("showCoils"));
+    expect(coils && !coils->isChecked(), "and hides the same kinds");
+    again.close();
+    QSettings().remove(QStringLiteral("virtualMachine/timeline-folds-test"));
+}
+
 void testVirtualMachineVariants()
 {
     auto pngOf = [](QColor colour) {
@@ -5596,6 +5691,7 @@ int main(int argc, char** argv)
     testVirtualMachineVariants();
     testVirtualMachineTimeline();
     testVirtualMachineTimeTravel();
+    testVirtualMachineTimelineFolds();
     testSimulatorSessionLog();
     testVirtualMachineRun();
     testAgentFiles();

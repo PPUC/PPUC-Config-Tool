@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSettings>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QTabWidget>
@@ -735,10 +736,10 @@ public:
         QWidget::update();
     }
 
+    // A new run: the folds, the kinds shown and the zoom stay as they were.
     void clear()
     {
         m_rowsFor.reset();
-        m_collapsed.clear();
         m_t0 = 0;
         m_top = 0;
         setFollowing(true);
@@ -761,6 +762,42 @@ public:
         } else {
             m_hidden.insert(category);
         }
+        save();
+        refresh();
+    }
+
+    // Which groups are folded and which kinds hidden, kept for each project in the settings:
+    // read when the window shows a project, written whenever they change.
+    void setProject(const std::string& projectId)
+    {
+        if (projectId == m_project) {
+            return;
+        }
+        m_project = projectId;
+        m_collapsed.clear();
+        m_hidden.clear();
+        if (!m_project.empty()) {
+            QSettings settings;
+            for (const QVariant& group : settings.value(settingsKey("folded")).toList()) {
+                m_collapsed.insert(group.toInt());
+            }
+            for (const QVariant& kind : settings.value(settingsKey("hidden")).toList()) {
+                m_hidden.insert(static_cast<Category>(kind.toInt()));
+            }
+        }
+        m_rowsFor.reset();
+        refresh();
+    }
+    [[nodiscard]] bool folded(int group) const { return m_collapsed.count(group) > 0; }
+    void setFolded(int group, bool folded)
+    {
+        if (folded) {
+            m_collapsed.insert(group);
+        } else {
+            m_collapsed.erase(group);
+        }
+        save();
+        m_rowsFor.reset();
         refresh();
     }
     [[nodiscard]] bool shown(Category category) const { return !m_hidden.count(category); }
@@ -1029,11 +1066,7 @@ protected:
         }
         const Row& row = m_rows[static_cast<std::size_t>(index)];
         if (row.type == Row::Type::Header) {
-            if (!m_collapsed.erase(row.board)) {
-                m_collapsed.insert(row.board);
-            }
-            m_rowsFor.reset();
-            refresh();
+            setFolded(row.board, !folded(row.board));
             return;
         }
         uint64_t seq = 0;
@@ -1225,6 +1258,30 @@ protected:
 
 private:
     static constexpr int kSteps = 100000;
+
+    [[nodiscard]] QString settingsKey(const char* what) const
+    {
+        return QStringLiteral("virtualMachine/%1/timeline/%2")
+            .arg(QString::fromStdString(m_project), QString::fromLatin1(what));
+    }
+
+    void save() const
+    {
+        if (m_project.empty()) {
+            return;
+        }
+        QVariantList folded;
+        for (const int group : m_collapsed) {
+            folded.push_back(group);
+        }
+        QVariantList hidden;
+        for (const Category kind : m_hidden) {
+            hidden.push_back(static_cast<int>(kind));
+        }
+        QSettings settings;
+        settings.setValue(settingsKey("folded"), folded);
+        settings.setValue(settingsKey("hidden"), hidden);
+    }
 
     [[nodiscard]] double traceWidth() const { return std::max(1, width() - kNames - 4); }
     [[nodiscard]] double x(double t) const { return kNames + (t - m_t0) / m_spp; }
@@ -1871,6 +1928,7 @@ private:
         m_rowsFor;
     std::set<Category> m_hidden;
     std::set<int> m_collapsed;
+    std::string m_project;
     // Five seconds over a thousand pixels to begin with.
     double m_spp = 0.005;
     double m_t0 = 0;
@@ -1950,6 +2008,7 @@ public:
             box->setToolTip(kind.tip);
             box->setChecked(true);
             const TimelineCanvas::Category category = kind.category;
+            m_kinds[category] = box;
             connect(box, &QCheckBox::toggled, this, [this, category](bool shown) {
                 m_canvas->setShown(category, shown);
                 if (category == TimelineCanvas::Category::Bus) {
@@ -2164,6 +2223,17 @@ public:
         m_canvas->reveal(componentId, seq);
     }
 
+    // The project shown: its folds and the kinds it hides, as last left.
+    void setProject(const std::string& projectId)
+    {
+        m_canvas->setProject(projectId);
+        for (const auto& [category, box] : m_kinds) {
+            const QSignalBlocker block(box);
+            box->setChecked(m_canvas->shown(category));
+        }
+        m_window->session()->showFrames(m_canvas->shown(TimelineCanvas::Category::Bus));
+    }
+
     [[nodiscard]] QTreeWidget* table() const { return m_table; }
     [[nodiscard]] TimelineCanvas* canvas() const { return m_canvas; }
 
@@ -2258,6 +2328,7 @@ private:
 
     VirtualMachineWindow* m_window;
     QCheckBox* m_follow = nullptr;
+    std::map<TimelineCanvas::Category, QCheckBox*> m_kinds;
     TimelineCanvas* m_canvas = nullptr;
     QTabWidget* m_bottom = nullptr;
     QTreeWidget* m_table = nullptr;
@@ -2579,6 +2650,7 @@ void VirtualMachineWindow::useVariant()
         ? std::make_unique<model::Game>(runtime::resolveVariant(*project, variant()))
         : nullptr;
     m_map = m_resolved ? std::make_unique<sim::LiveMap>(*m_resolved) : nullptr;
+    m_timeline->setProject(project ? project->projectId() : std::string());
     if (!m_selected.empty() && !(m_resolved && m_resolved->find(m_selected))) {
         m_selected.clear();
         m_selectedEvent = 0;

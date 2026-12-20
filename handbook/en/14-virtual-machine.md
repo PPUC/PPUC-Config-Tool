@@ -94,6 +94,8 @@ does something.
   to the bus, and findings.
 - Click a board's name to fold its tracks away. Folded, it still marks where any of them
   changed.
+- **Folds stay.** A new run, another variant and the next window on the project keep the
+  groups folded and the kinds hidden as you left them.
 - `Switches`, `Lamps` and `Coils` show or hide every track of that kind, in every board, for as
   long as the window is open. `Lamps` are lamps, flashers, GI and LEDs; `Coils` are coils,
   motors and the other outputs.

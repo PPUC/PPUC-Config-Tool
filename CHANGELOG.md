@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's timeline keeps its folded groups and hidden kinds when a run starts or
+  the variant changes, and remembers them for each project.
+
 - The Virtual Machine's timeline shows the bus: a lane for each sender, every frame as a bar
   over its time on the wire (collisions and wrong CRCs in red), a click on one decodes it with
   its bytes. A click on the ruler takes the playfield and the wiring back to that moment of the

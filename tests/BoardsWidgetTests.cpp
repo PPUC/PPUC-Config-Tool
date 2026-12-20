@@ -17,7 +17,9 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QSettings>
+#include <QTabWidget>
 #include <QTemporaryDir>
 
 #include <cstdint>
@@ -430,9 +432,35 @@ void testVirtualMachineBench()
     vm->stop();
     expect(!vm->running() && !vm->benchReady(), "stopped");
 
+    // A group folded in the timeline stays folded for the next run.
+    const auto unfolded = [&](const char* label) {
+        const auto tracks = vm->timelineView().tracks;
+        for (std::size_t i = 0; i + 1 < tracks.size(); ++i) {
+            if (tracks[i].header && tracks[i].label.startsWith(QLatin1String(label))) {
+                return !tracks[i + 1].header;
+            }
+        }
+        return false;
+    };
+    vm->tabs()->setCurrentIndex(2);
+    QWidget* canvas = vm->timelineCanvas();
+    for (const auto& track : vm->timelineView().tracks) {
+        if (track.header && track.label.startsWith(QLatin1String("Bus"))) {
+            const QPointF at(100, track.y);
+            QMouseEvent press(QEvent::MouseButtonPress, at, canvas->mapToGlobal(at),
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(canvas, &press);
+            QMouseEvent release(QEvent::MouseButtonRelease, at, canvas->mapToGlobal(at),
+                                Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(canvas, &release);
+        }
+    }
+    expect(!unfolded("Bus"), "the bus folded");
+
     // The coil test steps through the coils by itself.
     vm->benchTestBox()->setCurrentIndex(vm->benchTestBox()->findData(QStringLiteral("coils")));
     vm->start();
+    expect(!unfolded("Bus"), "Start keeps the bus folded");
     expect(waitFor([&] { return vm->benchReady(); }, 30000), "the coil test's bench");
     mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
     expect(waitFor([&] { return firedSince(mark, 19) > 0; }, 8000),
