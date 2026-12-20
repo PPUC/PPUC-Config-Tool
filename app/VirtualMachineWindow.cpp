@@ -2230,14 +2230,23 @@ public:
                     + m_canvas->visibleSeconds() / m_canvas->secondsPerPixel() / 2,
                 2.0);
         });
-        connect(m_table, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) {
+        const auto choose = [this](QTreeWidgetItem* item) {
             const uint64_t seq = item->data(0, Qt::UserRole).toULongLong();
             const Event* e = m_window->state().event(seq);
             const std::vector<std::string> ids = e && m_window->map()
                 ? m_window->map()->componentsOf(*e)
                 : std::vector<std::string>();
             m_window->select(ids.empty() ? std::string() : ids.front(), seq);
-        });
+        };
+        connect(m_table, &QTreeWidget::itemClicked, this, choose);
+        // The arrow keys choose too. Only with the focus in the list: refilling it moves the
+        // current item as well, and that must not change what is chosen.
+        connect(m_table, &QTreeWidget::currentItemChanged, this,
+            [this, choose](QTreeWidgetItem* item) {
+                if (item && m_table->hasFocus()) {
+                    choose(item);
+                }
+            });
     }
 
     void clear()
@@ -2530,10 +2539,18 @@ private:
             [this] { m_window->setTimeWindow(std::nullopt); });
         connect(m_exportCsv, &QPushButton::clicked, this, [this] { exportFrames(false); });
         connect(m_exportJson, &QPushButton::clicked, this, [this] { exportFrames(true); });
-        connect(m_busFrames, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) {
+        const auto choose = [this](QTreeWidgetItem* item) {
             m_window->selectFrame(
                 item->data(0, Qt::UserRole).toDouble(), item->data(1, Qt::UserRole).toInt());
-        });
+        };
+        connect(m_busFrames, &QTreeWidget::itemClicked, this, choose);
+        // The arrow keys choose too, with the focus in the list (see the events list).
+        connect(m_busFrames, &QTreeWidget::currentItemChanged, this,
+            [this, choose](QTreeWidgetItem* item) {
+                if (item && m_busFrames->hasFocus()) {
+                    choose(item);
+                }
+            });
         return panel;
     }
 
@@ -2730,6 +2747,11 @@ VirtualMachineWindow::VirtualMachineWindow(
     });
     connect(m_findings, &QListWidget::itemClicked, this,
         [this](QListWidgetItem* item) { select(toUtf8(item->data(Qt::UserRole).toString())); });
+    connect(m_findings, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* item) {
+        if (item && m_findings->hasFocus()) {
+            select(toUtf8(item->data(Qt::UserRole).toString()));
+        }
+    });
     connect(m_session, &SimulatorSession::stateChanged, this, &VirtualMachineWindow::stateChanged);
     connect(m_session, &SimulatorSession::output, this,
         [this](const QString& line) { m_log->appendPlainText(line); });
