@@ -2085,7 +2085,15 @@ void VirtualMachineWindow::benchStep()
         if (m_benchLamp >= 0) {
             m_bus->send("lamp", { bus::arg("number", m_benchLamp), bus::flagArg("on", false) });
         }
-        m_benchLamp = m_bench.lamps[m_benchIndex++ % m_bench.lamps.size()].number;
+        // ppuc-bus lists every LED, and a lamp with several LEDs shares one number:
+        // step through the numbers, each once, so every lamp is lit for one step.
+        std::vector<int> numbers;
+        for (const bus::BenchDevice& lamp : m_bench.lamps) {
+            if (std::find(numbers.begin(), numbers.end(), lamp.number) == numbers.end()) {
+                numbers.push_back(lamp.number);
+            }
+        }
+        m_benchLamp = numbers[m_benchIndex++ % numbers.size()];
         m_bus->send("lamp", { bus::arg("number", m_benchLamp), bus::flagArg("on", true) });
     }
 }
