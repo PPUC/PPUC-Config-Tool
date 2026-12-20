@@ -53,8 +53,23 @@ Visual-Pinball-X-Tisch. Visual Pinball X packt den Tisch dafür aus (das unter
   nicht angehakt: Das ist öfter eine andere Lampe mit derselben Nummer (die LEDs der Jets an einer
   Lampe) oder eine falsche Zuordnung als ein verschobenes Gerät. `Alle anhaken` und `Keins
   anhaken` helfen bei einem Spiel, das schon von Hand platziert wurde.
-- Unter der Liste: die Geräte des Tisches, zu denen das Spiel nichts hat, und die Lichter ohne
+- Unter der Liste: wie viele Geräte der Dialog platziert und anlegt, und die Lichter ohne
   Lampennummer (GI, Dekoration).
+- **Der Reiter Anlegen** listet die Geräte des Tisches, zu denen das Spiel nichts dieser Art und
+  Nummer hat. Jedes angehakte wird beim Übernehmen angelegt:
+  - **Was es wird:** ein Schalter (in der Schaltermatrix, wenn das Spiel eine hat); eine Spule,
+    ein Motor oder ein Shaker als Ausgang, nach seinem Namen; ein Flasher als Ausgang vom Typ
+    flasher; eine Lampe in der Lampenmatrix, sonst als Ausgang vom Typ lamp.
+  - **Sein Name:** aus dem Tisch, in der Liste änderbar. Der Callback einer Spule (`SolTrough`
+    wird `Trough`), sonst der Name des Teils ohne Vorsilbe und Nummer, seine Wörter getrennt
+    (`LeftSlingshot` wird `Left Slingshot`); eine Spule ohne Namen nach ihrem Teil
+    (`Jet Bumper`); sonst `Switch 15`.
+  - **Nummer und Position:** die des Tisches.
+  - **Was du selbst setzt:** Board und Anschluss, bei einer Spule die Pulszeiten. Eine maximale
+    Pulszeit wird nicht geraten. Die Liste der Meldungen sagt, was jedem noch fehlt (`is on no
+    board`, `nothing bounds this coil`).
+  - **Haken:** jede Zeile einzeln; `Schalter`, `Spulen`, `Flasher` und `Lampen` über der Liste
+    haken eine Art auf einmal an oder ab.
 - **Der Reiter GI** des Dialogs übernimmt die Grundbeleuchtung des Tisches für die GI-LEDs des
   Spiels (LEDs in der Rolle `GI`, ihre Nummer der GI-String).
   - **Die Strings des Tisches:** die Sammlungen, die sein Skript mit der WPC-GI-Nummer schaltet

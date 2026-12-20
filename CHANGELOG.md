@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- From VPX Table creates the devices the game does not have yet: a Create page lists the table's
+  switches, coils, flashers and lamps without a match, ticked, with a name from the table
+  (`SolTrough` -> `Trough`, `LeftSlingshot` -> `Left Slingshot`), its number and position. They
+  are created on no board and, for coils, with no maximum pulse time, so the issues list asks for
+  both; one step for Undo.
+
 - The Virtual Machine's "Bus in a Window" is laid out anew: on the left the window's edges, a
   headline and tables of figures (red when something went wrong) and of frames by sender and
   type; the frames beside them; the chosen frame in the details on the right as a heading, what

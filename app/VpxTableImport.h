@@ -47,6 +47,13 @@ public:
     // bulbs, ticked unless they are an effect; each bulb ticked goes to a GI LED of that string.
     [[nodiscard]] QTableWidget* giBulbs() const { return m_gi; }
     [[nodiscard]] QComboBox* giString(int group) const;
+    // The table's devices the game has not (vpx::newDevices()): a row each, ticked to be created,
+    // its name in the second column to change.
+    [[nodiscard]] QTableWidget* newDevices() const { return m_create; }
+    // A kind's rows ticked or not, all at once.
+    [[nodiscard]] QCheckBox* createKind(vpx::DeviceKind kind) const;
+    // What Take Over creates: the rows ticked, with their names as they stand.
+    [[nodiscard]] std::vector<vpx::NewDevice> devicesToCreate() const;
     // What the GI LEDs get: their ID and position, as the ticks and strings stand.
     [[nodiscard]] const std::vector<vpx::GiPlacement>& giPlacements() const { return m_giPlacements; }
 
@@ -62,6 +69,12 @@ private:
     QCheckBox* m_positions = nullptr;
     QTableWidget* m_devices = nullptr;
     QTableWidget* m_gi = nullptr;
+    QTableWidget* m_create = nullptr;
+    std::vector<vpx::NewDevice> m_new;
+    std::vector<std::pair<vpx::DeviceKind, QCheckBox*>> m_createKinds;
+    QLabel* m_notes = nullptr;
+    QStringList m_noteLines;
+    void updateNotes();
     QLabel* m_giNotes = nullptr;
     std::vector<QComboBox*> m_giStrings;
     std::vector<vpx::GiPlacement> m_giPlacements;

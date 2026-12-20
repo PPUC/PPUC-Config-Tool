@@ -50,8 +50,23 @@ Pinball X table. Visual Pinball X unpacks the table for it (the one under `Setti
   has it, and how far that is. One far from where it is now is not ticked: more often a
   different lamp of the same number (the jets' LEDs of one lamp) or a wrong match than a moved
   device. `Tick All` and `Tick None` help with a game placed by hand before.
-- Under the list: the table's devices the game has nothing for, and the lights without a lamp
+- Under the list: how many devices the dialog places and creates, and the lights without a lamp
   number (GI, decoration).
+- **The Create page** lists the table's devices the game has nothing of that kind and number
+  for. Each one ticked is created when you take over:
+  - **What it becomes:** a switch (in the switch matrix when the game has one); a coil, a motor
+    or a shaker as an output, by its name; a flasher as an output of the type flasher; a lamp in
+    the lamp matrix, or else as an output of the type lamp.
+  - **Its name:** from the table, changeable in the list. A solenoid's callback (`SolTrough`
+    becomes `Trough`), else the part's name without its prefix and number, its words split
+    (`LeftSlingshot` becomes `Left Slingshot`); a coil without one by its part (`Jet Bumper`);
+    else `Switch 15`.
+  - **Its number and position:** the table's.
+  - **What stays for you:** the board and the port, and a coil's pulse times. No maximum pulse
+    time is guessed. The issues list says what each still needs (`is on no board`,
+    `nothing bounds this coil`).
+  - **Ticks:** each row on its own; `Switches`, `Coils`, `Flashers` and `Lamps` above the list
+    tick or untick a kind at once.
 - **The GI page** of the dialog takes the table's general illumination for the game's GI LEDs
   (LEDs in the role `GI`, their number the GI string).
   - **The table's strings:** the collections its script switches with the WPC GI number

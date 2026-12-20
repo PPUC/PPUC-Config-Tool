@@ -9,6 +9,9 @@
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
+#include "edit/History.h"
+#include "model/Schema.h"
+#include "validate/Validation.h"
 #include "vpx/TableImport.h"
 
 using namespace ppucconfig;
@@ -294,6 +297,102 @@ void folderTests()
     fs::remove_all(folder);
 }
 
+// The table's devices the game has not: named after the table, of the kind the game would have,
+// created on no board, the coils without a guessed pulse bound.
+void createTests()
+{
+    using vpx::DeviceKind;
+    auto named = [](DeviceKind kind, int number, const std::string& name, std::vector<std::string> types = {}) {
+        vpx::TableDevice device{kind, number, {name}, {0.5, 0.5}, true};
+        device.name = name;
+        device.partTypes = std::move(types);
+        return vpx::deviceDescription(device);
+    };
+    expect(named(DeviceKind::Coil, 4, "SolTrough") == "Trough", "SolTrough -> Trough");
+    expect(named(DeviceKind::Switch, 15, "sw15") == "Switch 15", "sw15 -> Switch 15");
+    expect(named(DeviceKind::Switch, 61, "LeftSlingshot") == "Left Slingshot", "CamelCase split");
+    expect(named(DeviceKind::Switch, 36, "sw36_RampEntry") == "Ramp Entry", "prefix, number, underscore");
+    expect(named(DeviceKind::Coil, 7, "VUKKicker") == "VUK Kicker", "an abbreviation kept");
+    expect(named(DeviceKind::Lamp, 62, "l62a") == "Lamp 62", "a lamp's suffix is no name");
+    expect(named(DeviceKind::Coil, 5, "sol5", {"gate"}) == "Gate", "a coil by its part");
+    expect(named(DeviceKind::Coil, 9, "sol9", {"bumper"}) == "Jet Bumper", "a bumper is a jet");
+    expect(named(DeviceKind::Flasher, 17, "FlashOrange1") == "Flash Orange", "a flasher's callback");
+
+    // The callback's name as the script spells it.
+    const std::vector<vpx::ScriptedPart> parts = {
+        part("TroughKicker", "kicker", 0.5, 0.05), part("sw15", "trigger", 0.94, 0.12),
+        part("Motor1", "kicker", 0.3, 0.3), part("l62", "light", 0.2, 0.6),
+    };
+    const std::string script = "SolCallback(1) = \"SolTrough\"\r\n"
+                               "Sub SolTrough(Enabled)\r\n  TroughKicker.Kick 0, 30\r\nEnd Sub\r\n"
+                               "SolCallback(3) = \"Motor1.SolOut\"\r\n"
+                               "Sub sw15_Hit:Controller.Switch(15) = 1:End Sub\r\n";
+    vpx::UnpackedTable table;
+    table.devices = vpx::findDevices(parts, script);
+    const vpx::TableDevice* trough = deviceOf(table.devices, DeviceKind::Coil, 1);
+    expect(trough && trough->name == "SolTrough" && trough->partTypes == std::vector<std::string>{"kicker"},
+           "the coil's callback name and its part's type");
+
+    // In a game with none of them: switches, lamps as outputs, the coils by their names.
+    model::Game game;
+    std::vector<vpx::NewDevice> created = vpx::newDevices(game, table);
+    auto find = [&](DeviceKind kind, int number) -> const vpx::NewDevice* {
+        for (const vpx::NewDevice& d : created) {
+            if (d.device.kind == kind && d.device.number == number) {
+                return &d;
+            }
+        }
+        return nullptr;
+    };
+    expect(created.size() == 4 && find(DeviceKind::Switch, 15)->component == model::ComponentKind::Switch &&
+               find(DeviceKind::Lamp, 62)->component == model::ComponentKind::Output &&
+               find(DeviceKind::Lamp, 62)->type == "lamp" && find(DeviceKind::Coil, 1)->type == "coil" &&
+               find(DeviceKind::Coil, 1)->description == "Trough" && find(DeviceKind::Coil, 3)->type == "motor",
+           "switches, a lamp as an output, a coil and a motor");
+    std::vector<std::string> ids;
+    edit::History history;
+    history.apply(game, vpx::createDevices(game, created, &ids));
+    expect(ids.size() == 4 && game.find(ids[0]), "created in one step");
+    const model::Component* coil = nullptr;
+    const model::Component* sw = nullptr;
+    for (const std::string& id : ids) {
+        const model::Component* c = game.find(id);
+        if (c->kind == model::ComponentKind::Output && model::textField(c->fields, "description") == "Trough") {
+            coil = c;
+        }
+        if (c->kind == model::ComponentKind::Switch) {
+            sw = c;
+        }
+    }
+    expect(coil && model::intField(coil->fields, "number") == 1 && model::intField(coil->fields, "maxPulseTime") == 0 &&
+               !coil->fields.find("board") && model::fieldAt(coil->fields, "playfield.x") &&
+               model::fieldAt(coil->fields, "playfield.x")->text() == "0.5",
+           "the coil: its number and position, no board, no pulse bound");
+    expect(sw && model::textField(sw->fields, "description") == "Switch 15" &&
+               model::fieldAt(sw->fields, "playfield.x")->text() == "0.94",
+           "the switch: its number, name and position");
+    bool noBoard = false;
+    bool unbounded = false;
+    for (const validate::Issue& issue : validate::validate(game)) {
+        noBoard = noBoard || (issue.componentId == sw->id && issue.severity == validate::Severity::Error);
+        unbounded = unbounded || (issue.componentId == coil->id && issue.field == "maxPulseTime" &&
+                                  issue.severity == validate::Severity::Error);
+    }
+    expect(noBoard && unbounded, "validation says what they still need: a board, a coil's bound");
+    history.undo(game);
+    expect(game.ofKind(model::ComponentKind::Switch).empty() && game.ofKind(model::ComponentKind::Output).empty(),
+           "undone in one step");
+
+    // With a switch matrix, a switch goes into it.
+    Value matrix = Value::map();
+    matrix.set("description", Value::string("Switch Matrix"));
+    const std::string matrixId = game.add(model::ComponentKind::SwitchMatrix, matrix).id;
+    created = vpx::newDevices(game, table);
+    expect(find(DeviceKind::Switch, 15)->component == model::ComponentKind::MatrixSwitch &&
+               find(DeviceKind::Switch, 15)->parentId == matrixId,
+           "a switch of the matrix when the game has one");
+}
+
 // The GI: strings from the script's Select Case on the WPC GI number, bulbs and their glow as one,
 // effects told apart, and the game's GI LEDs given the bulbs.
 void giTests()
@@ -401,6 +500,7 @@ void stackTableTests()
 void runTableImportTests()
 {
     scriptTests();
+    createTests();
     giTests();
     folderTests();
     stackTableTests();

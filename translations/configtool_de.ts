@@ -7098,6 +7098,66 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Geräte</translation>
     </message>
     <message>
+        <source>The table&apos;s devices the game has nothing of that kind and number for. Each one ticked is created with the table&apos;s number, position and the name below (it can be changed here). Its board and port, and a coil&apos;s pulse times, stay for you to set: the issues list says what each still needs.</source>
+        <translation>Die Geräte des Tisches, zu denen das Spiel nichts dieser Art und Nummer hat. Jedes angehakte wird mit Nummer und Position des Tisches und dem Namen unten angelegt (er lässt sich hier ändern). Board und Anschluss, bei einer Spule auch die Pulszeiten, setzt du selbst: Die Liste der Meldungen sagt, was jedem noch fehlt.</translation>
+    </message>
+    <message>
+        <source>Switches (%1)</source>
+        <translation>Schalter (%1)</translation>
+    </message>
+    <message>
+        <source>Coils (%1)</source>
+        <translation>Spulen (%1)</translation>
+    </message>
+    <message>
+        <source>Flashers (%1)</source>
+        <translation>Flasher (%1)</translation>
+    </message>
+    <message>
+        <source>Lamps (%1)</source>
+        <translation>Lampen (%1)</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Found by</source>
+        <translation>Gefunden über</translation>
+    </message>
+    <message>
+        <source>Becomes</source>
+        <translation>Wird</translation>
+    </message>
+    <message>
+        <source>a switch of the switch matrix</source>
+        <translation>ein Schalter der Schaltermatrix</translation>
+    </message>
+    <message>
+        <source>a lamp of the lamp matrix</source>
+        <translation>eine Lampe der Lampenmatrix</translation>
+    </message>
+    <message>
+        <source>an output (%1) on no board, no maximum pulse time</source>
+        <translation>ein Ausgang (%1) an keinem Board, ohne maximale Pulszeit</translation>
+    </message>
+    <message>
+        <source>a switch on no board</source>
+        <translation>ein Schalter an keinem Board</translation>
+    </message>
+    <message>
+        <source>the script</source>
+        <translation>das Skript</translation>
+    </message>
+    <message>
+        <source>the parts&apos; names</source>
+        <translation>die Namen der Teile</translation>
+    </message>
+    <message>
+        <source>Create (%1)</source>
+        <translation>Anlegen (%1)</translation>
+    </message>
+    <message>
         <source>Tick All</source>
         <translation>Alle anhaken</translation>
     </message>
@@ -7163,7 +7223,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>In the table, not in the game: %1.</source>
-        <translation>Im Tisch, nicht im Spiel: %1.</translation>
+        <translation type="vanished">Im Tisch, nicht im Spiel: %1.</translation>
     </message>
     <message>
         <source>Lights of the table without a lamp number (GI, decoration): %1.</source>
@@ -7172,6 +7232,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Take Over</source>
         <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <source>%1 of the table&apos;s %2 devices the game has not are to be created (on Create).</source>
+        <translation>%1 der %2 Geräte des Tisches, die das Spiel nicht hat, werden angelegt (unter Anlegen).</translation>
     </message>
     <message>
         <source>GI %1: LED %2, %3</source>
@@ -8839,6 +8903,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>the table has no playfield bounds in table.json</source>
         <translation>der Tisch hat in table.json keine Spielfeldgrenzen</translation>
+    </message>
+    <message>
+        <source>Create devices from a VPX table</source>
+        <translation>Geräte aus einem VPX-Tisch anlegen</translation>
     </message>
     <message>
         <source>Playfield from a VPX table</source>

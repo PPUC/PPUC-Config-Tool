@@ -178,6 +178,100 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
     auto* devicesLayout = new QVBoxLayout(devicesPage);
     devicesLayout->addWidget(m_devices, 1);
     tabs->addTab(devicesPage, tr("Devices"));
+
+    // The table's devices the game has not: created, ticked, on no board yet.
+    m_new = vpx::newDevices(*game, m_table);
+    if (!m_new.empty()) {
+        auto* createPage = new QWidget(tabs);
+        auto* createLayout = new QVBoxLayout(createPage);
+        auto* createNote = new QLabel(tr("The table's devices the game has nothing of that kind and "
+                                         "number for. Each one ticked is created with the table's "
+                                         "number, position and the name below (it can be changed "
+                                         "here). Its board and port, and a coil's pulse times, stay "
+                                         "for you to set: the issues list says what each still "
+                                         "needs."),
+                                      createPage);
+        createNote->setWordWrap(true);
+        createLayout->addWidget(createNote);
+        auto* kinds = new QHBoxLayout;
+        for (const vpx::DeviceKind kind : {vpx::DeviceKind::Switch, vpx::DeviceKind::Coil,
+                                           vpx::DeviceKind::Flasher, vpx::DeviceKind::Lamp}) {
+            const int count = static_cast<int>(std::count_if(m_new.begin(), m_new.end(), [kind](const vpx::NewDevice& d) {
+                return d.device.kind == kind;
+            }));
+            const QString label = kind == vpx::DeviceKind::Switch    ? tr("Switches (%1)")
+                                  : kind == vpx::DeviceKind::Coil    ? tr("Coils (%1)")
+                                  : kind == vpx::DeviceKind::Flasher ? tr("Flashers (%1)")
+                                                                     : tr("Lamps (%1)");
+            auto* box = new QCheckBox(label.arg(count), createPage);
+            box->setObjectName(QStringLiteral("vpxCreateKind%1").arg(static_cast<int>(kind)));
+            box->setChecked(true);
+            box->setEnabled(count > 0);
+            connect(box, &QCheckBox::toggled, this, [this, kind](bool on) {
+                for (int r = 0; r < m_create->rowCount(); ++r) {
+                    if (m_new[static_cast<std::size_t>(r)].device.kind == kind) {
+                        m_create->item(r, 0)->setCheckState(on ? Qt::Checked : Qt::Unchecked);
+                    }
+                }
+            });
+            m_createKinds.emplace_back(kind, box);
+            kinds->addWidget(box);
+        }
+        kinds->addStretch(1);
+        createLayout->addLayout(kinds);
+        m_create = new QTableWidget(createPage);
+        m_create->setObjectName(QStringLiteral("vpxCreate"));
+        m_create->setColumnCount(5);
+        m_create->setHorizontalHeaderLabels({tr("Device"), tr("Name"), tr("Parts in the table"),
+                                             tr("Found by"), tr("Becomes")});
+        m_create->verticalHeader()->setVisible(false);
+        m_create->setRowCount(static_cast<int>(m_new.size()));
+        for (std::size_t i = 0; i < m_new.size(); ++i) {
+            const vpx::NewDevice& created = m_new[i];
+            const int r = static_cast<int>(i);
+            auto* device = new QTableWidgetItem(QStringLiteral("%1 %2").arg(kindLabel(created.device.kind)).arg(created.device.number));
+            device->setFlags((device->flags() | Qt::ItemIsUserCheckable) & ~Qt::ItemIsEditable);
+            device->setCheckState(Qt::Checked);
+            QStringList parts;
+            for (const std::string& part : created.device.parts) {
+                parts << fromUtf8(part);
+            }
+            QString becomes;
+            switch (created.component) {
+            case model::ComponentKind::MatrixSwitch:
+                becomes = tr("a switch of the switch matrix");
+                break;
+            case model::ComponentKind::MatrixLamp:
+                becomes = tr("a lamp of the lamp matrix");
+                break;
+            case model::ComponentKind::Output:
+                becomes = tr("an output (%1) on no board, no maximum pulse time").arg(fromUtf8(created.type));
+                break;
+            default:
+                becomes = tr("a switch on no board");
+                break;
+            }
+            auto readOnly = [](const QString& text) {
+                auto* item = new QTableWidgetItem(text);
+                item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+                return item;
+            };
+            m_create->setItem(r, 0, device);
+            m_create->setItem(r, 1, new QTableWidgetItem(fromUtf8(created.description)));
+            m_create->setItem(r, 2, readOnly(parts.join(QStringLiteral(", "))));
+            m_create->setItem(r, 3, readOnly(created.device.fromScript ? tr("the script") : tr("the parts' names")));
+            m_create->setItem(r, 4, readOnly(becomes));
+        }
+        m_create->resizeColumnsToContents();
+        m_create->horizontalHeader()->setStretchLastSection(true);
+        connect(m_create, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
+            if (item->column() == 0) {
+                updateNotes();
+            }
+        });
+        createLayout->addWidget(m_create, 1);
+        tabs->addTab(createPage, tr("Create (%1)").arg(m_new.size()));
+    }
     layout->addWidget(tabs, 1);
     auto* ticks = new QHBoxLayout;
     for (const bool all : {true, false}) {
@@ -305,13 +399,7 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
     if (suspicious > 0) {
         notes << tr("%1 far from where they are now, not ticked.").arg(suspicious);
     }
-    if (!left.empty()) {
-        QStringList names;
-        for (const vpx::TableDevice& device : left) {
-            names << QStringLiteral("%1 %2").arg(kindLabel(device.kind)).arg(device.number);
-        }
-        notes << tr("In the table, not in the game: %1.").arg(names.join(QStringLiteral(", ")));
-    }
+    (void)left;
     if (!m_table.unassignedLights.empty()) {
         QStringList names;
         for (const std::string& name : m_table.unassignedLights) {
@@ -320,11 +408,13 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
         notes << tr("Lights of the table without a lamp number (GI, decoration): %1.")
                      .arg(names.join(QStringLiteral(", ")));
     }
-    auto* note = new QLabel(notes.join(QStringLiteral("\n")), this);
-    note->setObjectName(QStringLiteral("vpxNotes"));
-    note->setWordWrap(true);
-    note->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(note);
+    m_noteLines = notes;
+    m_notes = new QLabel(this);
+    m_notes->setObjectName(QStringLiteral("vpxNotes"));
+    m_notes->setWordWrap(true);
+    m_notes->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(m_notes);
+    updateNotes();
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->button(QDialogButtonBox::Ok)->setText(tr("Take Over"));
@@ -332,6 +422,48 @@ VpxTableImportDialog::VpxTableImportDialog(const model::Game* game, vpx::Unpacke
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
     resize(880, 620);
+}
+
+QCheckBox* VpxTableImportDialog::createKind(vpx::DeviceKind kind) const
+{
+    for (const auto& [k, box] : m_createKinds) {
+        if (k == kind) {
+            return box;
+        }
+    }
+    return nullptr;
+}
+
+std::vector<vpx::NewDevice> VpxTableImportDialog::devicesToCreate() const
+{
+    std::vector<vpx::NewDevice> devices;
+    for (int r = 0; m_create && r < m_create->rowCount(); ++r) {
+        if (m_create->item(r, 0)->checkState() != Qt::Checked) {
+            continue;
+        }
+        vpx::NewDevice created = m_new[static_cast<std::size_t>(r)];
+        const QString name = m_create->item(r, 1)->text().trimmed();
+        if (!name.isEmpty()) {
+            const QByteArray utf8 = name.toUtf8();
+            created.description = std::string(utf8.constData(), static_cast<std::size_t>(utf8.size()));
+        }
+        devices.push_back(std::move(created));
+    }
+    return devices;
+}
+
+void VpxTableImportDialog::updateNotes()
+{
+    if (!m_notes) {
+        return;
+    }
+    QStringList lines = m_noteLines;
+    if (!m_new.empty()) {
+        lines.insert(1, tr("%1 of the table's %2 devices the game has not are to be created (on Create).")
+                            .arg(devicesToCreate().size())
+                            .arg(m_new.size()));
+    }
+    m_notes->setText(lines.join(QLatin1Char('\n')));
 }
 
 QComboBox* VpxTableImportDialog::giString(int group) const
@@ -451,6 +583,10 @@ edit::Command VpxTableImportDialog::command() const
             commands.push_back(edit::setField(*m_game, placement.componentId, "playfield",
                                               wizard::positionToValue(placement.position)));
         }
+    }
+    // The devices of the table the game has not, ticked: created, on no board yet.
+    if (const std::vector<vpx::NewDevice> created = devicesToCreate(); !created.empty()) {
+        commands.push_back(vpx::createDevices(*m_game, created));
     }
     if (commands.empty()) {
         return {};

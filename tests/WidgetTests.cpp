@@ -4692,6 +4692,15 @@ void testVpxTableImport()
            "a variant's own picture");
     dialog.pictureTarget()->setCurrentIndex(0);
 
+    // Lamp 99 the game has not: offered to be created, ticked; unticked by its kind, nothing.
+    expect(dialog.newDevices() && dialog.newDevices()->rowCount() == 1 &&
+               dialog.newDevices()->item(0, 0)->checkState() == Qt::Checked &&
+               dialog.devicesToCreate().size() == 1,
+           "the table's lamp 99, to be created");
+    dialog.createKind(vpx::DeviceKind::Lamp)->setChecked(false);
+    expect(dialog.devicesToCreate().empty() && dialog.newDevices()->item(0, 0)->checkState() == Qt::Unchecked,
+           "a kind unticked at once: nothing to create");
+
     window.applyEdit(dialog.command());
     const model::Component* eos = window.game()->find(eosId);
     expect(eos && model::fieldAt(eos->fields, "playfield.x") &&
@@ -4706,6 +4715,58 @@ void testVpxTableImport()
     expect(taken.height() == app::kMaxPictureHeight && !taken.hasAlphaChannel(),
            "scaled to 2048 high, without alpha: " + std::to_string(taken.height()));
     expect(qGray(taken.pixel(5, 5)) < 10, "a hole is black");
+
+    {
+        bool lamp99 = false;
+        for (const model::Component& component : window.game()->components()) {
+            lamp99 = lamp99 || (component.kind == model::ComponentKind::Output &&
+                                model::intField(component.fields, "number") == 99);
+        }
+        expect(!lamp99, "unticked: not created");
+    }
+
+    // Created: a switch and a coil, with the names as changed in the dialog, one step.
+    {
+        vpx::UnpackedTable missing;
+        missing.right = 1000;
+        missing.bottom = 2000;
+        vpx::TableDevice trough{vpx::DeviceKind::Coil, 41, {"TroughKicker"}, {0.5, 0.05}, true};
+        trough.name = "SolTrough";
+        trough.partTypes = {"kicker"};
+        vpx::TableDevice ramp{vpx::DeviceKind::Switch, 301, {"sw301"}, {0.3, 0.6}, true};
+        ramp.name = "sw301";
+        missing.devices = {ramp, trough};
+        app::VpxTableImportDialog create(window.game(), missing, QStringLiteral("table.vpx"));
+        expect(create.newDevices()->rowCount() == 2 &&
+                   create.newDevices()->item(1, 1)->text() == QLatin1String("Trough") &&
+                   create.newDevices()->item(0, 1)->text() == QLatin1String("Switch 301"),
+           "the names proposed");
+        create.newDevices()->item(0, 1)->setText(QStringLiteral("Ramp Entry"));
+        create.pictureTarget()->setCurrentIndex(create.pictureTarget()->count() - 1);
+        const auto notes = create.findChild<QLabel*>(QStringLiteral("vpxNotes"));
+        expect(notes && notes->text().contains(QLatin1String("2 of the table's 2 devices")), "the note counts them");
+        const std::size_t before = window.game()->components().size();
+        window.applyEdit(create.command());
+        settle();
+        const model::Component* sw = nullptr;
+        const model::Component* coil = nullptr;
+        for (const model::Component& component : window.game()->components()) {
+            if (model::intField(component.fields, "number") == 301 && component.kind == model::ComponentKind::Switch) {
+                sw = &component;
+            }
+            if (model::intField(component.fields, "number") == 41 && component.kind == model::ComponentKind::Output) {
+                coil = &component;
+            }
+        }
+        expect(window.game()->components().size() == before + 2 && sw &&
+                   model::textField(sw->fields, "description") == "Ramp Entry" && coil &&
+                   model::textField(coil->fields, "description") == "Trough" &&
+                   model::intField(coil->fields, "maxPulseTime") == 0 && !coil->fields.find("board"),
+               "created with the names as they stood, on no board, the coil unbounded");
+        window.undo();
+        settle();
+        expect(window.game()->components().size() == before, "one step for Undo");
+    }
 
     // The playfield page shows it first.
     app::PlayfieldPage page(window.game(), [&window](edit::Command command) {

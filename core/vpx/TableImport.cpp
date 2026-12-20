@@ -573,15 +573,57 @@ findDevices(const std::vector<ScriptedPart>& parts, const std::string& script,
         }
     }
 
+    // The callbacks' names as the script spells them: "SolTrough", not "soltrough".
+    std::map<int, std::string> callbacks;
+    {
+        std::size_t start = 0;
+        while (start < script.size()) {
+            std::size_t end = script.find('\n', start);
+            if (end == std::string::npos) {
+                end = script.size();
+            }
+            const std::string line = script.substr(start, end - start);
+            const std::string low = lower(line);
+            for (const char* key : {"solcallback(", "solmodcallback("}) {
+                const std::size_t at = low.find(key);
+                if (at == std::string::npos) {
+                    continue;
+                }
+                const std::size_t open = at + std::string(key).size();
+                const std::size_t close = low.find(')', open);
+                const std::size_t quote = low.find('"', close == std::string::npos ? open : close);
+                if (close == std::string::npos || quote == std::string::npos) {
+                    continue;
+                }
+                const std::string digits = low.substr(open, close - open);
+                if (digits.empty() || !std::all_of(digits.begin(), digits.end(), [](char c) { return isDigit(c); })) {
+                    continue;
+                }
+                std::size_t stop = quote + 1;
+                while (stop < line.size() && (std::isalnum(static_cast<unsigned char>(line[stop])) || line[stop] == '_')) {
+                    ++stop;
+                }
+                if (stop > quote + 1) {
+                    callbacks.emplace(std::stoi(digits), line.substr(quote + 1, stop - quote - 1));
+                }
+            }
+            start = end + 1;
+        }
+    }
     std::vector<TableDevice> devices;
     for (const auto& [key, list] : scripted) {
         TableDevice device{key.kind, key.number, {}, {}, true};
         std::vector<Point> points;
         for (const ScriptedPart* part : list) {
             device.parts.push_back(part->part.name);
+            device.partTypes.push_back(part->part.type);
             points.push_back(part->part.position);
         }
         device.position = middle(points);
+        const auto callback = callbacks.find(key.number);
+        device.name = (key.kind == DeviceKind::Coil || key.kind == DeviceKind::Flasher) && callback != callbacks.end()
+                          ? callback->second
+                          : device.parts.empty() ? std::string() : device.parts.front();
         devices.push_back(std::move(device));
     }
     for (const auto& [key, list] : named) {
@@ -596,9 +638,11 @@ findDevices(const std::vector<ScriptedPart>& parts, const std::string& script,
                 continue;
             }
             device.parts.push_back(n.part->part.name);
+            device.partTypes.push_back(n.part->part.type);
             points.push_back(n.part->part.position);
         }
         device.position = middle(points);
+        device.name = device.parts.empty() ? std::string() : device.parts.front();
         devices.push_back(std::move(device));
     }
     std::sort(devices.begin(), devices.end(), [](const TableDevice& a, const TableDevice& b) {
@@ -1149,6 +1193,171 @@ std::vector<GiPlacement> giPlacements(const model::Game& game, int number,
     std::sort(result.begin(), result.end(),
               [](const GiPlacement& a, const GiPlacement& b) { return a.bulb < b.bulb; });
     return result;
+}
+
+std::string deviceDescription(const TableDevice& device)
+{
+    std::string name = device.name.empty() && !device.parts.empty() ? device.parts.front() : device.name;
+    // The prefix that says what it is, and the number: "SolTrough", "sw15", "Light62a".
+    for (const char* prefix : {"solenoid", "sol", "coil", "switch", "sw", "flasher", "light", "lamp", "s", "l", "f"}) {
+        const std::string p = prefix;
+        if (name.size() < p.size() || lower(name.substr(0, p.size())) != p) {
+            continue;
+        }
+        const char next = name.size() > p.size() ? name[p.size()] : '\0';
+        if (next == '\0' || isDigit(next) || next == '_' || std::isupper(static_cast<unsigned char>(next))) {
+            name = name.substr(p.size());
+            break;
+        }
+    }
+    // Its words: split at underscores, spaces, digits and where a capital starts a word.
+    std::vector<std::string> words;
+    std::string word;
+    auto flush = [&] {
+        // A suffix of one small letter ("15a") is no word.
+        if (!word.empty() && !(word.size() == 1 && std::islower(static_cast<unsigned char>(word[0])))) {
+            words.push_back(word);
+        }
+        word.clear();
+    };
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        const char c = name[i];
+        if (c == '_' || c == ' ' || c == '-' || isDigit(c)) {
+            flush();
+            continue;
+        }
+        const bool upper = std::isupper(static_cast<unsigned char>(c)) != 0;
+        const bool nextLower = i + 1 < name.size() && std::islower(static_cast<unsigned char>(name[i + 1])) != 0;
+        const bool prevLower = !word.empty() && std::islower(static_cast<unsigned char>(word.back())) != 0;
+        const bool prevUpper = !word.empty() && std::isupper(static_cast<unsigned char>(word.back())) != 0;
+        // "LeftSling" -> Left, Sling; "VUKKicker" -> VUK, Kicker.
+        if (upper && (prevLower || (prevUpper && nextLower))) {
+            flush();
+        }
+        word += c;
+    }
+    flush();
+    std::string description;
+    for (std::string& w : words) {
+        w[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(w[0])));
+        description += (description.empty() ? "" : " ") + w;
+    }
+    if (!description.empty()) {
+        return description;
+    }
+    if (device.kind == DeviceKind::Coil) {
+        for (const std::string& type : device.partTypes) {
+            if (type == "flipper") {
+                return "Flipper";
+            }
+            if (type == "bumper") {
+                return "Jet Bumper";
+            }
+            if (type == "kicker") {
+                return "Kicker";
+            }
+            if (type == "plunger") {
+                return "Plunger";
+            }
+            if (type == "gate") {
+                return "Gate";
+            }
+        }
+    }
+    const char* kind = device.kind == DeviceKind::Switch    ? "Switch"
+                       : device.kind == DeviceKind::Lamp    ? "Lamp"
+                       : device.kind == DeviceKind::Flasher ? "Flasher"
+                                                            : "Coil";
+    return std::string(kind) + " " + std::to_string(device.number);
+}
+
+std::vector<NewDevice> newDevices(const model::Game& game, const UnpackedTable& table)
+{
+    using model::ComponentKind;
+    const std::vector<const model::Component*> switchMatrices = game.ofKind(ComponentKind::SwitchMatrix);
+    const std::vector<const model::Component*> lampMatrices = game.ofKind(ComponentKind::LampMatrix);
+    std::vector<NewDevice> result;
+    for (const TableDevice& device : unmatched(game, table)) {
+        NewDevice created;
+        created.device = device;
+        created.description = deviceDescription(device);
+        switch (device.kind) {
+        case DeviceKind::Switch:
+            if (!switchMatrices.empty()) {
+                created.component = ComponentKind::MatrixSwitch;
+                created.parentId = switchMatrices.front()->id;
+            } else {
+                created.component = ComponentKind::Switch;
+            }
+            break;
+        case DeviceKind::Lamp:
+            if (!lampMatrices.empty()) {
+                created.component = ComponentKind::MatrixLamp;
+                created.parentId = lampMatrices.front()->id;
+            } else {
+                created.component = ComponentKind::Output;
+                created.type = "lamp";
+            }
+            break;
+        case DeviceKind::Flasher:
+            created.component = ComponentKind::Output;
+            created.type = "flasher";
+            break;
+        case DeviceKind::Coil: {
+            created.component = ComponentKind::Output;
+            std::string names = lower(device.name);
+            for (const std::string& part : device.parts) {
+                names += " " + lower(part);
+            }
+            created.type = names.find("motor") != std::string::npos    ? "motor"
+                           : names.find("shaker") != std::string::npos ? "shaker"
+                                                                       : "coil";
+            break;
+        }
+        }
+        result.push_back(std::move(created));
+    }
+    return result;
+}
+
+edit::Command createDevices(const model::Game& game, const std::vector<NewDevice>& devices,
+                            std::vector<std::string>* ids)
+{
+    // Each step made from the game as the ones before leave it.
+    model::Game scratch = game;
+    std::vector<edit::Command> commands;
+    for (const NewDevice& created : devices) {
+        std::string id;
+        edit::Command add = edit::addComponent(scratch, created.component, created.parentId, &id);
+        edit::applyChanges(scratch, add, false);
+        commands.push_back(std::move(add));
+        std::vector<std::pair<std::string, std::optional<Value>>> fields = {
+            {"description", Value::string(created.description)},
+            {"number", Value::integer(created.device.number)},
+            {"playfield", wizard::positionToValue(created.device.position)},
+        };
+        if (created.parentId.empty()) {
+            // On no board yet: the user chooses where it is wired.
+            fields.emplace_back("board", std::nullopt);
+            fields.emplace_back("port", std::nullopt);
+        }
+        if (created.component == model::ComponentKind::Output) {
+            fields.emplace_back("type", Value::plain(created.type));
+            // No guessed bound: validation asks for the coil's own.
+            fields.emplace_back("maxPulseTime", Value::integer(0));
+        }
+        edit::Command set = edit::setFields(scratch, id, fields);
+        edit::applyChanges(scratch, set, false);
+        commands.push_back(std::move(set));
+        if (ids) {
+            ids->push_back(id);
+        }
+    }
+    if (commands.empty()) {
+        return {};
+    }
+    return edit::combine(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Create devices from a VPX table")),
+                         std::move(commands));
 }
 
 } // namespace ppucconfig::vpx

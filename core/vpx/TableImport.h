@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "edit/History.h"
 #include "model/Game.h"
 #include "text/Message.h"
 #include "wizard/PlayfieldDiagram.h"
@@ -62,6 +63,11 @@ struct TableDevice {
     wizard::Point position;
     // Whether the script said so (true) or the parts' names (false).
     bool fromScript = false;
+    // The best name the table gives it, as spelled there: a solenoid's callback ("SolTrough"),
+    // else the part whose handler or name found it.
+    std::string name = {};
+    // Its parts' "$type", in the order of `parts`.
+    std::vector<std::string> partTypes = {};
 };
 
 // The general illumination of a table, for placing a game's GI LEDs (LEDs in the role gi, their
@@ -186,6 +192,31 @@ struct Placement {
 // The table's devices the game has nothing of that kind and number for.
 [[nodiscard]] std::vector<TableDevice> unmatched(const model::Game& game,
                                                  const UnpackedTable& table);
+
+// A device of the table the game has nothing of that kind and number for, as the game would get
+// it from From VPX Table (VpxTableImportDialog, "Create"): a switch (in the switch matrix when
+// the game has one), a lamp (in the lamp matrix when the game has one, else an output of the type
+// lamp), a flasher (an output of the type flasher), a coil (an output of the type coil, motor or
+// shaker by its name). Its number and position are the table's; its board, port and pulse times
+// are left for the user: validation says what each still needs ("is on no board", a coil's
+// "nothing bounds this coil"), and no maximum pulse time is guessed for a coil.
+struct NewDevice {
+    TableDevice device;
+    std::string description;
+    model::ComponentKind component = model::ComponentKind::Switch;
+    // An output's type.
+    std::string type;
+    // The matrix it goes into; empty for none.
+    std::string parentId;
+};
+// The description a device of the table gets: its name with its prefix (Sol, sw, s, l, f, ...)
+// and number left out and its words split ("SolTrough" -> "Trough", "LeftSlingshot" -> "Left
+// Slingshot"); a coil without one by its part (a flipper, a jet bumper); else "Switch 15".
+[[nodiscard]] std::string deviceDescription(const TableDevice& device);
+[[nodiscard]] std::vector<NewDevice> newDevices(const model::Game& game, const UnpackedTable& table);
+// One step that adds them; `ids` receives their IDs in the order given.
+[[nodiscard]] edit::Command createDevices(const model::Game& game, const std::vector<NewDevice>& devices,
+                                          std::vector<std::string>* ids = nullptr);
 
 // The distance between two positions, in fractions of the playfield's width (its length
 // weighted by the usual 1:2.2 of a playfield), for telling a moved device from a wrong match.
