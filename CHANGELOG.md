@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The board simulator, ppuc-bus and ppuc-pinmame run in a process group of their own, and
+  stopping the Virtual Machine or the Boards window ends the whole group: no board process is
+  left behind. A test that goes away leaves no simulator either (it ends with its starter, io-boards
+  4ad5d90).
+
 - An IO_16_8_1's switch matrix has `Strobe time (µs)` and `Read delay (µs)` (expert fields):
   how long each column is strobed and when the rows are read, written to io-boards.yaml as
   `strobeTime` and `readDelay` when set. Checked: the read by three quarters of the strobe, and

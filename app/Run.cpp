@@ -12,6 +12,11 @@
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
+#ifdef Q_OS_UNIX
+#include <signal.h>
+#include <unistd.h>
+#endif
+
 namespace ppucconfig::app {
 
 namespace {
@@ -144,6 +149,27 @@ QString findBoardSimulator(const RunSettings& settings)
         }
     }
     return QStandardPaths::findExecutable(name);
+}
+
+void runInOwnProcessGroup(QProcess& process)
+{
+#ifdef Q_OS_UNIX
+    // In the child between fork and exec: setpgid is async-signal-safe.
+    process.setChildProcessModifier([] { ::setpgid(0, 0); });
+#else
+    (void)process;
+#endif
+}
+
+void endProcessGroup(qint64 pid)
+{
+#ifdef Q_OS_UNIX
+    if (pid > 0) {
+        ::kill(-static_cast<pid_t>(pid), SIGKILL);
+    }
+#else
+    (void)pid;
+#endif
 }
 
 QString findBusTool(const RunSettings& settings)

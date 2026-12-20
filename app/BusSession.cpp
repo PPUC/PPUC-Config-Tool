@@ -1,4 +1,5 @@
 #include "BusSession.h"
+#include "Run.h"
 
 #include <QFileInfo>
 
@@ -51,6 +52,7 @@ bool BusSession::start(const QString& program, const QString& port, QString* err
         }
         Q_EMIT finished(expected ? QString() : tr("ppuc-bus ended (%1).").arg(code));
     });
+    runInOwnProcessGroup(*m_process);
     m_process->start(program, {QStringLiteral("-s"), port, QStringLiteral("--json")});
     if (!m_process->waitForStarted(3000)) {
         *error = tr("ppuc-bus did not start: %1").arg(m_process->errorString());
@@ -68,6 +70,7 @@ void BusSession::stop()
     }
     m_stopping = true;
     QProcess* process = m_process;
+    const qint64 pid = process->processId();
     if (process->state() == QProcess::Running) {
         // Everything off and the port closed: ppuc-bus does that on quit and on a closed stdin.
         process->write(QByteArray(bus::command("quit", 0).c_str()) + '\n');
@@ -80,6 +83,7 @@ void BusSession::stop()
             }
         }
     }
+    endProcessGroup(pid);
     if (m_process) {
         m_process->deleteLater();
         m_process = nullptr;

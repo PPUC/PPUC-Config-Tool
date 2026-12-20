@@ -23,11 +23,17 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <set>
+
+#ifdef Q_OS_UNIX
+#include <signal.h>
+#endif
 #include <string>
 
 #include "BoardsWindow.h"
@@ -366,6 +372,60 @@ void testMainWindow()
     expect(!window->isConnected(), "closing it disconnects");
 }
 
+// The processes a pid has started, by `pgrep -P`.
+std::vector<qint64> childrenOf(qint64 pid)
+{
+    std::vector<qint64> children;
+    QProcess pgrep;
+    pgrep.start(QStringLiteral("pgrep"), {QStringLiteral("-P"), QString::number(pid)});
+    pgrep.waitForFinished(3000);
+    for (const QByteArray& line : pgrep.readAllStandardOutput().split('\n')) {
+        if (!line.trimmed().isEmpty()) {
+            children.push_back(line.trimmed().toLongLong());
+        }
+    }
+    return children;
+}
+
+bool alive(qint64 pid)
+{
+#ifdef Q_OS_UNIX
+    return ::kill(static_cast<pid_t>(pid), 0) == 0;
+#else
+    (void)pid;
+    return false;
+#endif
+}
+
+// A session going away leaves no simulator behind, nor any of its board processes.
+void testSimulatorSessionLeavesNothing()
+{
+    auto session = std::make_unique<app::SimulatorSession>();
+    QString error;
+    expect(session->start(simulator(), QStringLiteral(PPUC_CONFIG_FIXTURES_DIR "/minimal-game"),
+                          QString(), {}, &error),
+           "the simulator starts: " + error.toStdString());
+    expect(waitFor([&] { return session->listening(); }, 5000), "it listens");
+    const qint64 pid = session->simulatorPid();
+    std::vector<qint64> all = childrenOf(pid);
+    expect(pid > 0 && !all.empty(), "it runs its boards as processes of their own");
+    all.push_back(pid);
+    session.reset();
+    const bool gone = waitFor(
+        [&] {
+            return std::none_of(all.begin(), all.end(), [](qint64 p) { return alive(p); });
+        },
+        3000);
+    expect(gone, "gone with the session: the simulator and every board process");
+    for (const qint64 p : all) {
+        if (alive(p)) {
+#ifdef Q_OS_UNIX
+            ::kill(static_cast<pid_t>(p), SIGKILL);
+#endif
+        }
+    }
+}
+
 // The Virtual Machine's bench: ppuc-bus on the simulator instead of ppuc-pinmame's tests.
 void testVirtualMachineBench()
 {
@@ -600,6 +660,7 @@ int main(int argc, char** argv)
         testBenchAndCompare();
         testMainWindow();
         testVirtualMachineBench();
+        testSimulatorSessionLeavesNothing();
     }
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";

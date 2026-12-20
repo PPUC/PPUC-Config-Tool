@@ -39,6 +39,8 @@ public:
     // socket is there yet; empty before start().
     [[nodiscard]] QString busPort() const;
     [[nodiscard]] bool listening() const;
+    // The simulator's process id while it runs, 0 when none (for tests).
+    [[nodiscard]] qint64 simulatorPid() const;
 
     // Where the next run writes its log, a folder of its own: what ppuc-pinmame wrote
     // (ppuc-pinmame.log), what the simulator wrote (ppuc-io-sim.log), and every line of the

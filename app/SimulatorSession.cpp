@@ -1,4 +1,5 @@
 #include "SimulatorSession.h"
+#include "Run.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -81,6 +82,7 @@ bool SimulatorSession::start(const QString& simulator, const QString& gameFolder
             stop();
         }
     });
+    runInOwnProcessGroup(*m_simulator);
     m_simulator->start(
         simulator, { QStringLiteral("--config"), config, QStringLiteral("--socket"), m_socket });
     if (!m_simulator->waitForStarted(3000)) {
@@ -129,6 +131,7 @@ void SimulatorSession::connectState()
             Q_EMIT output(why);
         }
     });
+    runInOwnProcessGroup(*m_game);
     m_game->start(m_ppuc,
         QStringList(m_ppucArguments) << QStringLiteral("-s") << QStringLiteral("sim:") + m_socket);
 }
@@ -197,16 +200,23 @@ void SimulatorSession::pulseSwitch(int number, int ms)
     send(QStringLiteral(R"({"cmd":"switch","number":%1,"pulseMs":%2})").arg(number).arg(ms));
 }
 
+qint64 SimulatorSession::simulatorPid() const
+{
+    return m_simulator ? m_simulator->processId() : 0;
+}
+
 void SimulatorSession::stop()
 {
     m_stopping = true;
     m_connectTimer->stop();
     if (m_game) {
+        const qint64 pid = m_game->processId();
         m_game->terminate();
         if (!m_game->waitForFinished(2000)) {
             m_game->kill();
             m_game->waitForFinished(1000);
         }
+        endProcessGroup(pid);
         m_game->deleteLater();
         m_game = nullptr;
     }
@@ -217,6 +227,7 @@ void SimulatorSession::stop()
         m_stateSocket = nullptr;
     }
     if (m_simulator) {
+        const qint64 pid = m_simulator->processId();
         if (!m_simulator->waitForFinished(1500)) {
             m_simulator->terminate();
             if (!m_simulator->waitForFinished(2000)) {
@@ -224,6 +235,8 @@ void SimulatorSession::stop()
                 m_simulator->waitForFinished(1000);
             }
         }
+        // Its board processes, should any be left.
+        endProcessGroup(pid);
         m_simulator->deleteLater();
         m_simulator = nullptr;
     }

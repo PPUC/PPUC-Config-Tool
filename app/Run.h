@@ -56,6 +56,13 @@ inline constexpr const char* kBoardSimulatorKey = "run/boardSimulator";
 // ppuc's ppuc-bus, the Boards window's way to the boards: the one chosen (QSettings run/busTool),
 // else beside ppuc-pinmame, else one on the PATH. Empty when there is none.
 [[nodiscard]] QString findBusTool(const RunSettings& settings);
+
+// A program the tool starts and must not outlive it: in a process group of its own, so that
+// endProcessGroup() takes along what it started in turn (the board simulator's board
+// processes). Nothing on Windows, which has no process groups.
+void runInOwnProcessGroup(QProcess& process);
+// Kills what is left of the group a process led; the process's id, from before it ended.
+void endProcessGroup(qint64 pid);
 inline constexpr const char* kBusToolKey = "run/busTool";
 // The firmware images ppuc comes with (its firmware/ folder beside ppuc-pinmame), or the folder
 // chosen in the Boards window (QSettings run/firmwareFolder). Empty when there is none.
