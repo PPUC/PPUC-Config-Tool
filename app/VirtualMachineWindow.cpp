@@ -2399,12 +2399,19 @@ public:
             }
         }
 
+        updateSenderBoxes(host);
         const std::deque<sim::Frame>& frames = m_window->state().frames();
         const auto [first, last] = sim::framesBetween(frames, window->first, window->second);
-        const std::size_t shown = std::min<std::size_t>(last - first, kFramesListed);
+        std::size_t matching = 0;
         QList<QTreeWidgetItem*> items;
-        for (std::size_t i = first; i < first + shown; ++i) {
+        for (std::size_t i = first; i < last; ++i) {
             const sim::Frame& f = frames[i];
+            if (m_hiddenSenders.count(f.board)) {
+                continue;
+            }
+            if (++matching > kFramesListed) {
+                continue;
+            }
             const sim::FrameText said = m_window->frameText(i);
             auto* item = new QTreeWidgetItem({ QStringLiteral("%1").arg(f.start, 0, 'f', 6),
                 QString::number(f.duration * 1e6, 'f', 0), frameSender(f.board, host),
@@ -2427,11 +2434,43 @@ public:
         for (int c = 0; c < 6; ++c) {
             m_busFrames->resizeColumnToContents(c);
         }
-        m_busNote->setText(last - first > shown
+        const std::size_t shown = std::min<std::size_t>(matching, kFramesListed);
+        m_busNote->setText(matching > shown
                 ? T::tr("The first %1 of %2 frames; the export has them all.")
                       .arg(shown)
-                      .arg(last - first)
+                      .arg(matching)
                 : QString());
+    }
+
+    // A check box for every sender seen on the bus in this run, in the order of the timeline:
+    // the host, then the boards.
+    void updateSenderBoxes(const QString& host)
+    {
+        for (const int sender : m_window->state().frameSenders()) {
+            if (m_senderBoxes.count(sender)) {
+                continue;
+            }
+            auto* box = new QCheckBox(frameSender(sender, host));
+            box->setChecked(!m_hiddenSenders.count(sender));
+            connect(box, &QCheckBox::toggled, this, [this, sender](bool on) {
+                if (on) {
+                    m_hiddenSenders.erase(sender);
+                } else {
+                    m_hiddenSenders.insert(sender);
+                }
+                showBusWindow();
+            });
+            m_senderBoxes[sender] = box;
+            // Before the stretch, in the order of the senders.
+            int at = 1;
+            for (const auto& [other, otherBox] : m_senderBoxes) {
+                if (other == sender) {
+                    break;
+                }
+                ++at;
+            }
+            m_senderBar->insertWidget(at, box);
+        }
     }
 
     void update()
@@ -2576,6 +2615,10 @@ private:
         m_busFrames->header()->setSectionResizeMode(6, QHeaderView::Interactive);
         m_busFrames->setColumnWidth(6, 420);
         m_busNote = new QLabel(right);
+        m_senderBar = new QHBoxLayout;
+        m_senderBar->addWidget(new QLabel(T::tr("Senders:"), right));
+        m_senderBar->addStretch(1);
+        list->addLayout(m_senderBar);
         list->addWidget(m_busFrames, 1);
         list->addWidget(m_busNote);
         split->addWidget(right);
@@ -2651,6 +2694,10 @@ private:
     QDoubleSpinBox* m_from = nullptr;
     QDoubleSpinBox* m_to = nullptr;
     QTreeWidget* m_busFrames = nullptr;
+    // A check box per sender on the bus; the frames of an unchecked one are left out of the list.
+    QHBoxLayout* m_senderBar = nullptr;
+    std::map<int, QCheckBox*> m_senderBoxes;
+    std::set<int> m_hiddenSenders;
     QPushButton* m_clearWindow = nullptr;
     QPushButton* m_exportCsv = nullptr;
     QPushButton* m_exportJson = nullptr;
