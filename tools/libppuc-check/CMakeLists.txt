@@ -60,6 +60,11 @@ add_executable(libppuc-check
     "${libppuc_dir}/src/PPUC.cpp"
     "${libppuc_dir}/src/RS485Comm.cpp"
 )
+# Since libppuc 538bfdf the bus is a transport of its own (a serial port, or the board
+# simulator's socket); older checkouts have none.
+if(EXISTS "${libppuc_dir}/src/BusTransport.cpp")
+    target_sources(libppuc-check PRIVATE "${libppuc_dir}/src/BusTransport.cpp")
+endif()
 target_include_directories(libppuc-check PRIVATE
     "${libppuc_dir}/src"
     "${libppuc_staged}/include")
