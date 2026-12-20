@@ -27,6 +27,14 @@ Du siehst, was passiert, und kannst Schalter drücken, bevor irgendetwas verkabe
 
 Ein ROM braucht etwa 20 Sekunden zum Booten, bevor sich seine Lampen bewegen.
 
+**Die Variante ist die gezeigte Maschine.** Alle drei Tabs folgen der gewählten Variante:
+
+- ihr eigenes Spielfeldbild, sonst das der Maschine
+- ihre Geräte und deren Nummern
+- ihre Verkabelung
+
+Während eines Laufs lässt sich die Variante nicht wechseln: erst den Lauf beenden.
+
 Die Münztür schließt das Tool, sobald ein Board ihren Schalter bedient, wie in einem Kabinett:
 Der Hochvolt-Zweig der Boards braucht sie, auch ein Spulentest. Geöffnet wird sie, indem du den
 Schalter auswählst und `Halten` klickst.

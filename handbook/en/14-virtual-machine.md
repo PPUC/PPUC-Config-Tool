@@ -25,6 +25,14 @@ You see what happens and can press switches, before anything is wired.
 
 A ROM takes about 20 seconds to boot before its lamps move.
 
+**The variant is the machine shown.** All three tabs follow the chosen variant:
+
+- its own playfield picture, else the machine's
+- its devices and their numbers
+- its wiring
+
+While a run is going the variant cannot be changed: stop the run first.
+
 The coin door is closed by the tool once a board serves its switch, as in a cabinet: the boards'
 high power needs it, a coil test too. Open it by choosing the switch and `Hold`.
 

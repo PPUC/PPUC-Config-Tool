@@ -478,7 +478,8 @@ public:
 
     void rebuild(const std::string& variantId)
     {
-        const model::Game* game = m_window->game();
+        // The diagram resolves the variant itself, from the project.
+        const model::Game* game = m_window->project();
         m_canvas->setSheets(
             game ? runtime::wiringDiagram(*game, variantId) : std::vector<runtime::DiagramSheet>());
     }
@@ -885,8 +886,10 @@ VirtualMachineWindow::VirtualMachineWindow(
         fillVariants();
         updateControls();
     });
-    connect(m_variant, &QComboBox::currentIndexChanged, this,
-        [this](int) { m_wiring->rebuild(toUtf8(m_variant->currentData().toString())); });
+    connect(m_variant, &QComboBox::currentIndexChanged, this, [this](int) {
+        useVariant();
+        stateChanged();
+    });
     connect(m_startStop, &QPushButton::clicked, this, [this] { running() ? stop() : start(); });
     connect(m_hold, &QPushButton::clicked, this, [this] { press(m_selected, true); });
     connect(m_open, &QPushButton::clicked, this, [this] {
@@ -940,15 +943,42 @@ void VirtualMachineWindow::fillVariants()
         }
     }
     m_variant->setCurrentIndex(std::max(0, m_variant->findData(previous)));
-    m_wiring->rebuild(toUtf8(m_variant->currentData().toString()));
+    useVariant();
+}
+
+std::string VirtualMachineWindow::variant() const
+{
+    return toUtf8(m_variant->currentData().toString());
+}
+
+void VirtualMachineWindow::setVariant(const std::string& variantId)
+{
+    const int index = m_variant->findData(fromUtf8(variantId));
+    if (index >= 0 && !running()) {
+        m_variant->setCurrentIndex(index);
+    }
+}
+
+void VirtualMachineWindow::useVariant()
+{
+    // What the export of the variant runs: its own playfield over the machine's, its numbers,
+    // its settings. The devices keep their ids, so a selection stays.
+    const model::Game* project = m_game();
+    m_resolved = project
+        ? std::make_unique<model::Game>(runtime::resolveVariant(*project, variant()))
+        : nullptr;
+    m_map = m_resolved ? std::make_unique<sim::LiveMap>(*m_resolved) : nullptr;
+    if (!m_selected.empty() && !(m_resolved && m_resolved->find(m_selected))) {
+        m_selected.clear();
+        m_selectedEvent = 0;
+    }
+    m_wiring->rebuild(variant());
+    m_playfield->rebuild();
 }
 
 void VirtualMachineWindow::refresh()
 {
-    const model::Game* game = m_game();
-    m_map = game ? std::make_unique<sim::LiveMap>(*game) : nullptr;
     fillVariants();
-    m_playfield->rebuild();
     stateChanged();
     updateControls();
 }
@@ -973,7 +1003,7 @@ void VirtualMachineWindow::updateControls()
 
 void VirtualMachineWindow::start()
 {
-    const model::Game* game = m_game();
+    const model::Game* game = this->game();
     if (!game || m_variant->count() == 0) {
         return;
     }
@@ -1116,7 +1146,7 @@ void VirtualMachineWindow::stateChanged()
 
 void VirtualMachineWindow::updateDetails()
 {
-    const model::Game* game = m_game();
+    const model::Game* game = this->game();
     const Component* component = game && !m_selected.empty() ? game->find(m_selected) : nullptr;
     const int number = m_map ? m_map->switchNumber(m_selected) : -1;
     m_hold->setEnabled(number >= 0 && running());

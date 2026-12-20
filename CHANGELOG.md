@@ -14,6 +14,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   (a switch no board serves, an output that stays on, a fast switch on another board than its
   coil, a refused setting) is listed in Issues. The coin door is closed at the start, as in a
   cabinet. Needs a ppuc-pinmame whose libppuc has the simulator's transport (libppuc 538bfdf).
+  The tabs show the chosen variant: its own playfield picture over the machine's, its devices and
+  its wiring.
 
 - libppuc-check builds libppuc's `BusTransport.cpp` when the checkout has one: it did not link
   against libppuc since the bus became a transport of its own.

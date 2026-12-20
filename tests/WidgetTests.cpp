@@ -4892,6 +4892,79 @@ void testVirtualMachine()
 // The Virtual Machine with the real programs: ppuc-io-sim and a ppuc-pinmame whose libppuc has
 // the simulator transport, on a project named by PPUC_CONFIG_VM_PROJECT (with PPUC_CONFIG_VM_PPUC
 // and PPUC_CONFIG_VM_SIM for the two programs). Skipped without them.
+// Choosing a variant shows its machine: its own playfield over the machine's, its devices, its
+// wiring. Without a run; a run keeps its variant until it is stopped.
+void testVirtualMachineVariants()
+{
+    auto pngOf = [](QColor colour) {
+        QImage image(40, 80, QImage::Format_RGB32);
+        image.fill(colour);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return std::make_shared<const std::string>(bytes.constData(), bytes.size());
+    };
+    model::Game game;
+    game.game().fields.set("title", Value::string("Machine"));
+    Value romFields = Value::map();
+    romFields.set("title", Value::string("ROM"));
+    const std::string rom = game.add(ComponentKind::Variant, romFields).id;
+    Value luaFields = Value::map();
+    luaFields.set("title", Value::string("Trinity"));
+    const std::string lua = game.add(ComponentKind::Variant, luaFields).id;
+    model::Asset machine;
+    machine.path = runtime::kPlayfieldPicture;
+    machine.bytes = pngOf(QColor(0xc0, 0, 0));
+    game.assets().push_back(machine);
+    model::Asset own;
+    own.path = runtime::variantFilesPrefix(lua) + runtime::kPlayfieldPicture;
+    own.bytes = pngOf(QColor(0, 0, 0xc0));
+    game.assets().push_back(own);
+    Value switchFields = Value::map();
+    switchFields.set("number", Value::integer(13));
+    switchFields.set("playfield", wizard::positionToValue({0.5, 0.9}));
+    const std::string start = game.add(ComponentKind::Switch, switchFields).id;
+    // A DIP switch of the Trinity variant only.
+    Value dipFields = Value::map();
+    dipFields.set("variant", Value::string(lua));
+    const std::string dip = game.add(ComponentKind::DipSwitch, dipFields).id;
+
+    app::VirtualMachineWindow vm([&game] { return &game; },
+        [](const std::string&, QString* error) -> std::optional<QString> {
+            *error = QStringLiteral("not exported in this test");
+            return std::nullopt;
+        });
+    settle();
+    auto* canvas = vm.findChild<app::PlayfieldCanvas*>(QStringLiteral("livePlayfield"));
+    expect(canvas != nullptr, "the live playfield");
+    auto shown = [&] {
+        const QImage picture = canvas->picture().toImage();
+        return picture.isNull() ? QColor() : picture.pixelColor(20, 40);
+    };
+    expect(vm.variantBox()->count() == 2, "both variants in the bench test");
+
+    vm.setVariant(rom);
+    settle();
+    expect(vm.variant() == rom, "the ROM variant chosen");
+    expect(shown() == QColor(0xc0, 0, 0), "a variant without a playfield shows the machine's");
+    expect(vm.game() && !vm.game()->find(dip), "without the other variant's DIP switch");
+    expect(canvas->dots().size() == 1 && canvas->dots().front().id == start, "the start button");
+
+    vm.select(start);
+    vm.variantBox()->setCurrentIndex(vm.variantBox()->findData(QString::fromStdString(lua)));
+    settle();
+    expect(vm.variant() == lua, "Trinity chosen in the box");
+    expect(shown() == QColor(0, 0, 0xc0), "its own playfield, not the machine's");
+    expect(vm.game()->find(dip) != nullptr, "its devices");
+    expect(canvas->dots().size() == 1, "its markers on it");
+    expect(vm.selected() == start, "the selection kept: the same device in both");
+
+    vm.setVariant(rom);
+    settle();
+    expect(shown() == QColor(0xc0, 0, 0), "and back to the machine's");
+}
+
 void testVirtualMachineRun()
 {
     const QString project = qEnvironmentVariable("PPUC_CONFIG_VM_PROJECT");
@@ -5041,6 +5114,7 @@ int main(int argc, char** argv)
     testWiring();
     testWiringDiagram();
     testVirtualMachine();
+    testVirtualMachineVariants();
     testVirtualMachineRun();
     testAgentFiles();
     testAddressSwitch();

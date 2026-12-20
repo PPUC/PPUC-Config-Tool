@@ -47,6 +47,8 @@ public:
 
     // The project changed: the variants, the pictures, the wiring.
     void refresh();
+    // The variant chosen to run: its playfield, its devices and its wiring in every view.
+    void setVariant(const std::string& variantId);
     void start();
     void stop();
     [[nodiscard]] bool running() const;
@@ -60,7 +62,11 @@ public:
     // A click on a switch: closed for a moment, or held until clicked again.
     void press(const std::string& componentId, bool hold);
 
-    [[nodiscard]] const model::Game* game() const { return m_game(); }
+    // The project, with its variants.
+    [[nodiscard]] const model::Game* project() const { return m_game(); }
+    // The machine as the chosen variant runs it (runtime::resolveVariant()): what the views show.
+    [[nodiscard]] const model::Game* game() const { return m_resolved.get(); }
+    [[nodiscard]] std::string variant() const;
     [[nodiscard]] const sim::LiveMap* map() const { return m_map.get(); }
     [[nodiscard]] const sim::MachineState& state() const;
     [[nodiscard]] SimulatorSession* session() const { return m_session; }
@@ -80,12 +86,16 @@ protected:
 
 private:
     void fillVariants();
+    // The chosen variant's machine, its map and the views, after the variant or the project
+    // changed.
+    void useVariant();
     void stateChanged();
     void updateDetails();
     void updateControls();
 
     std::function<const model::Game*()> m_game;
     ExportVariant m_export;
+    std::unique_ptr<model::Game> m_resolved;
     std::unique_ptr<sim::LiveMap> m_map;
     SimulatorSession* m_session = nullptr;
     std::vector<validate::Issue> m_issues;
