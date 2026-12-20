@@ -10,6 +10,7 @@
 
 #include "bus/BusProtocol.h"
 #include "model/Game.h"
+#include "sim/FrameDecode.h"
 #include "sim/MachineState.h"
 #include "validate/Validation.h"
 
@@ -71,6 +72,10 @@ public:
     [[nodiscard]] const bus::Bench& bench() const { return m_bench; }
     [[nodiscard]] QComboBox* benchTestBox() const { return m_benchTest; }
 
+    // A line ppuc-bus wrote: to the log, and when it could not configure the boards, to the
+    // findings.
+    void hostSaid(const QString& line);
+
     // The bench's coil or lamp test stops stepping; the run and its recording go on.
     void setPaused(bool paused);
     [[nodiscard]] bool paused() const { return m_paused; }
@@ -90,6 +95,9 @@ public:
     // it is.
     void selectFrame(double start, int board);
     [[nodiscard]] const sim::Frame* selectedFrame() const;
+    [[nodiscard]] std::optional<std::size_t> selectedFrameIndex() const;
+    // A frame of the run in words, with the project's names (sim::describeFrame()).
+    [[nodiscard]] sim::FrameText frameText(std::size_t index) const;
 
     // The project, with its variants.
     [[nodiscard]] const model::Game* project() const { return m_game(); }
@@ -153,6 +161,8 @@ private:
     void startBench(const QString& gameFolder);
     void benchStep();
     void updateTime();
+    // The boards' configuration acknowledgements on the bus so far.
+    [[nodiscard]] int configAcks() const;
 
     std::function<const model::Game*()> m_game;
     ExportVariant m_export;
@@ -180,6 +190,10 @@ private:
     std::vector<int> m_lampsOn;
     QString m_host = QStringLiteral("ppuc-pinmame");
     bool m_paused = false;
+    // What ppuc-bus said when it could not configure the boards, for the findings; and whether
+    // Stop came while it was still configuring them (then that is why).
+    std::vector<std::string> m_hostFailure;
+    bool m_stoppedConfiguring = false;
     std::optional<double> m_at;
     std::optional<std::pair<double, double>> m_span;
     std::optional<std::pair<double, int>> m_frame;

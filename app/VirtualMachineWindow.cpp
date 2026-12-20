@@ -56,6 +56,7 @@
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/WiringDiagram.h"
+#include "text/Message.h"
 #include "vpx/TableImport.h"
 #include "wizard/PlayfieldDiagram.h"
 
@@ -1679,8 +1680,8 @@ private:
             painter.drawRect(bar);
             if (bar.width() > 30) {
                 QString text = fromUtf8(frame.type);
-                if (bar.width() > 160 && !frame.info.empty()) {
-                    text += QStringLiteral(": ") + fromUtf8(frame.info);
+                if (bar.width() > 160) {
+                    text += QStringLiteral(": ") + fromUtf8(m_window->frameText(i).summary);
                 }
                 painter.setPen(palette().color(QPalette::Text));
                 painter.drawText(bar.adjusted(3, 0, -2, 0), Qt::AlignVCenter | Qt::AlignLeft,
@@ -1713,6 +1714,19 @@ private:
                     QPointF(kNames + column + 0.5, top + kRowHeight - 6));
             }
         }
+    }
+
+    // Where a frame is in the run's frames.
+    [[nodiscard]] std::optional<std::size_t> indexOfFrame(const sim::Frame& frame) const
+    {
+        const std::deque<sim::Frame>& frames = m_window->state().frames();
+        const auto [first, last] = sim::framesBetween(frames, frame.start, frame.start);
+        for (std::size_t i = first; i < last; ++i) {
+            if (&frames[i] == &frame) {
+                return i;
+            }
+        }
+        return std::nullopt;
     }
 
     // A sender's frame under x, within a few pixels.
@@ -1871,6 +1885,9 @@ private:
             const sim::Frame* frame = frameNear(row, event->position().x());
             if (frame) {
                 tip = frameSummary(*frame);
+                if (const auto at = indexOfFrame(*frame)) {
+                    tip += QStringLiteral("\n") + fromUtf8(m_window->frameText(*at).summary);
+                }
             }
             QToolTip::showText(event->globalPosition().toPoint(), tip, this);
             return;
@@ -2089,6 +2106,28 @@ public:
         showBusWindow();
     }
 
+    // The chosen frame in words, beside the window's frames.
+    void showFrame()
+    {
+        const std::optional<std::size_t> index = m_window->selectedFrameIndex();
+        if (!index) {
+            m_busDecode->setText(VirtualMachineWindow::tr(
+                "<p>Choose a frame in the list or on the bus lanes: what it says is shown "
+                "here, with the project's names.</p>"));
+            return;
+        }
+        const sim::FrameText said = m_window->frameText(*index);
+        QString text;
+        for (std::size_t i = 0; i < said.lines.size(); ++i) {
+            const QString line = fromUtf8(said.lines[i]).toHtmlEscaped();
+            text += i == 1 ? QStringLiteral("<p><b>%1</b></p>").arg(line)
+                           : QStringLiteral("<p>%1</p>").arg(line);
+        }
+        const sim::Frame& f = m_window->state().frames()[*index];
+        text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f.hex));
+        m_busDecode->setText(text);
+    }
+
     // The bus in the chosen window of time: what it carried, how full it was, the chain and
     // cycle times, what went wrong; and the frames themselves.
     void showBusWindow()
@@ -2160,11 +2199,17 @@ public:
         QList<QTreeWidgetItem*> items;
         for (std::size_t i = first; i < first + shown; ++i) {
             const sim::Frame& f = frames[i];
+            const sim::FrameText said = m_window->frameText(i);
             auto* item = new QTreeWidgetItem({ QStringLiteral("%1").arg(f.start, 0, 'f', 6),
                 QString::number(f.duration * 1e6, 'f', 0), frameSender(f.board, host),
                 fromUtf8(f.type), QString::number(f.length),
                 f.collision ? T::tr("collision") : f.crc ? T::tr("ok") : T::tr("wrong"),
-                fromUtf8(f.info), groupedHex(f.hex) });
+                fromUtf8(said.summary), groupedHex(f.hex) });
+            QString whole;
+            for (const std::string& line : said.lines) {
+                whole += (whole.isEmpty() ? QString() : QStringLiteral("\n")) + fromUtf8(line);
+            }
+            item->setToolTip(6, whole);
             item->setData(0, Qt::UserRole, f.start);
             item->setData(1, Qt::UserRole, f.board);
             if (f.bad()) {
@@ -2173,6 +2218,7 @@ public:
             items.push_back(item);
         }
         m_busFrames->addTopLevelItems(items);
+        showFrame();
         m_busNote->setText(last - first > shown
                 ? T::tr("The first %1 of %2 frames; the export has them all.")
                       .arg(shown)
@@ -2274,11 +2320,21 @@ private:
         m_busFrames->setUniformRowHeights(true);
         m_busFrames->setHeaderLabels({ T::tr("Start (s)"), T::tr("µs"), T::tr("Sender"),
             T::tr("Type"), T::tr("Bytes"), T::tr("CRC"), T::tr("What it says"), T::tr("Bytes") });
+        m_busDecode = new QLabel(panel);
+        m_busDecode->setObjectName(QStringLiteral("busFrameDecode"));
+        m_busDecode->setTextFormat(Qt::RichText);
+        m_busDecode->setWordWrap(true);
+        m_busDecode->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        m_busDecode->setAlignment(Qt::AlignTop | Qt::AlignLeft);
         auto* split = new QSplitter(Qt::Horizontal, panel);
-        auto* scroll = new QScrollArea(split);
-        scroll->setWidgetResizable(true);
-        scroll->setWidget(m_busSummary);
-        split->addWidget(scroll);
+        auto* left = new QSplitter(Qt::Vertical, split);
+        for (QLabel* label : { m_busSummary, m_busDecode }) {
+            auto* scroll = new QScrollArea(left);
+            scroll->setWidgetResizable(true);
+            scroll->setWidget(label);
+            left->addWidget(scroll);
+        }
+        split->addWidget(left);
         split->addWidget(m_busFrames);
         split->setStretchFactor(1, 2);
         layout->addWidget(split, 1);
@@ -2334,6 +2390,7 @@ private:
     QTreeWidget* m_table = nullptr;
     uint64_t m_last = 0;
     QLabel* m_busSummary = nullptr;
+    QLabel* m_busDecode = nullptr;
     QLabel* m_busNote = nullptr;
     QTreeWidget* m_busFrames = nullptr;
     QPushButton* m_clearWindow = nullptr;
@@ -2510,10 +2567,7 @@ VirtualMachineWindow::VirtualMachineWindow(
     });
     connect(m_bus, &BusSession::ready, this,
         [this] { m_bus->send("bench", { bus::arg("gameFolder", m_benchFolder.toStdString()) }); });
-    connect(m_bus, &BusSession::log, this, [this](const QString& line) {
-        m_log->appendPlainText(QStringLiteral("ppuc-bus: ") + line);
-        m_session->logHost(line);
-    });
+    connect(m_bus, &BusSession::log, this, &VirtualMachineWindow::hostSaid);
     connect(m_bus, &BusSession::busEvent, this, [this](const bus::Event& event) {
         if (event.ev == "bench") {
             m_bench = bus::bench(event);
@@ -2732,6 +2786,8 @@ void VirtualMachineWindow::start()
     m_frame.reset();
     m_span.reset();
     m_at.reset();
+    m_hostFailure.clear();
+    m_stoppedConfiguring = false;
     setPaused(false);
     const value::Value* door = model::fieldAt(game->game().fields, "ioBoards.coinDoorClosedSwitch");
     m_doorSwitch = door ? static_cast<int>(door->toInteger().value_or(0)) : 0;
@@ -2815,6 +2871,14 @@ void VirtualMachineWindow::benchStep()
 
 void VirtualMachineWindow::stop()
 {
+    if (m_bus->running() && !m_benchReady) {
+        m_stoppedConfiguring = true;
+        m_log->appendPlainText(
+            tr("Stopped while ppuc-bus was still configuring the boards (%1 settings "
+               "acknowledged so far). What it says next about boards that did not acknowledge "
+               "comes from this stop.")
+                .arg(configAcks()));
+    }
     m_busWait->stop();
     m_benchTimer->stop();
     // ppuc-bus first: it switches every output off before the boards go.
@@ -2915,7 +2979,53 @@ void VirtualMachineWindow::selectFrame(double start, int board)
     m_playfield->update();
     m_wiring->update();
     m_timeline->canvas()->update();
+    m_timeline->showFrame();
     updateDetails();
+}
+
+std::optional<std::size_t> VirtualMachineWindow::selectedFrameIndex() const
+{
+    if (!m_frame) {
+        return std::nullopt;
+    }
+    const std::deque<sim::Frame>& frames = state().frames();
+    const auto [first, last] = sim::framesBetween(frames, m_frame->first, m_frame->first);
+    for (std::size_t i = first; i < last; ++i) {
+        if (frames[i].board == m_frame->second) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+void VirtualMachineWindow::hostSaid(const QString& line)
+{
+    m_log->appendPlainText(QStringLiteral("ppuc-bus: ") + line);
+    m_session->logHost(line);
+    // libppuc's startup ended without the boards configured: a finding, unless Stop came while it
+    // was still at it.
+    const bool failed = line.contains(QLatin1String("startup aborted"))
+        || line.contains(QLatin1String("boards without config ACK"))
+        || line.contains(QLatin1String("did not acknowledge configuration"))
+        || line.contains(QLatin1String("aborting startup attempt"));
+    if (failed && !m_stoppedConfiguring) {
+        m_hostFailure.push_back(line.trimmed().toStdString());
+        stateChanged();
+    }
+}
+
+int VirtualMachineWindow::configAcks() const
+{
+    int acks = 0;
+    for (const sim::Frame& f : state().frames()) {
+        acks += f.board >= 0 && f.type == "configAck" && f.crc ? 1 : 0;
+    }
+    return acks;
+}
+
+sim::FrameText VirtualMachineWindow::frameText(std::size_t index) const
+{
+    return sim::describeFrame(state(), index, game());
 }
 
 const sim::Frame* VirtualMachineWindow::selectedFrame() const
@@ -3013,15 +3123,33 @@ void VirtualMachineWindow::stateChanged()
         for (const auto& [address, board] : state.boards()) {
             boards += board.state == "running" ? 1 : 0;
         }
+        QString host = bus.host ? tr("%1 on the bus").arg(m_host) : tr("waiting for %1").arg(m_host);
+        if (bus.host && m_bus->running() && !m_benchReady && m_hostFailure.empty()) {
+            host = tr("%1 configures the boards: %2 settings acknowledged")
+                       .arg(m_host)
+                       .arg(configAcks());
+        }
         m_status->setText(tr("Running: %1 boards, %2 frames/s, bus %3 %; %4")
                 .arg(boards)
                 .arg(bus.framesPerSecond, 0, 'f', 0)
                 .arg(bus.wireLoad * 100, 0, 'f', 0)
-                .arg(bus.host ? tr("%1 on the bus").arg(m_host)
-                              : tr("waiting for %1").arg(m_host)));
+                .arg(host));
     }
     if (m_map) {
         std::vector<validate::Issue> issues = sim::runIssues(state, *m_map);
+        if (!m_hostFailure.empty()) {
+            std::string said;
+            for (const std::string& line : m_hostFailure) {
+                said += (said.empty() ? "" : " ") + line;
+            }
+            text::Message message = text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                    "Virtual machine: %1 could not configure the boards, the bench does not run. "
+                    "It said: %2 The bus lanes of the timeline show which board answered what."),
+                text::literal(m_host.toStdString()), text::literal(said));
+            issues.push_back({ validate::Severity::Error, std::string(), std::string(),
+                text::render(message), 0, std::move(message) });
+        }
         const bool changed = issues.size() != m_issues.size()
             || !std::equal(issues.begin(), issues.end(), m_issues.begin(),
                 [](const validate::Issue& a, const validate::Issue& b) {
@@ -3069,8 +3197,13 @@ void VirtualMachineWindow::updateDetails()
                         .arg(f->epoch)
                         .arg(f->flags);
         }
-        if (!f->info.empty()) {
-            text += QStringLiteral("<p>%1</p>").arg(fromUtf8(f->info).toHtmlEscaped());
+        if (const std::optional<std::size_t> index = selectedFrameIndex()) {
+            const sim::FrameText said = frameText(*index);
+            for (std::size_t i = 1; i < said.lines.size(); ++i) {
+                if (!(f->sequence >= 0 && said.lines[i].rfind("Switch token", 0) == 0)) {
+                    text += QStringLiteral("<p>%1</p>").arg(fromUtf8(said.lines[i]).toHtmlEscaped());
+                }
+            }
         }
         text += QStringLiteral("<p><tt>%1</tt></p>").arg(groupedHex(f->hex));
         m_details->setText(text);

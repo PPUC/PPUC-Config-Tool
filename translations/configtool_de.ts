@@ -6551,6 +6551,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Bus im Zeitfenster</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Choose a frame in the list or on the bus lanes: what it says is shown here, with the project&apos;s names.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Wähle einen Frame in der Liste oder auf den Bus-Spuren: Was er sagt, steht hier, mit den Namen aus dem Projekt.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Drag on the timeline&apos;s ruler to choose a window of time, or take the visible part. Its bus activity is summed up here.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Zieh auf dem Lineal der Zeitleiste, um ein Zeitfenster zu wählen, oder nimm den sichtbaren Teil. Seine Bus-Aktivität wird hier zusammengefasst.&lt;/p&gt;</translation>
     </message>
@@ -6631,6 +6635,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Was ppuc-pinmame (oder ppuc-bus) und der Board-Simulator ausgeben.</translation>
     </message>
     <message>
+        <source>Stopped while ppuc-bus was still configuring the boards (%1 settings acknowledged so far). What it says next about boards that did not acknowledge comes from this stop.</source>
+        <translation>Gestoppt, während ppuc-bus die Boards noch konfigurierte (bisher %1 Einstellungen bestätigt). Was es danach über Boards sagt, die nicht bestätigt haben, kommt von diesem Stopp.</translation>
+    </message>
+    <message>
         <source>Go On</source>
         <translation>Weiter</translation>
     </message>
@@ -6657,6 +6665,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>waiting for %1</source>
         <translation>wartet auf %1</translation>
+    </message>
+    <message>
+        <source>%1 configures the boards: %2 settings acknowledged</source>
+        <translation>%1 konfiguriert die Boards: %2 Einstellungen bestätigt</translation>
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Frame: %1&lt;/b&gt;&lt;/p&gt;</source>
@@ -8867,6 +8879,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Board %1 runs firmware %2, but the rules use %3, which needs %4.</source>
         <translation>Board %1 läuft mit Firmware %2, aber die Regeln nutzen %3, was %4 braucht.</translation>
+    </message>
+    <message>
+        <source>Virtual machine: %1 could not configure the boards, the bench does not run. It said: %2 The bus lanes of the timeline show which board answered what.</source>
+        <translation>Virtuelle Maschine: %1 konnte die Boards nicht konfigurieren, der Prüfstand läuft nicht. Es sagte: %2 Die Bus-Spuren der Zeitleiste zeigen, welches Board was geantwortet hat.</translation>
     </message>
 </context>
 </TS>

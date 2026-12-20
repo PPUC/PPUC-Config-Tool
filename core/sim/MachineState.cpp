@@ -260,6 +260,21 @@ bool MachineState::apply(std::string_view line)
         frame.info = text(o, "info");
         frame.hex = text(o, "hex");
         m_frameSenders.insert(frame.board);
+        if (frame.board < 0 && frame.crc) {
+            // The host's setup and mapping: what the bits of the next frames are.
+            const std::vector<uint8_t> b = frameBytes(frame);
+            auto u16 = [&](std::size_t at) { return b[at] << 8 | b[at + 1]; };
+            if (frame.type == "setup" && b.size() >= 13) {
+                m_busMapping = BusMapping();
+                m_busMapping.coilBits = u16(5);
+                m_busMapping.lampBits = u16(7);
+                m_busMapping.switchBits = u16(9);
+            } else if (frame.type == "mapping" && b.size() >= 13) {
+                m_busMapping.numbers[b[5]][u16(7)] = u16(9);
+            } else if (frame.type == "restart" || frame.type == "reset") {
+                m_busMapping = BusMapping();
+            }
+        }
         // In time order: a frame of one sender may be told after a later one of another.
         auto at = m_frames.end();
         while (at != m_frames.begin() && std::prev(at)->start > frame.start) {
@@ -694,6 +709,21 @@ std::string LiveMap::ledColor(const MachineState& state, const std::string& comp
                                     : pixel->second;
 }
 
+std::vector<uint8_t> frameBytes(const Frame& frame)
+{
+    std::vector<uint8_t> bytes;
+    bytes.reserve(frame.hex.size() / 2);
+    auto digit = [](char c) {
+        return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
+            : c >= 'A' && c <= 'F'  ? c - 'A' + 10
+                                    : 0;
+    };
+    for (std::size_t i = 0; i + 1 < frame.hex.size(); i += 2) {
+        bytes.push_back(static_cast<uint8_t>(digit(frame.hex[i]) << 4 | digit(frame.hex[i + 1])));
+    }
+    return bytes;
+}
+
 std::pair<std::size_t, std::size_t> framesBetween(
     const std::deque<Frame>& frames, double from, double to)
 {
@@ -846,7 +876,7 @@ std::string framesJson(const std::deque<Frame>& frames, double from, double to)
     return out + (first < last ? "\n]\n" : "]\n");
 }
 
-std::string configSetting(int topic, int index, int key, uint32_t value)
+std::string configTopicName(int topic)
 {
     // io-boards src/EventDispatcher/Event.h, CONFIG_TOPIC_*: the topics, then the keys, whose
     // numbers several names share; the topic says which one is meant.
@@ -894,6 +924,12 @@ std::string configSetting(int topic, int index, int key, uint32_t value)
     case 117:
         what = "tilt switch";
         break;
+    case 118:
+        what = "GI program";
+        break;
+    case 119:
+        what = "lamp colour";
+        break;
     case 120:
         what = "switch matrix";
         break;
@@ -904,6 +940,11 @@ std::string configSetting(int topic, int index, int key, uint32_t value)
         what = "topic " + std::to_string(topic);
         break;
     }
+    return what;
+}
+
+std::string configKeyName(int topic, int key)
+{
     const bool output = topic == 112;
     const bool effect = topic == 105 || topic == 106;
     std::string name;
@@ -1001,14 +1042,26 @@ std::string configSetting(int topic, int index, int key, uint32_t value)
     case 99:
         name = "end";
         break;
+    case 102:
+        name = "platform";
+        break;
     case 100:
         name = "board flipper";
+        break;
+    case 101:
+        name = "cool down time";
         break;
     default:
         name = "key " + std::to_string(key);
         break;
     }
-    return what + " " + std::to_string(index) + ", " + name + " " + std::to_string(value);
+    return name;
+}
+
+std::string configSetting(int topic, int index, int key, uint32_t value)
+{
+    return configTopicName(topic) + " " + std::to_string(index) + ", " + configKeyName(topic, key)
+        + " " + std::to_string(value);
 }
 
 std::vector<validate::Issue> runIssues(const MachineState& state, const LiveMap& map)

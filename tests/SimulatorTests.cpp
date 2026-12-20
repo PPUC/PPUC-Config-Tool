@@ -3,12 +3,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 
 #include "TestSupport.h"
 #include "io/Json.h"
 #include "model/Game.h"
 #include "runtime/GameFolderImport.h"
+#include "sim/FrameDecode.h"
 #include "sim/MachineState.h"
 
 using namespace ppucconfig;
@@ -357,6 +359,87 @@ void testStateAtTime()
     expect(map.ledColorAt(state, led, 3.6).empty() && !map.isActiveAt(state, string, 3.6),
         "and dark again");
 }
+
+// A frame in words: the configuration's device and setting by name with its unit, the
+// acknowledgement with what it answers, the output and switch bits as the project's devices by
+// the mapping frames' numbers, and what changed since the frame before.
+void testFrameDecode()
+{
+    const model::Game game = minimal();
+    sim::MachineState state;
+    double t = 1.0;
+    auto frame = [&](int board, const char* type, std::vector<uint8_t> bytes) {
+        std::string hex;
+        char pair[3];
+        for (const uint8_t b : bytes) {
+            std::snprintf(pair, sizeof(pair), "%02x", b);
+            hex += pair;
+        }
+        std::string line = R"({"seq":1,"t":)" + std::to_string(t);
+        if (board >= 0) {
+            line += R"(,"board":)" + std::to_string(board);
+        }
+        line += R"(,"ev":"frame","start":)" + std::to_string(t) + R"(,"us":400,"len":)"
+            + std::to_string(bytes.size()) + R"(,"type":")" + type
+            + R"(","crc":true,"collision":false,"next":-1,"fseq":1,"epoch":1,"flags":0,"hex":")"
+            + hex + R"("})";
+        t += 0.001;
+        expect(state.apply(line), "a frame is applied");
+        return state.frames().size() - 1;
+    };
+    auto header = [](uint8_t type) { return std::vector<uint8_t> { 0xa5, type, 0xff, 1, 1 }; };
+    auto with = [](std::vector<uint8_t> head, std::initializer_list<uint8_t> payload) {
+        head.insert(head.end(), payload);
+        head.push_back(0);
+        head.push_back(0);
+        return head;
+    };
+    // The coil on board 2's GPIO 19, its max pulse time, and its acknowledgement.
+    frame(-1, "config", with(header(0x08), { 2, 112, 0, 80, 0, 0, 0, 19 }));
+    frame(-1, "config", with(header(0x08), { 2, 112, 1, 78, 0, 0, 0, 45 }));
+    const std::size_t pulse
+        = frame(-1, "config", with(header(0x08), { 2, 112, 4, 84, 0, 0, 0, 30 }));
+    const std::size_t ack
+        = frame(2, "configAck", with(header(0x0a), { 2, 112, 4, 84, 0, 0, 0, 0 }));
+    const sim::FrameText config = sim::describeFrame(state, pulse, &game);
+    expect(config.summary
+            == "Board 2 · PWM output GPIO 19 (Lower Right Flipper Power (output 45)): max pulse "
+               "time = 30 ms",
+        "a config frame: its board, its device by name, the setting and its unit");
+    expect(sim::describeFrame(state, ack, &game).summary == config.summary + " → accepted",
+        "its acknowledgement says what it answers");
+    const sim::FrameText bare = sim::describeFrame(state, pulse, nullptr);
+    expect(bare.summary == "Board 2 · PWM output GPIO 19, output 45: max pulse time = 30 ms",
+        "without a project, numbers");
+
+    // Setup: 2 coil, 8 lamp, 8 switch bits; coil bit 1 is coil 45, lamp bit 0 lamp 11, switch
+    // bit 2 switch 112.
+    frame(-1, "setup", with(header(0x05), { 0, 2, 0, 8, 0, 8 }));
+    const std::size_t map = frame(-1, "mapping", with(header(0x06), { 1, 0, 0, 1, 0, 45 }));
+    frame(-1, "mapping", with(header(0x06), { 2, 0, 0, 0, 0, 11 }));
+    frame(-1, "mapping", with(header(0x06), { 3, 0, 0, 2, 0, 112 }));
+    expect(sim::describeFrame(state, map, &game).summary
+            == "Coil bit 1 is Lower Right Flipper Power (coil 45)",
+        "a mapping frame: which device a bit is");
+    frame(-1, "output", with(header(0x01), { 0x00, 0x00, 0x88, 0x88, 0x80 }));
+    const std::size_t on
+        = frame(-1, "output", with(header(0x01), { 0x02, 0x01, 0x88, 0x88, 0x80 }));
+    const sim::FrameText output = sim::describeFrame(state, on, &game);
+    expect(output.summary.find("Coils Lower Right Flipper Power (coil 45); 1 lamp on; GI 8/8/8/8/8")
+                == 0
+            && output.summary.find("+Lower Right Flipper Power (coil 45), +Shoot Again (lamp 11)")
+                != std::string::npos,
+        "an output frame: the coils and lamps on by name, and what changed");
+    frame(2, "switches", with(header(0x02), { 1, 1, 0x01, 0, 0x00 }));
+    const std::size_t pressed = frame(2, "switches", with(header(0x02), { 1, 1, 0x01, 0, 0x04 }));
+    expect(sim::describeFrame(state, pressed, &game).summary
+            == "Closed: Lower Right Flipper Button (switch 112); changed +Lower Right Flipper "
+               "Button (switch 112)",
+        "a switch frame: the closed switches by name, and what changed");
+    const std::size_t quiet = frame(2, "noChange", with(header(0x09), { 1, 1, 0x01, 0 }));
+    expect(sim::describeFrame(state, quiet, &game).summary == "No switch changed; in sync",
+        "no change, and the board's status");
+}
 } // namespace
 
 void runSimulatorTests()
@@ -369,4 +452,5 @@ void runSimulatorTests()
     testTracks();
     testFrames();
     testStateAtTime();
+    testFrameDecode();
 }

@@ -4924,6 +4924,16 @@ void testVirtualMachine()
         listed = listed || window.issueList()->item(i)->text().contains(QLatin1String("switch 77"));
     }
     expect(listed, "a switch no board serves is in the Issues list");
+
+    // ppuc-bus could not configure the boards: a finding, not only a line of the log.
+    vm->hostSaid(QStringLiteral("PPUC: soft restart startup failed; startup aborted."));
+    settle();
+    auto* findings = vm->findChild<QListWidget*>(QStringLiteral("findings"));
+    bool failed = false;
+    for (int i = 0; findings && i < findings->count(); ++i) {
+        failed = failed || findings->item(i)->text().contains(QLatin1String("could not configure"));
+    }
+    expect(failed, "a configuration ppuc-bus could not finish is a finding");
     vm->close();
 }
 
@@ -5296,7 +5306,7 @@ void testVirtualMachineTimeTravel()
            "a click on a frame chooses it");
     expect(details->text().contains(QLatin1String("Frame: output"))
                && details->text().contains(QLatin1String("a5 01 02 07"))
-               && details->text().contains(QLatin1String("coils 0")),
+               && details->text().contains(QLatin1String("Coils on:")),
            "the details decode it, with its bytes");
 
     // A window of time: its bus activity.
@@ -5324,6 +5334,15 @@ void testVirtualMachineTimeTravel()
     expect(frames && frames->topLevelItemCount() == 3
                && frames->topLevelItem(2)->text(5) == QLatin1String("collision"),
            "and lists the frames");
+    expect(frames->topLevelItem(1)->text(6).startsWith(QLatin1String("Closed:"))
+               && frames->topLevelItem(1)->toolTip(6).contains(QLatin1String("Status:")),
+           "in words, the whole of it in the tooltip");
+    Q_EMIT frames->itemClicked(frames->topLevelItem(0), 0);
+    settle();
+    auto* decode = vm->findChild<QLabel*>(QStringLiteral("busFrameDecode"));
+    expect(decode && decode->text().contains(QLatin1String("Coils on:"))
+               && decode->text().contains(QLatin1String("a5 01 02 07")),
+           "a frame chosen in the list is decoded beside it");
     auto* showBus = vm->findChild<QCheckBox*>(QStringLiteral("showBus"));
     expect(showBus && showBus->isChecked(), "the bus is shown");
     showBus->setChecked(false);
@@ -5621,6 +5640,19 @@ void testVirtualMachineRun()
         vm->grab().save(shots + QStringLiteral("/virtual-machine-4.png"));
     }
     if (qEnvironmentVariableIsSet("PPUC_CONFIG_VM_VERBOSE")) {
+        // A few frames of each type in words.
+        std::map<std::string, int> told;
+        const std::deque<sim::Frame>& frames = vm->state().frames();
+        for (std::size_t i = 0; i < frames.size(); ++i) {
+            const bool device = frames[i].type == "config"
+                && (frames[i].hex.substr(12, 2) == "70" || frames[i].hex.substr(12, 2) == "73"
+                    || frames[i].hex.substr(12, 2) == "67");
+            if (told[frames[i].type]++ < 4
+                || (device && told[frames[i].hex.substr(12, 4)]++ < 3)) {
+                std::cout << "  frame " << frames[i].type << ": "
+                          << vm->frameText(i).summary << "\n";
+            }
+        }
         int litLeds = 0;
         for (const model::Component* led : window.game()->ofKind(ComponentKind::Led)) {
             litLeds += vm->map()->isActive(vm->state(), led->id) ? 1 : 0;

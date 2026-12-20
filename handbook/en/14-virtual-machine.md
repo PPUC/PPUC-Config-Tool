@@ -36,6 +36,12 @@ You see what happens and can press switches, before anything is wired.
 The same limits as at the cabinet hold, because the same program sets them: one coil at a time,
 half a second between two pulses of one coil. Stop switches every output off.
 
+**Configuring takes a while.** Before a bench test steps, ppuc-bus sends the boards every
+setting, one at a time, each acknowledged: for a whole machine over a thousand, about 13
+seconds. The status line counts the acknowledged settings. Stopping before the end leaves the
+boards half configured, and ppuc-bus then reports boards that did not acknowledge; the log says
+that this came from the stop. When the configuration fails by itself, it is a finding.
+
 **Pause** stops the coil or lamp test stepping. The run and its recording go on; `Go On` steps
 again.
 
@@ -110,6 +116,13 @@ board.
 - Zoomed in, a bar says its type and what it carries.
 - A click on a frame shows it in the panel: sender, time, length, CRC, its header (switch
   token, sequence, epoch, flags), what it says, and its bytes.
+- **In words, with the project's names**:
+  - a setting: `Board 3 · PWM output GPIO 24 (Ball Release (output 1)): max pulse time =
+    150 ms`, and its acknowledgement `→ accepted`;
+  - an output frame: the coils and lamps on by name, the GI levels, and what changed since the
+    host's frame before;
+  - a switch frame: the switches closed by name, and what changed;
+  - a mapping frame: which device a bit is.
 - `Bus` hides the lanes; the simulator then stops telling the frames.
 
 **Back in time.** A click on the ruler takes the playfield and the wiring to that moment.
@@ -130,7 +143,8 @@ up its bus:
 - the longest pause, and the pauses over 10 ms;
 - frames and bytes by sender and type.
 
-The frames of the window are listed below; a click on one chooses it. `Export CSV...` and
+The frames of the window are listed beside it, in words; the tooltip has the whole of it. A
+click on one chooses it, and the left side decodes it below the summary. `Export CSV...` and
 `Export JSON...` write them all. `Visible Part` takes what the timeline shows.
 
 **The whole run is kept.** Zoom and scroll through it:

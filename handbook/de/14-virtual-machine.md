@@ -38,6 +38,12 @@ Du siehst, was passiert, und kannst Schalter drücken, bevor irgendetwas verkabe
 Es gelten dieselben Grenzen wie am Kabinett, weil dasselbe Programm sie setzt: immer nur eine
 Spule, eine halbe Sekunde zwischen zwei Pulsen einer Spule. Stopp schaltet alle Ausgänge aus.
 
+**Das Konfigurieren dauert.** Bevor ein Prüfstandtest weiterschaltet, schickt ppuc-bus den
+Boards jede Einstellung einzeln, jede bestätigt: für eine ganze Maschine über tausend, etwa 13
+Sekunden. Die Statuszeile zählt die bestätigten Einstellungen. Ein Stopp vor dem Ende lässt die
+Boards halb konfiguriert, und ppuc-bus meldet dann Boards, die nicht bestätigt haben; das Log
+sagt, dass das vom Stopp kommt. Scheitert die Konfiguration von selbst, ist es ein Befund.
+
 **Pause** hält das Weiterschalten des Spulen- oder Lampentests an. Der Lauf und seine
 Aufzeichnung gehen weiter; `Weiter` schaltet wieder weiter.
 
@@ -117,6 +123,14 @@ Board.
 - Herangezoomt sagt ein Balken seinen Typ und was er trägt.
 - Ein Klick auf einen Frame zeigt ihn in der Leiste: Sender, Zeit, Länge, CRC, seinen Kopf
   (Schalter-Token, Sequenz, Epoche, Flags), was er sagt, und seine Bytes.
+- **In Worten, mit den Namen aus dem Projekt**:
+  - eine Einstellung: `Board 3 · PWM output GPIO 24 (Ball Release (output 1)): max pulse time
+    = 150 ms`, und ihre Bestätigung `→ accepted`;
+  - ein Ausgabe-Frame: die eingeschalteten Spulen und Lampen mit Namen, die GI-Stufen, und was
+    sich seit dem vorigen Frame des Hosts geändert hat;
+  - ein Schalter-Frame: die geschlossenen Schalter mit Namen, und was sich geändert hat;
+  - ein Mapping-Frame: welches Gerät ein Bit ist.
+- Diese Texte sind englisch, wie die Protokollnamen.
 - `Bus` blendet die Spuren aus; der Simulator meldet die Frames dann nicht mehr.
 
 **Zurück in der Zeit.** Ein Klick auf das Lineal holt Spielfeld und Verkabelung zu diesem
@@ -138,7 +152,8 @@ Spuren fasst seinen Bus zusammen:
 - die längste Pause, und die Pausen über 10 ms;
 - Frames und Bytes je Sender und Typ.
 
-Die Frames des Fensters stehen darunter; ein Klick wählt einen. `Als CSV exportieren...` und
+Die Frames des Fensters stehen daneben, in Worten; der Tooltip hat alles. Ein Klick wählt
+einen, und die linke Seite entschlüsselt ihn unter der Zusammenfassung. `Als CSV exportieren...` und
 `Als JSON exportieren...` schreiben sie alle. `Sichtbarer Teil` nimmt, was die Zeitleiste zeigt.
 
 **Der ganze Lauf bleibt erhalten.** Zoomen und scrollen geht durch ihn hindurch:

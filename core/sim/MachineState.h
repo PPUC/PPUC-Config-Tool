@@ -160,6 +160,19 @@ struct Frame {
     [[nodiscard]] bool bad() const { return collision || !crc; }
 };
 
+// A frame's bytes, from its hex.
+[[nodiscard]] std::vector<uint8_t> frameBytes(const Frame& frame);
+
+// What the host's setup and mapping frames told the boards: how many coil, lamp and switch bits
+// the output and switch frames carry, and which device number each bit is.
+struct BusMapping {
+    int coilBits = 24;
+    int lampBits = 64;
+    int switchBits = 64;
+    // By domain (1 coil, 2 lamp, 3 switch), the bit's index to the device number.
+    std::map<int, std::map<int, int>> numbers;
+};
+
 // What the bus did in a window of time.
 struct BusSummary {
     double from = 0;
@@ -254,6 +267,8 @@ public:
     [[nodiscard]] const std::deque<Frame>& frames() const { return m_frames; }
     // The senders seen on the wire: -1 the host, then board addresses.
     [[nodiscard]] const std::set<int>& frameSenders() const { return m_frameSenders; }
+    // The bit layout the host set up last.
+    [[nodiscard]] const BusMapping& busMapping() const { return m_busMapping; }
     static constexpr std::size_t kFrameSize = 600000;
 
     // The events that followed from one, directly or through others, in order.
@@ -281,6 +296,7 @@ private:
     std::size_t m_traceLimit = kTraceSize;
     std::deque<Frame> m_frames;
     std::set<int> m_frameSenders;
+    BusMapping m_busMapping;
 };
 
 // Where the live state meets the project: which component a switch, an output or a lamp of the
@@ -354,6 +370,10 @@ private:
 
 // A configuration tuple in words: "PWM output 3, max pulse time 0", from io-boards' Event.h.
 [[nodiscard]] std::string configSetting(int topic, int index, int key, uint32_t value);
+// A configuration topic's name ("PWM output") and a key's under it ("max pulse time"): several
+// keys share a number, the topic says which is meant.
+[[nodiscard]] std::string configTopicName(int topic);
+[[nodiscard]] std::string configKeyName(int topic, int key);
 
 // What a run found, as issues for the Issues list (warnings): the simulator's findings, and what
 // the boards were configured with that cannot work, such as a fast switch on another board than

@@ -219,6 +219,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   `sim::summarizeBus()`, `framesCsv`/`framesJson`), a time cursor the playfield and wiring follow
   (`LiveMap::isActiveAt()`/`ledColorAt()` from the trace), a window of time for the bus, and the
   bench tests' pause.
+  `sim::describeFrame()` (core/sim/FrameDecode) reads a frame in words with the project's names
+  (English, like the protocol's names); ppuc-bus's configuration failing is a finding.
 
 ## Interim, to be replaced
 
