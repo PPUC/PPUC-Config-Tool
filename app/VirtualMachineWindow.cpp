@@ -826,6 +826,15 @@ public:
         QWidget::update();
     }
 
+    // Paused: the view ends at `at` and stops moving, while the run is still recorded behind
+    // it. std::nullopt: live again.
+    void hold(std::optional<double> at)
+    {
+        m_heldAt = at;
+        place();
+        QWidget::update();
+    }
+
     void setFollowing(bool follow)
     {
         if (follow == m_follow) {
@@ -1183,7 +1192,10 @@ protected:
         // The tracks.
         const std::string selected = m_window->selected();
         painter.save();
-        painter.setClipRect(QRect(0, kRuler, width(), height() - kRuler));
+        const int traceRight = m_heldAt
+            ? static_cast<int>(std::clamp(x(runSpan().second) + 1, 0.0, double(width())))
+            : width();
+        painter.setClipRect(QRect(0, kRuler, traceRight, height() - kRuler));
         for (std::size_t i = 0; i < m_rows.size(); ++i) {
             const Row& row = m_rows[i];
             const int top = kRuler + rowTop(static_cast<int>(i)) - m_top;
@@ -1378,7 +1390,8 @@ private:
     {
         const sim::MachineState& state = m_window->state();
         const double begin = state.traceBegin();
-        return { begin, std::max(state.now(), begin + 1e-3) };
+        const double now = m_heldAt ? std::min(*m_heldAt, state.now()) : state.now();
+        return { begin, std::max(now, begin + 1e-3) };
     }
     [[nodiscard]] double coarsest() const
     {
@@ -2071,6 +2084,7 @@ private:
     double m_t0 = 0;
     int m_top = 0;
     bool m_follow = true;
+    std::optional<double> m_heldAt;
     std::optional<double> m_cursor;
     std::optional<QPointF> m_pressed;
     bool m_dragged = false;
@@ -2609,8 +2623,9 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_pause = new QPushButton(tr("Pause"));
     m_pause->setObjectName(QStringLiteral("pause"));
     m_pause->setCheckable(true);
-    m_pause->setToolTip(tr("Stops the coil or lamp test stepping; the run and its recording go "
-                           "on. Click again to go on."));
+    m_pause->setToolTip(tr("Stops the coil or lamp test stepping and holds the timeline still, so "
+                           "you can scroll and zoom through it. The run is still recorded behind "
+                           "it. Click again to go on."));
     m_time = new QLabel;
     m_time->setObjectName(QStringLiteral("viewTime"));
     m_time->setToolTip(tr("What the playfield and the wiring show: the machine now, or at the "
@@ -3079,6 +3094,7 @@ void VirtualMachineWindow::setPaused(bool paused)
         m_pause->setChecked(paused);
     }
     m_pause->setText(paused ? tr("Go On") : tr("Pause"));
+    m_timeline->canvas()->hold(paused ? std::optional<double>(state().now()) : std::nullopt);
     if (running()) {
         m_log->appendPlainText(paused ? tr("The bench test pauses; the run goes on.")
                                       : tr("The bench test goes on."));
