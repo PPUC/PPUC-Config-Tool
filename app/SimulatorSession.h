@@ -44,6 +44,9 @@ public:
     // (ppuc-pinmame.log), what the simulator wrote (ppuc-io-sim.log), and every line of the
     // simulator's state API (events.jsonl). Empty: no log.
     void setLogFolder(const QString& folder) { m_logFolder = folder; }
+    // A line of the program on the bus that is not ppuc-pinmame (ppuc-bus, which the Virtual
+    // Machine's bench runs), for its log: ppuc-bus.log when no ppuc-pinmame was started.
+    void logHost(const QString& line);
     [[nodiscard]] const QString& logFolder() const { return m_logFolder; }
 
     // A switch by its number: closed or open, or closed for some milliseconds.

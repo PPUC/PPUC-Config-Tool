@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "bus/BusProtocol.h"
 #include "model/Game.h"
 #include "sim/MachineState.h"
 #include "validate/Validation.h"
@@ -18,9 +19,11 @@ class QListWidget;
 class QPlainTextEdit;
 class QPushButton;
 class QTabWidget;
+class QTimer;
 
 namespace ppucconfig::app {
 
+class BusSession;
 class SimulatorSession;
 class LivePlayfield;
 class LiveWiring;
@@ -59,8 +62,14 @@ public:
     void select(const std::string& componentId, uint64_t seq = 0);
     [[nodiscard]] const std::string& selected() const { return m_selected; }
     [[nodiscard]] uint64_t selectedEvent() const { return m_selectedEvent; }
-    // A click on a switch: closed for a moment, or held until clicked again.
+    // A click on a switch: closed for a moment, or held until clicked again. In the bench, a
+    // click on a coil pulses it and one on a lamp switches it.
     void press(const std::string& componentId, bool hold);
+    // The bench (Mode::Bench) runs ppuc-bus on the simulator, as the Boards window does at the
+    // cabinet: true once it configured the boards.
+    [[nodiscard]] bool benchReady() const { return m_benchReady; }
+    [[nodiscard]] const bus::Bench& bench() const { return m_bench; }
+    [[nodiscard]] QComboBox* benchTestBox() const { return m_benchTest; }
 
     // The project, with its variants.
     [[nodiscard]] const model::Game* project() const { return m_game(); }
@@ -114,6 +123,8 @@ private:
     void stateChanged();
     void updateDetails();
     void updateControls();
+    void startBench(const QString& gameFolder);
+    void benchStep();
 
     std::function<const model::Game*()> m_game;
     ExportVariant m_export;
@@ -129,6 +140,16 @@ private:
     // boards' high power needs it (a bench test of coils too). Open it with Hold.
     int m_doorSwitch = 0;
     bool m_doorClosed = false;
+    // The bench: ppuc-bus on the simulator's bus, and the test stepping through it.
+    BusSession* m_bus = nullptr;
+    QTimer* m_busWait = nullptr;
+    QTimer* m_benchTimer = nullptr;
+    QString m_benchFolder;
+    bool m_benchReady = false;
+    bus::Bench m_bench;
+    std::size_t m_benchIndex = 0;
+    int m_benchLamp = -1;
+    std::vector<int> m_lampsOn;
 
     QComboBox* m_mode = nullptr;
     QComboBox* m_variant = nullptr;

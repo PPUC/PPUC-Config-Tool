@@ -1,8 +1,7 @@
 # The boards on the bus — concept
 
 Status: **agreed** (maintainer, 2026-12-20: ppuc-bus in ppuc, the pins moved, the allow boxes
-off on every open, 100 ms / 30 ms / one coil at a time) and **built** (steps 1 to 3; step 4
-waits). The user's handbook is `handbook/en/15-boards.md`.
+off on every open, 100 ms / 30 ms / one coil at a time) and **built** (steps 1 to 4). The user's handbook is `handbook/en/15-boards.md`.
 
 The config tool talks to real IO boards through a USB-RS485 adapter (250000 baud), or to
 io-boards' board simulator (`sim:<socket>`), to see which boards answer, update their firmware,

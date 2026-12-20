@@ -12,16 +12,32 @@ You see what happens and can press switches, before anything is wired.
   folder or on the PATH. ppuc's `build.sh` builds it, io-boards' `sim/build.sh` too.
 - **A libppuc with the simulator's transport**, in ppuc-pinmame (libppuc 538bfdf or later).
   Without it, the log shows the boards running and ppuc-pinmame never reaching the bus.
+- **For the bench, ppuc-bus**, which comes with ppuc beside ppuc-pinmame. The bench needs no
+  ppuc-pinmame.
 
 ## Starting a run
 
 1. Choose the **mode**:
-   - **Bench test**: a switch, coil, lamp, flasher or LED string test of the machine.
+   - **Bench test**: the machine's boards on ppuc-bus, as in `Run -> Boards...` at the
+     cabinet ([Boards](15-boards.md)). **By hand**, the **coil test** (every coil in turn, once
+     a second) or the **lamp test** (every lamp in turn).
    - **Lua game**: one of the project's custom games.
    - **Original ROM**: a variant that plays the ROM.
 2. Choose the variant, and for a bench test which test.
 3. `Start`. The variant is written to its run folder, the simulator starts its boards, and
-   ppuc-pinmame configures them.
+   ppuc-pinmame, or ppuc-bus for the bench, configures them.
+
+**In the bench** a click drives the outputs too:
+
+- a click on a **coil** pulses it, for its maximum pulse time, at most 100 ms;
+- a click on a **lamp** switches it on or off;
+- switches are pressed as in every mode.
+
+The same limits as at the cabinet hold, because the same program sets them: one coil at a time,
+half a second between two pulses of one coil. Stop switches every output off.
+
+For ppuc-pinmame's own switch, flasher and LED string tests, use `Run -> Play With
+ppuc-pinmame...`.
 
 A ROM takes about 20 seconds to boot before its lamps move.
 
@@ -87,14 +103,15 @@ does something.
 Choose one, and the panel lists what followed from it, with the milliseconds. A click on a
 track chooses its component; a click on one of its edges chooses that event.
 
-A bench switch test only reads the switches: its outputs stay flat. The other bench tests, a
-Lua game and the ROM drive them.
+The bench by hand drives only what you click; the coil and lamp tests, a Lua game and the ROM
+drive the outputs by themselves.
 
 ## The log of a run
 
 Every run writes a log, a folder of its own:
 
-- `ppuc-pinmame.log`: what ppuc-pinmame wrote.
+- `ppuc-pinmame.log`: what ppuc-pinmame wrote; in the bench `ppuc-bus.log`, what ppuc-bus
+  wrote.
 - `ppuc-io-sim.log`: what the board simulator wrote.
 - `events.jsonl`: every line of the simulator's state API, one JSON object a line.
 

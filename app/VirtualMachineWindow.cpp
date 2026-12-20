@@ -26,6 +26,7 @@
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QTabWidget>
+#include <QTimer>
 #include <QToolTip>
 #include <QTreeWidget>
 #include <QUrl>
@@ -39,6 +40,7 @@
 #include <set>
 #include <tuple>
 
+#include "BusSession.h"
 #include "ComponentEditor.h"
 #include "PlayfieldPage.h"
 #include "Run.h"
@@ -1704,11 +1706,11 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_benchTest = new QComboBox;
     m_benchTest->setObjectName(QStringLiteral("benchTest"));
     m_benchTest->setAccessibleName(tr("Bench test"));
-    m_benchTest->addItem(tr("Switch test"), QStringLiteral("--switch-test"));
-    m_benchTest->addItem(tr("Coil test"), QStringLiteral("--coil-test"));
-    m_benchTest->addItem(tr("Lamp test"), QStringLiteral("--lamp-test"));
-    m_benchTest->addItem(tr("Flasher test"), QStringLiteral("--flasher-test"));
-    m_benchTest->addItem(tr("LED string test"), QStringLiteral("--led-string-test"));
+    // ppuc-bus's bench, as at the cabinet (Run -> Boards): switches live, a click pulses a coil
+    // or switches a lamp; the tests step through every coil or lamp by themselves.
+    m_benchTest->addItem(tr("By hand"), QStringLiteral("hand"));
+    m_benchTest->addItem(tr("Coil test"), QStringLiteral("coils"));
+    m_benchTest->addItem(tr("Lamp test"), QStringLiteral("lamps"));
     m_startStop = new QPushButton(tr("Start"));
     m_startStop->setObjectName(QStringLiteral("startStop"));
     m_status = new QLabel;
@@ -1807,14 +1809,70 @@ VirtualMachineWindow::VirtualMachineWindow(
         [this](const QString& line) { m_log->appendPlainText(line); });
     connect(m_session, &SimulatorSession::finished, this, [this](const QString& why) {
         m_log->appendPlainText(why);
-        updateControls();
+        stop();
     });
+
+    m_bus = new BusSession(this);
+    m_busWait = new QTimer(this);
+    m_busWait->setInterval(100);
+    m_benchTimer = new QTimer(this);
+    connect(m_busWait, &QTimer::timeout, this, [this] {
+        if (!m_session->listening()) {
+            return;
+        }
+        m_busWait->stop();
+        QString error;
+        if (!m_bus->start(findBusTool(loadRunSettings()), m_session->busPort(), &error)) {
+            m_log->appendPlainText(error);
+            stop();
+        }
+    });
+    connect(m_bus, &BusSession::ready, this,
+        [this] { m_bus->send("bench", { bus::arg("gameFolder", m_benchFolder.toStdString()) }); });
+    connect(m_bus, &BusSession::log, this, [this](const QString& line) {
+        m_log->appendPlainText(QStringLiteral("ppuc-bus: ") + line);
+        m_session->logHost(line);
+    });
+    connect(m_bus, &BusSession::busEvent, this, [this](const bus::Event& event) {
+        if (event.ev == "bench") {
+            m_bench = bus::bench(event);
+            m_benchReady = true;
+            m_log->appendPlainText(tr("The bench runs: %1 switches, %2 coils, %3 lamps.")
+                    .arg(m_bench.switches.size())
+                    .arg(m_bench.coils.size())
+                    .arg(m_bench.lamps.size()));
+            const QString test = m_benchTest->currentData().toString();
+            if (test == QLatin1String("coils")) {
+                m_benchTimer->start(1000);
+            } else if (test == QLatin1String("lamps")) {
+                m_benchTimer->start(500);
+            }
+            updateDetails();
+        } else if (event.ev == "error") {
+            m_log->appendPlainText(
+                QStringLiteral("ppuc-bus: ") + QString::fromStdString(event.text("message")));
+        }
+    });
+    connect(m_bus, &BusSession::finished, this, [this](const QString& why) {
+        if (!why.isEmpty()) {
+            m_log->appendPlainText(why);
+        }
+        m_benchReady = false;
+        m_benchTimer->stop();
+    });
+    connect(m_benchTimer, &QTimer::timeout, this, &VirtualMachineWindow::benchStep);
 
     refresh();
     resize(1400, 900);
 }
 
-VirtualMachineWindow::~VirtualMachineWindow() { m_session->stop(); }
+VirtualMachineWindow::~VirtualMachineWindow()
+{
+    m_bus->disconnect(this);
+    m_session->disconnect(this);
+    m_bus->stop();
+    m_session->stop();
+}
 
 VirtualMachineWindow::TimelineView VirtualMachineWindow::timelineView() const
 {
@@ -1928,8 +1986,10 @@ void VirtualMachineWindow::start()
         return;
     }
     const RunSettings settings = loadRunSettings();
+    const bool bench = static_cast<Mode>(m_mode->currentData().toInt()) == Mode::Bench;
     const QString simulator = findBoardSimulator(settings);
     const QString ppuc = findPpucPinmame(settings);
+    const QString busTool = findBusTool(settings);
     if (simulator.isEmpty()) {
         QMessageBox::warning(this, tr("Virtual Machine"),
             tr("The board simulator, ppuc-io-sim, was not found beside ppuc-pinmame "
@@ -1937,7 +1997,13 @@ void VirtualMachineWindow::start()
                "sim/build.sh builds it on its own."));
         return;
     }
-    if (ppuc.isEmpty()) {
+    if (bench && busTool.isEmpty()) {
+        QMessageBox::warning(this, tr("Virtual Machine"),
+            tr("ppuc-bus was not found. It comes with ppuc, beside ppuc-pinmame: choose that "
+               "ppuc-pinmame in Settings under Run."));
+        return;
+    }
+    if (!bench && ppuc.isEmpty()) {
         QMessageBox::warning(this, tr("Virtual Machine"),
             tr("ppuc-pinmame was not found: choose it in Settings, under Run."));
         return;
@@ -1951,10 +2017,6 @@ void VirtualMachineWindow::start()
         QMessageBox::critical(this, tr("Virtual Machine"), error);
         return;
     }
-    QStringList oneRun;
-    if (static_cast<Mode>(m_mode->currentData().toInt()) == Mode::Bench) {
-        oneRun << m_benchTest->currentData().toString();
-    }
     m_issues.clear();
     m_held.clear();
     m_selectedEvent = 0;
@@ -1965,7 +2027,11 @@ void VirtualMachineWindow::start()
     m_timeline->clear();
     m_log->clear();
     m_log->appendPlainText(tr("ppuc-io-sim: %1").arg(simulator));
-    m_log->appendPlainText(tr("ppuc-pinmame: %1").arg(ppuc));
+    if (bench) {
+        m_log->appendPlainText(tr("ppuc-bus: %1").arg(busTool));
+    } else {
+        m_log->appendPlainText(tr("ppuc-pinmame: %1").arg(ppuc));
+    }
     // A folder per run, named by when it started and what ran; the oldest go.
     QDir logs(logsFolder());
     const QString run = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))
@@ -1978,8 +2044,15 @@ void VirtualMachineWindow::start()
     m_session->setLogFolder(logs.filePath(run));
     m_logFolder->setEnabled(true);
     m_log->appendPlainText(tr("Log: %1").arg(QDir::toNativeSeparators(logs.filePath(run))));
-    if (!m_session->start(simulator, *folder, appExecutable(ppuc),
-            ppucArguments(*folder, Connection::Boards, QString(), oneRun), &error)) {
+    if (bench) {
+        // The boards alone; ppuc-bus comes to the bus once the simulator listens.
+        if (!m_session->start(simulator, *folder, QString(), {}, &error)) {
+            QMessageBox::critical(this, tr("Virtual Machine"), error);
+            return;
+        }
+        startBench(*folder);
+    } else if (!m_session->start(simulator, *folder, appExecutable(ppuc),
+                   ppucArguments(*folder, Connection::Boards, QString()), &error)) {
         QMessageBox::critical(this, tr("Virtual Machine"), error);
         return;
     }
@@ -1987,8 +2060,43 @@ void VirtualMachineWindow::start()
     updateControls();
 }
 
+void VirtualMachineWindow::startBench(const QString& gameFolder)
+{
+    m_benchFolder = gameFolder;
+    m_benchReady = false;
+    m_bench = {};
+    m_benchIndex = 0;
+    m_benchLamp = -1;
+    m_lampsOn.clear();
+    m_busWait->start();
+}
+
+void VirtualMachineWindow::benchStep()
+{
+    if (!m_benchReady) {
+        return;
+    }
+    const QString test = m_benchTest->currentData().toString();
+    if (test == QLatin1String("coils") && !m_bench.coils.empty()) {
+        // Every coil in turn, once a second; ppuc-bus refuses the game-on relay, which stays on.
+        const bus::BenchDevice& coil = m_bench.coils[m_benchIndex++ % m_bench.coils.size()];
+        m_bus->send("coil", { bus::arg("number", coil.number) });
+    } else if (test == QLatin1String("lamps") && !m_bench.lamps.empty()) {
+        if (m_benchLamp >= 0) {
+            m_bus->send("lamp", { bus::arg("number", m_benchLamp), bus::flagArg("on", false) });
+        }
+        m_benchLamp = m_bench.lamps[m_benchIndex++ % m_bench.lamps.size()].number;
+        m_bus->send("lamp", { bus::arg("number", m_benchLamp), bus::flagArg("on", true) });
+    }
+}
+
 void VirtualMachineWindow::stop()
 {
+    m_busWait->stop();
+    m_benchTimer->stop();
+    // ppuc-bus first: it switches every output off before the boards go.
+    m_bus->stop();
+    m_benchReady = false;
     m_session->stop();
     m_held.clear();
     updateControls();
@@ -2012,6 +2120,30 @@ void VirtualMachineWindow::select(const std::string& componentId, uint64_t seq)
 
 void VirtualMachineWindow::press(const std::string& componentId, bool hold)
 {
+    // The bench drives outputs itself: a coil is pulsed, a lamp switched.
+    const model::Component* component = game() ? game()->find(componentId) : nullptr;
+    if (m_benchReady && component) {
+        const int output = static_cast<int>(model::intField(component->fields, "number", -1));
+        const bool lamp = component->kind == model::ComponentKind::MatrixLamp
+            || component->kind == model::ComponentKind::Led
+            || (component->kind == model::ComponentKind::Output
+                && model::textField(component->fields, "type") == "lamp");
+        if (lamp && output >= 0) {
+            const auto on = std::find(m_lampsOn.begin(), m_lampsOn.end(), output);
+            const bool now = on == m_lampsOn.end();
+            if (now) {
+                m_lampsOn.push_back(output);
+            } else {
+                m_lampsOn.erase(on);
+            }
+            m_bus->send("lamp", { bus::arg("number", output), bus::flagArg("on", now) });
+            return;
+        }
+        if (component->kind == model::ComponentKind::Output && output >= 0) {
+            m_bus->send("coil", { bus::arg("number", output) });
+            return;
+        }
+    }
     const int number = m_map ? m_map->switchNumber(componentId) : -1;
     if (number < 0 || !running()) {
         return;
@@ -2094,7 +2226,11 @@ void VirtualMachineWindow::updateDetails()
         m_details->setText(tr("<p>Click a switch to press it: on the playfield, in the wiring "
                               "(Alt-click), or choose it in the timeline. Shift-click or the "
                               "context menu holds it.</p><p>Every view shows the same run: what "
-                              "you choose in one is chosen in the others.</p>"));
+                              "you choose in one is chosen in the others.</p>")
+            + (m_benchReady ? tr("<p>The bench runs on ppuc-bus: click a coil to pulse it (for "
+                                 "its maximum pulse time, at most 100 ms), a lamp to switch it "
+                                 "on or off.</p>")
+                            : QString()));
         return;
     }
     const sim::MachineState& state = m_session->state();

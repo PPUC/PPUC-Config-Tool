@@ -238,11 +238,16 @@ void SimulatorSession::openLogs()
             : nullptr;
     };
     m_simulatorLog = open("ppuc-io-sim.log");
-    m_gameLog = open("ppuc-pinmame.log");
+    m_gameLog = open(m_ppuc.isEmpty() ? "ppuc-bus.log" : "ppuc-pinmame.log");
     m_eventLog = open("events.jsonl");
     const QByteArray started = QDateTime::currentDateTime().toString(Qt::ISODate).toUtf8();
     writeLine(m_simulatorLog.get(), "# started " + started);
     writeLine(m_gameLog.get(), "# started " + started);
+}
+
+void SimulatorSession::logHost(const QString& line)
+{
+    writeLine(m_gameLog.get(), line.toUtf8());
 }
 
 void SimulatorSession::closeLogs()

@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's bench runs on ppuc-bus, the program `Run -> Boards...` drives at the
+  cabinet, instead of ppuc-pinmame's tests: by hand (a click pulses a coil, for its maximum pulse
+  time and at most 100 ms, or switches a lamp), the coil test (every coil in turn) or the lamp
+  test (every lamp in turn). It needs no ppuc-pinmame; its log is `ppuc-bus.log`. ppuc-pinmame's
+  switch, flasher and LED string tests stay in `Run -> Play With ppuc-pinmame...`.
+
 - `Run -> Boards...` talks to the IO boards: through a USB-RS485 adapter, or on the board
   simulator. It scans the bus (type, firmware and build, why a board last started, high power and
   coin door, counters, diagnostics), updates firmware board by board from ppuc's `firmware/`

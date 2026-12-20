@@ -5119,9 +5119,11 @@ void testSimulatorSessionLog()
     session.stop();
     expect(read(logs + QStringLiteral("/ppuc-io-sim.log")).contains(QLatin1String("READY fake simulator")),
            "the simulator's output in its log");
-    expect(QFileInfo::exists(logs + QStringLiteral("/ppuc-pinmame.log"))
+    // Started without ppuc-pinmame, the boards alone: the host on the bus is ppuc-bus (the bench).
+    expect(QFileInfo::exists(logs + QStringLiteral("/ppuc-bus.log"))
+               && !QFileInfo::exists(logs + QStringLiteral("/ppuc-pinmame.log"))
                && QFileInfo::exists(logs + QStringLiteral("/events.jsonl")),
-           "beside ppuc-pinmame's and the events'");
+           "beside ppuc-bus's and the events'");
     expect(app::VirtualMachineWindow::logsFolder().endsWith(QLatin1String("logs/virtual-machine")),
            "runs log under the application's data");
 #endif
@@ -5224,7 +5226,7 @@ void testVirtualMachineRun()
     // PPUC_CONFIG_VM_MODE: 0 a bench test (the default), 1 a Lua game, 2 the original ROM.
     vm->modeBox()->setCurrentIndex(qEnvironmentVariableIntValue("PPUC_CONFIG_VM_MODE"));
     auto* benchTest = vm->findChild<QComboBox*>(QStringLiteral("benchTest"));
-    // PPUC_CONFIG_VM_BENCH: which bench test (0 switches, 1 coils, ...).
+    // PPUC_CONFIG_VM_BENCH: the bench on ppuc-bus (0 by hand, 1 the coil test, 2 the lamp test).
     benchTest->setCurrentIndex(qEnvironmentVariableIntValue("PPUC_CONFIG_VM_BENCH"));
     vm->start();
     expect(vm->running(), "the simulator runs");

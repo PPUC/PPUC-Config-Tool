@@ -10,6 +10,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -26,6 +27,7 @@
 
 #include "BoardsWindow.h"
 #include "MainWindow.h"
+#include "VirtualMachineWindow.h"
 #include "Run.h"
 #include "SimulatorSession.h"
 #include "Translations.h"
@@ -359,6 +361,68 @@ void testMainWindow()
     expect(!window->isConnected(), "closing it disconnects");
 }
 
+// The Virtual Machine's bench: ppuc-bus on the simulator instead of ppuc-pinmame's tests.
+void testVirtualMachineBench()
+{
+    app::MainWindow main;
+    expect(main.openPath(QStringLiteral(PPUC_CONFIG_FIXTURES_DIR "/minimal-game")),
+           "the main window opens the minimal game");
+    main.showVirtualMachine();
+    auto* vm = main.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
+    expect(vm != nullptr, "the virtual machine");
+    if (!vm) {
+        return;
+    }
+    vm->modeBox()->setCurrentIndex(
+        vm->modeBox()->findData(static_cast<int>(app::VirtualMachineWindow::Mode::Bench)));
+    vm->benchTestBox()->setCurrentIndex(vm->benchTestBox()->findData(QStringLiteral("hand")));
+    expect(vm->variantBox()->count() > 0, "a variant to run");
+    vm->start();
+    const auto fail = [&] { std::cerr << vm->findChild<QWidget*>(QStringLiteral("log"))
+                                             ->property("plainText").toString().toStdString(); };
+    if (!waitFor([&] { return vm->benchReady(); }, 30000)) {
+        fail();
+        expect(false, "the bench configured the simulated boards through ppuc-bus");
+        return;
+    }
+    expect(vm->state().bus().host, "ppuc-bus is the host on the simulator's bus");
+    expect(waitFor([&] { return vm->state().closedSwitches().count(22) == 1; }, 5000),
+           "the coin door closed, as for every run");
+
+    // A click on the knocker (coil 7, board 1, GPIO 19) pulses it.
+    std::string knocker;
+    for (const model::Component* c : vm->game()->ofKind(model::ComponentKind::Output)) {
+        knocker = model::intField(c->fields, "number") == 7 ? c->id : knocker;
+    }
+    expect(!knocker.empty(), "the knocker's component");
+    const auto firedSince = [&](uint64_t mark, int pin) {
+        int n = 0;
+        for (const sim::Event& e : vm->state().journal()) {
+            n += e.seq > mark && e.kind == sim::Event::Kind::Output && e.board == 1 &&
+                         e.pin == pin && e.on
+                     ? 1
+                     : 0;
+        }
+        return n;
+    };
+    uint64_t mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
+    vm->press(knocker, false);
+    expect(waitFor([&] { return firedSince(mark, 19) > 0; }, 3000),
+           "a click on the knocker pulses it on the board");
+    vm->stop();
+    expect(!vm->running() && !vm->benchReady(), "stopped");
+
+    // The coil test steps through the coils by itself.
+    vm->benchTestBox()->setCurrentIndex(vm->benchTestBox()->findData(QStringLiteral("coils")));
+    vm->start();
+    expect(waitFor([&] { return vm->benchReady(); }, 30000), "the coil test's bench");
+    mark = vm->state().journal().empty() ? 0 : vm->state().journal().back().seq;
+    expect(waitFor([&] { return firedSince(mark, 19) > 0; }, 8000),
+           "the coil test reaches the knocker");
+    vm->stop();
+    vm->close();
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -374,6 +438,7 @@ int main(int argc, char** argv)
         testFirmwareUpdate();
         testBenchAndCompare();
         testMainWindow();
+        testVirtualMachineBench();
     }
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";

@@ -6439,8 +6439,12 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Variante</translation>
     </message>
     <message>
+        <source>By hand</source>
+        <translation>Von Hand</translation>
+    </message>
+    <message>
         <source>Switch test</source>
-        <translation>Schaltertest</translation>
+        <translation type="vanished">Schaltertest</translation>
     </message>
     <message>
         <source>Coil test</source>
@@ -6452,11 +6456,11 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Flasher test</source>
-        <translation>Flashertest</translation>
+        <translation type="vanished">Flashertest</translation>
     </message>
     <message>
         <source>LED string test</source>
-        <translation>LED-Strang-Test</translation>
+        <translation type="vanished">LED-Strang-Test</translation>
     </message>
     <message>
         <source>Start</source>
@@ -6503,6 +6507,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Was ppuc-pinmame und der Board-Simulator ausgeben.</translation>
     </message>
     <message>
+        <source>The bench runs: %1 switches, %2 coils, %3 lamps.</source>
+        <translation>Der Prüfstand läuft: %1 Schalter, %2 Spulen, %3 Lampen.</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>
@@ -6523,12 +6531,20 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Der Board-Simulator ppuc-io-sim wurde weder neben ppuc-pinmame noch im PATH gefunden. ppucs build.sh baut ihn nach ppuc/sim/, die sim/build.sh von io-boards baut ihn einzeln.</translation>
     </message>
     <message>
+        <source>ppuc-bus was not found. It comes with ppuc, beside ppuc-pinmame: choose that ppuc-pinmame in Settings under Run.</source>
+        <translation>ppuc-bus wurde nicht gefunden. Es kommt mit ppuc, neben ppuc-pinmame: dieses ppuc-pinmame in den Einstellungen unter Ausführen wählen.</translation>
+    </message>
+    <message>
         <source>ppuc-pinmame was not found: choose it in Settings, under Run.</source>
         <translation>ppuc-pinmame wurde nicht gefunden: in den Einstellungen unter Ausführen wählen.</translation>
     </message>
     <message>
         <source>ppuc-io-sim: %1</source>
         <translation>ppuc-io-sim: %1</translation>
+    </message>
+    <message>
+        <source>ppuc-bus: %1</source>
+        <translation>ppuc-bus: %1</translation>
     </message>
     <message>
         <source>ppuc-pinmame: %1</source>
@@ -6557,6 +6573,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>&lt;p&gt;Click a switch to press it: on the playfield, in the wiring (Alt-click), or choose it in the timeline. Shift-click or the context menu holds it.&lt;/p&gt;&lt;p&gt;Every view shows the same run: what you choose in one is chosen in the others.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Ein Klick auf einen Schalter drückt ihn: auf dem Spielfeld, in der Verkabelung (Alt-Klick) oder ausgewählt in der Zeitleiste. Umschalt-Klick oder das Kontextmenü hält ihn.&lt;/p&gt;&lt;p&gt;Alle Ansichten zeigen denselben Lauf: was du in einer auswählst, ist in den anderen ausgewählt.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The bench runs on ppuc-bus: click a coil to pulse it (for its maximum pulse time, at most 100 ms), a lamp to switch it on or off.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Der Prüfstand läuft auf ppuc-bus: Ein Klick auf eine Spule pulst sie (für ihre maximale Pulszeit, höchstens 100 ms), ein Klick auf eine Lampe schaltet sie an oder aus.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Board %1, GPIO %2&lt;/p&gt;</source>

@@ -211,6 +211,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   pulses, lamps, lamp colours, GI); the boards against the project's (`bus::compareBoards()`,
   in Issues while connected). `app/BusSession` is the only code that talks to the bus.
   `ppuc_config_boards_tests` runs it all on the simulator (`PPUC_CONFIG_BUS`, `PPUC_IO_SIM`).
+  The Virtual Machine's bench runs on the same ppuc-bus (by hand, coil test, lamp test; a click
+  pulses a coil or switches a lamp); ppuc-pinmame's own bench tests stay in Run -> Play.
 
 ## Interim, to be replaced
 
@@ -236,8 +238,6 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - **The Boards window needs ppuc 7f0a7ab or later** (ppuc-bus, beside ppuc-pinmame); until
   ppuc is built with it, set `run/busTool` to a ppuc-bus by hand. Hardware checks waiting at the
   cabinet: docs/BOARDS.md, section 5.
-- **The Virtual Machine's bench test still runs ppuc-pinmame's tests**; running it on
-  `ppuc-bus bench` (docs/BOARDS.md, step 4) is agreed with the Virtual Machine's work.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 

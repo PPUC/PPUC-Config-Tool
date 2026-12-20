@@ -14,16 +14,32 @@ Du siehst, was passiert, und kannst Schalter drücken, bevor irgendetwas verkabe
   `sim/` oder im PATH. ppucs `build.sh` baut ihn, die `sim/build.sh` von io-boards auch.
 - **Eine libppuc mit dem Transport des Simulators** in ppuc-pinmame (libppuc 538bfdf oder
   neuer). Ohne sie zeigt das Protokoll laufende Boards, aber ppuc-pinmame erreicht den Bus nie.
+- **Für den Prüfstand ppuc-bus**, das mit ppuc neben ppuc-pinmame kommt. Der Prüfstand braucht
+  kein ppuc-pinmame.
 
 ## Einen Lauf starten
 
 1. Den **Modus** wählen:
-   - **Prüfstand**: ein Schalter-, Spulen-, Lampen-, Flasher- oder LED-Strang-Test der Maschine.
+   - **Prüfstand**: die Boards der Maschine auf ppuc-bus, wie mit `Ausführen -> Boards...` am
+     Kabinett ([Boards](15-boards.md)). **Von Hand**, der **Spulentest** (jede Spule der Reihe
+     nach, einmal pro Sekunde) oder der **Lampentest** (jede Lampe der Reihe nach).
    - **Lua-Spiel**: eines der eigenen Spiele des Projekts.
    - **Original-ROM**: eine Variante, die das ROM spielt.
 2. Die Variante wählen, beim Prüfstand auch den Test.
 3. `Start`. Die Variante wird in ihren Laufordner geschrieben, der Simulator startet seine
-   Boards, und ppuc-pinmame konfiguriert sie.
+   Boards, und ppuc-pinmame, beim Prüfstand ppuc-bus, konfiguriert sie.
+
+**Am Prüfstand** treibt ein Klick auch die Ausgänge:
+
+- ein Klick auf eine **Spule** pulst sie, für ihre maximale Pulszeit, höchstens 100 ms;
+- ein Klick auf eine **Lampe** schaltet sie an oder aus;
+- Schalter werden gedrückt wie in jedem Modus.
+
+Es gelten dieselben Grenzen wie am Kabinett, weil dasselbe Programm sie setzt: immer nur eine
+Spule, eine halbe Sekunde zwischen zwei Pulsen einer Spule. Stopp schaltet alle Ausgänge aus.
+
+Für die eigenen Schalter-, Flasher- und LED-Strang-Tests von ppuc-pinmame
+`Ausführen -> Mit ppuc-pinmame spielen...` nehmen.
 
 Ein ROM braucht etwa 20 Sekunden zum Booten, bevor sich seine Lampen bewegen.
 
@@ -94,14 +110,15 @@ Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
 Ursache. Wählst du eines, listet die Leiste, was daraus folgte, mit den Millisekunden. Ein Klick
 auf eine Spur wählt ihr Bauteil, ein Klick auf eine ihrer Flanken dieses Ereignis.
 
-Ein Schaltertest am Prüfstand liest nur die Schalter: Seine Ausgänge bleiben flach. Die anderen
-Prüfstand-Tests, ein Lua-Spiel und das ROM treiben sie.
+Der Prüfstand von Hand treibt nur, was du anklickst; Spulen- und Lampentest, ein Lua-Spiel und
+das ROM treiben die Ausgänge von selbst.
 
 ## Das Log eines Laufs
 
 Jeder Lauf schreibt ein Log, einen eigenen Ordner:
 
-- `ppuc-pinmame.log`: was ppuc-pinmame schrieb.
+- `ppuc-pinmame.log`: was ppuc-pinmame schrieb; beim Prüfstand `ppuc-bus.log`, was ppuc-bus
+  schrieb.
 - `ppuc-io-sim.log`: was der Board-Simulator schrieb.
 - `events.jsonl`: jede Zeile der Zustands-Schnittstelle des Simulators, ein JSON-Objekt je
   Zeile.
