@@ -1587,6 +1587,14 @@
         <translation>Zeilen</translation>
     </message>
     <message>
+        <source>Strobe time (µs)</source>
+        <translation>Strobe-Zeit (µs)</translation>
+    </message>
+    <message>
+        <source>Read delay (µs)</source>
+        <translation>Leseverzögerung (µs)</translation>
+    </message>
+    <message>
         <source>Order</source>
         <translation>Reihenfolge</translation>
     </message>
@@ -2519,6 +2527,14 @@
     <message>
         <source>The variants in which the LED has its variant number; the others keep its number.</source>
         <translation>Die Varianten, in denen die LED ihre Variantennummer hat; die anderen behalten ihre Nummer.</translation>
+    </message>
+    <message>
+        <source>IO_16_8_1: how many microseconds each column is strobed, 20 to 5000. Empty: 250 (firmware 0.5.13). Longer for long or slow wiring; a scan of four columns takes five strobes.</source>
+        <translation>IO_16_8_1: wie viele Mikrosekunden jede Spalte angesteuert wird, 20 bis 5000. Leer: 250 (Firmware 0.5.13). Länger bei langer oder träger Verkabelung; ein Durchlauf von vier Spalten dauert fünf Strobes.</translation>
+    </message>
+    <message>
+        <source>IO_16_8_1: how many microseconds into a column&apos;s strobe the rows are read, at most three quarters of it. Empty: 100. Longer when the rows need longer to settle.</source>
+        <translation>IO_16_8_1: wie viele Mikrosekunden nach Beginn des Strobes einer Spalte die Zeilen gelesen werden, höchstens drei Viertel davon. Leer: 100. Länger, wenn die Zeilen länger zum Einschwingen brauchen.</translation>
     </message>
     <message>
         <source>The wire from the switch to the board&apos;s input. Write it as the manual does, base color first: Gry-Yel is a gray wire with a yellow stripe.</source>
@@ -8143,6 +8159,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>position %1 is taken by %2</source>
         <translation>Position %1 ist von %2 belegt</translation>
+    </message>
+    <message>
+        <source>IO_16x8_matrix scans its matrix at its own clock: the strobe time and the read delay are for IO_16_8_1</source>
+        <translation>IO_16x8_matrix tastet seine Matrix mit eigenem Takt ab: Strobe-Zeit und Leseverzögerung gelten für IO_16_8_1</translation>
+    </message>
+    <message>
+        <source>the rows are read by three quarters of the %1 us strobe at the latest, %2 us</source>
+        <translation>die Zeilen werden spätestens bei drei Vierteln des Strobes von %1 µs gelesen, %2 µs</translation>
     </message>
     <message>
         <source>position %1 is beyond the %2 LEDs of %3</source>

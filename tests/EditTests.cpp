@@ -439,6 +439,38 @@ void testMatrixChecks()
     expect(!issuesOf(game, matrixSwitch, "port").empty(),
            "4 columns by 4 rows end at position 15");
 
+    // IO_16_8_1's strobe and read delay: the read by three quarters of the strobe; written to
+    // io-boards.yaml only when set.
+    auto exported = [&](const char* key) -> const Value* {
+        const Value document = runtime::ioBoardsDocument(game);
+        const Value* written = document.find("switchMatrix");
+        const Value* value = written ? written->find(key) : nullptr;
+        static Value kept;
+        if (!value) {
+            return nullptr;
+        }
+        kept = *value;
+        return &kept;
+    };
+    expect(!exported("strobeTime") && !exported("readDelay"), "unset, the board's defaults");
+    history.apply(game, edit::setField(game, matrix, "readDelay", Value::integer(200)));
+    expect(!issuesOf(game, matrix, "readDelay").empty()
+               && issuesOf(game, matrix, "readDelay").front().message.find("187") != std::string::npos,
+           "a 200 us read is past three quarters of the default 250 us strobe");
+    history.apply(game, edit::setField(game, matrix, "strobeTime", Value::integer(1000)));
+    expect(issuesOf(game, matrix).empty(), "with a 1000 us strobe it fits");
+    expect(exported("strobeTime") && exported("strobeTime")->toInteger() == 1000
+               && exported("readDelay") && exported("readDelay")->toInteger() == 200,
+           "both are written to io-boards.yaml");
+    history.apply(game, edit::setField(game, cabinet, "type", Value::string("IO_16x8_matrix")));
+    expect(!issuesOf(game, matrix, "strobeTime").empty()
+               && issuesOf(game, matrix, "strobeTime").front().message.find("own clock")
+                   != std::string::npos,
+           "IO_16x8_matrix refuses them: its scan has its own clock");
+    history.undo(game);
+    history.apply(game, edit::setField(game, matrix, "strobeTime", Value()));
+    history.apply(game, edit::setField(game, matrix, "readDelay", Value()));
+
     std::string lampMatrix;
     history.apply(game,
                   edit::addComponent(game, ComponentKind::LampMatrix, cabinet, &lampMatrix));

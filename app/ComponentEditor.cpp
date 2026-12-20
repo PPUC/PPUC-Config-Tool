@@ -369,6 +369,16 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
         {"rows",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "How many rows of the matrix are in use.")},
+        {"strobeTime",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "IO_16_8_1: how many microseconds each column is strobed, 20 to 5000. "
+                           "Empty: 250 (firmware 0.5.13). Longer for long or slow wiring; a scan "
+                           "of four columns takes five strobes.")},
+        {"readDelay",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "IO_16_8_1: how many microseconds into a column's strobe the rows are "
+                           "read, at most three quarters of it. Empty: 100. Longer when the rows "
+                           "need longer to settle.")},
         {"on",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "Whether the DIP switch is on.")},
@@ -1150,6 +1160,8 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"reverse", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Reverse")},
         {"activeLow", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Active low")},
         {"rows", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Rows")},
+        {"strobeTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Strobe time (µs)")},
+        {"readDelay", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Read delay (µs)")},
         {"on", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "On")},
         {"weight", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Order")},
         {"editorMode", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Edited as")},

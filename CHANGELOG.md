@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- An IO_16_8_1's switch matrix has `Strobe time (µs)` and `Read delay (µs)` (expert fields):
+  how long each column is strobed and when the rows are read, written to io-boards.yaml as
+  `strobeTime` and `readDelay` when set. Checked: the read by three quarters of the strobe, and
+  not on an IO_16x8_matrix. Firmware 0.5.13 strobes 250 µs and reads after 100 µs by default
+  instead of 160 ns and 80 ns.
+
 - From VPX Table creates the devices the game does not have yet: a Create page lists the table's
   switches, coils, flashers and lamps without a match, ticked, with a name from the table
   (`SolTrough` -> `Trough`, `LeftSlingshot` -> `Left Slingshot`), its number and position. They

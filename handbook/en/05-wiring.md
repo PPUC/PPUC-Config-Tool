@@ -18,6 +18,15 @@ the boards are configured for, no more and no fewer. Disabled devices are not in
   connector for is marked **not on a port of this board**.
 - **Matrices:** which connectors carry the columns and rows, and for each switch or lamp its
   column, row and position. A position beyond the board's lines is marked.
+- **An IO_16_8_1's matrix timing:** on the switch matrix, `Strobe time (µs)` and `Read delay
+  (µs)` (expert fields).
+  - **Strobe time**: how long each column is strobed, 20 to 5000 µs. Empty: 250 µs.
+  - **Read delay**: when in the strobe the rows are read, at most three quarters of it. Empty:
+    100 µs.
+  - A scan of four columns takes five strobes, and a switch is reported after two equal scans:
+    2.5 ms with the defaults.
+  - Longer values help long or slow matrix wiring. Firmware before 0.5.13 strobes for 160 ns and
+    ignores them; an IO_16x8_matrix has its own clock and refuses them.
 - **LED strings:** every position of the string, counted from 1, as many as its `Number of LEDs`: the
   LED there with its number and role, or `segment <n>` where only a segment covers it, or
   `not used`. A free position is listed too, so the table is the string as it is wired.

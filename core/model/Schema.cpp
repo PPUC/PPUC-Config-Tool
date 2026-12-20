@@ -435,6 +435,10 @@ std::vector<FieldSpec> build(ComponentKind kind)
         fields = {
             text("description"), reference("board", K::Board), expert(boolean("activeLow")),
             integer("rows", 1, 16),
+            // IO_16_8_1's scan, in microseconds (io-boards SwitchMatrixTiming.h): unset, the
+            // board's 250 and 100.
+            expert(optionalInteger("strobeTime", 20, 5000)),
+            expert(optionalInteger("readDelay", 5, 3750)),
         };
         break;
     case K::MatrixSwitch:

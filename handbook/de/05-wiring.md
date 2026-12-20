@@ -20,6 +20,15 @@ stehen nicht darin.
   für den das Board keinen Anschluss hat, wird als **not on a port of this board** markiert.
 - **Matrizen:** welche Anschlüsse die Spalten und Zeilen führen, und für jeden Schalter und jede
   Lampe Spalte, Zeile und Position. Eine Position jenseits der Leitungen des Boards wird markiert.
+- **Das Timing der Matrix eines IO_16_8_1:** an der Schaltermatrix `Strobe-Zeit (µs)` und
+  `Leseverzögerung (µs)` (Expertenfelder).
+  - **Strobe-Zeit**: wie lange jede Spalte angesteuert wird, 20 bis 5000 µs. Leer: 250 µs.
+  - **Leseverzögerung**: wann im Strobe die Zeilen gelesen werden, höchstens drei Viertel davon.
+    Leer: 100 µs.
+  - Ein Durchlauf von vier Spalten dauert fünf Strobes, und ein Schalter wird nach zwei gleichen
+    Durchläufen gemeldet: mit den Vorgaben 2,5 ms.
+  - Längere Werte helfen bei langer oder träger Matrix-Verkabelung. Firmware vor 0.5.13 strobt
+    160 ns und ignoriert sie; ein IO_16x8_matrix hat einen eigenen Takt und lehnt sie ab.
 - **LED-Strings:** jede Position des Strings, gezählt ab 1, so viele wie seine `Anzahl LEDs`: die LED
   dort mit Nummer und Rolle, `segment <n>`, wo nur ein Segment sie abdeckt, oder `not used`. Auch
   freie Positionen stehen darin, so ist die Tabelle der String, wie er verkabelt ist.

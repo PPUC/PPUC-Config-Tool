@@ -427,6 +427,9 @@ private:
                     error(*matrix, "rows", std::move(refusal));
                     continue;
                 }
+                if (!lamp) {
+                    checkMatrixTiming(*matrix, type);
+                }
                 const int positions = model::matrixPositions(type, lamp, rows);
                 std::map<int64_t, const Component*> taken;
                 for (const Component* child : m_game.childrenOf(matrix->id, childKind)) {
@@ -452,6 +455,34 @@ private:
                     }
                 }
             }
+        }
+    }
+
+    // IO_16_8_1's strobe and read delay (io-boards SwitchMatrixTiming.h): the read by three
+    // quarters of the strobe at the latest; IO_16x8_matrix scans at its own clock.
+    void checkMatrixTiming(const Component& matrix, const std::string& type)
+    {
+        const Value* strobe = matrix.fields.find("strobeTime");
+        const Value* read = matrix.fields.find("readDelay");
+        const bool strobeSet = strobe && strobe->toInteger().has_value();
+        const bool readSet = read && read->toInteger().has_value();
+        if (!strobeSet && !readSet) {
+            return;
+        }
+        if (type == "IO_16x8_matrix") {
+            error(matrix, strobeSet ? "strobeTime" : "readDelay",
+                  message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "IO_16x8_matrix scans its matrix at its own clock: the "
+                                            "strobe time and the read delay are for IO_16_8_1")));
+            return;
+        }
+        const int64_t strobeUs = strobeSet ? *strobe->toInteger() : 250;
+        if (readSet && *read->toInteger() * 4 > strobeUs * 3) {
+            error(matrix, "readDelay",
+                  message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "the rows are read by three quarters of the %1 us "
+                                            "strobe at the latest, %2 us"),
+                          strobeUs, strobeUs * 3 / 4));
         }
     }
 
