@@ -49,14 +49,42 @@ right says what it is, where it is wired and what it is doing.
   - Shift-click or the context menu holds it closed, until you click it again.
 - **Wiring**: the wiring diagram, with what is live drawn over it, wire by wire.
   - Click to choose. Alt-click a switch to press it, Alt-Shift-click to hold it.
-- **Timeline**: what happened, in the simulator's order.
-  - A lane for the switches and one per board; a square is a switch, a dot an output.
-  - A line joins a cause to its effect. **Solid**: the board did it by itself, such as a
-    slingshot fired by its fast switch, or a pulse that ended. **Dashed**: probably through the
-    game, an output that went on shortly after a switch.
-  - The table below lists every event with its `seq`, time, board and pin, number and cause.
-    Choose one, and the panel lists what followed from it, with the milliseconds.
-  - `Pause` keeps the timeline still to read it; the machine runs on.
+- **Timeline**: every signal of the run over time, as a logic analyser shows it.
+
+## The timeline
+
+**One track per signal.** Every switch, coil, motor, lamp, flasher, GI and LED of the variant
+has a track, grouped under its board. A signal the project does not know gets a track once it
+does something.
+
+- A switch is high while it is closed.
+- An output is as high as its power: full for a coil's pulse, lower while it holds.
+- An LED is drawn in its colour; brighter is higher.
+- The first track, **Boards and bus**, marks boards starting and stopping, ppuc-pinmame coming
+  to the bus, and findings.
+- Click a board's name to fold its tracks away. Folded, it still marks where any of them
+  changed.
+
+**The whole run is kept.** Zoom and scroll through it:
+
+- The wheel zooms around the mouse, from a microsecond to the whole run. On a trackpad, pinch.
+- Drag, Shift-wheel or the scroll bar scrolls. `+` and `-` zoom, `Home` shows the whole run.
+- `Follow the run` keeps the present at the right edge. Scrolling back stops it; scrolling to
+  the end, or `End`, starts it again.
+- The mouse shows the time under it. Its tooltip gives the value of the track there.
+
+**Causes.** A line joins a cause to its effect.
+
+- **Solid**: the board did it by itself, such as a slingshot fired by its fast switch, or a
+  pulse that ended.
+- **Dashed**: probably through the game, an output that went on shortly after a switch.
+
+**The table** below lists every event with its `seq`, time, board and pin, number and cause.
+Choose one, and the panel lists what followed from it, with the milliseconds. A click on a
+track chooses its component; a click on one of its edges chooses that event.
+
+A bench switch test only reads the switches: its outputs stay flat. The other bench tests, a
+Lua game and the ROM drive them.
 
 ## Found in the run
 

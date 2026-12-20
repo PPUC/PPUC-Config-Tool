@@ -74,6 +74,24 @@ public:
     [[nodiscard]] QComboBox* modeBox() const { return m_mode; }
     [[nodiscard]] QComboBox* variantBox() const { return m_variant; }
 
+    // The timeline as it is shown, for tests: from when, how many seconds a pixel, whether it
+    // follows the run, and its tracks top to bottom with where they are drawn.
+    struct TimelineTrack {
+        QString label;
+        std::string componentId;
+        bool header = false;
+        int y = 0;
+    };
+    struct TimelineView {
+        double begin = 0;
+        double secondsPerPixel = 0;
+        bool following = false;
+        int namesWidth = 0;
+        std::vector<TimelineTrack> tracks;
+    };
+    [[nodiscard]] TimelineView timelineView() const;
+    [[nodiscard]] QWidget* timelineCanvas() const;
+
     // The mode: a bench test of the machine, a Lua game, or the original ROM.
     enum class Mode { Bench, Lua, Rom };
 

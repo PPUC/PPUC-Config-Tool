@@ -15,7 +15,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   coil, a refused setting) is listed in Issues. The coin door is closed at the start, as in a
   cabinet. Needs a ppuc-pinmame whose libppuc has the simulator's transport (libppuc 538bfdf).
   The tabs show the chosen variant: its own playfield picture over the machine's, its devices and
-  its wiring.
+  its wiring. The timeline is a logic analyser's (like sigrok's PulseView): a track for every
+  switch, output, lamp, flasher, GI and LED, grouped by board and folding away, with every
+  change of the whole run kept (an LED's colour, an output's power); the wheel zooms around the
+  mouse from a microsecond to the whole run, dragging scrolls, and it follows the run until
+  scrolled back.
 
 - libppuc-check builds libppuc's `BusTransport.cpp` when the checkout has one: it did not link
   against libppuc since the bus became a transport of its own.

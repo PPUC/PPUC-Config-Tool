@@ -185,8 +185,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   registrations.
 - The Virtual Machine (`app/VirtualMachineWindow`, `Run -> Virtual Machine...`, 2026-12-20):
   the machine on io-boards' board simulator with ppuc-pinmame on it, bench test, Lua game or ROM;
-  three tabs of one state (`core/sim/MachineState`): playfield, wiring diagram, timeline of
-  cause and effect. Run findings in Issues. Checked end to end with Dirty Harry (bench coil
+  three tabs of one state (`core/sim/MachineState`): playfield, wiring diagram, timeline. The
+  tabs follow the chosen variant (`runtime::resolveVariant()`). The timeline is a logic
+  analyser's: the state keeps every change of every switch, output, lamp and LED of the run
+  (`channels()`, up to 2 million changes, then the older half goes), drawn as tracks by board,
+  zoomed from a microsecond to the whole run, with the cause links over it. Run findings in
+  Issues. Checked end to end with Dirty Harry (bench coil
   test fires coils, a Lua game and the ROM drive the LEDs at about 92 to 113 frames a second);
   the widget test `testVirtualMachineRun` repeats that where the programs are given
   (`PPUC_CONFIG_VM_*`), CI skips it.
@@ -211,8 +215,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   start a game by itself; slingshots and jets fire only in a game, as in the machine. Holding
   the trough switches gives it balls.
 - **Virtual Machine needs a ppuc-pinmame with libppuc 538bfdf or later** (the simulator's
-  transport); until ppuc's `LIBPPUC_SHA` is bumped, only one built against a local libppuc has
-  it.
+  transport); ppuc 2996aa6 pins libppuc 01b0ae8, which has it.
 - **libppuc-check** builds against whatever `../libppuc` holds; the tool will pin libppuc by SHA
   once it has a `platforms/` of its own.
 

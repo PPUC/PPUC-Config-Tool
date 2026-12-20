@@ -54,15 +54,44 @@ die Leiste rechts sagt, was es ist, wo es verkabelt ist und was es gerade tut.
 - **Verkabelung**: der Verkabelungsplan, darüber gezeichnet, was gerade aktiv ist, Draht für
   Draht.
   - Ein Klick wählt aus. Alt-Klick drückt einen Schalter, Alt-Umschalt-Klick hält ihn.
-- **Zeitleiste**: was passiert ist, in der Reihenfolge des Simulators.
-  - Eine Spur für die Schalter und eine je Board; ein Quadrat ist ein Schalter, ein Punkt ein
-    Ausgang.
-  - Eine Linie verbindet eine Ursache mit ihrer Wirkung. **Durchgezogen**: Das Board hat es
-    selbst getan, etwa eine Schleuder, die ihr Fast-Switch auslöst, oder ein Puls, der endete.
-    **Gestrichelt**: vermutlich über das Spiel, ein Ausgang, der kurz nach einem Schalter anging.
-  - Die Tabelle darunter listet jedes Ereignis mit `seq`, Zeit, Board und Pin, Nummer und
-    Ursache. Wählst du eines, listet die Leiste, was daraus folgte, mit den Millisekunden.
-  - `Anhalten` hält die Zeitleiste zum Lesen an; die Maschine läuft weiter.
+- **Zeitleiste**: jedes Signal des Laufs über die Zeit, wie ein Logikanalysator es zeigt.
+
+## Die Zeitleiste
+
+**Eine Spur je Signal.** Jeder Schalter, jede Spule, jeder Motor, jede Lampe, jeder Flasher, jedes
+GI und jede LED der Variante hat eine Spur, gruppiert unter ihrem Board. Ein Signal, das das
+Projekt nicht kennt, bekommt eine Spur, sobald es etwas tut.
+
+- Ein Schalter ist oben, solange er geschlossen ist.
+- Ein Ausgang ist so hoch wie seine Leistung: voll beim Puls einer Spule, niedriger beim Halten.
+- Eine LED ist in ihrer Farbe gezeichnet; heller ist höher.
+- Die erste Spur, **Boards und Bus**, markiert Boards, die starten und anhalten, ppuc-pinmame,
+  das an den Bus kommt, und Befunde.
+- Ein Klick auf den Namen eines Boards klappt seine Spuren ein. Eingeklappt markiert es weiter,
+  wo sich eine davon änderte.
+
+**Der ganze Lauf bleibt erhalten.** Zoomen und scrollen geht durch ihn hindurch:
+
+- Das Mausrad zoomt um die Maus, von einer Mikrosekunde bis zum ganzen Lauf. Auf dem Trackpad
+  mit zwei Fingern.
+- Ziehen, Umschalt-Mausrad oder die Bildlaufleiste scrollen. `+` und `-` zoomen, `Pos1` zeigt
+  den ganzen Lauf.
+- `Dem Lauf folgen` hält die Gegenwart am rechten Rand. Zurückscrollen beendet es; ans Ende
+  scrollen oder `Ende` startet es wieder.
+- Die Maus zeigt die Zeit unter ihr. Ihr Tooltip nennt den Wert der Spur dort.
+
+**Ursachen.** Eine Linie verbindet eine Ursache mit ihrer Wirkung.
+
+- **Durchgezogen**: Das Board hat es selbst getan, etwa eine Schleuder, die ihr Fast-Switch
+  auslöst, oder ein Puls, der endete.
+- **Gestrichelt**: vermutlich über das Spiel, ein Ausgang, der kurz nach einem Schalter anging.
+
+**Die Tabelle** darunter listet jedes Ereignis mit `seq`, Zeit, Board und Pin, Nummer und
+Ursache. Wählst du eines, listet die Leiste, was daraus folgte, mit den Millisekunden. Ein Klick
+auf eine Spur wählt ihr Bauteil, ein Klick auf eine ihrer Flanken dieses Ereignis.
+
+Ein Schaltertest am Prüfstand liest nur die Schalter: Seine Ausgänge bleiben flach. Die anderen
+Prüfstand-Tests, ein Lua-Spiel und das ROM treiben sie.
 
 ## Im Lauf gefunden
 

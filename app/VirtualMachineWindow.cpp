@@ -4,17 +4,21 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QToolTip>
@@ -24,7 +28,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <limits>
 #include <set>
+#include <tuple>
 
 #include "ComponentEditor.h"
 #include "PlayfieldPage.h"
@@ -495,8 +502,35 @@ private:
 
 // --- The timeline -------------------------------------------------------------------------
 
+// The run as a logic analyser shows it (sigrok's PulseView): one track per signal, grouped by
+// board, the whole run kept. The wheel zooms around the mouse, from a microsecond to the whole
+// run; dragging, the scroll bar or a sideways wheel scrolls. While the right edge is at the
+// present the view follows the run; scrolled back, it stays where it is.
 class TimelineCanvas : public QWidget {
 public:
+    using Key = sim::ChannelKey;
+
+    struct Row {
+        enum class Type { Header, Events, Channel };
+        Type type = Type::Channel;
+        int board = -1;
+        Key key;
+        std::string componentId;
+        QString label;
+        QString detail;
+        // For the order within a board.
+        int order = 0;
+        int number = 0;
+        // A role's colour for outputs and lamps; an LED draws its own.
+        QColor colour;
+    };
+
+    static constexpr int kNames = 240;
+    static constexpr int kRuler = 26;
+    static constexpr int kRowHeight = 20;
+    // A microsecond is the simulator's resolution: ten pixels for it at the closest.
+    static constexpr double kFinest = 1e-7;
+
     explicit TimelineCanvas(VirtualMachineWindow* window, QWidget* parent)
         : QWidget(parent)
         , m_window(window)
@@ -504,78 +538,807 @@ public:
         setObjectName(QStringLiteral("timelineCanvas"));
         setMinimumHeight(180);
         setMouseTracking(true);
+        setFocusPolicy(Qt::WheelFocus);
+        setAttribute(Qt::WA_AcceptTouchEvents);
     }
 
-    void setSpan(double seconds)
+    void setScrollBars(QScrollBar* horizontal, QScrollBar* vertical)
     {
-        m_span = seconds;
-        update();
-    }
-    void setFrozenAt(std::optional<double> t)
-    {
-        m_frozen = t;
-        update();
+        m_horizontal = horizontal;
+        m_vertical = vertical;
+        connect(m_horizontal, &QScrollBar::valueChanged, this, [this](int value) {
+            const auto [begin, end] = runSpan();
+            const double room = std::max(0.0, end - begin - visibleSeconds());
+            m_t0 = begin + room * value / static_cast<double>(kSteps);
+            setFollowing(value >= m_horizontal->maximum());
+            QWidget::update();
+        });
+        connect(m_vertical, &QScrollBar::valueChanged, this, [this](int value) {
+            m_top = value;
+            QWidget::update();
+        });
     }
 
-    // The lanes: switches from the simulator, then the boards by their place on the bus.
-    [[nodiscard]] std::vector<int> lanes() const
+    // Called with the follow state whenever it changes.
+    void onFollowChanged(std::function<void(bool)> callback)
     {
-        std::vector<int> lanes = { -1 };
-        for (const auto& [address, board] : m_window->state().boards()) {
-            lanes.push_back(address);
+        m_followChanged = std::move(callback);
+    }
+    void onViewChanged(std::function<void()> callback) { m_viewChanged = std::move(callback); }
+
+    // New lines arrived, or the project changed.
+    void refresh()
+    {
+        rebuildRows();
+        place();
+        QWidget::update();
+    }
+
+    void clear()
+    {
+        m_rowsFor.reset();
+        m_collapsed.clear();
+        m_t0 = 0;
+        m_top = 0;
+        setFollowing(true);
+        refresh();
+    }
+
+    // The view: from when, and how many seconds a pixel is.
+    [[nodiscard]] double viewBegin() const { return m_t0; }
+    [[nodiscard]] double secondsPerPixel() const { return m_spp; }
+    [[nodiscard]] double visibleSeconds() const { return traceWidth() * m_spp; }
+    [[nodiscard]] bool following() const { return m_follow; }
+    [[nodiscard]] const std::vector<Row>& rows() const { return m_rows; }
+    [[nodiscard]] int scrollTop() const { return m_top; }
+
+    void setView(double begin, double secondsPerPixel)
+    {
+        m_spp = std::clamp(secondsPerPixel, kFinest, coarsest());
+        m_t0 = begin;
+        setFollowing(atEnd());
+        place();
+        QWidget::update();
+    }
+
+    void setFollowing(bool follow)
+    {
+        if (follow == m_follow) {
+            return;
         }
-        return lanes;
+        m_follow = follow;
+        if (m_followChanged) {
+            m_followChanged(follow);
+        }
+        if (follow) {
+            place();
+            QWidget::update();
+        }
+    }
+
+    // Zooms by `factor` (above 1: out) keeping the time under x where it is; following, the
+    // present stays at the right edge.
+    void zoomAt(double x, double factor)
+    {
+        const double spp = std::clamp(m_spp * factor, kFinest, coarsest());
+        if (m_follow) {
+            m_spp = spp;
+        } else {
+            const double at = timeAt(x);
+            m_spp = spp;
+            m_t0 = at - (x - kNames) * m_spp;
+            setFollowing(atEnd());
+        }
+        place();
+        QWidget::update();
+    }
+
+    // The whole run in the view.
+    void fit()
+    {
+        const auto [begin, end] = runSpan();
+        m_spp = std::clamp((end - begin) / (traceWidth() * 0.97), kFinest, coarsest());
+        m_t0 = begin;
+        setFollowing(true);
+        place();
+        QWidget::update();
+    }
+
+    void scrollBy(double pixels)
+    {
+        m_t0 += pixels * m_spp;
+        const auto [begin, end] = runSpan();
+        m_t0 = std::clamp(m_t0, begin - visibleSeconds() * 0.5, std::max(begin, end));
+        setFollowing(atEnd());
+        place();
+        QWidget::update();
+    }
+
+    // Shows a component's track, and an event in the view if it is outside it.
+    void reveal(const std::string& componentId, uint64_t seq)
+    {
+        if (const Event* e = seq ? m_window->state().event(seq) : nullptr) {
+            if (e->t < m_t0 || e->t > m_t0 + visibleSeconds()) {
+                m_t0 = e->t - visibleSeconds() / 2;
+                setFollowing(false);
+                place();
+            }
+        }
+        const int index = rowIndex(componentId);
+        if (index >= 0 && m_vertical) {
+            const int y = rowTop(index);
+            const int visible = height() - kRuler;
+            if (y < m_top || y + kRowHeight > m_top + visible) {
+                m_vertical->setValue(std::max(0, y - visible / 3));
+            }
+        }
+        QWidget::update();
+    }
+
+    [[nodiscard]] int rowIndex(const std::string& componentId) const
+    {
+        if (componentId.empty()) {
+            return -1;
+        }
+        for (std::size_t i = 0; i < m_rows.size(); ++i) {
+            if (m_rows[i].componentId == componentId) {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    // "1 ms", "200 µs": a duration as the ruler says it.
+    static QString duration(double seconds)
+    {
+        auto text = [](double value, const char* unit) {
+            return QStringLiteral("%1 %2").arg(
+                QString::number(value, 'g', 3), QString::fromUtf8(unit));
+        };
+        if (seconds >= 1) {
+            return text(seconds, "s");
+        }
+        if (seconds >= 1e-3) {
+            return text(seconds * 1e3, "ms");
+        }
+        return text(seconds * 1e6, "µs");
+    }
+
+    // The ruler's step: 1, 2 or 5 of a power of ten, at least a hundred pixels apart.
+    [[nodiscard]] double tickStep() const
+    {
+        const double wanted = 100 * m_spp;
+        const double power = std::pow(10.0, std::floor(std::log10(wanted)));
+        for (const double multiple : { 1.0, 2.0, 5.0, 10.0 }) {
+            if (multiple * power >= wanted) {
+                return multiple * power;
+            }
+        }
+        return 10 * power;
     }
 
 protected:
+    bool event(QEvent* event) override
+    {
+        if (event->type() == QEvent::NativeGesture) {
+            auto* gesture = static_cast<QNativeGestureEvent*>(event);
+            if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+                zoomAt(gesture->position().x(), 1.0 / (1.0 + gesture->value()));
+                return true;
+            }
+        }
+        return QWidget::event(event);
+    }
+
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        place();
+    }
+
+    void wheelEvent(QWheelEvent* event) override
+    {
+        const QPoint angle = event->angleDelta();
+        const QPoint pixels = event->pixelDelta();
+        if (event->position().x() < kNames) {
+            // Over the names: the tracks up and down.
+            if (m_vertical) {
+                m_vertical->setValue(m_vertical->value()
+                    - (pixels.y() ? pixels.y() : angle.y() / 120 * 3 * kRowHeight));
+            }
+            event->accept();
+            return;
+        }
+        const bool sideways = std::abs(angle.x()) > std::abs(angle.y())
+            || event->modifiers().testFlag(Qt::ShiftModifier);
+        if (sideways) {
+            const int delta = pixels.x() ? pixels.x()
+                : angle.x()              ? angle.x() / 120 * 60
+                                         : angle.y() / 120 * 60;
+            scrollBy(-delta);
+        } else if (angle.y() != 0) {
+            // One notch: a factor of the square root of two.
+            zoomAt(event->position().x(), std::pow(2.0, -angle.y() / 240.0));
+        }
+        event->accept();
+    }
+
+    void keyPressEvent(QKeyEvent* event) override
+    {
+        const double middle = kNames + traceWidth() / 2.0;
+        switch (event->key()) {
+        case Qt::Key_Home:
+            fit();
+            break;
+        case Qt::Key_End:
+            setFollowing(true);
+            break;
+        case Qt::Key_Plus:
+        case Qt::Key_Equal:
+            zoomAt(middle, 0.5);
+            break;
+        case Qt::Key_Minus:
+            zoomAt(middle, 2.0);
+            break;
+        case Qt::Key_Left:
+            scrollBy(-traceWidth() / 4.0);
+            break;
+        case Qt::Key_Right:
+            scrollBy(traceWidth() / 4.0);
+            break;
+        default:
+            QWidget::keyPressEvent(event);
+        }
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        setFocus();
+        m_pressed = event->position();
+        m_dragged = false;
+        m_dragFrom = m_t0;
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        const QPointF at = event->position();
+        if (event->buttons().testFlag(Qt::LeftButton) && m_pressed && at.x() >= kNames) {
+            const double dx = at.x() - m_pressed->x();
+            if (m_dragged || std::abs(dx) > 3) {
+                m_dragged = true;
+                m_t0 = m_dragFrom - dx * m_spp;
+                setFollowing(atEnd());
+                place();
+            }
+        }
+        m_cursor = at.x() >= kNames ? std::optional<double>(at.x()) : std::nullopt;
+        QWidget::update();
+        showTip(event);
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        const bool click = !m_dragged;
+        m_pressed.reset();
+        m_dragged = false;
+        if (!click) {
+            return;
+        }
+        const int index = rowAt(event->position().y());
+        if (index < 0) {
+            return;
+        }
+        const Row& row = m_rows[static_cast<std::size_t>(index)];
+        if (row.type == Row::Type::Header) {
+            if (!m_collapsed.erase(row.board)) {
+                m_collapsed.insert(row.board);
+            }
+            m_rowsFor.reset();
+            refresh();
+            return;
+        }
+        uint64_t seq = 0;
+        if (event->position().x() >= kNames) {
+            seq = eventNear(row, event->position().x());
+        }
+        if (row.type == Row::Type::Events && seq) {
+            const Event* e = m_window->state().event(seq);
+            const std::vector<std::string> ids = e && m_window->map()
+                ? m_window->map()->componentsOf(*e)
+                : std::vector<std::string>();
+            m_window->select(ids.empty() ? std::string() : ids.front(), seq);
+            return;
+        }
+        if (row.type == Row::Type::Channel) {
+            m_window->select(row.componentId, seq);
+        }
+    }
+
+    void leaveEvent(QEvent* event) override
+    {
+        m_cursor.reset();
+        QWidget::update();
+        QWidget::leaveEvent(event);
+    }
+
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
         painter.fillRect(rect(), palette().base());
         const sim::MachineState& state = m_window->state();
-        const std::vector<int> lanesShown = lanes();
-        const double laneHeight
-            = std::max(24.0, (height() - 28.0) / static_cast<double>(lanesShown.size()));
-        const double left = 110;
-        const double width = std::max(10.0, this->width() - left - 12);
-        // The window of time: ending now, or around the event chosen.
-        double end = m_frozen.value_or(state.now());
-        const Event* chosen
-            = m_window->selectedEvent() ? state.event(m_window->selectedEvent()) : nullptr;
-        if (chosen) {
-            end = chosen->t + m_span * 0.8;
+        const double t1 = m_t0 + visibleSeconds();
+        const double step = tickStep();
+        const QColor grid = palette().color(QPalette::Mid);
+        const QColor text = palette().color(QPalette::Text);
+
+        // The grid under everything.
+        painter.setPen(QPen(grid, 0, Qt::DotLine));
+        for (double t = std::ceil(m_t0 / step) * step; t <= t1; t += step) {
+            painter.drawLine(QPointF(x(t), kRuler), QPointF(x(t), height()));
         }
-        const double begin = end - m_span;
-        auto x = [&](double t) { return left + (t - begin) / m_span * width; };
-        auto laneOf = [&](const Event& e) {
-            const int key = e.kind == Event::Kind::Switch || e.board < 0 ? -1 : e.board;
-            const auto it = std::find(lanesShown.begin(), lanesShown.end(), key);
-            return it == lanesShown.end() ? 0 : static_cast<int>(it - lanesShown.begin());
+
+        // The tracks.
+        const std::string selected = m_window->selected();
+        painter.save();
+        painter.setClipRect(QRect(0, kRuler, width(), height() - kRuler));
+        for (std::size_t i = 0; i < m_rows.size(); ++i) {
+            const Row& row = m_rows[i];
+            const int top = kRuler + rowTop(static_cast<int>(i)) - m_top;
+            if (top + kRowHeight < kRuler || top > height()) {
+                continue;
+            }
+            const QRect band(0, top, width(), kRowHeight);
+            if (row.type == Row::Type::Header) {
+                painter.fillRect(band, palette().color(QPalette::AlternateBase));
+                painter.setPen(grid);
+                painter.drawLine(band.bottomLeft(), band.bottomRight());
+                if (m_collapsed.count(row.board)) {
+                    paintActivity(painter, row.board, top);
+                }
+            } else if (!row.componentId.empty() && row.componentId == selected) {
+                painter.fillRect(band, palette().color(QPalette::Highlight).lighter(185));
+            }
+            if (row.type == Row::Type::Channel) {
+                paintChannel(painter, row, top);
+            } else if (row.type == Row::Type::Events) {
+                paintEvents(painter, top);
+            }
+        }
+        paintCauses(painter);
+        painter.restore();
+
+        // The names over the left edge of the tracks.
+        painter.fillRect(QRect(0, kRuler, kNames, height() - kRuler), palette().window());
+        painter.save();
+        painter.setClipRect(QRect(0, kRuler, kNames, height() - kRuler));
+        QFont small = font();
+        small.setPointSizeF(small.pointSizeF() * 0.85);
+        for (std::size_t i = 0; i < m_rows.size(); ++i) {
+            const Row& row = m_rows[i];
+            const int top = kRuler + rowTop(static_cast<int>(i)) - m_top;
+            if (top + kRowHeight < kRuler || top > height()) {
+                continue;
+            }
+            QRect box(6, top, kNames - 10, kRowHeight);
+            painter.setFont(font());
+            painter.setPen(text);
+            if (row.type == Row::Type::Header) {
+                QFont bold = font();
+                bold.setBold(true);
+                painter.setFont(bold);
+                const QString arrow
+                    = m_collapsed.count(row.board) ? QStringLiteral("▸ ") : QStringLiteral("▾ ");
+                painter.drawText(box, Qt::AlignVCenter | Qt::AlignLeft,
+                    fontMetrics().elidedText(arrow + row.label, Qt::ElideRight, box.width()));
+                continue;
+            }
+            if (!row.componentId.empty() && row.componentId == selected) {
+                painter.fillRect(QRect(0, top, kNames, kRowHeight),
+                    palette().color(QPalette::Highlight).lighter(185));
+            }
+            box.setLeft(16);
+            painter.fillRect(QRect(8, top + 5, 4, kRowHeight - 10), row.colour);
+            const int detailWidth = QFontMetrics(small).horizontalAdvance(row.detail) + 6;
+            painter.drawText(box.adjusted(0, 0, -detailWidth, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                fontMetrics().elidedText(row.label, Qt::ElideRight, box.width() - detailWidth));
+            painter.setFont(small);
+            painter.setPen(palette().color(QPalette::PlaceholderText));
+            painter.drawText(box, Qt::AlignVCenter | Qt::AlignRight, row.detail);
+        }
+        painter.restore();
+        painter.setPen(grid);
+        painter.drawLine(QPointF(kNames, kRuler), QPointF(kNames, height()));
+
+        // The ruler.
+        painter.fillRect(QRect(0, 0, width(), kRuler), palette().window());
+        painter.setPen(grid);
+        painter.drawLine(QPointF(0, kRuler - 0.5), QPointF(width(), kRuler - 0.5));
+        painter.setPen(text);
+        const int decimals = std::clamp(static_cast<int>(std::ceil(-std::log10(step))), 0, 7);
+        for (double t = std::ceil(m_t0 / step) * step; t <= t1; t += step) {
+            painter.drawLine(QPointF(x(t), kRuler - 6), QPointF(x(t), kRuler));
+            painter.drawText(
+                QPointF(x(t) + 3, kRuler - 9), QStringLiteral("%1 s").arg(t, 0, 'f', decimals));
+        }
+        painter.fillRect(QRect(0, 0, kNames, kRuler - 1), palette().window());
+        painter.drawText(QRect(6, 0, kNames - 10, kRuler), Qt::AlignVCenter | Qt::AlignLeft,
+            VirtualMachineWindow::tr("%1 per division").arg(duration(step)));
+
+        // What is chosen, and where the mouse is.
+        if (const Event* chosen
+            = m_window->selectedEvent() ? state.event(m_window->selectedEvent()) : nullptr) {
+            if (chosen->t >= m_t0 && chosen->t <= t1) {
+                painter.setPen(QPen(kFinding, 1.5));
+                painter.drawLine(QPointF(x(chosen->t), kRuler), QPointF(x(chosen->t), height()));
+            }
+        }
+        if (m_cursor) {
+            const double at = timeAt(*m_cursor);
+            painter.setPen(QPen(text, 1, Qt::DashLine));
+            painter.drawLine(QPointF(*m_cursor, kRuler), QPointF(*m_cursor, height()));
+            const QString label = QStringLiteral("%1 s").arg(at, 0, 'f', std::min(decimals + 2, 7));
+            const int w = fontMetrics().horizontalAdvance(label) + 10;
+            const QRectF tag(std::min(*m_cursor + 1, width() - w - 1.0), 2, w, kRuler - 5);
+            painter.fillRect(tag, text);
+            painter.setPen(palette().color(QPalette::Base));
+            painter.drawText(tag, Qt::AlignCenter, label);
+        }
+    }
+
+private:
+    static constexpr int kSteps = 100000;
+
+    [[nodiscard]] double traceWidth() const { return std::max(1, width() - kNames - 4); }
+    [[nodiscard]] double x(double t) const { return kNames + (t - m_t0) / m_spp; }
+    [[nodiscard]] double timeAt(double px) const { return m_t0 + (px - kNames) * m_spp; }
+
+    // From when the trace is kept to now.
+    [[nodiscard]] std::pair<double, double> runSpan() const
+    {
+        const sim::MachineState& state = m_window->state();
+        const double begin = state.traceBegin();
+        return { begin, std::max(state.now(), begin + 1e-3) };
+    }
+    [[nodiscard]] double coarsest() const
+    {
+        const auto [begin, end] = runSpan();
+        return std::max(0.01, (end - begin) * 1.5 / traceWidth());
+    }
+    [[nodiscard]] bool atEnd() const
+    {
+        return m_t0 + visibleSeconds() >= runSpan().second - 2 * m_spp;
+    }
+
+    // Following: the present at the right edge (the run from the left while it is shorter
+    // than the view). Then the scroll bars.
+    void place()
+    {
+        const auto [begin, end] = runSpan();
+        if (m_follow) {
+            m_t0 = std::max(begin, end - visibleSeconds() * 0.98);
+        }
+        if (m_horizontal) {
+            const QSignalBlocker block(m_horizontal);
+            const double room = end - begin - visibleSeconds();
+            m_horizontal->setRange(0, room > 0 ? kSteps : 0);
+            m_horizontal->setPageStep(
+                room > 0 ? std::max(1, static_cast<int>(kSteps * visibleSeconds() / room)) : 1);
+            m_horizontal->setValue(room > 0
+                    ? static_cast<int>(std::clamp((m_t0 - begin) / room, 0.0, 1.0) * kSteps)
+                    : 0);
+        }
+        if (m_vertical) {
+            const int content = rowTop(static_cast<int>(m_rows.size()));
+            const int visible = std::max(1, height() - kRuler);
+            const QSignalBlocker block(m_vertical);
+            m_vertical->setRange(0, std::max(0, content - visible));
+            m_vertical->setPageStep(visible);
+            m_top = std::clamp(m_top, 0, m_vertical->maximum());
+            m_vertical->setValue(m_top);
+        }
+        if (m_viewChanged) {
+            m_viewChanged();
+        }
+    }
+
+    [[nodiscard]] int rowTop(int index) const { return index * kRowHeight; }
+    [[nodiscard]] int rowAt(double y) const
+    {
+        if (y < kRuler) {
+            return -1;
+        }
+        const int index = static_cast<int>((y - kRuler + m_top) / kRowHeight);
+        return index < static_cast<int>(m_rows.size()) ? index : -1;
+    }
+
+    // The tracks: the run's events first, then each board with its switches, outputs, lamps and
+    // LEDs. Every signal the project has is a track from the start; one it does not know is one
+    // once it was seen doing something.
+    void rebuildRows()
+    {
+        const sim::MachineState& state = m_window->state();
+        const sim::LiveMap* map = m_window->map();
+        const auto signature
+            = std::make_tuple(map, state.channels().size(), state.boards().size(), m_collapsed);
+        if (m_rowsFor && signature == *m_rowsFor) {
+            return;
+        }
+        m_rowsFor = signature;
+        const model::Game* game = m_window->game();
+        std::map<int, std::vector<Row>> boards;
+        std::set<Key> known;
+        auto label = [&](const std::string& id) {
+            const Component* component = game && !id.empty() ? game->find(id) : nullptr;
+            return component ? ComponentEditor::componentLabel(*component) : QString();
         };
-        auto y = [&](const Event& e) { return 24 + laneHeight * (laneOf(e) + 0.5); };
-
-        // Ticks and lanes.
-        painter.setPen(palette().color(QPalette::Mid));
-        const double step = m_span <= 0.2 ? 0.01 : m_span <= 2 ? 0.1 : 1.0;
-        for (double t = std::ceil(begin / step) * step; t <= end; t += step) {
-            painter.drawLine(QPointF(x(t), 18), QPointF(x(t), height()));
-            painter.drawText(QPointF(x(t) + 2, 13),
-                step < 1 ? QStringLiteral("%1 s").arg(t, 0, 'f', step < 0.1 ? 2 : 1)
-                         : QStringLiteral("%1 s").arg(t, 0, 'f', 0));
+        auto add = [&](const Key& key, int board, const std::string& id, const std::string& role,
+                       int number) {
+            Row row;
+            row.key = key;
+            row.board = board;
+            row.componentId = id;
+            row.number = number;
+            const QString name = label(id);
+            switch (key.kind) {
+            case Key::Kind::Switch:
+                row.order = 0;
+                row.colour = kSwitchOn;
+                row.label
+                    = name.isEmpty() ? VirtualMachineWindow::tr("Switch %1").arg(number) : name;
+                row.detail = VirtualMachineWindow::tr("S%1").arg(number);
+                break;
+            case Key::Kind::Output: {
+                const bool coil = role.empty() || role == "coil" || role == "solenoid";
+                row.order = coil ? 1 : role == "flasher" ? 2 : role == "lamp" ? 3 : 4;
+                row.colour = coil                         ? kOutputOn
+                    : role == "motor" || role == "shaker" ? kGame
+                                                          : kLampOn;
+                row.label = name.isEmpty() ? VirtualMachineWindow::tr("GPIO %1").arg(key.pin)
+                        + QStringLiteral(" ") + fromUtf8(role)
+                                           : name;
+                row.detail = number >= 0
+                    ? QStringLiteral("%1 %2").arg(fromUtf8(role)).arg(number).trimmed()
+                    : fromUtf8(role);
+                break;
+            }
+            case Key::Kind::Lamp:
+                row.order = 5;
+                row.colour = kLampOn;
+                row.label = name.isEmpty() ? VirtualMachineWindow::tr("Lamp %1").arg(number) : name;
+                row.detail = VirtualMachineWindow::tr("L%1").arg(number);
+                break;
+            case Key::Kind::Led:
+                row.order = role == "lamp" ? 6
+                    : role == "flasher"    ? 7
+                    : role == "gi"         ? 8
+                    : role == "segment"    ? 9
+                                           : 10;
+                row.colour = role == "gi" ? QColor(0xf5, 0xe6, 0xc8) : kLampOn;
+                row.label = name.isEmpty()
+                    ? VirtualMachineWindow::tr("LED %1 on GPIO %2").arg(key.index).arg(key.pin)
+                    : name;
+                row.detail = role.empty() ? QStringLiteral("LED") : fromUtf8(role);
+                break;
+            }
+            boards[board].push_back(std::move(row));
+            known.insert(key);
+        };
+        if (map) {
+            std::set<Key> seen;
+            for (const sim::LiveMap::Track& track : map->tracks()) {
+                if (seen.insert(track.key).second) {
+                    add(track.key, track.board, track.componentId, track.role, track.number);
+                }
+            }
         }
-        painter.setPen(palette().color(QPalette::Text));
-        for (std::size_t i = 0; i < lanesShown.size(); ++i) {
-            const double top = 24 + laneHeight * static_cast<double>(i);
-            painter.drawText(QRectF(6, top, left - 10, laneHeight),
-                Qt::AlignVCenter | Qt::AlignLeft,
-                lanesShown[i] < 0 ? VirtualMachineWindow::tr("Switches")
-                                  : VirtualMachineWindow::tr("Board %1").arg(lanesShown[i]));
+        for (const auto& [key, channel] : state.channels()) {
+            if (known.count(key)) {
+                continue;
+            }
+            const bool active = std::any_of(channel.samples.begin(), channel.samples.end(),
+                [](const sim::Sample& sample) { return sample.value != 0; });
+            if (!active && key.kind == Key::Kind::Led) {
+                continue;
+            }
+            add(key, channel.board, std::string(), channel.role,
+                key.kind == Key::Kind::Output ? channel.number : key.number);
+        }
+        for (const auto& [address, board] : state.boards()) {
+            boards[address];
         }
 
-        // The chain of the event chosen: what caused it, and what followed from it.
+        m_rows.clear();
+        Row events;
+        events.type = Row::Type::Events;
+        events.label = VirtualMachineWindow::tr("Boards and bus");
+        events.colour = kFinding;
+        m_rows.push_back(events);
+        for (auto& [address, rows] : boards) {
+            std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
+                return std::tie(a.order, a.number, a.key) < std::tie(b.order, b.number, b.key);
+            });
+            Row header;
+            header.type = Row::Type::Header;
+            header.board = address;
+            if (address < 0) {
+                header.label = VirtualMachineWindow::tr("Without a board");
+            } else {
+                const auto running = state.boards().find(address);
+                const QString type
+                    = running == state.boards().end() ? QString() : fromUtf8(running->second.type);
+                const QString name = map ? label(map->boardComponent(address)) : QString();
+                header.label = VirtualMachineWindow::tr("Board %1").arg(address);
+                for (const QString& part : { type, name }) {
+                    if (!part.isEmpty()) {
+                        header.label += QStringLiteral(" · ") + part;
+                    }
+                }
+            }
+            header.label += QStringLiteral(" (%1)").arg(rows.size());
+            m_rows.push_back(header);
+            if (!m_collapsed.count(address)) {
+                for (Row& row : rows) {
+                    m_rows.push_back(std::move(row));
+                }
+            }
+        }
+    }
+
+    // The level of a sample, 0 to 1, for its height.
+    static double level(const Row& row, const sim::Channel& channel, uint32_t value)
+    {
+        switch (row.key.kind) {
+        case Key::Kind::Output:
+            return std::min(1.0, value / static_cast<double>(std::max<uint32_t>(1, channel.range)));
+        case Key::Kind::Led: {
+            const int top = std::max({ (value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff });
+            // Lit is at least half the height, so a dimmed LED still reads as lit.
+            return value ? 0.5 + 0.5 * top / 255.0 : 0.0;
+        }
+        default:
+            return value ? 1.0 : 0.0;
+        }
+    }
+
+    static QColor colourOf(const Row& row, uint32_t value)
+    {
+        if (row.key.kind != Key::Kind::Led || value == 0) {
+            return row.colour;
+        }
+        // The LED's colour at full brightness: the height says how bright.
+        const int r = static_cast<int>((value >> 16) & 0xff);
+        const int g = static_cast<int>((value >> 8) & 0xff);
+        const int b = static_cast<int>(value & 0xff);
+        const int top = std::max({ r, g, b, 1 });
+        return QColor(r * 255 / top, g * 255 / top, b * 255 / top);
+    }
+
+    void paintChannel(QPainter& painter, const Row& row, int top) const
+    {
+        const sim::Channel* channel = m_window->state().channel(row.key);
+        if (!channel || channel->samples.empty()) {
+            return;
+        }
+        const auto& samples = channel->samples;
+        const double t1 = m_t0 + visibleSeconds();
+        const double end = runSpan().second;
+        const double high = top + 4;
+        const double low = top + kRowHeight - 4;
+        auto from = std::upper_bound(samples.begin(), samples.end(), m_t0,
+            [](double at, const sim::Sample& sample) { return at < sample.t; });
+        if (from != samples.begin()) {
+            --from;
+        }
+        // Changes closer than a pixel: one busy column, as PulseView draws them.
+        int busyColumn = std::numeric_limits<int>::min();
+        double previousY = -1;
+        const QColor edge = palette().color(QPalette::Text);
+        for (auto it = from; it != samples.end() && it->t <= t1; ++it) {
+            const auto next = std::next(it);
+            const double start = std::max(it->t, m_t0);
+            const double stop = std::min(next == samples.end() ? end : next->t, t1);
+            const double x0 = x(start);
+            const double x1 = x(stop);
+            const double share = level(row, *channel, it->value);
+            const double y = low - share * (low - high);
+            if (x1 - x0 < 1 && next != samples.end()) {
+                const int column = static_cast<int>(x0);
+                if (column != busyColumn) {
+                    busyColumn = column;
+                    painter.setPen(QPen(colourOf(row, it->value), 1));
+                    painter.drawLine(QPointF(column + 0.5, high), QPointF(column + 0.5, low));
+                }
+                previousY = -1;
+                continue;
+            }
+            if (previousY >= 0 && previousY != y) {
+                painter.setPen(QPen(edge, 1));
+                painter.drawLine(QPointF(x0, previousY), QPointF(x0, y));
+            }
+            if (share > 0) {
+                QColor fill = colourOf(row, it->value);
+                fill.setAlpha(row.key.kind == Key::Kind::Led ? 230 : 110);
+                const QRectF lit(x0, y, std::max(1.0, x1 - x0), low - y);
+                painter.fillRect(lit, fill);
+                if (row.key.kind == Key::Kind::Led) {
+                    // Outlined: a white LED on a light background.
+                    painter.setPen(QPen(colourOf(row, it->value).darker(170), 1));
+                    painter.drawRect(lit);
+                }
+            }
+            painter.setPen(QPen(share > 0 ? colourOf(row, it->value).darker(170) : kDark, 1.5));
+            painter.drawLine(QPointF(x0, y), QPointF(std::max(x0 + 1, x1), y));
+            previousY = y;
+        }
+    }
+
+    // A board folded away: where any of its signals changed.
+    void paintActivity(QPainter& painter, int board, int top) const
+    {
+        const double t1 = m_t0 + visibleSeconds();
+        std::vector<bool> marked(static_cast<std::size_t>(traceWidth()) + 2, false);
+        painter.setPen(QPen(palette().color(QPalette::Text), 1));
+        for (const auto& [key, channel] : m_window->state().channels()) {
+            if (channel.board != board) {
+                continue;
+            }
+            auto it = std::lower_bound(channel.samples.begin(), channel.samples.end(), m_t0,
+                [](const sim::Sample& sample, double at) { return sample.t < at; });
+            for (; it != channel.samples.end() && it->t <= t1; ++it) {
+                const auto column = static_cast<std::size_t>(std::max(0.0, x(it->t) - kNames));
+                if (column < marked.size() && !marked[column]) {
+                    marked[column] = true;
+                    painter.drawLine(QPointF(kNames + column + 0.5, top + 6),
+                        QPointF(kNames + column + 0.5, top + kRowHeight - 6));
+                }
+            }
+        }
+    }
+
+    // Boards starting and stopping, the host, findings: marks on the first track.
+    void paintEvents(QPainter& painter, int top) const
+    {
+        const double t1 = m_t0 + visibleSeconds();
+        painter.setRenderHint(QPainter::Antialiasing);
+        for (const Event& e : m_window->state().journal()) {
+            if (e.t < m_t0 || e.t > t1 || sim::MachineState::channelOf(e)) {
+                continue;
+            }
+            const double at = x(e.t);
+            QPolygonF mark;
+            mark << QPointF(at, top + kRowHeight - 4) << QPointF(at - 5, top + 4)
+                 << QPointF(at + 5, top + 4);
+            painter.setPen(QPen(palette().color(QPalette::Text), 1));
+            painter.setBrush(e.kind == Event::Kind::Finding ? kFinding
+                    : e.kind == Event::Kind::Host           ? kGame
+                                                            : kSwitchOn);
+            painter.drawPolygon(mark);
+        }
+        painter.setRenderHint(QPainter::Antialiasing, false);
+    }
+
+    [[nodiscard]] int rowOf(const Event& e) const
+    {
+        const std::optional<Key> key = sim::MachineState::channelOf(e);
+        for (std::size_t i = 0; i < m_rows.size(); ++i) {
+            const Row& row = m_rows[i];
+            if (key ? (row.type == Row::Type::Channel && row.key == *key)
+                    : row.type == Row::Type::Events) {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    // What followed from what: a solid line where the board fired it itself, dashed where the
+    // game probably did. The chain of the event chosen drawn bold.
+    void paintCauses(QPainter& painter) const
+    {
+        const sim::MachineState& state = m_window->state();
+        const double t1 = m_t0 + visibleSeconds();
         std::set<uint64_t> chain;
-        if (chosen) {
+        if (const Event* chosen
+            = m_window->selectedEvent() ? state.event(m_window->selectedEvent()) : nullptr) {
             chain.insert(chosen->seq);
             for (const Event* c = chosen; c && c->cause; c = state.event(c->cause)) {
                 chain.insert(c->cause);
@@ -584,90 +1347,118 @@ protected:
                 chain.insert(effect->seq);
             }
         }
-
-        m_marks.clear();
+        painter.setRenderHint(QPainter::Antialiasing);
         for (const Event& e : state.journal()) {
-            if (e.t < begin || e.t > end) {
+            if (!e.cause || e.t < m_t0 || !e.on) {
                 continue;
             }
-            const Event* cause = e.cause ? state.event(e.cause) : nullptr;
-            if (cause && cause->t >= begin) {
-                QPen pen(e.origin == Event::Origin::Game ? kGame : kOutputOn,
-                    chain.count(e.seq) ? 2.5 : 1,
-                    e.origin == Event::Origin::Game ? Qt::DashLine : Qt::SolidLine);
-                painter.setPen(pen);
-                painter.drawLine(QPointF(x(cause->t), y(*cause)), QPointF(x(e.t), y(e)));
-            }
-        }
-        for (const Event& e : state.journal()) {
-            if (e.t < begin || e.t > end) {
+            const Event* cause = state.event(e.cause);
+            if (!cause || cause->t > t1) {
                 continue;
             }
-            const QPointF at(x(e.t), y(e));
-            const double r = chain.count(e.seq) ? 6 : 4;
-            QColor fill = eventColor(e);
-            if (!e.on && e.kind != Event::Kind::Finding) {
-                fill = fill.lighter(160);
+            const int from = rowOf(*cause);
+            const int to = rowOf(e);
+            if (from < 0 || to < 0 || from == to) {
+                continue;
             }
-            painter.setPen(
-                QPen(chain.count(e.seq) ? kFinding : palette().color(QPalette::Text), 1));
-            painter.setBrush(fill);
-            if (e.kind == Event::Kind::Switch) {
-                painter.drawRect(QRectF(at.x() - r, at.y() - r, 2 * r, 2 * r));
-            } else {
-                painter.drawEllipse(at, r, r);
-            }
-            m_marks.push_back({ at, e.seq });
+            const bool bold = chain.count(e.seq) > 0;
+            painter.setPen(QPen(e.origin == Event::Origin::Game ? kGame : kOutputOn, bold ? 2.5 : 1,
+                e.origin == Event::Origin::Game ? Qt::DashLine : Qt::SolidLine));
+            const double y0 = kRuler + rowTop(from) - m_top + kRowHeight / 2.0;
+            const double y1 = kRuler + rowTop(to) - m_top + kRowHeight / 2.0;
+            painter.drawLine(QPointF(x(cause->t), y0), QPointF(x(e.t), y1));
         }
+        painter.setRenderHint(QPainter::Antialiasing, false);
     }
 
-    void mousePressEvent(QMouseEvent* event) override
-    {
-        if (const uint64_t seq = markAt(event->position())) {
-            const Event* e = m_window->state().event(seq);
-            const std::vector<std::string> ids = e && m_window->map()
-                ? m_window->map()->componentsOf(*e)
-                : std::vector<std::string>();
-            m_window->select(ids.empty() ? std::string() : ids.front(), seq);
-        }
-    }
-
-    void mouseMoveEvent(QMouseEvent* event) override
-    {
-        if (const uint64_t seq = markAt(event->position())) {
-            if (const Event* e = m_window->state().event(seq)) {
-                QToolTip::showText(event->globalPosition().toPoint(),
-                    QStringLiteral("%1  %2 s\n%3")
-                            .arg(e->seq)
-                            .arg(e->t, 0, 'f', 4)
-                            .arg(describe(*e))
-                        + (e->cause ? QStringLiteral("\n") + causeText(*e) : QString()),
-                    this);
-                return;
-            }
-        }
-        QToolTip::hideText();
-    }
-
-private:
-    uint64_t markAt(const QPointF& point) const
+    // The journal's event on a track nearest to x, within a few pixels.
+    [[nodiscard]] uint64_t eventNear(const Row& row, double px) const
     {
         uint64_t best = 0;
-        double distance = 9;
-        for (const auto& [at, seq] : m_marks) {
-            const double d = std::hypot(point.x() - at.x(), point.y() - at.y());
+        double distance = 6;
+        for (const Event& e : m_window->state().journal()) {
+            const std::optional<Key> key = sim::MachineState::channelOf(e);
+            const bool mine = row.type == Row::Type::Events ? !key : key && *key == row.key;
+            if (!mine) {
+                continue;
+            }
+            const double d = std::abs(x(e.t) - px);
             if (d < distance) {
                 distance = d;
-                best = seq;
+                best = e.seq;
             }
         }
         return best;
     }
 
+    void showTip(QMouseEvent* event)
+    {
+        const int index = rowAt(event->position().y());
+        if (index < 0 || event->position().x() < kNames || m_dragged) {
+            QToolTip::hideText();
+            return;
+        }
+        const Row& row = m_rows[static_cast<std::size_t>(index)];
+        const double at = timeAt(event->position().x());
+        QString tip = QStringLiteral("%1 s").arg(at, 0, 'f', 6);
+        if (row.type == Row::Type::Channel) {
+            tip = row.label + QStringLiteral("\n") + tip;
+            if (const std::optional<uint32_t> value = m_window->state().valueAt(row.key, at)) {
+                const sim::Channel* channel = m_window->state().channel(row.key);
+                QString shown;
+                switch (row.key.kind) {
+                case Key::Kind::Output:
+                    shown = *value == 0 ? VirtualMachineWindow::tr("off")
+                                        : VirtualMachineWindow::tr("on, %1 of %2")
+                                              .arg(*value)
+                                              .arg(channel ? channel->range : 1);
+                    break;
+                case Key::Kind::Led:
+                    shown = *value == 0
+                        ? VirtualMachineWindow::tr("dark")
+                        : QStringLiteral("#%1").arg(*value, 6, 16, QLatin1Char('0'));
+                    break;
+                case Key::Kind::Switch:
+                    shown = *value ? VirtualMachineWindow::tr("closed")
+                                   : VirtualMachineWindow::tr("open");
+                    break;
+                case Key::Kind::Lamp:
+                    shown
+                        = *value ? VirtualMachineWindow::tr("on") : VirtualMachineWindow::tr("off");
+                    break;
+                }
+                tip += QStringLiteral("\n") + shown;
+            }
+        }
+        if (const uint64_t seq = eventNear(row, event->position().x())) {
+            if (const Event* e = m_window->state().event(seq)) {
+                tip += QStringLiteral("\n%1  %2").arg(e->seq).arg(describe(*e));
+                if (e->cause) {
+                    tip += QStringLiteral("\n") + causeText(*e);
+                }
+            }
+        }
+        QToolTip::showText(event->globalPosition().toPoint(), tip, this);
+    }
+
     VirtualMachineWindow* m_window;
-    double m_span = 1.0;
-    std::optional<double> m_frozen;
-    std::vector<std::pair<QPointF, uint64_t>> m_marks;
+    QScrollBar* m_horizontal = nullptr;
+    QScrollBar* m_vertical = nullptr;
+    std::function<void(bool)> m_followChanged;
+    std::function<void()> m_viewChanged;
+    std::vector<Row> m_rows;
+    std::optional<std::tuple<const sim::LiveMap*, std::size_t, std::size_t, std::set<int>>>
+        m_rowsFor;
+    std::set<int> m_collapsed;
+    // Five seconds over a thousand pixels to begin with.
+    double m_spp = 0.005;
+    double m_t0 = 0;
+    int m_top = 0;
+    bool m_follow = true;
+    std::optional<double> m_cursor;
+    std::optional<QPointF> m_pressed;
+    bool m_dragged = false;
+    double m_dragFrom = 0;
 };
 
 class LiveTimeline : public QWidget {
@@ -679,26 +1470,50 @@ public:
         auto* layout = new QVBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
         auto* bar = new QHBoxLayout;
-        m_pause = new QCheckBox(VirtualMachineWindow::tr("Pause"));
-        m_pause->setToolTip(
-            VirtualMachineWindow::tr("Keeps the timeline where it is, to read it; the "
-                                     "machine runs on."));
-        m_span = new QComboBox;
-        m_span->setAccessibleName(VirtualMachineWindow::tr("Time shown"));
-        m_span->addItem(VirtualMachineWindow::tr("100 ms"), 0.1);
-        m_span->addItem(VirtualMachineWindow::tr("1 s"), 1.0);
-        m_span->addItem(VirtualMachineWindow::tr("10 s"), 10.0);
-        m_span->setCurrentIndex(1);
+        m_follow = new QCheckBox(VirtualMachineWindow::tr("Follow the run"));
+        m_follow->setObjectName(QStringLiteral("followRun"));
+        m_follow->setChecked(true);
+        m_follow->setToolTip(VirtualMachineWindow::tr(
+            "Keeps the present at the right edge. Scrolling back stops it; scrolling to the "
+            "end, or End, starts it again."));
+        auto* whole = new QPushButton(VirtualMachineWindow::tr("Whole Run"));
+        whole->setObjectName(QStringLiteral("wholeRun"));
+        whole->setToolTip(VirtualMachineWindow::tr("Zooms out to the whole run (Home)."));
+        auto* in = new QPushButton(QStringLiteral("+"));
+        in->setAccessibleName(VirtualMachineWindow::tr("Zoom in"));
+        in->setToolTip(VirtualMachineWindow::tr("Zoom in (+)"));
+        auto* out = new QPushButton(QStringLiteral("−"));
+        out->setAccessibleName(VirtualMachineWindow::tr("Zoom out"));
+        out->setToolTip(VirtualMachineWindow::tr("Zoom out (-)"));
+        for (QPushButton* button : { in, out }) {
+            button->setFixedWidth(button->sizeHint().height() + 8);
+        }
         auto* legend = new QLabel(VirtualMachineWindow::tr(
-            "Square: a switch. Dot: an output. Solid line: fired by the board itself; dashed: "
-            "probably through the game."));
+            "Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board "
+            "folds it. Lines: fired by the board itself (solid) or probably through the game "
+            "(dashed)."));
         legend->setWordWrap(true);
-        bar->addWidget(m_pause);
-        bar->addWidget(m_span);
+        bar->addWidget(m_follow);
+        bar->addWidget(whole);
+        bar->addWidget(in);
+        bar->addWidget(out);
         bar->addWidget(legend, 1);
         layout->addLayout(bar);
+
         auto* split = new QSplitter(Qt::Vertical, this);
-        m_canvas = new TimelineCanvas(window, split);
+        auto* view = new QWidget(split);
+        auto* grid = new QGridLayout(view);
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setSpacing(0);
+        m_canvas = new TimelineCanvas(window, view);
+        auto* horizontal = new QScrollBar(Qt::Horizontal, view);
+        horizontal->setObjectName(QStringLiteral("timelineScroll"));
+        auto* vertical = new QScrollBar(Qt::Vertical, view);
+        grid->addWidget(m_canvas, 0, 0);
+        grid->addWidget(vertical, 0, 1);
+        grid->addWidget(horizontal, 1, 0);
+        m_canvas->setScrollBars(horizontal, vertical);
+
         m_table = new QTreeWidget(split);
         m_table->setObjectName(QStringLiteral("journal"));
         m_table->setRootIsDecorated(false);
@@ -708,20 +1523,28 @@ public:
                 VirtualMachineWindow::tr("Board · pin"), VirtualMachineWindow::tr("No."),
                 VirtualMachineWindow::tr("Event"), VirtualMachineWindow::tr("Cause") });
         m_table->header()->setSectionResizeMode(4, QHeaderView::Stretch);
-        split->addWidget(m_canvas);
+        split->addWidget(view);
         split->addWidget(m_table);
-        split->setStretchFactor(0, 2);
-        split->setStretchFactor(1, 3);
+        split->setStretchFactor(0, 3);
+        split->setStretchFactor(1, 1);
         layout->addWidget(split, 1);
 
-        connect(m_span, &QComboBox::currentIndexChanged, this,
-            [this](int) { m_canvas->setSpan(m_span->currentData().toDouble()); });
-        connect(m_pause, &QCheckBox::toggled, this, [this](bool paused) {
-            m_canvas->setFrozenAt(
-                paused ? std::optional<double>(m_window->state().now()) : std::nullopt);
-            if (!paused) {
-                update();
-            }
+        m_canvas->onFollowChanged([this](bool follow) {
+            const QSignalBlocker block(m_follow);
+            m_follow->setChecked(follow);
+        });
+        connect(m_follow, &QCheckBox::toggled, this,
+            [this](bool follow) { m_canvas->setFollowing(follow); });
+        connect(whole, &QPushButton::clicked, this, [this] { m_canvas->fit(); });
+        connect(in, &QPushButton::clicked, this, [this] {
+            m_canvas->zoomAt(TimelineCanvas::kNames
+                    + m_canvas->visibleSeconds() / m_canvas->secondsPerPixel() / 2,
+                0.5);
+        });
+        connect(out, &QPushButton::clicked, this, [this] {
+            m_canvas->zoomAt(TimelineCanvas::kNames
+                    + m_canvas->visibleSeconds() / m_canvas->secondsPerPixel() / 2,
+                2.0);
         });
         connect(m_table, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item) {
             const uint64_t seq = item->data(0, Qt::UserRole).toULongLong();
@@ -737,14 +1560,12 @@ public:
     {
         m_table->clear();
         m_last = 0;
+        m_canvas->clear();
     }
 
     void update()
     {
-        m_canvas->update();
-        if (m_pause->isChecked()) {
-            return;
-        }
+        m_canvas->refresh();
         const sim::MachineState& state = m_window->state();
         for (const Event& e : state.journal()) {
             if (e.seq <= m_last) {
@@ -769,9 +1590,14 @@ public:
         while (m_table->topLevelItemCount() > 2000) {
             delete m_table->takeTopLevelItem(0);
         }
-        if (!m_window->selectedEvent()) {
+        if (m_canvas->following() && !m_window->selectedEvent()) {
             m_table->scrollToBottom();
         }
+    }
+
+    void reveal(const std::string& componentId, uint64_t seq)
+    {
+        m_canvas->reveal(componentId, seq);
     }
 
     [[nodiscard]] QTreeWidget* table() const { return m_table; }
@@ -779,8 +1605,7 @@ public:
 
 private:
     VirtualMachineWindow* m_window;
-    QCheckBox* m_pause = nullptr;
-    QComboBox* m_span = nullptr;
+    QCheckBox* m_follow = nullptr;
     TimelineCanvas* m_canvas = nullptr;
     QTreeWidget* m_table = nullptr;
     uint64_t m_last = 0;
@@ -911,20 +1736,30 @@ VirtualMachineWindow::VirtualMachineWindow(
     resize(1400, 900);
 }
 
-VirtualMachineWindow::~VirtualMachineWindow()
+VirtualMachineWindow::~VirtualMachineWindow() { m_session->stop(); }
+
+VirtualMachineWindow::TimelineView VirtualMachineWindow::timelineView() const
 {
-    m_session->stop();
+    const TimelineCanvas* canvas = m_timeline->canvas();
+    TimelineView view;
+    view.begin = canvas->viewBegin();
+    view.secondsPerPixel = canvas->secondsPerPixel();
+    view.following = canvas->following();
+    view.namesWidth = TimelineCanvas::kNames;
+    int y = TimelineCanvas::kRuler + TimelineCanvas::kRowHeight / 2 - canvas->scrollTop();
+    for (const TimelineCanvas::Row& row : canvas->rows()) {
+        view.tracks.push_back(
+            { row.label, row.componentId, row.type == TimelineCanvas::Row::Type::Header, y });
+        y += TimelineCanvas::kRowHeight;
+    }
+    return view;
 }
 
-const sim::MachineState& VirtualMachineWindow::state() const
-{
-    return m_session->state();
-}
+QWidget* VirtualMachineWindow::timelineCanvas() const { return m_timeline->canvas(); }
 
-bool VirtualMachineWindow::running() const
-{
-    return m_session->running();
-}
+const sim::MachineState& VirtualMachineWindow::state() const { return m_session->state(); }
+
+bool VirtualMachineWindow::running() const { return m_session->running(); }
 
 void VirtualMachineWindow::fillVariants()
 {
@@ -974,6 +1809,7 @@ void VirtualMachineWindow::useVariant()
     }
     m_wiring->rebuild(variant());
     m_playfield->rebuild();
+    m_timeline->update();
 }
 
 void VirtualMachineWindow::refresh()
@@ -1074,7 +1910,7 @@ void VirtualMachineWindow::select(const std::string& componentId, uint64_t seq)
     m_selectedEvent = seq;
     m_playfield->update();
     m_wiring->update();
-    m_timeline->canvas()->update();
+    m_timeline->reveal(componentId, seq);
     updateDetails();
 }
 

@@ -5731,7 +5731,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Switches</source>
-        <translation>Schalter</translation>
+        <translation type="vanished">Schalter</translation>
     </message>
     <message>
         <source>Board %1</source>
@@ -5739,31 +5739,119 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Pause</source>
-        <translation>Anhalten</translation>
+        <translation type="vanished">Anhalten</translation>
     </message>
     <message>
         <source>Keeps the timeline where it is, to read it; the machine runs on.</source>
-        <translation>Hält die Zeitleiste zum Lesen an; die Maschine läuft weiter.</translation>
+        <translation type="vanished">Hält die Zeitleiste zum Lesen an; die Maschine läuft weiter.</translation>
     </message>
     <message>
         <source>Time shown</source>
-        <translation>Gezeigte Zeit</translation>
+        <translation type="vanished">Gezeigte Zeit</translation>
     </message>
     <message>
         <source>100 ms</source>
-        <translation>100 ms</translation>
+        <translation type="vanished">100 ms</translation>
     </message>
     <message>
         <source>1 s</source>
-        <translation>1 s</translation>
+        <translation type="vanished">1 s</translation>
     </message>
     <message>
         <source>10 s</source>
-        <translation>10 s</translation>
+        <translation type="vanished">10 s</translation>
     </message>
     <message>
         <source>Square: a switch. Dot: an output. Solid line: fired by the board itself; dashed: probably through the game.</source>
-        <translation>Quadrat: ein Schalter. Punkt: ein Ausgang. Durchgezogene Linie: vom Board selbst ausgelöst; gestrichelt: vermutlich über das Spiel.</translation>
+        <translation type="vanished">Quadrat: ein Schalter. Punkt: ein Ausgang. Durchgezogene Linie: vom Board selbst ausgelöst; gestrichelt: vermutlich über das Spiel.</translation>
+    </message>
+    <message>
+        <source>%1 per division</source>
+        <translation>%1 pro Teilung</translation>
+    </message>
+    <message>
+        <source>Switch %1</source>
+        <translation>Schalter %1</translation>
+    </message>
+    <message>
+        <source>S%1</source>
+        <translation>S%1</translation>
+    </message>
+    <message>
+        <source>GPIO %1</source>
+        <translation>GPIO %1</translation>
+    </message>
+    <message>
+        <source>Lamp %1</source>
+        <translation>Lampe %1</translation>
+    </message>
+    <message>
+        <source>L%1</source>
+        <translation>L%1</translation>
+    </message>
+    <message>
+        <source>LED %1 on GPIO %2</source>
+        <translation>LED %1 an GPIO %2</translation>
+    </message>
+    <message>
+        <source>Boards and bus</source>
+        <translation>Boards und Bus</translation>
+    </message>
+    <message>
+        <source>Without a board</source>
+        <translation>Ohne Board</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>aus</translation>
+    </message>
+    <message>
+        <source>on, %1 of %2</source>
+        <translation>an, %1 von %2</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <translation>dunkel</translation>
+    </message>
+    <message>
+        <source>closed</source>
+        <translation>geschlossen</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <source>on</source>
+        <translation>an</translation>
+    </message>
+    <message>
+        <source>Follow the run</source>
+        <translation>Dem Lauf folgen</translation>
+    </message>
+    <message>
+        <source>Keeps the present at the right edge. Scrolling back stops it; scrolling to the end, or End, starts it again.</source>
+        <translation>Hält die Gegenwart am rechten Rand. Zurückscrollen beendet es; ans Ende scrollen oder Ende startet es wieder.</translation>
+    </message>
+    <message>
+        <source>Whole Run</source>
+        <translation>Ganzer Lauf</translation>
+    </message>
+    <message>
+        <source>Zooms out to the whole run (Home).</source>
+        <translation>Zoomt auf den ganzen Lauf (Pos1).</translation>
+    </message>
+    <message>
+        <source>Zoom in (+)</source>
+        <translation>Hineinzoomen (+)</translation>
+    </message>
+    <message>
+        <source>Zoom out (-)</source>
+        <translation>Herauszoomen (-)</translation>
+    </message>
+    <message>
+        <source>Wheel: zoom around the mouse. Drag or Shift-wheel: scroll. A click on a board folds it. Lines: fired by the board itself (solid) or probably through the game (dashed).</source>
+        <translation>Mausrad: zoomt um die Maus. Ziehen oder Umschalt-Mausrad: scrollt. Ein Klick auf ein Board klappt es ein. Linien: vom Board selbst ausgelöst (durchgezogen) oder vermutlich über das Spiel (gestrichelt).</translation>
     </message>
     <message>
         <source>seq</source>

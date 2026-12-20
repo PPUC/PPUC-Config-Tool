@@ -4892,6 +4892,178 @@ void testVirtualMachine()
 // The Virtual Machine with the real programs: ppuc-io-sim and a ppuc-pinmame whose libppuc has
 // the simulator transport, on a project named by PPUC_CONFIG_VM_PROJECT (with PPUC_CONFIG_VM_PPUC
 // and PPUC_CONFIG_VM_SIM for the two programs). Skipped without them.
+// The timeline as a logic analyser shows it: a track for every switch, output and LED, the whole
+// run kept, zoomed by the wheel around the mouse and scrolled by dragging, following the run
+// until scrolled back.
+void testVirtualMachineTimeline()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    window.showVirtualMachine();
+    settle();
+    auto* vm = window.findChild<app::VirtualMachineWindow*>(QStringLiteral("virtualMachine"));
+    expect(vm != nullptr, "the virtual machine");
+    vm->tabs()->setCurrentIndex(2);
+    vm->resize(1400, 900);
+    settle();
+    std::string button;
+    std::string coil;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Switch)) {
+        if (model::intField(device->fields, "number") == 112) {
+            button = device->id;
+        }
+    }
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Output)) {
+        if (model::intField(device->fields, "number") == 45) {
+            coil = device->id;
+        }
+    }
+    std::string led;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Led)) {
+        if (model::intField(device->fields, "ledNumber", -1) == 0) {
+            led = device->id;
+        }
+    }
+    expect(!button.empty() && !coil.empty() && !led.empty(), "a switch, a coil and an LED");
+    auto track = [&](const std::string& id) -> std::optional<app::VirtualMachineWindow::TimelineTrack> {
+        for (const auto& t : vm->timelineView().tracks) {
+            if (t.componentId == id) {
+                return t;
+            }
+        }
+        return std::nullopt;
+    };
+    expect(track(button) && track(coil) && track(led),
+           "the switch, the coil and the LED have tracks before the run");
+
+    std::vector<std::string> lines = {
+        R"({"seq":1,"t":0.01,"board":2,"ev":"board","address":2,"type":"IO_16_8_1","fw":"0.4.0","pio":"fifo","diodes":true})",
+        R"({"seq":2,"t":0.02,"board":2,"ev":"boardState","type":"IO_16_8_1","state":"running","lastStart":"power-on"})",
+        R"({"seq":3,"t":0.5,"board":2,"ev":"wiring","switches":[112,111],"outputs":[{"pin":19,"number":45,"role":"coil","power":255,"minPulseTime":0,"maxPulseTime":40,"holdPower":0,"fastSwitch":112}],"lamps":[]})",
+        R"({"seq":4,"t":1.0,"board":2,"ev":"switch","number":112,"closed":true,"pin":3})",
+        R"({"seq":5,"t":1.0003,"board":2,"ev":"pin","pin":19,"value":255,"range":255,"role":"coil","number":45})",
+        R"({"seq":6,"t":1.0103,"board":2,"ev":"pin","pin":19,"value":90,"range":255,"role":"coil","number":45})",
+        R"({"seq":7,"t":1.0403,"board":2,"ev":"pin","pin":19,"value":0,"range":255,"role":"coil","number":45})",
+        R"({"seq":8,"t":1.2,"board":2,"ev":"switch","number":112,"closed":false,"pin":3})",
+    };
+    // An LED blinking through the run, faster than a pixel at the widest zoom.
+    for (int i = 0; i < 400; ++i) {
+        lines.push_back(R"({"seq":)" + std::to_string(9 + i) + R"(,"t":)" + std::to_string(1.5 + i * 0.01)
+                        + R"(,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":")"
+                        + (i % 2 ? "000000" : "ff8000") + R"("}})");
+    }
+    for (const std::string& line : lines) {
+        vm->session()->feed(line.c_str());
+    }
+    settle();
+    expect(vm->state().now() > 5.4, "five and a half seconds of run");
+    QWidget* canvas = vm->timelineCanvas();
+    expect(canvas && canvas->width() > 600, "the timeline is shown");
+    app::VirtualMachineWindow::TimelineView view = vm->timelineView();
+    const double right = view.begin + (canvas->width() - view.namesWidth - 4) * view.secondsPerPixel;
+    expect(view.following && right >= vm->state().now(), "following: the present is in view");
+    bool header = false;
+    for (const auto& t : view.tracks) {
+        header = header || (t.header && t.label.startsWith(QLatin1String("Board 2")));
+    }
+    expect(header, "the tracks grouped under their board");
+    vm->grab();
+
+    auto wheel = [&](double x, QPoint angle, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        const QPointF at(x, canvas->height() / 2.0);
+        QWheelEvent event(at, canvas->mapToGlobal(at), QPoint(), angle, Qt::NoButton, modifiers,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(canvas, &event);
+    };
+    auto key = [&](int code) {
+        QKeyEvent press(QEvent::KeyPress, code, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &press);
+    };
+    auto timeAt = [&](double x) {
+        const auto v = vm->timelineView();
+        return v.begin + (x - v.namesWidth) * v.secondsPerPixel;
+    };
+
+    // Zoomed in while following, the present stays at the right edge.
+    wheel(700, QPoint(0, 120));
+    wheel(700, QPoint(0, 120));
+    view = vm->timelineView();
+    expect(view.following
+               && view.begin + (canvas->width() - view.namesWidth - 4) * view.secondsPerPixel
+                      >= vm->state().now(),
+           "zoomed in, still following");
+    // Scrolled back, it stays; zoomed around the mouse, the time under it stays.
+    wheel(800, QPoint(0, 120), Qt::ShiftModifier);
+    wheel(800, QPoint(0, 120), Qt::ShiftModifier);
+    expect(!vm->timelineView().following, "scrolled back: no longer following");
+    const double before = vm->timelineView().secondsPerPixel;
+    const double under = timeAt(700);
+    for (int i = 0; i < 20; ++i) {
+        wheel(700, QPoint(0, 120));
+    }
+    view = vm->timelineView();
+    expect(view.secondsPerPixel < before / 500, "the wheel zooms in");
+    expect(std::abs(timeAt(700) - under) < 4 * before, "around the mouse");
+    vm->grab();
+
+    // To a microsecond, no closer.
+    for (int i = 0; i < 40; ++i) {
+        wheel(700, QPoint(0, 120));
+    }
+    expect(vm->timelineView().secondsPerPixel >= 1e-7 && vm->timelineView().secondsPerPixel < 2e-7,
+           "a microsecond is ten pixels at the closest");
+    vm->grab();
+
+    // Home: the whole run; End: following again.
+    key(Qt::Key_Home);
+    view = vm->timelineView();
+    expect(view.begin == 0 && view.secondsPerPixel * (canvas->width() - view.namesWidth) > 5.4,
+           "Home shows the whole run");
+    vm->grab();
+    wheel(800, QPoint(0, 120));
+    wheel(800, QPoint(0, 120), Qt::ShiftModifier);
+    key(Qt::Key_End);
+    expect(vm->timelineView().following, "End follows the run again");
+
+    // A click on a track chooses its component; a click on its edge the event there.
+    auto click = [&](QPointF at) {
+        QMouseEvent press(QEvent::MouseButtonPress, at, canvas->mapToGlobal(at), Qt::LeftButton,
+                          Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &press);
+        QMouseEvent release(QEvent::MouseButtonRelease, at, canvas->mapToGlobal(at), Qt::LeftButton,
+                            Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &release);
+        settle();
+    };
+    click(QPointF(40, track(coil)->y));
+    expect(vm->selected() == coil, "the coil's name chooses the coil");
+    key(Qt::Key_Home);
+    view = vm->timelineView();
+    click(QPointF(view.namesWidth + (1.0003 - view.begin) / view.secondsPerPixel, track(coil)->y));
+    expect(vm->selected() == coil && vm->selectedEvent() == 5, "its edge the coil firing");
+
+    // A board folds away and opens again.
+    const std::size_t all = vm->timelineView().tracks.size();
+    std::optional<app::VirtualMachineWindow::TimelineTrack> board;
+    for (const auto& t : vm->timelineView().tracks) {
+        if (t.header && t.label.startsWith(QLatin1String("Board 2"))) {
+            board = t;
+        }
+    }
+    click(QPointF(40, board->y));
+    expect(vm->timelineView().tracks.size() < all && !track(coil), "a click on the board folds it");
+    vm->grab();
+    click(QPointF(40, board->y));
+    expect(vm->timelineView().tracks.size() == all, "and opens it");
+
+    // The trace keeps the LED's every change and its colour.
+    const sim::ChannelKey ledKey{sim::ChannelKey::Kind::Led, 2, 29, 0, -1};
+    expect(vm->state().channel(ledKey) && vm->state().channel(ledKey)->samples.size() == 400,
+           "the LED's every change is kept");
+}
+
 // Choosing a variant shows its machine: its own playfield over the machine's, its devices, its
 // wiring. Without a run; a run keeps its variant until it is stopped.
 void testVirtualMachineVariants()
@@ -5064,6 +5236,22 @@ void testVirtualMachineRun()
             settle();
             vm->grab().save(shots + QStringLiteral("/virtual-machine-%1.png").arg(tab + 1));
         }
+        // The timeline once more: the whole run, at its busiest track.
+        std::size_t most = 0;
+        std::string busiest;
+        for (const auto& [key, channel] : vm->state().channels()) {
+            const std::string id = vm->map()->componentOf(key);
+            if (!id.empty() && channel.samples.size() > most) {
+                most = channel.samples.size();
+                busiest = id;
+            }
+        }
+        vm->tabs()->setCurrentIndex(2);
+        QKeyEvent home(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+        QApplication::sendEvent(vm->timelineCanvas(), &home);
+        vm->select(busiest);
+        settle();
+        vm->grab().save(shots + QStringLiteral("/virtual-machine-4.png"));
     }
     if (qEnvironmentVariableIsSet("PPUC_CONFIG_VM_VERBOSE")) {
         int litLeds = 0;
@@ -5081,6 +5269,19 @@ void testVirtualMachineRun()
             }
         }
         std::cout << "  LEDs lit in the project: " << litLeds << '\n';
+        // The trace: what changed during the run, by kind of signal.
+        std::map<int, std::pair<int, std::size_t>> traced;
+        for (const auto& [key, channel] : vm->state().channels()) {
+            const bool lit = std::any_of(channel.samples.begin(), channel.samples.end(),
+                                         [](const sim::Sample& sample) { return sample.value != 0; });
+            auto& [channels, changes] = traced[static_cast<int>(key.kind)];
+            channels += lit ? 1 : 0;
+            changes += channel.samples.size();
+        }
+        for (const auto& [kind, counts] : traced) {
+            std::cout << "  trace kind " << kind << ": " << counts.first << " channels on at some "
+                      << "time, " << counts.second << " changes\n";
+        }
         for (const sim::Event& e : vm->state().journal()) {
             std::cout << "  " << e.seq << " " << e.t << " board " << e.board << " kind "
                       << static_cast<int>(e.kind) << " number " << e.number << " on " << e.on
@@ -5118,6 +5319,7 @@ int main(int argc, char** argv)
     testWiringDiagram();
     testVirtualMachine();
     testVirtualMachineVariants();
+    testVirtualMachineTimeline();
     testVirtualMachineRun();
     testAgentFiles();
     testAddressSwitch();
