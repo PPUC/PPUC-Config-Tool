@@ -218,7 +218,8 @@ public:
     [[nodiscard]] int switchNumber(const std::string& componentId) const;
     // The board's bus number and the pin of a switch or output component; {-1, -1} for none.
     [[nodiscard]] std::pair<int, int> boardPin(const std::string& componentId) const;
-    // Whether a component is lit, closed or on in a state.
+    // Whether a component is lit, closed or on in a state. An LED string is lit while any of its
+    // LEDs is.
     [[nodiscard]] bool isActive(const MachineState& state, const std::string& componentId) const;
     // An LED's colour now ("rrggbb"), empty when it is dark or not an LED.
     [[nodiscard]] std::string ledColor(
@@ -255,6 +256,8 @@ private:
         int index = -1;
     };
     std::map<std::string, LedPlace> m_leds;
+    // An LED string's board and data pin.
+    std::map<std::string, std::pair<int, int>> m_strings;
     std::vector<Track> m_tracks;
     std::map<ChannelKey, std::string> m_byChannel;
 };

@@ -15,6 +15,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QMenuBar>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -386,6 +387,11 @@ void testVirtualMachineBench()
         return;
     }
     expect(vm->state().bus().host, "ppuc-bus is the host on the simulator's bus");
+    auto* status = vm->findChild<QLabel*>(QStringLiteral("status"));
+    expect(waitFor([&] {
+        return status && status->text().contains(QLatin1String("ppuc-bus on the bus"));
+    }, 3000),
+           "the status line names ppuc-bus as the host, not ppuc-pinmame");
     expect(waitFor([&] { return vm->state().closedSwitches().count(22) == 1; }, 5000),
            "the coin door closed, as for every run");
 
@@ -409,6 +415,18 @@ void testVirtualMachineBench()
     vm->press(knocker, false);
     expect(waitFor([&] { return firedSince(mark, 19) > 0; }, 3000),
            "a click on the knocker pulses it on the board");
+    expect(waitFor([&] { return vm->wiringFlash(knocker) > 0; }, 1000),
+           "the pulsed knocker flashes in the wiring");
+
+    // A click on the Shoot Again LED (lamp 11) lights it in the wiring's LED chain.
+    std::string shootAgain;
+    for (const model::Component* c : vm->game()->ofKind(model::ComponentKind::Led)) {
+        shootAgain = model::intField(c->fields, "number") == 11 ? c->id : shootAgain;
+    }
+    expect(vm->wiringShows(shootAgain), "the wiring draws the Shoot Again LED");
+    vm->press(shootAgain, false);
+    expect(waitFor([&] { return vm->wiringLight(shootAgain).isValid(); }, 3000),
+           "the lamp the bench switched on is lit in the wiring");
     vm->stop();
     expect(!vm->running() && !vm->benchReady(), "stopped");
 

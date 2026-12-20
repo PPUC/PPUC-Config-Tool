@@ -69,6 +69,13 @@ die Leiste rechts sagt, was es ist, wo es verkabelt ist und was es gerade tut.
   - Umschalt-Klick oder das Kontextmenü hält ihn geschlossen, bis du wieder klickst.
 - **Verkabelung**: der Verkabelungsplan, darüber gezeichnet, was gerade aktiv ist, Draht für
   Draht.
+  - **Live wie auf dem Spielfeld**: ein geschlossener Schalter blau, eine eingeschaltete Spule
+    orange, ihr Pin und ihre Drähte mit.
+  - **LEDs in ihrer eigenen Farbe**: Jedes Kästchen der Kette eines LED-Strangs leuchtet in der
+    Farbe und Helligkeit, die das Board ausgibt. Die Datenleitung des Strangs an seinem Board
+    leuchtet, solange eine seiner LEDs an ist.
+  - **Was sich ändert, blitzt auf**: kurz ein Ring darum, damit ein kurzer Spulenpuls im
+    Spulentest oder die nächste Lampe des Lampentests zu sehen ist.
   - Ein Klick wählt aus. Alt-Klick drückt einen Schalter, Alt-Umschalt-Klick hält ihn.
 - **Zeitleiste**: jedes Signal des Laufs über die Zeit, wie ein Logikanalysator es zeigt.
 

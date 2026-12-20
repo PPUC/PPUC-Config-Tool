@@ -4878,8 +4878,46 @@ void testVirtualMachine()
     vm->tabs()->setCurrentIndex(2);
     vm->grab();
 
+    // The wiring lives as the playfield does: the switch and the coil it fired lit, an LED of a
+    // string in its own colour, the string's data line with it, and what changed flashing.
+    std::string led;
+    for (const model::Component* device : window.game()->ofKind(ComponentKind::Led)) {
+        if (model::intField(device->fields, "ledNumber", -1) == 0) {
+            led = device->id;
+        }
+    }
+    const model::Component* ledComponent = window.game()->find(led);
+    const std::string string
+        = ledComponent ? model::textField(ledComponent->fields, "string") : std::string();
+    expect(vm->wiringShows(led), "the wiring draws the LED in its string's chain");
+    expect(vm->wiringShows(string), "and the string on its board's pin");
+    expect(vm->wiringLight(button) == QColor(0x25, 0x63, 0xeb)
+               && vm->wiringLight(coil) == QColor(0xe8, 0x59, 0x0c),
+           "the closed switch and the fired coil are lit in the wiring");
+    expect(!vm->wiringLight(led).isValid() && !vm->wiringLight(string).isValid(),
+           "the LED and its string are dark");
+    vm->session()->feed(
+        R"({"seq":6,"t":1.5,"board":2,"ev":"leds","pin":29,"count":3,"pixels":{"0":"402000"}})");
+    expect(vm->wiringLight(led) == QColor(0x40, 0x20, 0x00),
+           "the lit LED shows its colour and brightness in the wiring");
+    expect(vm->wiringLight(string).isValid(), "its string's data line is live");
+    expect(vm->wiringFlash(led) > 0.5, "the LED that just changed flashes");
+    QElapsedTimer faded;
+    faded.start();
+    while (faded.elapsed() < 800) {
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    expect(vm->wiringFlash(led) == 0 && vm->wiringLight(led).isValid(),
+           "the flash fades, the LED stays lit");
+    vm->session()->feed(R"({"seq":7,"t":1.6,"ev":"host","connected":true})");
+    settle();
+    expect(journal->topLevelItem(journal->topLevelItemCount() - 1)
+               ->text(4)
+               .contains(QLatin1String("ppuc-pinmame on the bus")),
+        "a game's host is ppuc-pinmame");
+
     // What the run finds goes to the Issues list.
-    vm->session()->feed(R"({"seq":6,"t":2.0,"board":2,"ev":"finding","kind":"switchNotWired","number":77})");
+    vm->session()->feed(R"({"seq":8,"t":2.0,"board":2,"ev":"finding","kind":"switchNotWired","number":77})");
     settle();
     bool listed = false;
     for (int i = 0; i < window.issueList()->count(); ++i) {

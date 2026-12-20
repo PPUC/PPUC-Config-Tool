@@ -103,6 +103,13 @@ public:
         std::vector<TimelineTrack> tracks;
     };
     [[nodiscard]] TimelineView timelineView() const;
+    // The wiring as it is shown, for tests: whether a component is in the drawing, how it is lit
+    // (invalid when it is not live), and how fresh its flash after a change is (0 none, 1 new).
+    [[nodiscard]] bool wiringShows(const std::string& componentId) const;
+    [[nodiscard]] QColor wiringLight(const std::string& componentId) const;
+    [[nodiscard]] double wiringFlash(const std::string& componentId) const;
+    // The program on the bus as the host: ppuc-bus in the bench, ppuc-pinmame for a game.
+    [[nodiscard]] QString hostName() const { return m_host; }
     [[nodiscard]] QWidget* timelineCanvas() const;
 
     // The mode: a bench test of the machine, a Lua game, or the original ROM.
@@ -150,6 +157,7 @@ private:
     std::size_t m_benchIndex = 0;
     int m_benchLamp = -1;
     std::vector<int> m_lampsOn;
+    QString m_host = QStringLiteral("ppuc-pinmame");
 
     QComboBox* m_mode = nullptr;
     QComboBox* m_variant = nullptr;

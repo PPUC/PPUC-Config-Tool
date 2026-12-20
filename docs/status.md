@@ -213,6 +213,8 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   `ppuc_config_boards_tests` runs it all on the simulator (`PPUC_CONFIG_BUS`, `PPUC_IO_SIM`).
   The Virtual Machine's bench runs on the same ppuc-bus (by hand, coil test, lamp test; a click
   pulses a coil or switches a lamp); ppuc-pinmame's own bench tests stay in Run -> Play.
+  Its Wiring tab lights LED chains in their colours, pins and data lines, and flashes what
+  changed; the host is named as what runs (ppuc-bus or ppuc-pinmame).
 
 ## Interim, to be replaced
 

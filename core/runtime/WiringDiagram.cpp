@@ -185,6 +185,13 @@ public:
         for (const Component* string : m_game.ofKind(ComponentKind::LedString)) {
             m_ledStrings[model::textField(string->fields, "description")] = string->id;
         }
+        // The LEDs by their place in a string, for the live view to light them. Several on one
+        // place: the first names it.
+        for (const Component* led : m_game.ofKind(ComponentKind::Led)) {
+            m_leds.emplace(std::pair{model::textField(led->fields, "string"),
+                                     model::intField(led->fields, "ledNumber", -1)},
+                           led->id);
+        }
     }
 
     std::vector<DiagramSheet> draw(std::string subtitle)
@@ -786,6 +793,10 @@ private:
             items.push_back(label(boardRight - 6, y + 1, row.pinLabel, 2.8, Item::Anchor::End, used));
             items.push_back(label(boardLeft + 2, y + 1, row.role, 2.2, Item::Anchor::Start, false, kGrey));
             items.push_back(circle(boardRight - 2.5, y, 1, used ? kInk : "#ffffff"));
+            if (used) {
+                // The pin shows what it drives, for the live view.
+                items.back().componentId = row.id;
+            }
             if (!used) {
                 items.push_back(label(boardRight + 4, y + 1, "free", 2.4, Item::Anchor::Start, false, kGrey));
                 y += kRow;
@@ -796,6 +807,9 @@ private:
             if (!row.colorsKnownHere && !row.pinWire.empty()) {
                 // A matrix line's color, from its switches: shown, but entered on the switches.
                 items.back().componentId.clear();
+            } else if (!row.colorsKnownHere) {
+                // An LED string's data line: no color to enter, but the live view lights it.
+                items.back().componentId = row.id;
             }
             // An output beside its own +48V terminal: the device spans both rows, the supply wire
             // from the terminal above, the driver's from the output.
@@ -945,6 +959,7 @@ private:
                                         " (data in at 1)",
                                     3.6, Item::Anchor::Start, true));
         y += 4;
+        const auto stringId = m_ledStrings.find(text(string, "description"));
         std::map<int64_t, std::string> leds;
         for (const auto& [key, role] : {std::pair{"lamps", "lamp"}, std::pair{"flashers", "flasher"},
                                         std::pair{"gi", "GI"}}) {
@@ -964,15 +979,24 @@ private:
             const double x = kMargin + column * (boxW + 4);
             const double top = y + static_cast<double>(position / perRow) * (boxH + 4);
             const auto found = leds.find(position);
+            // The LED on this place, so the box opens it and the live view lights it.
+            std::string ledId;
+            if (stringId != m_ledStrings.end()) {
+                const auto led = m_leds.find({stringId->second, position});
+                ledId = led == m_leds.end() ? std::string() : led->second;
+            }
             sheet.items.push_back(rect(x, top, x + boxW, top + boxH,
                                        found == leds.end() ? "#f4f4f4" : "#fffbe6", kInk, 0.25));
+            sheet.items.back().componentId = ledId;
             sheet.items.push_back(label(x + 1.2, top + 3.4, std::to_string(position + 1), 2.6,
                                         Item::Anchor::Start, true));
+            sheet.items.back().componentId = ledId;
             sheet.items.push_back(label(x + 1.2, top + 7.2,
                                         found == leds.end() ? std::string("not used")
                                                             : shortText(found->second, 30),
                                         2.2, Item::Anchor::Start, false,
                                         found == leds.end() ? kGrey : kInk));
+            sheet.items.back().componentId = ledId;
             if (column + 1 < perRow && position + 1 < amount) {
                 sheet.items.push_back(line(x + boxW, top + boxH / 2, x + boxW + 4, top + boxH / 2, kInk, 0.4));
             }
@@ -988,6 +1012,8 @@ private:
     std::map<std::tuple<bool, int64_t, int64_t>, Device> m_devices;
     std::map<int64_t, Device> m_matrixSwitches;
     std::map<std::string, std::string> m_ledStrings;
+    // (LED string ID, place in it) -> the LED.
+    std::map<std::pair<std::string, int64_t>, std::string> m_leds;
     std::string m_switchMatrixId;
     std::string m_lampMatrixId;
     std::vector<model::BusNote> m_notes;

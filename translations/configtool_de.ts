@@ -48,12 +48,20 @@
         <translation>Befund: %1</translation>
     </message>
     <message>
+        <source>%1 on the bus</source>
+        <translation>%1 am Bus</translation>
+    </message>
+    <message>
+        <source>%1 left the bus</source>
+        <translation>%1 hat den Bus verlassen</translation>
+    </message>
+    <message>
         <source>ppuc-pinmame on the bus</source>
-        <translation>ppuc-pinmame am Bus</translation>
+        <translation type="vanished">ppuc-pinmame am Bus</translation>
     </message>
     <message>
         <source>ppuc-pinmame left the bus</source>
-        <translation>ppuc-pinmame hat den Bus verlassen</translation>
+        <translation type="vanished">ppuc-pinmame hat den Bus verlassen</translation>
     </message>
 </context>
 <context>
@@ -6443,6 +6451,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Von Hand</translation>
     </message>
     <message>
+        <source>Opens the folder of the last run&apos;s log: what ppuc-pinmame (or ppuc-bus) and the board simulator wrote, and every event as JSON lines.</source>
+        <translation>Öffnet den Ordner mit dem Log des letzten Laufs: was ppuc-pinmame (oder ppuc-bus) und der Board-Simulator schrieben, und jedes Ereignis als JSON-Zeilen.</translation>
+    </message>
+    <message>
+        <source>What ppuc-pinmame (or ppuc-bus) and the board simulator write.</source>
+        <translation>Was ppuc-pinmame (oder ppuc-bus) und der Board-Simulator ausgeben.</translation>
+    </message>
+    <message>
+        <source>%1 on the bus</source>
+        <translation>%1 am Bus</translation>
+    </message>
+    <message>
+        <source>waiting for %1</source>
+        <translation>wartet auf %1</translation>
+    </message>
+    <message>
         <source>Switch test</source>
         <translation type="vanished">Schaltertest</translation>
     </message>
@@ -6472,7 +6496,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Opens the folder of the last run&apos;s log: what ppuc-pinmame and the board simulator wrote, and every event as JSON lines.</source>
-        <translation>Öffnet den Ordner mit dem Log des letzten Laufs: was ppuc-pinmame und der Board-Simulator schrieben, und jedes Ereignis als JSON-Zeilen.</translation>
+        <translation type="vanished">Öffnet den Ordner mit dem Log des letzten Laufs: was ppuc-pinmame und der Board-Simulator schrieben, und jedes Ereignis als JSON-Zeilen.</translation>
     </message>
     <message>
         <source>Playfield</source>
@@ -6504,7 +6528,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>What ppuc-pinmame and the board simulator write.</source>
-        <translation>Was ppuc-pinmame und der Board-Simulator ausgeben.</translation>
+        <translation type="vanished">Was ppuc-pinmame und der Board-Simulator ausgeben.</translation>
     </message>
     <message>
         <source>The bench runs: %1 switches, %2 coils, %3 lamps.</source>
@@ -6564,11 +6588,11 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>ppuc-pinmame on the bus</source>
-        <translation>ppuc-pinmame am Bus</translation>
+        <translation type="vanished">ppuc-pinmame am Bus</translation>
     </message>
     <message>
         <source>waiting for ppuc-pinmame</source>
-        <translation>wartet auf ppuc-pinmame</translation>
+        <translation type="vanished">wartet auf ppuc-pinmame</translation>
     </message>
     <message>
         <source>&lt;p&gt;Click a switch to press it: on the playfield, in the wiring (Alt-click), or choose it in the timeline. Shift-click or the context menu holds it.&lt;/p&gt;&lt;p&gt;Every view shows the same run: what you choose in one is chosen in the others.&lt;/p&gt;</source>

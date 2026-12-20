@@ -64,6 +64,13 @@ right says what it is, where it is wired and what it is doing.
   - Click a switch to press it, about as long as a ball rolls over it.
   - Shift-click or the context menu holds it closed, until you click it again.
 - **Wiring**: the wiring diagram, with what is live drawn over it, wire by wire.
+  - **Live as on the playfield**: a closed switch blue, a coil that is on orange, its pin and
+    wires with it.
+  - **LEDs in their own colour**: each box of an LED string's chain is lit in the colour and
+    brightness the board drives. The string's data line on its board lights while any of its
+    LEDs is on.
+  - **What changed flashes**: a ring around it for a moment, so a short coil pulse in the coil
+    test or the next lamp of the lamp test is seen.
   - Click to choose. Alt-click a switch to press it, Alt-Shift-click to hold it.
 - **Timeline**: every signal of the run over time, as a logic analyser shows it.
 

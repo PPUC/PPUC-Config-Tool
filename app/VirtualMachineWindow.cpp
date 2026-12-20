@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -123,7 +124,7 @@ QString roleName(const std::string& role)
 }
 
 // One line for an event, as the timeline's table and its tooltips say it.
-QString describe(const Event& e)
+QString describe(const Event& e, const QString& host)
 {
     using T = VirtualMachineWindow;
     switch (e.kind) {
@@ -151,7 +152,7 @@ QString describe(const Event& e)
                       fromUtf8(sim::configSetting(e.topic, e.topicIndex, e.key, e.value)))
             : T::tr("Finding: %1").arg(fromUtf8(e.what));
     case Event::Kind::Host:
-        return e.on ? T::tr("ppuc-pinmame on the bus") : T::tr("ppuc-pinmame left the bus");
+        return e.on ? T::tr("%1 on the bus").arg(host) : T::tr("%1 left the bus").arg(host);
     }
     return { };
 }
@@ -330,11 +331,22 @@ public:
     {
         setObjectName(QStringLiteral("liveWiring"));
         setMouseTracking(true);
+        m_clock.start();
+        m_fade = new QTimer(this);
+        m_fade->setInterval(40);
+        connect(m_fade, &QTimer::timeout, this, [this] {
+            QWidget::update();
+            if (!flashing()) {
+                m_fade->stop();
+            }
+        });
     }
 
     void setSheets(std::vector<runtime::DiagramSheet> sheets)
     {
         m_sheets = std::move(sheets);
+        m_shown.clear();
+        m_changed.clear();
         resizeToSheets();
     }
 
@@ -345,6 +357,75 @@ public:
     }
 
     [[nodiscard]] const std::vector<runtime::DiagramSheet>& sheets() const { return m_sheets; }
+
+    // What each component shows now, compared with what it showed: one that changed flashes,
+    // also while the tab is hidden, so a short coil pulse is seen.
+    void refresh()
+    {
+        const sim::LiveMap* map = m_window->map();
+        const sim::MachineState& state = m_window->state();
+        const qint64 now = m_clock.elapsed();
+        std::set<std::string> seen;
+        for (const runtime::DiagramSheet& sheet : m_sheets) {
+            for (const runtime::DiagramItem& item : sheet.items) {
+                if (item.componentId.empty() || !seen.insert(item.componentId).second) {
+                    continue;
+                }
+                std::string shown;
+                if (map && map->isActive(state, item.componentId)) {
+                    const std::string colour = map->ledColor(state, item.componentId);
+                    shown = colour.empty() ? std::string("on") : colour;
+                }
+                const auto before = m_shown.find(item.componentId);
+                if (before != m_shown.end() && before->second != shown) {
+                    m_changed[item.componentId] = now;
+                }
+                m_shown[item.componentId] = shown;
+            }
+        }
+        if (flashing() && !m_fade->isActive()) {
+            m_fade->start();
+        }
+        QWidget::update();
+    }
+
+    // How a component is lit in the drawing: its LED colour, or the colour of what it is;
+    // invalid when it is not live.
+    [[nodiscard]] QColor light(const std::string& componentId) const
+    {
+        const sim::LiveMap* map = m_window->map();
+        const sim::MachineState& state = m_window->state();
+        if (!map || !map->isActive(state, componentId)) {
+            return { };
+        }
+        const std::string led = map->ledColor(state, componentId);
+        if (!led.empty()) {
+            return QColor(QStringLiteral("#") + QString::fromStdString(led));
+        }
+        const model::Game* game = m_window->game();
+        if (const Component* component = game ? game->find(componentId) : nullptr) {
+            if (isSwitch(component->kind)) {
+                return kSwitchOn;
+            }
+            if (component->kind == ComponentKind::Led
+                || component->kind == ComponentKind::LedString
+                || model::textField(component->fields, "type") == "lamp") {
+                return kLampOn;
+            }
+        }
+        return kOutputOn;
+    }
+
+    // Whether a component changed a moment ago, and how far its flash has faded (1 fresh).
+    [[nodiscard]] double flash(const std::string& componentId) const
+    {
+        const auto changed = m_changed.find(componentId);
+        if (changed == m_changed.end()) {
+            return 0;
+        }
+        const qint64 age = m_clock.elapsed() - changed->second;
+        return age >= kFlashMs ? 0 : 1.0 - static_cast<double>(age) / kFlashMs;
+    }
 
     // The component shown at a point of the widget.
     [[nodiscard]] std::string componentAt(const QPointF& point) const
@@ -373,43 +454,54 @@ protected:
         QPainter painter(this);
         painter.fillRect(rect(), palette().window());
         painter.scale(m_scale, m_scale);
-        const sim::LiveMap* map = m_window->map();
-        const sim::MachineState& state = m_window->state();
-        const model::Game* game = m_window->game();
+        using Kind = runtime::DiagramItem::Kind;
         for (const runtime::DiagramSheet& sheet : m_sheets) {
             paintDiagramSheet(painter, sheet);
-            // What is live, over the drawing: closed, on, lit; the selection in red.
+            // What is live, over the drawing: closed, on, lit (an LED in its own colour and
+            // brightness); what just changed flashes; the selection in red.
             for (const runtime::DiagramItem& item : sheet.items) {
                 if (item.componentId.empty()) {
                     continue;
                 }
                 const bool selected = item.componentId == m_window->selected();
-                const bool active = map && map->isActive(state, item.componentId);
-                if (!active && !selected) {
+                const QColor lit = light(item.componentId);
+                const double flashed = flash(item.componentId);
+                if (!lit.isValid() && !selected && flashed <= 0) {
                     continue;
                 }
-                QColor colour = kOutputOn;
-                if (const Component* component = game ? game->find(item.componentId) : nullptr) {
-                    if (isSwitch(component->kind)) {
-                        colour = kSwitchOn;
-                    } else if (component->kind == ComponentKind::Led) {
-                        colour = kLampOn;
-                    }
-                }
                 const QRectF area = diagramItemArea(item);
-                if (active) {
-                    QColor fill = colour;
-                    fill.setAlpha(item.kind == runtime::DiagramItem::Kind::Wire ? 200 : 90);
-                    if (item.kind == runtime::DiagramItem::Kind::Wire
-                        || item.kind == runtime::DiagramItem::Kind::Line) {
+                const bool line = item.kind == Kind::Wire || item.kind == Kind::Line;
+                if (lit.isValid()) {
+                    QColor fill = lit;
+                    if (line) {
+                        fill.setAlpha(200);
                         painter.setPen(
                             QPen(fill, std::max(1.2, item.width * 4), Qt::SolidLine, Qt::RoundCap));
                         painter.drawLine(QPointF(item.x1, item.y1), QPointF(item.x2, item.y2));
-                    } else {
+                    } else if (item.kind == Kind::Circle) {
+                        painter.setPen(Qt::NoPen);
+                        painter.setBrush(fill);
+                        const double radius = item.x2 + 0.6;
+                        painter.drawEllipse(QPointF(item.x1, item.y1), radius, radius);
+                    } else if (item.kind == Kind::Rect) {
+                        // The text stays readable over it.
+                        fill.setAlpha(150);
                         painter.fillRect(area, fill);
                     }
                 }
-                if (selected && item.kind == runtime::DiagramItem::Kind::Rect) {
+                if (flashed > 0 && (item.kind == Kind::Rect || item.kind == Kind::Circle)) {
+                    QColor ring = palette().color(QPalette::Highlight);
+                    ring.setAlphaF(static_cast<float>(flashed));
+                    painter.setPen(QPen(ring, 0.4 + flashed));
+                    painter.setBrush(Qt::NoBrush);
+                    if (item.kind == Kind::Circle) {
+                        const double radius = item.x2 + 1.2;
+                        painter.drawEllipse(QPointF(item.x1, item.y1), radius, radius);
+                    } else {
+                        painter.drawRect(area.adjusted(-0.6, -0.6, 0.6, 0.6));
+                    }
+                }
+                if (selected && item.kind == Kind::Rect) {
                     painter.setPen(QPen(kFinding, 0.6));
                     painter.setBrush(Qt::NoBrush);
                     painter.drawRect(area);
@@ -460,10 +552,23 @@ private:
         QWidget::update();
     }
 
+    [[nodiscard]] bool flashing() const
+    {
+        const qint64 now = m_clock.elapsed();
+        return std::any_of(m_changed.begin(), m_changed.end(),
+            [now](const auto& changed) { return now - changed.second < kFlashMs; });
+    }
+
     static constexpr double kGap = 10;
+    static constexpr qint64 kFlashMs = 700;
     VirtualMachineWindow* m_window;
     std::vector<runtime::DiagramSheet> m_sheets;
     double m_scale = 3;
+    QElapsedTimer m_clock;
+    QTimer* m_fade = nullptr;
+    // What each component showed ("" dark, "on", or an LED's colour), and when it changed.
+    std::map<std::string, std::string> m_shown;
+    std::map<std::string, qint64> m_changed;
 };
 
 class LiveWiring : public QWidget {
@@ -504,6 +609,8 @@ public:
     }
 
     void update() { m_canvas->update(); }
+    // After the machine's state changed.
+    void refresh() { m_canvas->refresh(); }
     [[nodiscard]] LiveWiringCanvas* canvas() const { return m_canvas; }
 
 private:
@@ -1470,7 +1577,9 @@ private:
         }
         if (const uint64_t seq = eventNear(row, event->position().x())) {
             if (const Event* e = m_window->state().event(seq)) {
-                tip += QStringLiteral("\n%1  %2").arg(e->seq).arg(describe(*e));
+                tip += QStringLiteral("\n%1  %2")
+                           .arg(e->seq)
+                           .arg(describe(*e, m_window->hostName()));
                 if (e->cause) {
                     tip += QStringLiteral("\n") + causeText(*e);
                 }
@@ -1651,7 +1760,8 @@ public:
             }
             auto* item = new QTreeWidgetItem({ QString::number(e.seq),
                 QStringLiteral("%1 s").arg(e.t, 0, 'f', 4), where,
-                e.number >= 0 ? QString::number(e.number) : QString(), describe(e), causeText(e) });
+                e.number >= 0 ? QString::number(e.number) : QString(),
+                describe(e, m_window->hostName()), causeText(e) });
             item->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(e.seq));
             item->setForeground(4, eventColor(e).darker(130));
             m_table->addTopLevelItem(item);
@@ -1717,8 +1827,9 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_status->setObjectName(QStringLiteral("status"));
     m_logFolder = new QPushButton(tr("Log Folder"));
     m_logFolder->setObjectName(QStringLiteral("logFolder"));
-    m_logFolder->setToolTip(tr("Opens the folder of the last run's log: what ppuc-pinmame and "
-                               "the board simulator wrote, and every event as JSON lines."));
+    m_logFolder->setToolTip(tr("Opens the folder of the last run's log: what ppuc-pinmame (or "
+                               "ppuc-bus) and the board simulator wrote, and every event as JSON "
+                               "lines."));
     m_logFolder->setEnabled(false);
     bar->addWidget(new QLabel(tr("Mode")));
     bar->addWidget(m_mode);
@@ -1775,7 +1886,7 @@ VirtualMachineWindow::VirtualMachineWindow(
     m_log->setObjectName(QStringLiteral("log"));
     m_log->setReadOnly(true);
     m_log->setMaximumBlockCount(3000);
-    m_log->setPlaceholderText(tr("What ppuc-pinmame and the board simulator write."));
+    m_log->setPlaceholderText(tr("What ppuc-pinmame (or ppuc-bus) and the board simulator write."));
     vertical->addWidget(horizontal);
     vertical->addWidget(m_log);
     vertical->setStretchFactor(0, 5);
@@ -1892,6 +2003,28 @@ VirtualMachineWindow::TimelineView VirtualMachineWindow::timelineView() const
 }
 
 QWidget* VirtualMachineWindow::timelineCanvas() const { return m_timeline->canvas(); }
+
+bool VirtualMachineWindow::wiringShows(const std::string& componentId) const
+{
+    for (const runtime::DiagramSheet& sheet : m_wiring->canvas()->sheets()) {
+        for (const runtime::DiagramItem& item : sheet.items) {
+            if (item.componentId == componentId) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+QColor VirtualMachineWindow::wiringLight(const std::string& componentId) const
+{
+    return m_wiring->canvas()->light(componentId);
+}
+
+double VirtualMachineWindow::wiringFlash(const std::string& componentId) const
+{
+    return m_wiring->canvas()->flash(componentId);
+}
 
 QString VirtualMachineWindow::logsFolder()
 {
@@ -2026,6 +2159,7 @@ void VirtualMachineWindow::start()
     m_findings->clear();
     m_timeline->clear();
     m_log->clear();
+    m_host = bench ? QStringLiteral("ppuc-bus") : QStringLiteral("ppuc-pinmame");
     m_log->appendPlainText(tr("ppuc-io-sim: %1").arg(simulator));
     if (bench) {
         m_log->appendPlainText(tr("ppuc-bus: %1").arg(busTool));
@@ -2187,7 +2321,7 @@ void VirtualMachineWindow::stateChanged()
         }
     }
     m_playfield->update();
-    m_wiring->update();
+    m_wiring->refresh();
     m_timeline->update();
     if (running()) {
         const sim::Bus& bus = state.bus();
@@ -2199,7 +2333,8 @@ void VirtualMachineWindow::stateChanged()
                 .arg(boards)
                 .arg(bus.framesPerSecond, 0, 'f', 0)
                 .arg(bus.wireLoad * 100, 0, 'f', 0)
-                .arg(bus.host ? tr("ppuc-pinmame on the bus") : tr("waiting for ppuc-pinmame")));
+                .arg(bus.host ? tr("%1 on the bus").arg(m_host)
+                              : tr("waiting for %1").arg(m_host)));
     }
     if (m_map) {
         std::vector<validate::Issue> issues = sim::runIssues(state, *m_map);
@@ -2258,7 +2393,7 @@ void VirtualMachineWindow::updateDetails()
         text += tr("<p>Event %1 at %2 s: %3</p>")
                     .arg(chosen->seq)
                     .arg(chosen->t, 0, 'f', 4)
-                    .arg(describe(*chosen).toHtmlEscaped());
+                    .arg(describe(*chosen, m_host).toHtmlEscaped());
         if (chosen->cause) {
             text += tr("<p>Caused by: %1</p>").arg(causeText(*chosen).toHtmlEscaped());
         }
@@ -2268,7 +2403,7 @@ void VirtualMachineWindow::updateDetails()
             for (const Event* e : effects) {
                 text += QStringLiteral("<li>+%1 ms: %2</li>")
                             .arg((e->t - chosen->t) * 1000, 0, 'f', 1)
-                            .arg(describe(*e).toHtmlEscaped());
+                            .arg(describe(*e, m_host).toHtmlEscaped());
             }
             text += QStringLiteral("</ul>");
         }

@@ -440,6 +440,10 @@ LiveMap::LiveMap(const model::Game& game)
         strings[string->id]
             = { boardOf(*string), static_cast<int>(model::intField(string->fields, "port", -1)) };
     }
+    m_strings = strings;
+    for (const auto& [id, place] : strings) {
+        m_kinds[id] = ComponentKind::LedString;
+    }
     for (const model::Component& component : game.components()) {
         if (component.kind == ComponentKind::Led) {
             const auto it = strings.find(model::textField(component.fields, "string"));
@@ -585,6 +589,18 @@ bool LiveMap::isActive(const MachineState& state, const std::string& componentId
     }
     case model::ComponentKind::Led:
         return !ledColor(state, componentId).empty();
+    case model::ComponentKind::LedString: {
+        const auto [board, pin] = m_strings.at(componentId);
+        const auto found = state.boards().find(board);
+        if (found == state.boards().end()) {
+            return false;
+        }
+        const auto strip = found->second.leds.find(pin);
+        return strip != found->second.leds.end()
+            && std::any_of(strip->second.begin(), strip->second.end(), [](const auto& pixel) {
+                   return pixel.second.find_first_not_of('0') != std::string::npos;
+               });
+    }
     default:
         return false;
     }

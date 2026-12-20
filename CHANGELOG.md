@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Virtual Machine's Wiring tab is live like the playfield: the LEDs of an LED string's chain
+  light in their own colour and brightness, the string's data line and an active output's pin
+  and wires light with them, and what just changed flashes for a moment (a coil pulse, the next
+  lamp of the lamp test). The status line and the timeline name the host on the bus: ppuc-bus in
+  the bench, ppuc-pinmame for a game.
+
 - The Virtual Machine's bench runs on ppuc-bus, the program `Run -> Boards...` drives at the
   cabinet, instead of ppuc-pinmame's tests: by hand (a click pulses a coil, for its maximum pulse
   time and at most 100 ms, or switches a lamp), the coil test (every coil in turn) or the lamp
