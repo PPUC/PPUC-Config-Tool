@@ -440,6 +440,19 @@ void testFrameDecode()
             && output.summary.find("+Lower Right Flipper Power (coil 45), +Shoot Again (lamp 11)")
                 != std::string::npos,
         "an output frame: the coils and lamps on by name, and what changed");
+    {
+        // A flasher LED with the lamp's number (it carries a coil's number) before the lamp:
+        // the lamp keeps its name.
+        model::Game flashers = game;
+        model::Component flasher = *flashers.ofKind(model::ComponentKind::Led).front();
+        flasher.id = model::newUuid();
+        flasher.fields.set("description", value::Value::string("Left Popper"));
+        flasher.fields.set("ledRole", value::Value::string("flasher"));
+        flashers.components().insert(flashers.components().begin(), flasher);
+        expect(sim::describeFrame(state, on, &flashers).summary.find("+Shoot Again (lamp 11)")
+                != std::string::npos,
+            "a flasher LED with the same number is not the lamp");
+    }
     frame(2, "switches", with(header(0x02), { 1, 1, 0x01, 0, 0x00 }));
     const std::size_t pressed = frame(2, "switches", with(header(0x02), { 1, 1, 0x01, 0, 0x04 }));
     expect(sim::describeFrame(state, pressed, &game).summary

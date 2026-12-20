@@ -103,9 +103,17 @@ public:
         return nullptr;
     }
 
+    // A flasher LED carries the number of the coil that fires it, not a lamp's: it is a coil
+    // here (when no output has the number), never a lamp. Dirty Harry has LED "Left Popper"
+    // (flasher 14) beside lamp 14 "Magnum Jets".
     [[nodiscard]] std::string coil(int number) const
     {
         const Component* c = numbered({ ComponentKind::Output }, number);
+        if (!c) {
+            c = numbered({ ComponentKind::Led }, number, [](const Component& c) {
+                return model::textField(c.fields, "ledRole") == "flasher";
+            });
+        }
         return c ? label(*c, "coil", number) : "coil " + std::to_string(number);
     }
     [[nodiscard]] std::string lamp(int number) const
@@ -113,6 +121,10 @@ public:
         const Component* c
             = numbered({ ComponentKind::Led, ComponentKind::MatrixLamp, ComponentKind::Output },
                 number, [](const Component& c) {
+                    if (c.kind == ComponentKind::Led) {
+                        const std::string role = model::textField(c.fields, "ledRole");
+                        return role.empty() || role == "lamp";
+                    }
                     return c.kind != ComponentKind::Output
                         || model::textField(c.fields, "type") == "lamp"
                         || model::textField(c.fields, "type") == "flasher";
