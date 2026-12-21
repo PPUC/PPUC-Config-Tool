@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <QToolTip>
 #include <QElapsedTimer>
+#include <QMenu>
 #include <QToolBar>
 #include <QDialog>
 #include <QCompleter>
@@ -52,6 +53,7 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <memory>
 #include <cmath>
 #include <filesystem>
 #include <set>
@@ -2754,6 +2756,13 @@ void testNavigationAndSettings()
                toolbar->actions().at(0)->text() == QLatin1String("&Back") &&
                toolbar->actions().at(2)->isSeparator(),
            "the toolbar has back and forward, then the sort buttons");
+    // It cannot be hidden: the window's menu of bars offers it not, its own right-click none.
+    std::unique_ptr<QMenu> bars(window.createPopupMenu());
+    expect(!toolbar->toggleViewAction()->isVisible() &&
+               toolbar->contextMenuPolicy() == Qt::PreventContextMenu &&
+               (!bars || !bars->actions().contains(toolbar->toggleViewAction()) ||
+                !toolbar->toggleViewAction()->isVisible()),
+           "the toolbar cannot be hidden");
 
     // Settings, in the application menu on macOS by its role; nothing else gets a role but
     // Quit and About.

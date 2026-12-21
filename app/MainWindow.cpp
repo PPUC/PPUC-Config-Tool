@@ -507,6 +507,9 @@ void MainWindow::createMenus()
     auto* toolbar = addToolBar(tr("Navigation"));
     toolbar->setObjectName(QStringLiteral("navigation"));
     toolbar->setMovable(false);
+    // Always there: no right-click on it hides it, for there is no way back to it.
+    toolbar->toggleViewAction()->setVisible(false);
+    toolbar->setContextMenuPolicy(Qt::PreventContextMenu);
     toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     toolbar->addAction(m_back);
     toolbar->addAction(m_forward);
