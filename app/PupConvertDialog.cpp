@@ -190,7 +190,6 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     sourceLine->addWidget(m_source, 1);
     sourceLine->addWidget(chooseFolder);
     sourceLine->addWidget(chooseZip);
-    form->addRow(tr("PUP pack"), sourceLine);
 
     m_found = new QLabel(this);
     m_found->setWordWrap(true);
@@ -199,10 +198,16 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     m_readme->setToolTip(tr("The pack's readme. Its Windows steps (dmddevice files, PinUP "
                             "folders, batch files) are not needed: this dialog does them."));
     connect(m_readme, &QPushButton::clicked, this, &PupConvertDialog::showReadme);
-    auto* foundLine = new QHBoxLayout;
+    // What was found, on a line of its own below the pack: a word-wrapped label in a form row
+    // does not get the height its lines need.
+    m_found->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+    auto* found = new QWidget(this);
+    auto* foundLine = new QHBoxLayout(found);
+    foundLine->setContentsMargins(0, 0, 0, 0);
     foundLine->addWidget(m_found, 1);
     foundLine->addWidget(m_readme, 0, Qt::AlignTop);
-    form->addRow(QString(), foundLine);
+    form->addRow(tr("PUP pack"), sourceLine);
+    form->addRow(found);
 
     m_option = new QComboBox(this);
     m_option->setToolTip(tr("The pack's layout options: each places the screens differently. "
@@ -387,6 +392,8 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     layout->addWidget(m_progress);
     layout->addWidget(m_log, 1);
     layout->addWidget(buttons);
+    // The dialog grows with what a pack adds (the options, the notes), never squeezing its rows.
+    layout->setSizeConstraint(QLayout::SetMinimumSize);
     resize(720, sizeHint().height());
     readSource();
     updatePlan();
@@ -538,13 +545,16 @@ void PupConvertDialog::readSource()
             m_pack->packs[static_cast<std::size_t>(m_pack->chosen)];
         if (!pack.folder.empty() || m_pack->zip) {
             lines.prepend(tr("The pack: %1 (%2 media files)")
-                              .arg(pack.folder.empty() ? QFileInfo(text).fileName()
-                                                       : QString::fromStdString(pack.folder))
+                              .arg(QString::fromStdString(pack.name))
                               .arg(pack.mediaFiles));
         }
         if (!m_pack->captureFrom.empty()) {
+            std::string sibling = m_pack->captureFrom;
+            if (!sibling.empty() && sibling.back() == '/') {
+                sibling.pop_back();
+            }
             lines << tr("Its DMD images (PuPCapture) come from %1.")
-                         .arg(QString::fromStdString(m_pack->captureFrom));
+                         .arg(QFileInfo(QString::fromStdString(sibling)).fileName());
         }
         for (const runtime::PupPackOption& candidate : m_pack->options) {
             m_option->addItem(tr("%1 (%2)").arg(QString::fromStdString(candidate.name),
@@ -559,10 +569,12 @@ void PupConvertDialog::readSource()
         m_name->setText(QString::fromStdString(m_pack->suggestedName));
     }
     m_found->setText(lines.join(QLatin1Char('\n')));
+    m_found->updateGeometry();
     m_found->setVisible(!lines.isEmpty());
     m_readme->setVisible(usable && !m_pack->readme.empty());
-    m_option->setVisible(usable && !m_pack->options.empty());
-    m_optionLabel->setVisible(m_option->isVisible());
+    const bool options = usable && !m_pack->options.empty();
+    m_option->setVisible(options);
+    m_optionLabel->setVisible(options);
 }
 
 void PupConvertDialog::showReadme()

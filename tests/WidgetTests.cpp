@@ -2347,12 +2347,18 @@ void testPupConvertDialogDownload()
 
     app::PupConvertDialog dialog;
     dialog.setSource(QString::fromStdString(io::utf8FromPath(zipFile)));
-    expect(dialog.sourceText().contains(QLatin1String("GB/rom_1b2s/")) &&
+    expect(dialog.sourceText().contains(QLatin1String("rom_1b2s")) &&
                dialog.sourceText().contains(QLatin1String("PuPCapture")) &&
                dialog.sourceText().contains(QLatin1String("del bg\\b.mp4")),
            "the media pack is found, PuPCapture comes from its sibling, a line the import does "
            "not apply is shown");
     expect(dialog.packName() == QLatin1String("rom_1"), "the name without b2s");
+    dialog.show();
+    settle();
+    dialog.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-pup-import.png").string()));
+    expect(dialog.sourceText().contains(QLatin1String("The pack: rom_1b2s")),
+           "the pack is named by its folder");
     expect(dialog.optionNames().size() == 2 &&
                dialog.optionNames()[0].contains(QLatin1String("Backglass, Topper")) &&
                dialog.optionNames()[1].contains(QLatin1String("No Topper (Backglass)")),
