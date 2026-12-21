@@ -3761,6 +3761,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Verkabelungs&amp;plan …</translation>
     </message>
     <message>
+        <source>Convert &amp;PUP Pack for a Machine...</source>
+        <translation>&amp;PUP-Pack für eine Maschine umwandeln...</translation>
+    </message>
+    <message>
         <source>Write A&amp;gent Files (AGENTS.md, Skills)...</source>
         <translation>A&amp;gent-Dateien schreiben (AGENTS.md, Skills)...</translation>
     </message>
@@ -5355,6 +5359,141 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::PupConvertDialog</name>
+    <message>
+        <source>Score view (FullDMD)</source>
+        <translation>Score-Ansicht (FullDMD)</translation>
+    </message>
+    <message>
+        <source>Topper</source>
+        <translation>Topper</translation>
+    </message>
+    <message>
+        <source>Backglass</source>
+        <translation>Backglass</translation>
+    </message>
+    <message>
+        <source>Convert PUP Pack for a Machine</source>
+        <translation>PUP-Pack für eine Maschine umwandeln</translation>
+    </message>
+    <message>
+        <source>Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: HEVC, at exactly the size it is shown at. Choose which of PUP&apos;s windows the machine shows: what it does not show is left out and not converted.</source>
+        <translation>Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>PUP pack</source>
+        <translation>PUP-Pack</translation>
+    </message>
+    <message>
+        <source>Choose the PUP Pack</source>
+        <translation>PUP-Pack auswählen</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s folder, the one with screens.pup, playlists.pup and triggers.pup (pupvideos/&lt;name&gt;).</source>
+        <translation>Der Ordner des Packs, der mit screens.pup, playlists.pup und triggers.pup (pupvideos/&lt;name&gt;).</translation>
+    </message>
+    <message>
+        <source>Converted pack</source>
+        <translation>Umgewandeltes Pack</translation>
+    </message>
+    <message>
+        <source>Choose Where the Converted Pack Goes</source>
+        <translation>Ziel für das umgewandelte Pack auswählen</translation>
+    </message>
+    <message>
+        <source>A folder of its own for the converted pack, named like the pack, for pupvideos/&lt;name&gt; on the machine. Converting into it again converts only what changed.</source>
+        <translation>Ein eigener Ordner für das umgewandelte Pack, benannt wie das Pack, für pupvideos/&lt;name&gt; auf der Maschine. Erneutes Umwandeln in ihn wandelt nur um, was sich geändert hat.</translation>
+    </message>
+    <message>
+        <source>Windows of the machine</source>
+        <translation>Fenster der Maschine</translation>
+    </message>
+    <message>
+        <source>Other size</source>
+        <translation>Andere Größe</translation>
+    </message>
+    <message>
+        <source>Width of the monitor in pixels</source>
+        <translation>Breite des Monitors in Pixeln</translation>
+    </message>
+    <message>
+        <source>Height of the monitor in pixels</source>
+        <translation>Höhe des Monitors in Pixeln</translation>
+    </message>
+    <message>
+        <source>PUP&apos;s screen 2 (or 6), with every screen placed in it</source>
+        <translation>Screen 2 (oder 6) von PUP, mit allen Screens, die darin liegen</translation>
+    </message>
+    <message>
+        <source>PUP&apos;s screen 5 (or 1), the FullDMD, with every screen placed in it</source>
+        <translation>Screen 5 (oder 1) von PUP, das FullDMD, mit allen Screens, die darin liegen</translation>
+    </message>
+    <message>
+        <source>PUP&apos;s screen 0, with every screen placed in it</source>
+        <translation>Screen 0 von PUP, mit allen Screens, die darin liegen</translation>
+    </message>
+    <message>
+        <source>Convert</source>
+        <translation>Umwandeln</translation>
+    </message>
+    <message>
+        <source>Choose the PUP pack&apos;s folder.</source>
+        <translation>Wähle den Ordner des PUP-Packs.</translation>
+    </message>
+    <message>
+        <source>This folder has no screens.pup: it is no PUP pack.</source>
+        <translation>Dieser Ordner hat kein screens.pup: Er ist kein PUP-Pack.</translation>
+    </message>
+    <message>
+        <source>Screen %1 in the %2: %3 x %4</source>
+        <translation>Screen %1 – %2: %3 x %4</translation>
+    </message>
+    <message>
+        <source>The pack shows nothing in the windows chosen.</source>
+        <translation>Das Pack zeigt in den gewählten Fenstern nichts.</translation>
+    </message>
+    <message>
+        <source>Switched off: screen %1</source>
+        <translation>Abgeschaltet: Screen %1</translation>
+    </message>
+    <message>
+        <source>%1 videos to convert, %2 files copied, %3 left out</source>
+        <translation>%1 Videos umzuwandeln, %2 Dateien kopiert, %3 weggelassen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Set where ffmpeg is in Settings -&gt; Run -&gt; ffmpeg. It needs libx265 (Homebrew&apos;s and most Linux distributions&apos; ffmpeg have it).</source>
+        <translation>Gib in Einstellungen -&gt; Ausführen -&gt; ffmpeg an, wo ffmpeg liegt. Es braucht libx265 (das ffmpeg von Homebrew und der meisten Linux-Distributionen hat es).</translation>
+    </message>
+    <message>
+        <source>Cancelled. Converting into the same folder again goes on where it stopped.</source>
+        <translation>Abgebrochen. Erneutes Umwandeln in denselben Ordner macht dort weiter, wo es aufgehört hat.</translation>
+    </message>
+    <message>
+        <source>%1 converted, %2 copied, %3 unchanged, %4 left out</source>
+        <translation>%1 umgewandelt, %2 kopiert, %3 unverändert, %4 weggelassen</translation>
+    </message>
+    <message>
+        <source>Kept with its transparency, decoded in software on the Pi: %1</source>
+        <translation>Mit Transparenz behalten, auf dem Pi in Software dekodiert: %1</translation>
+    </message>
+    <message>
+        <source>Failed: %1: %2</source>
+        <translation>Fehlgeschlagen: %1: %2</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::PupPackEditor</name>
     <message>
         <source>PUP Pack %1</source>
@@ -5967,6 +6106,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>lua-language-server, for the rules editor: warnings, what a name is, and going to where it is defined. Empty: the one on the PATH or from Homebrew. Without it the editor has its own checks only.</source>
         <translation>lua-language-server für den Regel-Editor: Warnungen, was ein Name ist, und der Sprung dorthin, wo er definiert ist. Leer: der im PATH oder von Homebrew. Ohne ihn hat der Editor nur seine eigenen Prüfungen.</translation>
+    </message>
+    <message>
+        <source>ffmpeg</source>
+        <translation>ffmpeg</translation>
+    </message>
+    <message>
+        <source>ffmpeg with libx265, for File -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
+        <translation>ffmpeg mit libx265, für Datei -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
     </message>
     <message>
         <source>The folder on the USB stick ppuc-menu lists the games of: on zedmdos the stick is /userdata, and ppuc-menu runs with --games-dir /userdata/ppuc.</source>

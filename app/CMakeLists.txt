@@ -42,9 +42,11 @@ add_library(ppuc_config_widgets STATIC
     PlayfieldPage.h
     Run.cpp
     Run.h
+    PupConvertDialog.cpp
     SettingsDialog.cpp
     SimulatorSession.cpp
     SimulatorSession.h
+    PupConvertDialog.h
     SettingsDialog.h
     SlideEditor.cpp
     SlideEditor.h

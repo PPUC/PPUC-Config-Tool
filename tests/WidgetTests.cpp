@@ -86,6 +86,7 @@
 #include "model/BoardHardware.h"
 #include "VpxTableImport.h"
 #include "Run.h"
+#include "PupConvertDialog.h"
 #include "SettingsDialog.h"
 #include "SlideEditor.h"
 #include "Translations.h"
@@ -2244,6 +2245,55 @@ void testWheelGuard()
         wheel(spin);
         expect(spin->value() != 50, "with the focus, the wheel changes the field");
     }
+}
+
+// File -> Convert PUP Pack for a Machine: the plan follows the windows chosen, and a folder
+// converted before brings its windows back.
+void testPupConvertDialog()
+{
+    test::TemporaryFolder folder;
+    const std::filesystem::path pack = folder.path() / "pack";
+    std::filesystem::create_directories(pack / "bg");
+    std::filesystem::create_directories(pack / "top");
+    std::filesystem::create_directories(folder.path() / "before");
+    expect(io::writeTextFile(pack / "screens.pup",
+                             "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,"
+                             "CustomPos\n0,Topper,top,,0,Show,100,\n2,Backglass,bg,,0,Show,"
+                             "100,\n") &&
+               io::writeTextFile(pack / "playlists.pup",
+                                 "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n"
+                                 "0,top,,0,0,100,1\n2,bg,,0,0,100,1\n") &&
+               io::writeTextFile(pack / "bg" / "a.mp4", "video") &&
+               io::writeTextFile(pack / "top" / "t.mp4", "video"),
+           "a pack with a backglass and a topper");
+
+    app::PupConvertDialog dialog;
+    expect(dialog.planText().contains(QLatin1String("Choose the PUP pack")),
+           "without a pack it asks for one");
+    dialog.setSource(QString::fromStdString(io::utf8FromPath(pack)));
+    expect(dialog.planText().contains(QLatin1String("Screen 2 in the Backglass: 1920 x 1080")) &&
+               dialog.planText().contains(QLatin1String("Switched off: screen 0")) &&
+               dialog.planText().contains(QLatin1String("1 videos to convert")),
+           "the backglass alone at 1920 x 1080, the topper switched off");
+
+    runtime::PupLayout layout = dialog.pupLayout();
+    layout.topper = {true, 1920, 480};
+    dialog.setPupLayout(layout);
+    expect(dialog.planText().contains(QLatin1String("Screen 0 in the Topper: 1920 x 480")) &&
+               dialog.planText().contains(QLatin1String("2 videos to convert")),
+           "with the topper both are converted");
+
+    const std::filesystem::path before = folder.path() / "before";
+    runtime::PupLayout converted;
+    converted.backglass = {true, 1280, 1024};
+    expect(io::writeTextFile(before / runtime::kPupScreensIni,
+                             runtime::writePupScreensIni(converted)),
+           "a pack converted before");
+    dialog.setTarget(QString::fromStdString(io::utf8FromPath(before)));
+    expect(!dialog.pupLayout().topper.shown && dialog.pupLayout().backglass.width == 1280 &&
+               dialog.pupLayout().backglass.height == 1024,
+           "its windows come back with the folder");
+    expect(!dialog.converting(), "nothing is converted before Convert");
 }
 
 void testSources()
@@ -6098,6 +6148,7 @@ int main(int argc, char** argv)
     testBoardDeviceGroups();
     testWheelGuard();
     testSources();
+    testPupConvertDialog();
     testHandbooks();
     testKitAddons();
     testProjectFolderInTheWindow();

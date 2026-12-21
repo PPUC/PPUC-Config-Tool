@@ -149,6 +149,38 @@ Three tabs, one per file of the pack:
 
 `Search` above the triggers shows only the rows with the text.
 
+### Converting a PUP pack for a machine
+
+A Raspberry Pi 4 decodes H.264 and HEVC videos in hardware, a Pi 5 only HEVC. `File > Convert
+PUP Pack for a Machine...` converts any PUP pack, a downloaded one for a ROM machine as well as a
+game's own, so that both play every video in hardware.
+
+- **PUP pack:** the pack's folder, the one with `screens.pup`.
+- **Converted pack:** a folder of its own, named like the pack; on the machine it goes to
+  `pupvideos/<name>`.
+- **Windows of the machine:** which of PUP's windows the machine shows, and the size of its
+  monitor. `Backglass` is PUP's screen 2 (or 6), `Score view (FullDMD)` screen 5 (or 1),
+  `Topper` screen 0, each with every screen placed in it.
+
+Below the windows the dialog shows what that means for the pack before anything happens: each
+screen shown with its size in pixels, the screens switched off, and how many videos are
+converted.
+
+- **Each video** is converted to HEVC at exactly the size it is shown at; a video placed in half
+  of the backglass gets half of its pixels.
+- **What the machine does not show** is left out and not converted: a topper's videos when there
+  is no topper. Its screens are switched `Off` in the converted `screens.pup`.
+- **Videos with transparency** are copied as they are and listed: HEVC has none here, so the Pi
+  decodes them in software.
+- **Again into the same folder** converts only what changed, and removes what a window switched
+  off no longer needs. The folder remembers its windows (`ppuc-screens.ini`): choosing it again
+  brings them back.
+
+The conversion needs `ffmpeg` with libx265 (Homebrew's has it): `Settings > Run > ffmpeg`, else
+the one on the PATH. Converting takes a while; `Cancel` stops after the current video, and
+converting again goes on there. On the command line: `ppuc-config pup-convert <pack> <converted
+folder> --backglass 1920x1080 --topper off`.
+
 ### AltSound pack
 
 One table, `altsound.csv`: a row per sound command (`ID`, hex) and the sample it plays. Several

@@ -171,6 +171,14 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   pack's other files are kept byte for byte. A dialog from the Media page: one undo step per
   editing. G-Sound (`g-sound.csv`) and legacy AltSound packs, PUP's PlaySSF/CustomFunc
   parameters, labels and DMD capture are not edited (no PPUC game uses them).
+- PUP packs converted for a machine (`runtime/PupConvert`, `app/PupConvertDialog`,
+  `ppuc-config pup-convert`, 2026-12-21): for dmd-zedmdos on a Raspberry Pi 4 or 5, which both
+  decode only HEVC in hardware (the Pi 5 has no H.264 decoder). Every video a shown screen plays
+  is encoded at the pixel size it is shown at (HEVC Main 4:2:0, BT.709, at most 30 fps, a
+  keyframe a second, AAC at 48 kHz); screens the machine does not show are switched off and
+  their files left out. Screens are placed as VPX's PUP plugin places them. Runs an external
+  ffmpeg with libx265 (`io/Process`, no shell); the packages do not bring one yet. Not yet part
+  of a project's machine export: a project does not know its machine's monitors.
 - Kit add-ons (`project/KitAddons`, 2026-12-13): Lua on ppuc's game kit that a game carries in
   `addons/<name>/` with its `addon.yaml` (ppuc ships the kit alone; add-ons come from PPUC's
   `lua/addons/` or from others). Kept once as project media (`project/media/addons/<name>/`),

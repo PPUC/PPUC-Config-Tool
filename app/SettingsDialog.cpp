@@ -107,6 +107,10 @@ SettingsDialog::SettingsDialog(Theme theme, const QString& language, QWidget* pa
                "to where it is defined. Empty: the one on the PATH or from Homebrew. Without it "
                "the editor has its own checks only."),
             false);
+    pathRow(m_ffmpeg, tr("ffmpeg"),
+            tr("ffmpeg with libx265, for File -> Convert PUP Pack for a Machine. Empty: the one "
+               "on the PATH or from Homebrew."),
+            false);
     m_stickFolder = new QLineEdit(run);
     m_stickFolder->setToolTip(tr("The folder on the USB stick ppuc-menu lists the games of: on "
                                  "zedmdos the stick is /userdata, and ppuc-menu runs with "
@@ -143,12 +147,15 @@ void SettingsDialog::setRunSettings(const RunSettings& run)
     m_vpx->setText(run.vpx);
     m_vpxPrefs->setText(run.vpxPrefs);
     m_luaServer->setText(run.luaLanguageServer);
+    m_ffmpeg->setText(run.ffmpeg);
     m_stickFolder->setText(run.stickGamesFolder);
     // What would be used when left empty.
     m_ppuc->setPlaceholderText(findPpucPinmame(RunSettings{}));
     m_vpx->setPlaceholderText(findVpx(RunSettings{}));
     const QString server = LuaLanguageServer::find(QString());
     m_luaServer->setPlaceholderText(server.isEmpty() ? tr("not installed") : server);
+    const QString ffmpeg = findFfmpeg(RunSettings{});
+    m_ffmpeg->setPlaceholderText(ffmpeg.isEmpty() ? tr("not installed") : ffmpeg);
 }
 
 RunSettings SettingsDialog::runSettings() const
@@ -158,6 +165,7 @@ RunSettings SettingsDialog::runSettings() const
     run.vpx = m_vpx->text().trimmed();
     run.vpxPrefs = m_vpxPrefs->text().trimmed();
     run.luaLanguageServer = m_luaServer->text().trimmed();
+    run.ffmpeg = m_ffmpeg->text().trimmed();
     run.stickGamesFolder = m_stickFolder->text().trimmed();
     return run;
 }

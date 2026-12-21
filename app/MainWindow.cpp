@@ -63,6 +63,7 @@
 #include "edit/VariantImport.h"
 #include "HandbookWindow.h"
 #include "Run.h"
+#include "PupConvertDialog.h"
 #include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
@@ -445,6 +446,7 @@ void MainWindow::createMenus()
         file->addAction(tr("Export To USB &Stick..."), this, &MainWindow::exportToStick);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addAction(tr("Wiring &Diagram..."), this, &MainWindow::showWiringDiagram);
+    file->addAction(tr("Convert &PUP Pack for a Machine..."), this, &MainWindow::convertPupPack);
     m_writeAgents = file->addAction(tr("Write A&gent Files (AGENTS.md, Skills)..."), this,
                                     [this] { writeAgentFiles(); });
     m_writeAgents->setToolTip(tr("Writes AGENTS.md and the skills for coding agents into the "
@@ -1335,6 +1337,12 @@ void MainWindow::goBackOrForward(bool back)
         m_navigating = false;
     }
     updateActions();
+}
+
+void MainWindow::convertPupPack()
+{
+    PupConvertDialog dialog(this);
+    dialog.exec();
 }
 
 void MainWindow::editSettings()

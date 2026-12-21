@@ -38,6 +38,7 @@ private:
     QLineEdit* m_vpx = nullptr;
     QLineEdit* m_vpxPrefs = nullptr;
     QLineEdit* m_luaServer = nullptr;
+    QLineEdit* m_ffmpeg = nullptr;
     QLineEdit* m_stickFolder = nullptr;
     RunSettings m_run;
 };

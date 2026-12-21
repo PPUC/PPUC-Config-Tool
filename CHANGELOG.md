@@ -11,6 +11,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   that are off are switched off in `screens.pup`, their videos left out; videos with alpha are
   copied and listed. A second run converts only what changed. Needs an `ffmpeg` with libx265
   (`--ffmpeg PATH`, else from `PATH`); `--dry-run` shows the plan.
+  In the window: `File > Convert PUP Pack for a Machine...`, with the windows and monitor sizes
+  to choose, the plan shown before converting, progress and `Cancel`; `Settings > Run > ffmpeg`.
 
 - The tree groups a board's devices like a string's LEDs: under folded headings `Switches`,
   `Switch Matrices`, `Outputs` (of every type), `LED Strings` and `Lamp Matrices`, each only where

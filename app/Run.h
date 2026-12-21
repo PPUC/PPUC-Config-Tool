@@ -30,6 +30,8 @@ struct RunSettings {
     QString lastStick;
     // lua-language-server, for the rules editor (LuaLanguageServer.h); empty: found by itself.
     QString luaLanguageServer;
+    // ffmpeg with libx265, for converting PUP packs (PupConvertDialog.h); empty: found by itself.
+    QString ffmpeg;
 };
 
 [[nodiscard]] RunSettings loadRunSettings();
@@ -47,6 +49,9 @@ void saveRunSettings(const RunSettings& settings);
 // ppuc-video-play, ppuc's player of a game's video modes on the desktop: beside
 // ppuc-pinmame, or on the PATH. Empty when there is none.
 [[nodiscard]] QString findVideoPlay(const RunSettings& settings);
+// ffmpeg: the one chosen, else one on the PATH, else Homebrew's (an app started from the Finder
+// has no Homebrew in its PATH). Empty when there is none.
+[[nodiscard]] QString findFfmpeg(const RunSettings& settings);
 inline constexpr const char* kScoreboardPreviewKey = "run/scoreboardPreview";
 // io-boards' board simulator, ppuc-io-sim, for the Virtual Machine: the one chosen (QSettings
 // run/boardSimulator), else beside ppuc-pinmame or in its sim/ folder (ppuc's build.sh puts it

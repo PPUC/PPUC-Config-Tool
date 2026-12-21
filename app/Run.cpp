@@ -27,6 +27,7 @@ const QString kVpxPrefsKey = QStringLiteral("run/vpxPrefs");
 const QString kStickFolderKey = QStringLiteral("run/stickGamesFolder");
 const QString kLastStickKey = QStringLiteral("run/lastStick");
 const QString kLuaLanguageServerKey = QStringLiteral("lua/languageServer");
+const QString kFfmpegKey = QStringLiteral("media/ffmpeg");
 
 QString firstExisting(const QStringList& candidates)
 {
@@ -51,6 +52,7 @@ RunSettings loadRunSettings()
     run.stickGamesFolder = settings.value(kStickFolderKey, QStringLiteral("ppuc")).toString();
     run.lastStick = settings.value(kLastStickKey).toString();
     run.luaLanguageServer = settings.value(kLuaLanguageServerKey).toString();
+    run.ffmpeg = settings.value(kFfmpegKey).toString();
     return run;
 }
 
@@ -63,6 +65,7 @@ void saveRunSettings(const RunSettings& run)
     settings.setValue(kStickFolderKey, run.stickGamesFolder);
     settings.setValue(kLastStickKey, run.lastStick);
     settings.setValue(kLuaLanguageServerKey, run.luaLanguageServer);
+    settings.setValue(kFfmpegKey, run.ffmpeg);
 }
 
 QString appExecutable(const QString& given)
@@ -220,6 +223,19 @@ QString findVideoPlay(const RunSettings& settings)
         }
     }
     return QStandardPaths::findExecutable(name);
+}
+
+QString findFfmpeg(const RunSettings& settings)
+{
+    if (!settings.ffmpeg.isEmpty()) {
+        return settings.ffmpeg;
+    }
+    const QString onPath = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    if (!onPath.isEmpty()) {
+        return onPath;
+    }
+    return firstExisting({QStringLiteral("/opt/homebrew/bin/ffmpeg"),
+                          QStringLiteral("/usr/local/bin/ffmpeg")});
 }
 
 QString findVpx(const RunSettings& settings)

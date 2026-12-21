@@ -1,0 +1,423 @@
+#include "PupConvertDialog.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QThread>
+#include <QVBoxLayout>
+
+#include <initializer_list>
+
+#include "Run.h"
+#include "Translations.h"
+#include "io/Utf8Path.h"
+
+namespace ppucconfig::app {
+
+namespace {
+
+struct Preset {
+    int width;
+    int height;
+};
+
+// Monitors backboxes have: 16:9 for a backglass or a FullDMD, 4:3 and 5:4 for older
+// backglasses, the wide strips toppers and DMD screens are.
+const Preset kPresets[] = {{1920, 1080}, {1280, 720},  {1366, 768}, {1280, 1024},
+                           {1024, 768},  {1920, 540},  {1920, 480}, {1280, 390}};
+
+std::filesystem::path pathOf(const QString& text)
+{
+    return io::pathFromUtf8(text.trimmed().toStdString());
+}
+
+QString windowLabel(runtime::PupWindow window)
+{
+    switch (window) {
+    case runtime::PupWindow::ScoreView:
+        return PupConvertDialog::tr("Score view (FullDMD)");
+    case runtime::PupWindow::Topper:
+        return PupConvertDialog::tr("Topper");
+    case runtime::PupWindow::Backglass:
+        break;
+    }
+    return PupConvertDialog::tr("Backglass");
+}
+
+} // namespace
+
+PupConvertDialog::PupConvertDialog(QWidget* parent)
+    : QDialog(parent)
+{
+    setWindowTitle(tr("Convert PUP Pack for a Machine"));
+    setObjectName(QStringLiteral("pupConvertDialog"));
+
+    auto* intro = new QLabel(
+        tr("Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: "
+           "HEVC, at exactly the size it is shown at. Choose which of PUP's windows the machine "
+           "shows: what it does not show is left out and not converted."),
+        this);
+    intro->setWordWrap(true);
+
+    auto* folders = new QFormLayout;
+    auto folderRow = [this, folders](QLineEdit*& edit, const QString& label,
+                                     const QString& title, const QString& help) {
+        edit = new QLineEdit(this);
+        edit->setToolTip(help);
+        auto* browse = new QPushButton(tr("Choose..."), this);
+        connect(browse, &QPushButton::clicked, this, [this, edit, title] {
+            const QString folder = QFileDialog::getExistingDirectory(this, title, edit->text());
+            if (!folder.isEmpty()) {
+                edit->setText(folder);
+            }
+        });
+        auto* line = new QHBoxLayout;
+        line->addWidget(edit, 1);
+        line->addWidget(browse);
+        folders->addRow(label, line);
+    };
+    folderRow(m_source, tr("PUP pack"), tr("Choose the PUP Pack"),
+              tr("The pack's folder, the one with screens.pup, playlists.pup and triggers.pup "
+                 "(pupvideos/<name>)."));
+    folderRow(m_target, tr("Converted pack"), tr("Choose Where the Converted Pack Goes"),
+              tr("A folder of its own for the converted pack, named like the pack, for "
+                 "pupvideos/<name> on the machine. Converting into it again converts only what "
+                 "changed."));
+
+    auto* windows = new QGroupBox(tr("Windows of the machine"), this);
+    auto* grid = new QGridLayout(windows);
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const int index = static_cast<int>(window);
+        WindowRow& line = m_rows[index];
+        line.shown = new QCheckBox(windowLabel(window), windows);
+        line.preset = new QComboBox(windows);
+        for (const Preset& preset : kPresets) {
+            line.preset->addItem(QStringLiteral("%1 x %2").arg(preset.width).arg(preset.height),
+                                 QSize(preset.width, preset.height));
+        }
+        line.preset->addItem(tr("Other size"), QSize());
+        line.width = new QSpinBox(windows);
+        line.height = new QSpinBox(windows);
+        for (QSpinBox* box : {line.width, line.height}) {
+            box->setRange(16, 4096);
+            box->setSingleStep(2);
+        }
+        line.width->setValue(1920);
+        line.height->setValue(1080);
+        line.width->setToolTip(tr("Width of the monitor in pixels"));
+        line.height->setToolTip(tr("Height of the monitor in pixels"));
+        grid->addWidget(line.shown, index, 0);
+        grid->addWidget(line.preset, index, 1);
+        grid->addWidget(line.width, index, 2);
+        grid->addWidget(new QLabel(QStringLiteral("x"), windows), index, 3);
+        grid->addWidget(line.height, index, 4);
+
+        connect(line.preset, &QComboBox::activated, this, [&line] {
+            const QSize size = line.preset->currentData().toSize();
+            if (size.isValid()) {
+                line.width->setValue(size.width());
+                line.height->setValue(size.height());
+            }
+        });
+        auto sizeChanged = [this, &line] {
+            const int found = line.preset->findData(QSize(line.width->value(),
+                                                          line.height->value()));
+            line.preset->setCurrentIndex(found >= 0 ? found : line.preset->count() - 1);
+            updatePlan();
+        };
+        connect(line.width, &QSpinBox::valueChanged, this, sizeChanged);
+        connect(line.height, &QSpinBox::valueChanged, this, sizeChanged);
+        connect(line.shown, &QCheckBox::toggled, this, [this, &line](bool on) {
+            line.preset->setEnabled(on);
+            line.width->setEnabled(on);
+            line.height->setEnabled(on);
+            updatePlan();
+        });
+        line.shown->setChecked(window == runtime::PupWindow::Backglass);
+        line.shown->toggled(line.shown->isChecked());
+    }
+    m_rows[static_cast<int>(runtime::PupWindow::Backglass)].shown->setToolTip(
+        tr("PUP's screen 2 (or 6), with every screen placed in it"));
+    m_rows[static_cast<int>(runtime::PupWindow::ScoreView)].shown->setToolTip(
+        tr("PUP's screen 5 (or 1), the FullDMD, with every screen placed in it"));
+    m_rows[static_cast<int>(runtime::PupWindow::Topper)].shown->setToolTip(
+        tr("PUP's screen 0, with every screen placed in it"));
+
+    m_plan = new QLabel(this);
+    m_plan->setWordWrap(true);
+    m_plan->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_progress = new QProgressBar(this);
+    m_progress->setVisible(false);
+    m_log = new QPlainTextEdit(this);
+    m_log->setReadOnly(true);
+    m_log->setVisible(false);
+
+    auto* buttons = new QDialogButtonBox(this);
+    m_convert = buttons->addButton(tr("Convert"), QDialogButtonBox::AcceptRole);
+    m_close = buttons->addButton(QDialogButtonBox::Close);
+    connect(m_convert, &QPushButton::clicked, this, &PupConvertDialog::convert);
+    connect(m_close, &QPushButton::clicked, this, &PupConvertDialog::reject);
+
+    connect(m_source, &QLineEdit::textChanged, this, [this] { updatePlan(); });
+    connect(m_target, &QLineEdit::textChanged, this, [this](const QString& folder) {
+        // A pack converted before says how: its windows again.
+        QFile ini(QDir(folder.trimmed()).filePath(QString::fromUtf8(runtime::kPupScreensIni)));
+        if (ini.open(QIODevice::ReadOnly)) {
+            if (const std::optional<runtime::PupLayout> layout =
+                    runtime::parsePupScreensIni(ini.readAll().toStdString())) {
+                setPupLayout(*layout);
+            }
+        }
+        updatePlan();
+    });
+
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(intro);
+    layout->addLayout(folders);
+    layout->addWidget(windows);
+    layout->addWidget(m_plan);
+    layout->addWidget(m_progress);
+    layout->addWidget(m_log, 1);
+    layout->addWidget(buttons);
+    resize(640, sizeHint().height());
+    updatePlan();
+}
+
+PupConvertDialog::~PupConvertDialog()
+{
+    if (m_thread) {
+        m_cancel = true;
+        m_thread->wait();
+    }
+}
+
+PupConvertDialog::WindowRow& PupConvertDialog::row(runtime::PupWindow window)
+{
+    return m_rows[static_cast<int>(window)];
+}
+
+void PupConvertDialog::setSource(const QString& folder)
+{
+    m_source->setText(folder);
+}
+
+void PupConvertDialog::setTarget(const QString& folder)
+{
+    m_target->setText(folder);
+}
+
+void PupConvertDialog::setPupLayout(const runtime::PupLayout& layout)
+{
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const runtime::PupMonitor& monitor = layout.monitor(window);
+        WindowRow& line = row(window);
+        if (monitor.width > 0 && monitor.height > 0) {
+            line.width->setValue(monitor.width);
+            line.height->setValue(monitor.height);
+        }
+        line.shown->setChecked(monitor.shown);
+    }
+}
+
+runtime::PupLayout PupConvertDialog::pupLayout() const
+{
+    runtime::PupLayout layout;
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const WindowRow& line = m_rows[static_cast<int>(window)];
+        runtime::PupMonitor& monitor = layout.monitor(window);
+        monitor.shown = line.shown->isChecked();
+        monitor.width = line.width->value();
+        monitor.height = line.height->value();
+    }
+    return layout;
+}
+
+QString PupConvertDialog::planText() const
+{
+    return m_plan->text();
+}
+
+void PupConvertDialog::updatePlan()
+{
+    if (!m_plan) {
+        return;
+    }
+    const std::filesystem::path source = pathOf(m_source->text());
+    std::error_code error;
+    if (m_source->text().trimmed().isEmpty() ||
+        !std::filesystem::is_directory(source, error)) {
+        m_plan->setText(tr("Choose the PUP pack's folder."));
+        m_convert->setEnabled(false);
+        return;
+    }
+    const runtime::PupPack pack = runtime::readPupPackFolder(source);
+    if (!pack.screens.original) {
+        m_plan->setText(tr("This folder has no screens.pup: it is no PUP pack."));
+        m_convert->setEnabled(false);
+        return;
+    }
+    const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, pupLayout());
+    int convert = 0;
+    int copy = 0;
+    int leaveOut = 0;
+    for (const runtime::PupFilePlan& item : plan.files) {
+        switch (item.action) {
+        case runtime::PupFileAction::Convert:
+            ++convert;
+            break;
+        case runtime::PupFileAction::Copy:
+            ++copy;
+            break;
+        case runtime::PupFileAction::LeaveOut:
+            ++leaveOut;
+            break;
+        }
+    }
+    QStringList lines;
+    for (const runtime::PupScreenPlacement& placement : plan.placements) {
+        lines << tr("Screen %1 in the %2: %3 x %4")
+                     .arg(QString::fromStdString(placement.screen),
+                          windowLabel(placement.window))
+                     .arg(placement.width)
+                     .arg(placement.height);
+    }
+    if (plan.placements.empty()) {
+        lines << tr("The pack shows nothing in the windows chosen.");
+    }
+    if (!plan.screensOff.empty()) {
+        QStringList off;
+        for (const std::string& screen : plan.screensOff) {
+            off << QString::fromStdString(screen);
+        }
+        lines << tr("Switched off: screen %1").arg(off.join(QStringLiteral(", ")));
+    }
+    lines << tr("%1 videos to convert, %2 files copied, %3 left out")
+                 .arg(convert)
+                 .arg(copy)
+                 .arg(leaveOut);
+    m_plan->setText(lines.join(QLatin1Char('\n')));
+    m_convert->setEnabled(!m_target->text().trimmed().isEmpty() && !plan.placements.empty() &&
+                          !m_thread);
+}
+
+void PupConvertDialog::setBusy(bool busy)
+{
+    m_convert->setEnabled(!busy);
+    m_close->setText(busy ? tr("Cancel") : tr("Close"));
+    for (QWidget* widget : std::initializer_list<QWidget*>{m_source, m_target}) {
+        widget->setEnabled(!busy);
+    }
+    for (WindowRow& line : m_rows) {
+        line.shown->setEnabled(!busy);
+    }
+    m_progress->setVisible(true);
+}
+
+void PupConvertDialog::convert()
+{
+    if (m_thread) {
+        return;
+    }
+    text::Message error;
+    const QString ffmpeg = findFfmpeg(loadRunSettings());
+    runtime::PupMediaTools tools =
+        runtime::ffmpegPupTools(pathOf(ffmpeg), {}, &error);
+    m_log->setVisible(true);
+    if (!tools.encode) {
+        m_log->setPlainText(translated(error) + QLatin1Char('\n') +
+                            tr("Set where ffmpeg is in Settings -> Run -> ffmpeg. It needs "
+                               "libx265 (Homebrew's and most Linux distributions' ffmpeg have "
+                               "it)."));
+        return;
+    }
+    m_log->clear();
+    m_cancel = false;
+    m_report = std::make_shared<runtime::PupConvertReport>();
+    const std::filesystem::path source = pathOf(m_source->text());
+    const std::filesystem::path target = pathOf(m_target->text());
+    const runtime::PupLayout layout = pupLayout();
+    std::shared_ptr<runtime::PupConvertReport> report = m_report;
+    m_thread = QThread::create([this, source, target, layout, tools, report] {
+        *report = runtime::convertPupPack(
+            source, target, layout, tools,
+            [this](const runtime::PupConvertProgress& progress) {
+                const QString file = QString::fromStdString(progress.file);
+                const int done = static_cast<int>(progress.done);
+                const int total = static_cast<int>(progress.total);
+                QMetaObject::invokeMethod(
+                    this,
+                    [this, file, done, total] {
+                        m_progress->setRange(0, std::max(1, total));
+                        m_progress->setValue(done);
+                        m_progress->setFormat(file.isEmpty() ? QStringLiteral("%p%")
+                                                             : file + QStringLiteral(" (%p%)"));
+                    },
+                    Qt::QueuedConnection);
+            },
+            &m_cancel);
+    });
+    connect(m_thread, &QThread::finished, this, &PupConvertDialog::conversionFinished);
+    setBusy(true);
+    m_thread->start();
+}
+
+void PupConvertDialog::conversionFinished()
+{
+    m_thread->deleteLater();
+    m_thread = nullptr;
+    const runtime::PupConvertReport& report = *m_report;
+    QStringList lines;
+    for (const text::Message& note : report.notes) {
+        lines << translated(note);
+    }
+    if (report.cancelled) {
+        lines << tr("Cancelled. Converting into the same folder again goes on where it stopped.");
+    }
+    lines << tr("%1 converted, %2 copied, %3 unchanged, %4 left out")
+                 .arg(report.converted)
+                 .arg(report.copied)
+                 .arg(report.unchanged)
+                 .arg(report.leftOut.size());
+    for (const std::string& file : report.alpha) {
+        lines << tr("Kept with its transparency, decoded in software on the Pi: %1")
+                     .arg(QString::fromStdString(file));
+    }
+    for (const auto& [file, message] : report.failed) {
+        lines << tr("Failed: %1: %2").arg(QString::fromStdString(file),
+                                          QString::fromStdString(message));
+    }
+    m_log->setPlainText(lines.join(QLatin1Char('\n')));
+    m_progress->setFormat(QStringLiteral("%p%"));
+    setBusy(false);
+    m_progress->setVisible(!report.cancelled && report.notes.empty());
+    updatePlan();
+}
+
+void PupConvertDialog::reject()
+{
+    if (m_thread) {
+        // Cancel first; the dialog closes once the file being converted is done.
+        m_cancel = true;
+        m_close->setEnabled(false);
+        connect(m_thread, &QThread::finished, this, [this] {
+            m_close->setEnabled(true);
+        });
+        return;
+    }
+    QDialog::reject();
+}
+
+} // namespace ppucconfig::app

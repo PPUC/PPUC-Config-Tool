@@ -159,6 +159,39 @@ Drei Reiter, einer je Datei des Packs:
 
 `Suchen` über den Triggern zeigt nur die Zeilen mit dem Text.
 
+### Ein PUP-Pack für eine Maschine umwandeln
+
+Ein Raspberry Pi 4 dekodiert H.264- und HEVC-Videos in Hardware, ein Pi 5 nur HEVC. `Datei >
+PUP-Pack für eine Maschine umwandeln...` wandelt jedes PUP-Pack um, ein heruntergeladenes für
+eine ROM-Maschine genauso wie das eines eigenen Spiels, sodass beide jedes Video in Hardware
+abspielen.
+
+- **PUP-Pack:** der Ordner des Packs, der mit `screens.pup`.
+- **Umgewandeltes Pack:** ein eigener Ordner, benannt wie das Pack; auf der Maschine kommt er
+  nach `pupvideos/<name>`.
+- **Fenster der Maschine:** welche der Fenster von PUP die Maschine zeigt, und die Größe ihres
+  Monitors. `Backglass` ist Screen 2 (oder 6) von PUP, `Score-Ansicht (FullDMD)` Screen 5 (oder
+  1), `Topper` Screen 0, jeweils mit allen Screens, die darin liegen.
+
+Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: jeden
+gezeigten Screen mit seiner Größe in Pixeln, die abgeschalteten Screens und wie viele Videos
+umgewandelt werden.
+
+- **Jedes Video** wird nach HEVC umgewandelt, in genau der Größe, in der es zu sehen ist; ein
+  Video, das die halbe Backglass füllt, bekommt die Hälfte ihrer Pixel.
+- **Was die Maschine nicht zeigt,** bleibt weg und wird nicht umgewandelt: die Videos eines
+  Toppers, wenn es keinen gibt. Seine Screens stehen im umgewandelten `screens.pup` auf `Off`.
+- **Videos mit Transparenz** werden unverändert kopiert und aufgelistet: HEVC hat hier keine,
+  also dekodiert der Pi sie in Software.
+- **Erneut in denselben Ordner** wandelt nur um, was sich geändert hat, und entfernt, was ein
+  abgeschaltetes Fenster nicht mehr braucht. Der Ordner merkt sich seine Fenster
+  (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück.
+
+Die Umwandlung braucht `ffmpeg` mit libx265 (das von Homebrew hat es): `Einstellungen > Ausführen
+> ffmpeg`, sonst das im PATH. Das Umwandeln dauert eine Weile; `Abbrechen` hält nach dem
+laufenden Video an, und erneutes Umwandeln macht dort weiter. Auf der Kommandozeile: `ppuc-config
+pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`.
+
 ### AltSound-Pack
 
 Eine Tabelle, `altsound.csv`: eine Zeile je Sound-Befehl (`ID`, hexadezimal) mit dem Sample, das
