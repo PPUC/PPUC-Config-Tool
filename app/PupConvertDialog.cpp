@@ -17,11 +17,14 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QProgressBar>
+#include <QScreen>
+#include <QScrollArea>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QThread>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <initializer_list>
 
 #include "Run.h"
@@ -175,6 +178,8 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     intro->setWordWrap(true);
 
     auto* form = new QFormLayout;
+    // Fields take the width there is, on macOS too (its style keeps them at their size).
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_source = new QLineEdit(this);
     m_source->setToolTip(tr("The pack's folder (with screens.pup, playlists.pup and "
                             "triggers.pup), the folder a download was unpacked into, or the "
@@ -346,6 +351,8 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
            "with PUP triggers was made for one pack: for another pack choose the pack's own "
            "images, which ppuc-dmd then matches against the DMD while Serum only colorizes."));
     auto* triggerForm = new QFormLayout;
+    // Fields take the width there is, on macOS too (its style keeps them at their size).
+    triggerForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     triggerForm->addRow(tr("DMD triggers"), m_triggers);
     connect(m_triggers, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
 
@@ -401,20 +408,36 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
         updatePlan();
     });
 
+    // The choices and the plan scroll: a pack's notes, options and screens can take more than a
+    // screen's height. The progress, the log and the buttons stay below, always reachable.
+    auto* content = new QWidget;
+    auto* contentLayout = new QVBoxLayout(content);
+    contentLayout->addWidget(intro);
+    contentLayout->addLayout(form);
+    contentLayout->addWidget(windows);
+    contentLayout->addLayout(triggerForm);
+    contentLayout->addWidget(m_preview);
+    contentLayout->addWidget(legend);
+    contentLayout->addWidget(m_plan);
+    contentLayout->addStretch(1);
+    auto* scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidget(content);
+    m_log->setMaximumHeight(180);
+
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(intro);
-    layout->addLayout(form);
-    layout->addWidget(windows);
-    layout->addLayout(triggerForm);
-    layout->addWidget(m_preview);
-    layout->addWidget(legend);
-    layout->addWidget(m_plan);
+    layout->addWidget(scroll, 1);
     layout->addWidget(m_progress);
-    layout->addWidget(m_log, 1);
+    layout->addWidget(m_log);
     layout->addWidget(buttons);
-    // The dialog grows with what a pack adds (the options, the notes), never squeezing its rows.
-    layout->setSizeConstraint(QLayout::SetMinimumSize);
-    resize(720, sizeHint().height());
+    // As tall as the content wants, at most what the screen has room for.
+    int height = content->sizeHint().height() + buttons->sizeHint().height() + 40;
+    if (const QScreen* screen = parentWidget() ? parentWidget()->screen() : this->screen()) {
+        height = std::min(height, screen->availableGeometry().height() - 60);
+    }
+    resize(760, height);
     readSource();
     updatePlan();
 }
