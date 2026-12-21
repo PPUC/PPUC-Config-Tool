@@ -171,6 +171,20 @@ struct PupConvertReport {
     const std::function<void(const PupConvertProgress&)>& progress = {},
     const std::atomic<bool>* cancel = nullptr);
 
+// The same for a pack among a game's assets (the files under `folder`, "pup/pupvideos/<name>/"),
+// from files, zips or memory: what the USB stick export of a project uses. Without ffmpeg the
+// videos are copied as they are, with a note.
+[[nodiscard]] PupConvertReport convertPupPackAssets(
+    const std::vector<model::Asset>& assets, const std::string& folder,
+    const std::filesystem::path& target, const PupLayout& layout, const PupMediaTools& tools,
+    const std::function<void(const PupConvertProgress&)>& progress = {},
+    const std::atomic<bool>* cancel = nullptr);
+
+// The machine's PUP windows from its monitors (the field "monitors", each with "pup":
+// "Backglass", "ScoreView" or "Topper", and its width and height); nothing when no monitor
+// shows one. A window on a monitor without a size is not shown.
+[[nodiscard]] std::optional<PupLayout> machinePupLayout(const model::Game& game);
+
 // ppuc-screens.ini for the layout and back.
 inline constexpr const char* kPupScreensIni = "ppuc-screens.ini";
 [[nodiscard]] std::string writePupScreensIni(const PupLayout& layout);

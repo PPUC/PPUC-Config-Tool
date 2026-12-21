@@ -12,6 +12,8 @@
 #include "TestSupport.h"
 #include "io/Process.h"
 #include "io/Utf8Path.h"
+#include "project/ProjectFile.h"
+#include "project/VariantExport.h"
 #include "runtime/PupConvert.h"
 
 namespace ppucconfig::test {
@@ -396,6 +398,97 @@ void testRealFfmpeg()
            "HEVC Main at 256x144, 30 frames a second, with its sound");
 }
 
+// The machine's monitors name the PUP windows; a window on a monitor without a size is off.
+void testMachineLayout()
+{
+    model::Game game;
+    expect(!runtime::machinePupLayout(game), "no monitors, no PUP windows");
+    value::Value monitors = value::Value::list();
+    auto monitor = [](int screen, const char* pup, int width, int height) {
+        value::Value item = value::Value::map();
+        item.set("screen", value::Value::integer(screen));
+        item.set("name", value::Value::string("Monitor"));
+        if (pup) {
+            item.set("pup", value::Value::string(pup));
+        }
+        if (width > 0) {
+            item.set("width", value::Value::integer(width));
+            item.set("height", value::Value::integer(height));
+        }
+        return item;
+    };
+    monitors.push(monitor(0, "Backglass", 1920, 1080));
+    monitors.push(monitor(1, nullptr, 1920, 480));
+    game.game().fields.set("monitors", monitors);
+    std::optional<PupLayout> layout = runtime::machinePupLayout(game);
+    expect(layout && layout->backglass.shown && layout->backglass.width == 1920 &&
+               !layout->scoreView.shown && !layout->topper.shown,
+           "the backglass on the first monitor, nothing else");
+
+    monitors.push(monitor(2, "topper", 0, 0));
+    game.game().fields.set("monitors", monitors);
+    layout = runtime::machinePupLayout(game);
+    expect(layout && !layout->topper.shown, "a topper on a monitor without a size is not shown");
+}
+
+// The stick export leaves a game's PUP pack for converting, and the pack is converted from the
+// project's files and from memory.
+void testExportLeavesPacksForConverting()
+{
+    TemporaryFolder folder;
+    writePack(folder.path() / "source");
+    model::Game game;
+    for (const auto& entry : fs::recursive_directory_iterator(folder.path() / "source")) {
+        if (entry.is_regular_file()) {
+            model::Asset asset;
+            asset.path = "pup/pupvideos/pack/" +
+                         io::utf8FromPath(fs::relative(entry.path(), folder.path() / "source"));
+            asset.sourceFile = entry.path();
+            game.assets().push_back(asset);
+        }
+    }
+    model::Asset inMemory;
+    inMemory.path = "pup/pupvideos/pack/bg/memory.mp4";
+    inMemory.bytes = std::make_shared<const std::string>("video in memory");
+    game.assets().push_back(inMemory);
+
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const fs::path target = folder.path() / "stick";
+    const project::ExportResult exported =
+        project::exportForDistribution(game, target, nullptr, &layout);
+    expect(exported.ok, "exported: " + exported.error);
+    expect(exported.pupPacks.size() == 1 && exported.pupPacks[0].folder == "pup/pupvideos/pack/" &&
+               exported.pupPacks[0].target == target / "pup" / "pupvideos" / "pack",
+           "the pack is left for converting");
+    expect(!fs::exists(target / "pup" / "pupvideos" / "pack" / "bg" / "intro.mp4"),
+           "and not copied as it is");
+
+    std::vector<std::string> encoded;
+    const project::PupPackExport& pack = exported.pupPacks[0];
+    const runtime::PupConvertReport report = runtime::convertPupPackAssets(
+        pack.assets, pack.folder, pack.target, layout, fakeTools(&encoded));
+    expect(report.converted == 3 && report.failed.empty(),
+           "intro, the scene and the video from memory are converted");
+    expect(!fs::exists(pack.target / "bg" / "memory.mp4.ppuc-source"),
+           "the video from memory was unpacked for ffmpeg and removed again");
+    expect(read(pack.target / "fonts" / "font.ttf") == "font", "a font is copied");
+
+    const runtime::PupConvertReport raw = runtime::convertPupPackAssets(
+        pack.assets, pack.folder, folder.path() / "raw", layout, runtime::PupMediaTools{});
+    expect(!raw.notes.empty() && raw.converted == 0 && raw.copied > 0 &&
+               read(folder.path() / "raw" / "bg" / "intro.mp4") == "backglass video",
+           "without ffmpeg the videos are copied as they are, with a note");
+    expect(!fs::exists(folder.path() / "raw" / "top" / "top.mp4"),
+           "what the machine does not show is still left out");
+
+    const project::ExportResult plain = project::exportForDistribution(game, folder.path() / "plain");
+    expect(plain.pupPacks.empty() &&
+               fs::exists(folder.path() / "plain" / "pup" / "pupvideos" / "pack" / "top" /
+                          "top.mp4"),
+           "without PUP windows the pack is copied whole, as before");
+}
+
 } // namespace
 
 } // namespace ppucconfig::test
@@ -410,6 +503,8 @@ void runPupConvertTests()
     testEncodesForThePis();
     testLayoutText();
     testConvertsIntoAFolder();
+    testMachineLayout();
+    testExportLeavesPacksForConverting();
     testRealFfmpeg();
     std::cout << "checked: PUP packs converted for a machine\n";
 }

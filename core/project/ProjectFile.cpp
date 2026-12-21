@@ -1135,12 +1135,13 @@ void removeAuthoringFiles(const std::filesystem::path& gameFolder)
 }
 
 ExportResult exportForDistribution(const Game& game, const std::filesystem::path& target,
-                                   std::vector<std::string>* written)
+                                   std::vector<std::string>* written,
+                                   const runtime::PupLayout* pupLayout)
 {
     // A project with variants: its default variant's game folder (project/VariantExport.h for
     // another).
     if (!runtime::variants(game).empty()) {
-        return exportForDistribution(runtime::resolveDefault(game), target, written);
+        return exportForDistribution(runtime::resolveDefault(game), target, written, pupLayout);
     }
     ExportResult result;
     const runtime::RuntimePart part = runtime::generateRuntimePart(game);
@@ -1219,9 +1220,27 @@ ExportResult exportForDistribution(const Game& game, const std::filesystem::path
             }
         }
     }
+    // With the machine's PUP windows the packs are converted for them afterwards, not copied.
+    constexpr std::string_view kPupVideos = "pup/pupvideos/";
+    std::map<std::string, std::size_t> pupPacks;
     for (const model::Asset& asset : game.assets()) {
         if (model::isProjectMedia(asset.path) || isAuthoringFile(asset.path)) {
             continue;
+        }
+        if (pupLayout && asset.path.rfind(kPupVideos, 0) == 0) {
+            const std::size_t slash = asset.path.find('/', kPupVideos.size());
+            if (slash != std::string::npos && io::zipEntryIsSafe(asset.path)) {
+                const std::string folder = asset.path.substr(0, slash + 1);
+                auto [at, added] = pupPacks.emplace(folder, result.pupPacks.size());
+                if (added) {
+                    PupPackExport pack;
+                    pack.folder = folder;
+                    pack.target = target / io::pathFromUtf8(folder.substr(0, slash));
+                    result.pupPacks.push_back(std::move(pack));
+                }
+                result.pupPacks[at->second].assets.push_back(asset);
+                continue;
+            }
         }
         const std::optional<std::filesystem::path> file = prepare(asset.path);
         if (!file) {

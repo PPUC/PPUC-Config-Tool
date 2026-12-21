@@ -2196,17 +2196,41 @@ void ComponentEditor::addMonitors()
            "Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, "
            "and often a second one for a virtual DMD. The backbox screen and each game's virtual "
            "DMD choose from them by name; further monitors a PUP pack uses by itself. Not "
-           "written to the game folder."),
+           "written to the game folder.\n"
+           "PUP window: which of a PUP pack's windows the monitor shows. Exporting to a USB stick "
+           "converts the PUP packs for these monitors (HEVC at their sizes, for the Raspberry "
+           "Pi's hardware decoder); a window on no monitor is left out."),
         m_content);
     note->setWordWrap(true);
     m_layout->addWidget(note);
 
     const std::string id = m_game->game().id;
-    auto* table = new QTableWidget(0, 4, m_content);
+    auto* table = new QTableWidget(0, 5, m_content);
     table->setObjectName(QStringLiteral("monitors"));
-    table->setHorizontalHeaderLabels({tr("Screen"), tr("Name"), tr("Width"), tr("Height")});
+    table->setHorizontalHeaderLabels(
+        {tr("Screen"), tr("Name"), tr("Width"), tr("Height"), tr("PUP window")});
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     table->verticalHeader()->hide();
+    // The PUP window a monitor shows (runtime::machinePupLayout()), a box in the last column.
+    auto pupBox = [table](int row, const QString& window) {
+        auto* box = new QComboBox(table);
+        box->addItem(tr("None"), QString());
+        box->addItem(tr("Backglass"), QStringLiteral("Backglass"));
+        box->addItem(tr("Score view (FullDMD)"), QStringLiteral("ScoreView"));
+        box->addItem(tr("Topper"), QStringLiteral("Topper"));
+        box->setCurrentIndex(std::max(0, box->findData(window, Qt::UserRole,
+                                                       Qt::MatchFixedString)));
+        table->setCellWidget(row, 4, box);
+        return box;
+    };
+    std::vector<QString> pupWindows;
+    if (const Value* list = m_game->game().fields.find("monitors"); list && list->isList()) {
+        for (const Value& item : list->items()) {
+            // One per monitor, as monitorsOf() lists them.
+            pupWindows.push_back(fromUtf8(model::textField(item, "pup")));
+        }
+    }
+    std::size_t monitorIndex = 0;
     for (const Monitor& monitor : monitorsOf(*m_game)) {
         const int row = table->rowCount();
         table->insertRow(row);
@@ -2217,6 +2241,8 @@ void ComponentEditor::addMonitors()
         table->setItem(row, 3, new QTableWidgetItem(monitor.height > 0
                                                         ? QString::number(monitor.height)
                                                         : QString()));
+        pupBox(row, monitorIndex < pupWindows.size() ? pupWindows[monitorIndex] : QString());
+        ++monitorIndex;
     }
     auto commit = [this, table, id] {
         Value list = Value::list();
@@ -2239,6 +2265,11 @@ void ComponentEditor::addMonitors()
             if (const int height = text(3).toInt(); height > 0) {
                 monitor.set("height", Value::integer(height));
             }
+            if (const auto* box = qobject_cast<QComboBox*>(table->cellWidget(row, 4))) {
+                if (const QString window = box->currentData().toString(); !window.isEmpty()) {
+                    monitor.set("pup", Value::string(toUtf8(window)));
+                }
+            }
             list.push(std::move(monitor));
         }
         emitEdit(edit::setField(*m_game, id, "monitors",
@@ -2249,6 +2280,10 @@ void ComponentEditor::addMonitors()
             commit();
         }
     });
+    for (int row = 0; row < table->rowCount(); ++row) {
+        connect(qobject_cast<QComboBox*>(table->cellWidget(row, 4)), &QComboBox::activated, this,
+                [commit](int) { commit(); });
+    }
     m_layout->addWidget(table, 1);
 
     auto* buttons = new QWidget(m_content);
@@ -2260,7 +2295,7 @@ void ComponentEditor::addMonitors()
     row->addWidget(add);
     row->addWidget(remove);
     row->addStretch(1);
-    connect(add, &QPushButton::clicked, this, [table, commit] {
+    connect(add, &QPushButton::clicked, this, [table, commit, pupBox] {
         int next = 0;
         for (int i = 0; i < table->rowCount(); ++i) {
             if (const QTableWidgetItem* item = table->item(i, 0)) {
@@ -2275,6 +2310,9 @@ void ComponentEditor::addMonitors()
                        new QTableWidgetItem(next == 0 ? tr("Backbox") : tr("DMD monitor")));
         table->setItem(index, 2, new QTableWidgetItem());
         table->setItem(index, 3, new QTableWidgetItem());
+        connect(pupBox(index, QString()), &QComboBox::activated, table, [commit](int) {
+            commit();
+        });
         commit();
     });
     connect(remove, &QPushButton::clicked, this, [table, commit] {

@@ -12,6 +12,7 @@
 #include "io/Csv.h"
 #include "io/Process.h"
 #include "io/Utf8Path.h"
+#include "project/ProjectFile.h"
 
 namespace ppucconfig::runtime {
 
@@ -218,19 +219,6 @@ ScreenTree screenTree(const PupPack& pack)
 std::string fileKey(const std::string& file)
 {
     return lower(file);
-}
-
-std::string manifestKey(const fs::path& source, const PupFilePlan& plan)
-{
-    std::error_code error;
-    const auto size = fs::file_size(source, error);
-    // The clock's count is a 128-bit integer on some platforms, which streams do not print.
-    const auto time = static_cast<long long>(
-        fs::last_write_time(source, error).time_since_epoch().count());
-    std::ostringstream key;
-    key << size << ' ' << time << ' ' << static_cast<int>(plan.action) << ' ' << plan.width << 'x'
-        << plan.height << ' ' << kPupProfileVersion;
-    return key.str();
 }
 
 std::map<std::string, std::string> readManifest(const fs::path& target)
@@ -757,35 +745,51 @@ std::optional<PupMonitor> parsePupMonitor(const std::string& text)
     return monitor;
 }
 
-PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
-                                const PupLayout& layout, const PupMediaTools& tools,
-                                const std::function<void(const PupConvertProgress&)>& progress,
-                                const std::atomic<bool>* cancel)
+namespace {
+
+// Where a file of the pack comes from: its bytes copied out, a path ffmpeg can read, and what
+// tells a changed source (for the manifest).
+struct PupSource {
+    std::string stamp;
+    std::function<bool(const fs::path&)> copyTo;
+    // A readable file; `temporary` when it was made for this and goes again after use.
+    std::function<std::optional<fs::path>(bool* temporary)> path;
+};
+
+std::string fileStamp(const fs::path& file)
+{
+    std::error_code error;
+    const auto size = fs::file_size(file, error);
+    // The clock's count is a 128-bit integer on some platforms, which streams do not print.
+    const auto time =
+        static_cast<long long>(fs::last_write_time(file, error).time_since_epoch().count());
+    return std::to_string(size) + ' ' + std::to_string(time);
+}
+
+std::string planStamp(const PupFilePlan& plan)
+{
+    std::ostringstream key;
+    key << static_cast<int>(plan.action) << ' ' << plan.width << 'x' << plan.height << ' '
+        << kPupProfileVersion;
+    return key.str();
+}
+
+PupConvertReport convertPupFiles(const PupPack& pack,
+                                 const std::function<PupSource(const std::string&)>& sourceOf,
+                                 const fs::path& to, const PupLayout& layout,
+                                 const PupMediaTools& tools,
+                                 const std::function<void(const PupConvertProgress&)>& progress,
+                                 const std::atomic<bool>* cancel)
 {
     PupConvertReport report;
     std::error_code error;
-    const fs::path from = fs::weakly_canonical(source, error);
-    const fs::path to = fs::weakly_canonical(target, error);
-    if (!fs::is_directory(from, error)) {
-        report.notes.push_back(text::message(
-            QT_TRANSLATE_NOOP("ppucconfig::core", "The PUP pack %1 is not a folder."),
-            io::utf8FromPath(source)));
-        return report;
+    const bool canConvert = tools.probe && tools.encode;
+    if (!canConvert) {
+        report.notes.push_back(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core",
+            "There is no ffmpeg with libx265: the PUP pack's videos are copied as they are, "
+            "and the Pi decodes those it cannot in software.")));
     }
-    if (std::mismatch(from.begin(), from.end(), to.begin(), to.end()).first == from.end()) {
-        report.notes.push_back(text::message(
-            QT_TRANSLATE_NOOP("ppucconfig::core",
-                              "The converted pack cannot go into the pack itself (%1)."),
-            io::utf8FromPath(target)));
-        return report;
-    }
-    if (!tools.probe || !tools.encode) {
-        report.notes.push_back(text::message(
-            QT_TRANSLATE_NOOP("ppucconfig::core", "There is no ffmpeg to convert with.")));
-        return report;
-    }
-
-    const PupPack pack = readPupPackFolder(from);
     const PupConversionPlan plan = planPupConversion(pack, layout);
     fs::create_directories(to, error);
     const std::map<std::string, std::string> previous = readManifest(to);
@@ -812,9 +816,7 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
         if (progress) {
             progress(state);
         }
-        const fs::path in = from / io::pathFromUtf8(item.file);
         const fs::path out = to / io::pathFromUtf8(item.file);
-        const std::string key = manifestKey(in, item);
 
         // screens.pup with the screens the machine does not show switched off.
         if (lower(item.file) == screensFile) {
@@ -826,6 +828,15 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
             ++state.done;
             continue;
         }
+        const PupSource source = sourceOf(item.file);
+        // Without ffmpeg a video is copied, and the manifest says so: converting later does it.
+        PupFilePlan done = item;
+        if (!canConvert && done.action == PupFileAction::Convert) {
+            done.action = PupFileAction::Copy;
+            done.width = 0;
+            done.height = 0;
+        }
+        const std::string key = source.stamp + ' ' + planStamp(done);
         if (const auto found = previous.find(item.file);
             found != previous.end() && found->second == key && fs::exists(out, error)) {
             manifest[item.file] = key;
@@ -835,11 +846,22 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
         }
         fs::create_directories(out.parent_path(), error);
 
-        bool copy = item.action == PupFileAction::Copy;
-        if (item.action == PupFileAction::Convert) {
-            const std::optional<PupMediaInfo> info = tools.probe(in);
+        bool copy = done.action == PupFileAction::Copy;
+        if (done.action == PupFileAction::Convert) {
+            bool temporary = false;
+            const std::optional<fs::path> in = source.path(&temporary);
+            const std::optional<PupMediaInfo> info =
+                in ? tools.probe(*in) : std::optional<PupMediaInfo>();
+            const auto release = [&] {
+                if (temporary && in) {
+                    std::error_code removed;
+                    fs::remove(*in, removed);
+                }
+            };
             if (!info || !info->video) {
-                report.failed.emplace_back(item.file, "no video stream found");
+                release();
+                report.failed.emplace_back(item.file, in ? "no video stream found"
+                                                         : "cannot read the source");
                 ++state.done;
                 continue;
             }
@@ -853,7 +875,8 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
                 part += kPartSuffix;
                 std::string message;
                 const bool encoded = tools.encode(
-                    pupEncodeArguments(in, part, item.width, item.height, *info), &message);
+                    pupEncodeArguments(*in, part, item.width, item.height, *info), &message);
+                release();
                 std::error_code moved;
                 if (encoded) {
                     fs::rename(part, out, moved);
@@ -875,14 +898,14 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
                 ++state.done;
                 continue;
             }
+            release();
         }
         if (copy) {
-            fs::copy_file(in, out, fs::copy_options::overwrite_existing, error);
-            if (error) {
-                report.failed.emplace_back(item.file, error.message());
-            } else {
+            if (source.copyTo(out)) {
                 manifest[item.file] = key;
                 ++report.copied;
+            } else {
+                report.failed.emplace_back(item.file, "cannot copy");
             }
         }
         ++state.done;
@@ -913,6 +936,133 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
         progress(state);
     }
     return report;
+}
+
+} // namespace
+
+PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
+                                const PupLayout& layout, const PupMediaTools& tools,
+                                const std::function<void(const PupConvertProgress&)>& progress,
+                                const std::atomic<bool>* cancel)
+{
+    PupConvertReport report;
+    std::error_code error;
+    const fs::path from = fs::weakly_canonical(source, error);
+    const fs::path to = fs::weakly_canonical(target, error);
+    if (!fs::is_directory(from, error)) {
+        report.notes.push_back(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "The PUP pack %1 is not a folder."),
+            io::utf8FromPath(source)));
+        return report;
+    }
+    if (std::mismatch(from.begin(), from.end(), to.begin(), to.end()).first == from.end()) {
+        report.notes.push_back(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "The converted pack cannot go into the pack itself (%1)."),
+            io::utf8FromPath(target)));
+        return report;
+    }
+    if (!tools.probe || !tools.encode) {
+        report.notes.push_back(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core", "There is no ffmpeg to convert with.")));
+        return report;
+    }
+    const auto sourceOf = [&from](const std::string& file) {
+        const fs::path path = from / io::pathFromUtf8(file);
+        PupSource result;
+        result.stamp = fileStamp(path);
+        result.copyTo = [path](const fs::path& out) {
+            std::error_code copied;
+            fs::copy_file(path, out, fs::copy_options::overwrite_existing, copied);
+            return !copied;
+        };
+        result.path = [path](bool* temporary) -> std::optional<fs::path> {
+            *temporary = false;
+            return path;
+        };
+        return result;
+    };
+    return convertPupFiles(readPupPackFolder(from), sourceOf, to, layout, tools, progress,
+                           cancel);
+}
+
+PupConvertReport convertPupPackAssets(const std::vector<model::Asset>& assets,
+                                      const std::string& folder, const fs::path& target,
+                                      const PupLayout& layout, const PupMediaTools& tools,
+                                      const std::function<void(const PupConvertProgress&)>& progress,
+                                      const std::atomic<bool>* cancel)
+{
+    std::map<std::string, const model::Asset*> byFile;
+    for (const model::Asset& asset : assets) {
+        if (asset.path.size() > folder.size() && asset.path.rfind(folder, 0) == 0) {
+            byFile[asset.path.substr(folder.size())] = &asset;
+        }
+    }
+    const auto sourceOf = [&byFile, &target](const std::string& file) {
+        PupSource result;
+        const auto found = byFile.find(file);
+        if (found == byFile.end()) {
+            result.copyTo = [](const fs::path&) { return false; };
+            result.path = [](bool*) -> std::optional<fs::path> { return std::nullopt; };
+            return result;
+        }
+        const model::Asset& asset = *found->second;
+        if (asset.bytes) {
+            result.stamp = "bytes " + std::to_string(asset.bytes->size()) + ' ' +
+                           std::to_string(std::hash<std::string>{}(*asset.bytes));
+        } else if (!asset.sourceZip.empty()) {
+            result.stamp = fileStamp(asset.sourceZip) + ' ' + asset.sourceEntry;
+        } else {
+            result.stamp = fileStamp(asset.sourceFile);
+        }
+        result.copyTo = [&asset](const fs::path& out) {
+            return project::copyAssetFile(asset, out);
+        };
+        result.path = [&asset, &target, file](bool* temporary) -> std::optional<fs::path> {
+            *temporary = false;
+            if (!asset.bytes && asset.sourceZip.empty()) {
+                return asset.sourceFile;
+            }
+            // In a zip or in memory: unpacked beside where it goes, for ffmpeg to read.
+            fs::path unpacked = target / io::pathFromUtf8(file);
+            unpacked += ".ppuc-source";
+            if (!project::copyAssetFile(asset, unpacked)) {
+                return std::nullopt;
+            }
+            *temporary = true;
+            return unpacked;
+        };
+        return result;
+    };
+    return convertPupFiles(readPupPack(assets, folder), sourceOf, target, layout, tools,
+                           progress, cancel);
+}
+
+std::optional<PupLayout> machinePupLayout(const model::Game& game)
+{
+    const value::Value* monitors = game.game().fields.find("monitors");
+    if (!monitors || !monitors->isList()) {
+        return std::nullopt;
+    }
+    PupLayout layout;
+    bool any = false;
+    for (const value::Value& monitor : monitors->items()) {
+        const std::string window = model::textField(monitor, "pup");
+        for (const PupWindow candidate : pupWindows()) {
+            if (!sameNameIgnoringCase(window, pupWindowName(candidate))) {
+                continue;
+            }
+            PupMonitor& target = layout.monitor(candidate);
+            target.width = static_cast<int>(model::intField(monitor, "width"));
+            target.height = static_cast<int>(model::intField(monitor, "height"));
+            target.shown = target.width > 0 && target.height > 0;
+            any = true;
+        }
+    }
+    if (!any) {
+        return std::nullopt;
+    }
+    return layout;
 }
 
 } // namespace ppucconfig::runtime

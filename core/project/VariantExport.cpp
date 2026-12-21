@@ -109,7 +109,8 @@ ExportResult exportVariant(const Game& game, const std::string& variantId,
 
 ExportResult exportStartMenu(const Game& game, const std::filesystem::path& gamesFolder,
                              std::vector<std::string>* folders,
-                             const std::optional<std::filesystem::path>& project)
+                             const std::optional<std::filesystem::path>& project,
+                             const runtime::PupLayout* pupLayout)
 {
     ExportResult result;
     std::set<std::string> taken;
@@ -133,7 +134,11 @@ ExportResult exportStartMenu(const Game& game, const std::filesystem::path& game
         if (!model::fieldAt(fields, "ini.Menu.Order")) {
             model::setFieldAt(fields, "ini.Menu.Order", Value::plain(std::to_string(order)));
         }
-        ExportResult one = exportForDistribution(resolved, gamesFolder / io::pathFromUtf8(name));
+        ExportResult one = exportForDistribution(resolved, gamesFolder / io::pathFromUtf8(name),
+                                                 nullptr, pupLayout);
+        for (PupPackExport& pack : one.pupPacks) {
+            result.pupPacks.push_back(std::move(pack));
+        }
         for (std::size_t i = 0; i < one.issueTexts.size(); ++i) {
             result.addIssue(text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1: %2"), name,
                                           one.issueTexts[i]));

@@ -85,8 +85,10 @@ nach Aufgaben, nicht in einem Formular je Datei. Die der Maschine:
   Bildschirmnummer, die ppuc ihnen gibt, mit Namen und Größe: meist der große Backbox-Monitor mit
   dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles
   DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen ihren Bildschirm dann nach
-  Namen daraus; weitere Monitore spricht ein PUP-Pack selbst an. Die Liste wird nicht in den
-  Spielordner geschrieben. Welche
+  Namen daraus; weitere Monitore spricht ein PUP-Pack selbst an. `PUP-Fenster` sagt, welches
+  Fenster eines PUP-Packs ein Monitor zeigt (Backglass, Score-Ansicht (FullDMD), Topper): `Auf
+  USB-Stick exportieren...` wandelt die PUP-Packs dafür um ([Medien](10-media.md), Ein PUP-Pack
+  für eine Maschine umwandeln). Die Liste wird nicht in den Spielordner geschrieben. Welche
   davon ein Spiel nutzt und ob es ein virtuelles DMD oder sein Scoreboard auf dem
   Backbox-Bildschirm zeigt, entscheidet das Spiel ([Spiele](07-games.md), Anzeigen).
 - `Betrieb`: die serielle Leitung, das Timing der Boards, die Ballsuche, die Münztür, das NVRAM,

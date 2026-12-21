@@ -176,6 +176,12 @@ converted.
   off no longer needs. The folder remembers its windows (`ppuc-screens.ini`): choosing it again
   brings them back.
 
+A project does this by itself: when the machine's monitors say which PUP window each shows
+(`Monitors` under `Displays`, column `PUP window`), `Export To USB Stick...` converts the game's
+PUP packs for them, with a progress window and `Cancel`; exporting to the same stick again
+converts only what changed. Without PUP windows on the monitors the packs are copied as they
+are.
+
 The conversion needs `ffmpeg` with libx265 (Homebrew's has it): `Settings > Run > ffmpeg`, else
 the one on the PATH. Converting takes a while; `Cancel` stops after the current video, and
 converting again goes on there. On the command line: `ppuc-config pup-convert <pack> <converted

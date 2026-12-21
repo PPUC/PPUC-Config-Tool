@@ -2461,6 +2461,28 @@
         <translation>Abkühlzeit (ms)</translation>
     </message>
     <message>
+        <source>The monitors of the machine, by the screen number ppuc gives them (0 the first). Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD. The backbox screen and each game&apos;s virtual DMD choose from them by name; further monitors a PUP pack uses by itself. Not written to the game folder.
+PUP window: which of a PUP pack&apos;s windows the monitor shows. Exporting to a USB stick converts the PUP packs for these monitors (HEVC at their sizes, for the Raspberry Pi&apos;s hardware decoder); a window on no monitor is left out.</source>
+        <translation>Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.
+PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf einen USB-Stick wandelt die PUP-Packs für diese Monitore um (HEVC in ihrer Größe, für den Hardware-Decoder des Raspberry Pi); ein Fenster auf keinem Monitor bleibt weg.</translation>
+    </message>
+    <message>
+        <source>PUP window</source>
+        <translation>PUP-Fenster</translation>
+    </message>
+    <message>
+        <source>Backglass</source>
+        <translation>Backglass</translation>
+    </message>
+    <message>
+        <source>Score view (FullDMD)</source>
+        <translation>Score-Ansicht (FullDMD)</translation>
+    </message>
+    <message>
+        <source>Topper</source>
+        <translation>Topper</translation>
+    </message>
+    <message>
         <source>Wiring Diagram...</source>
         <translation>Verkabelungsplan …</translation>
     </message>
@@ -2670,7 +2692,7 @@
     </message>
     <message>
         <source>The monitors of the machine, by the screen number ppuc gives them (0 the first). Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD. The backbox screen and each game&apos;s virtual DMD choose from them by name; further monitors a PUP pack uses by itself. Not written to the game folder.</source>
-        <translation>Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.</translation>
+        <translation type="vanished">Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.</translation>
     </message>
     <message>
         <source>Screen</source>
@@ -4487,6 +4509,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>A table in the variant&apos;s table folder plays with everything in it: the game is written there with its packs. Any other table gets the game in ppuc/ beside it. Either plays it in place of its ROM (&lt;table&gt;.ppuc.yaml); VPX&apos;s PPUC plugin must be enabled.</source>
         <translation>Ein Tisch im Tischordner der Variante spielt mit allem, was darin liegt: Das Spiel wird mit seinen Packs dorthin geschrieben. Jeder andere Tisch bekommt das Spiel in ppuc/ neben sich. Beide spielen es anstelle ihres ROMs (&lt;Tisch&gt;.ppuc.yaml); das PPUC-Plugin von VPX muss eingeschaltet sein.</translation>
+    </message>
+    <message>
+        <source>Converting the PUP packs for the machine&apos;s monitors...</source>
+        <translation>Die PUP-Packs werden für die Monitore der Maschine umgewandelt...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>PUP Packs</source>
+        <translation>PUP-Packs</translation>
     </message>
     <message>
         <source>A table package: the variant&apos;s table folder with its table, packs and game, as a zip to pass on</source>
@@ -9042,6 +9076,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>die Maschine des Imports unterscheidet sich von der des Projekts; die des Projekts bleibt, wie sie ist:</translation>
     </message>
     <message>
+        <source>PUP pack %1: %2 converted, %3 copied, %4 unchanged, %5 left out</source>
+        <translation>PUP-Pack %1: %2 umgewandelt, %3 kopiert, %4 unverändert, %5 weggelassen</translation>
+    </message>
+    <message>
+        <source>PUP pack %1: %2 kept with its transparency, decoded in software on the Pi</source>
+        <translation>PUP-Pack %1: %2 mit Transparenz behalten, auf dem Pi in Software dekodiert</translation>
+    </message>
+    <message>
+        <source>PUP pack %1: %2 failed: %3</source>
+        <translation>PUP-Pack %1: %2 fehlgeschlagen: %3</translation>
+    </message>
+    <message>
+        <source>Cancelled. Exporting to the stick again goes on where it stopped.</source>
+        <translation>Abgebrochen. Ein erneuter Export auf den Stick macht dort weiter, wo er aufgehört hat.</translation>
+    </message>
+    <message>
         <source>Edit the blocks</source>
         <translation>Blöcke bearbeiten</translation>
     </message>
@@ -9400,6 +9450,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>This ffmpeg (%1) has no libx265, the HEVC encoder the conversion needs.</source>
         <translation>Dieses ffmpeg (%1) hat kein libx265, den HEVC-Encoder, den die Umwandlung braucht.</translation>
+    </message>
+    <message>
+        <source>There is no ffmpeg with libx265: the PUP pack&apos;s videos are copied as they are, and the Pi decodes those it cannot in software.</source>
+        <translation>Es gibt kein ffmpeg mit libx265: Die Videos des PUP-Packs werden unverändert kopiert, und der Pi dekodiert die, die er nicht in Hardware kann, in Software.</translation>
     </message>
     <message>
         <source>The PUP pack %1 is not a folder.</source>

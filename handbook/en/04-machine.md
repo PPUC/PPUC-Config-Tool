@@ -82,7 +82,10 @@ one form by file. The machine's:
   by the screen number ppuc gives them, with a name and a size: usually the large backbox monitor
   with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD.
   The backbox screen and each game's virtual DMD then choose their screen from them by name;
-  further monitors a PUP pack uses by itself. The list is not written to the game folder.
+  further monitors a PUP pack uses by itself. `PUP window` says which of a PUP pack's windows
+  a monitor shows (Backglass, Score view (FullDMD), Topper): `Export To USB Stick...` converts
+  the PUP packs for them ([Media](10-media.md), Converting a PUP pack for a machine). The list is
+  not written to the game folder.
   Which of them a game uses, and whether it shows a virtual DMD
   or its scoreboard on the backbox screen, is the game's ([Games](07-games.md), Displays).
 - `Operation`: the serial line, the boards' timing, ball search, the coin door, NVRAM, firmware

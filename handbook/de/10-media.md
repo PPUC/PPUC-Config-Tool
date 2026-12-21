@@ -187,6 +187,12 @@ umgewandelt werden.
   abgeschaltetes Fenster nicht mehr braucht. Der Ordner merkt sich seine Fenster
   (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück.
 
+Ein Projekt macht das von selbst: Wenn die Monitore der Maschine sagen, welches PUP-Fenster
+jeder zeigt (`Monitore` unter `Anzeigen`, Spalte `PUP-Fenster`), wandelt `Auf USB-Stick
+exportieren...` die PUP-Packs des Spiels dafür um, mit einem Fortschrittsfenster und
+`Abbrechen`; ein erneuter Export auf denselben Stick wandelt nur um, was sich geändert hat. Ohne
+PUP-Fenster auf den Monitoren werden die Packs unverändert kopiert.
+
 Die Umwandlung braucht `ffmpeg` mit libx265 (das von Homebrew hat es): `Einstellungen > Ausführen
 > ffmpeg`, sonst das im PATH. Das Umwandeln dauert eine Weile; `Abbrechen` hält nach dem
 laufenden Video an, und erneutes Umwandeln macht dort weiter. Auf der Kommandozeile: `ppuc-config

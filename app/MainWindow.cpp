@@ -40,6 +40,9 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QProgressDialog>
+#include <atomic>
+#include <QEventLoop>
+#include <QThread>
 #include <QSettings>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -64,6 +67,7 @@
 #include "HandbookWindow.h"
 #include "Run.h"
 #include "PupConvertDialog.h"
+#include "runtime/PupConvert.h"
 #include "SettingsDialog.h"
 #include "TableEditor.h"
 #include "Translations.h"
@@ -2682,7 +2686,98 @@ void MainWindow::exportToStick()
     const std::filesystem::path target = toPath(stick) / toPath(folder);
     const model::Game& game = *m_game;
     std::vector<std::string> names;
-    runExport([&] { return project::exportStartMenu(game, target, &names, m_path); }, target);
+    // With PUP windows on the machine's monitors, the PUP packs are converted for them.
+    const std::optional<runtime::PupLayout> pup = runtime::machinePupLayout(game);
+    project::ExportResult exported;
+    runExport(
+        [&] {
+            exported = project::exportStartMenu(game, target, &names, m_path,
+                                                pup ? &*pup : nullptr);
+            return exported;
+        },
+        target);
+    if (exported.ok && pup && !exported.pupPacks.empty()) {
+        convertExportedPupPacks(exported.pupPacks, *pup);
+    }
+}
+
+void MainWindow::convertExportedPupPacks(const std::vector<project::PupPackExport>& packs,
+                                         const runtime::PupLayout& layout)
+{
+    text::Message error;
+    const runtime::PupMediaTools tools =
+        runtime::ffmpegPupTools(toPath(findFfmpeg(loadRunSettings())), {}, &error);
+    QProgressDialog progress(tr("Converting the PUP packs for the machine's monitors..."),
+                             tr("Cancel"), 0, 0, this);
+    progress.setWindowTitle(tr("PUP Packs"));
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    std::atomic<bool> cancel{false};
+    connect(&progress, &QProgressDialog::canceled, this, [&cancel] { cancel = true; });
+
+    std::vector<text::Message> messages;
+    if (!tools.encode) {
+        messages.push_back(error);
+    }
+    std::vector<runtime::PupConvertReport> reports(packs.size());
+    QEventLoop loop;
+    QThread* thread = QThread::create([&] {
+        for (std::size_t i = 0; i < packs.size() && !cancel; ++i) {
+            const QString name = fromUtf8(io::utf8FromPath(packs[i].target.filename()));
+            reports[i] = runtime::convertPupPackAssets(
+                packs[i].assets, packs[i].folder, packs[i].target, layout, tools,
+                [&progress, name](const runtime::PupConvertProgress& state) {
+                    const QString file = fromUtf8(state.file);
+                    const int done = static_cast<int>(state.done);
+                    const int total = static_cast<int>(state.total);
+                    QMetaObject::invokeMethod(
+                        &progress,
+                        [&progress, name, file, done, total] {
+                            progress.setMaximum(std::max(1, total));
+                            progress.setValue(std::min(done, std::max(1, total) - 1));
+                            progress.setLabelText(name + QStringLiteral(": ") + file);
+                        },
+                        Qt::QueuedConnection);
+                },
+                &cancel);
+        }
+    });
+    connect(thread, &QThread::finished, &loop, &QEventLoop::quit);
+    thread->start();
+    loop.exec();
+    thread->wait();
+    delete thread;
+    progress.reset();
+
+    for (std::size_t i = 0; i < packs.size(); ++i) {
+        const runtime::PupConvertReport& report = reports[i];
+        const std::string name = io::utf8FromPath(packs[i].target.filename());
+        for (const text::Message& note : report.notes) {
+            messages.push_back(note);
+        }
+        messages.push_back(text::message(
+            QT_TRANSLATE_NOOP("ppucconfig::core",
+                              "PUP pack %1: %2 converted, %3 copied, %4 unchanged, %5 left out"),
+            name, report.converted, report.copied, report.unchanged, report.leftOut.size()));
+        for (const std::string& file : report.alpha) {
+            messages.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core",
+                                  "PUP pack %1: %2 kept with its transparency, decoded in "
+                                  "software on the Pi"),
+                name, file));
+        }
+        for (const auto& [file, message] : report.failed) {
+            messages.push_back(text::message(
+                QT_TRANSLATE_NOOP("ppucconfig::core", "PUP pack %1: %2 failed: %3"),
+                name, file, message));
+        }
+    }
+    if (cancel) {
+        messages.push_back(text::message(QT_TRANSLATE_NOOP(
+            "ppucconfig::core",
+            "Cancelled. Exporting to the stick again goes on where it stopped.")));
+    }
+    showMessages(tr("PUP Packs"), messages);
 }
 
 void MainWindow::showExportDialog()

@@ -5,7 +5,7 @@
 //                      <new.ppuc | project folder>
 //                      [--author NAME] [--game TITLE|UUID]
 //   ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]
-//   ppuc-config stick <project> <games folder>
+//   ppuc-config stick <project> <games folder> [--ffmpeg PATH]
 //   ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]
 //   ppuc-config table <project> [<package.zip | table folder>] [--variant TITLE|ID]
 //   ppuc-config check <project> [--libppuc-check PATH]
@@ -81,7 +81,8 @@ int usage()
                  "                     <new.ppuc | project folder>\n"
                  "                     [--author NAME] [--game TITLE|UUID]\n"
                  "  ppuc-config export <project> <folder | file.zip> [--variant TITLE|ID]\n"
-                 "  ppuc-config stick <project> <games folder>\n"
+                 "  ppuc-config stick <project> <games folder> [--ffmpeg PATH]\n"
+                 "    (PUP packs converted for the PUP windows of the machine's monitors)\n"
                  "  ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]\n"
                  "  ppuc-config table <project> [<package.zip | table folder>] "
                  "[--variant TITLE|ID]\n"
@@ -602,17 +603,52 @@ int exportGame(const std::filesystem::path& source, const std::filesystem::path&
     return finished(project::exportVariant(*game, id, target, source), target);
 }
 
-// Every enabled variant into a games folder for ppuc-menu, with its start menu card.
-int exportStick(const std::filesystem::path& source, const std::filesystem::path& target)
+// Every enabled variant into a games folder for ppuc-menu, with its start menu card. With PUP
+// windows on the machine's monitors, its PUP packs converted for them.
+int exportStick(const std::filesystem::path& source, const std::filesystem::path& target,
+                const std::filesystem::path& ffmpeg)
 {
     const std::optional<model::Game> game = open(source);
     if (!game) {
         return 1;
     }
+    const std::optional<runtime::PupLayout> pup = runtime::machinePupLayout(*game);
     std::vector<std::string> folders;
-    const int status = finished(project::exportStartMenu(*game, target, &folders, source), target);
+    const project::ExportResult exported =
+        project::exportStartMenu(*game, target, &folders, source, pup ? &*pup : nullptr);
+    int status = finished(exported, target);
     for (const std::string& folder : folders) {
         std::cout << "  " << folder << '\n';
+    }
+    if (status != 0 || exported.pupPacks.empty()) {
+        return status;
+    }
+    text::Message error;
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error);
+    if (!tools.encode) {
+        std::cerr << "issue: " << text::render(error) << '\n';
+    }
+    for (const project::PupPackExport& pack : exported.pupPacks) {
+        std::cout << "PUP pack " << io::utf8FromPath(pack.target) << '\n';
+        const runtime::PupConvertReport report = runtime::convertPupPackAssets(
+            pack.assets, pack.folder, pack.target, *pup, tools,
+            [](const runtime::PupConvertProgress& progress) {
+                if (progress.done < progress.total) {
+                    std::cout << "  [" << progress.done + 1 << '/' << progress.total << "] "
+                              << progress.file << '\n'
+                              << std::flush;
+                }
+            });
+        for (const text::Message& note : report.notes) {
+            std::cerr << "issue: " << text::render(note) << '\n';
+        }
+        std::cout << "  " << report.converted << " converted, " << report.copied << " copied, "
+                  << report.unchanged << " unchanged, " << report.leftOut.size()
+                  << " left out\n";
+        for (const auto& [file, message] : report.failed) {
+            std::cerr << "failed: " << file << ": " << message << '\n';
+            status = 1;
+        }
     }
     return status;
 }
@@ -963,7 +999,7 @@ int main(int argc, char** argv)
         return exportGame(path(1), path(2), variant);
     }
     if (command == "stick" && positional.size() == 3) {
-        return exportStick(path(1), path(2));
+        return exportStick(path(1), path(2), ffmpeg);
     }
     if (command == "vpx" && positional.size() == 3) {
         return exportVpx(path(1), path(2), variant);

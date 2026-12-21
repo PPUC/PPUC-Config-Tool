@@ -23,10 +23,13 @@ namespace ppucconfig::project {
 // (variantFolderName()), with the same io-boards.yaml, and its start menu card: the [Menu]
 // title and order the variant does not set are filled in (the title from the variant, the order
 // from its place). `folders` receives the subfolders' names.
+// With `pupLayout` (runtime::machinePupLayout()), the PUP packs are left in
+// ExportResult::pupPacks to be converted for the machine's windows (runtime/PupConvert.h).
 [[nodiscard]] ExportResult exportStartMenu(const model::Game& game,
                                            const std::filesystem::path& gamesFolder,
                                            std::vector<std::string>* folders = nullptr,
-                                           const std::optional<std::filesystem::path>& project = {});
+                                           const std::optional<std::filesystem::path>& project = {},
+                                           const runtime::PupLayout* pupLayout = nullptr);
 
 // A custom game for Visual Pinball X: its game folder in ppuc/<name>/ beside the table, and
 // <table>.ppuc.yaml beside it, which makes ppuc's VPX plugin play the game in place of the

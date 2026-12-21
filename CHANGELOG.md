@@ -13,6 +13,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   (`--ffmpeg PATH`, else from `PATH`); `--dry-run` shows the plan.
   In the window: `File > Convert PUP Pack for a Machine...`, with the windows and monitor sizes
   to choose, the plan shown before converting, progress and `Cancel`; `Settings > Run > ffmpeg`.
+  A machine's monitors have a `PUP window` column (Backglass, Score view (FullDMD), Topper):
+  with it, `Export To USB Stick...` and `ppuc-config stick` convert the game's PUP packs for
+  those monitors, only what changed on a second export; without it the packs are copied as
+  before.
 
 - The tree groups a board's devices like a string's LEDs: under folded headings `Switches`,
   `Switch Matrices`, `Outputs` (of every type), `LED Strings` and `Lamp Matrices`, each only where

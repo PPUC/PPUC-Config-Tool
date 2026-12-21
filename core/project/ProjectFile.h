@@ -10,6 +10,10 @@
 #include "model/Game.h"
 #include "text/Message.h"
 
+namespace ppucconfig::runtime {
+struct PupLayout;
+} // namespace ppucconfig::runtime
+
 namespace ppucconfig::project {
 
 // The project file ("<name>.ppuc"): one zip archive holding a game folder ppuc-pinmame can run
@@ -102,8 +106,18 @@ struct OpenResult {
 // A project file, a project folder, a zipped game folder or a game folder.
 [[nodiscard]] OpenResult openProject(const std::filesystem::path& path);
 
+// A PUP pack an export to a machine left to be converted (runtime/PupConvert.h): its files among
+// the game's assets, the pack's folder ("pup/pupvideos/<name>/") and where it goes.
+struct PupPackExport {
+    std::string folder;
+    std::filesystem::path target;
+    std::vector<model::Asset> assets;
+};
+
 struct ExportResult {
     bool ok = false;
+    // The PUP packs left for converting, with a machine's PUP windows given (exportStartMenu()).
+    std::vector<PupPackExport> pupPacks;
     std::string error;
     std::vector<std::string> issues;
     // The error and the issues as messages, for the window to translate.
@@ -128,8 +142,11 @@ struct ExportResult {
 // (a table folder's ppuc/<game>/), not from a folder the user picked.
 void removeAuthoringFiles(const std::filesystem::path& gameFolder);
 
+// With `pupLayout`, a folder export leaves the PUP packs out and lists them in
+// ExportResult::pupPacks, to be converted for those windows.
 ExportResult exportForDistribution(const model::Game& game, const std::filesystem::path& target,
-                                   std::vector<std::string>* written = nullptr);
+                                   std::vector<std::string>* written = nullptr,
+                                   const runtime::PupLayout* pupLayout = nullptr);
 
 // The bytes of a file of the runtime part, from wherever it is (a zip, a file, memory); nothing
 // when its source cannot be read any more.

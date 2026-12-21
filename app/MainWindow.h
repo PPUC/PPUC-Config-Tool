@@ -225,6 +225,10 @@ private:
     void installVpxPlugin();
     // Every variant onto a USB stick, into the games folder ppuc-menu lists there.
     void exportToStick();
+    // The PUP packs a stick export left for converting, converted on a thread of their own
+    // with a progress dialog (runtime/PupConvert.h).
+    void convertExportedPupPacks(const std::vector<project::PupPackExport>& packs,
+                                 const runtime::PupLayout& layout);
     void addVariantFrom();
     void showWiring();
     // File -> Convert PUP Pack for a Machine (PupConvertDialog.h).

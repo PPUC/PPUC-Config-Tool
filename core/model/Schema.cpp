@@ -295,8 +295,10 @@ std::vector<FieldSpec> build(ComponentKind kind)
             authoring(on("playfield", optionalInteger("backboxSize.width", 300, 1500))),
             authoring(on("playfield", optionalInteger("backboxSize.height", 300, 1500))),
             authoring(longText("notes")),
-            // The machine's monitors, [{screen, name, width, height}]: on the page "monitors",
-            // for choosing a screen by name ([Translite] Screen, a variant's [VirtualDMD] Screen).
+            // The machine's monitors, [{screen, name, width, height, pup}]: on the page
+            // "monitors", for choosing a screen by name ([Translite] Screen, a variant's
+            // [VirtualDMD] Screen); `pup` the PUP window a monitor shows (Backglass, ScoreView,
+            // Topper), for converting PUP packs on the stick export (runtime/PupConvert.h).
             custom(authoring({"monitors", T::Text})),
             // The original manual, rule sheets, tips and strategies (model/Sources.h): on the
             // page "sources", never in the game folder.

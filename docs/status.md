@@ -177,8 +177,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   is encoded at the pixel size it is shown at (HEVC Main 4:2:0, BT.709, at most 30 fps, a
   keyframe a second, AAC at 48 kHz); screens the machine does not show are switched off and
   their files left out. Screens are placed as VPX's PUP plugin places them. Runs an external
-  ffmpeg with libx265 (`io/Process`, no shell); the packages do not bring one yet. Not yet part
-  of a project's machine export: a project does not know its machine's monitors.
+  ffmpeg with libx265 (`io/Process`, no shell); the packages do not bring one yet. The USB
+  stick export converts a project's packs when the machine's monitors name PUP windows (the
+  monitor's `pup` key, Backglass/ScoreView/Topper); the zip, folder and table exports do not
+  (they are for other machines and for VPX on a PC). A stick exported raw before keeps the raw
+  files of windows the conversion leaves out.
 - Kit add-ons (`project/KitAddons`, 2026-12-13): Lua on ppuc's game kit that a game carries in
   `addons/<name>/` with its `addon.yaml` (ppuc ships the kit alone; add-ons come from PPUC's
   `lua/addons/` or from others). Kept once as project media (`project/media/addons/<name>/`),

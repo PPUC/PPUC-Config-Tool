@@ -4060,6 +4060,23 @@ void testMonitors()
     expect(monitors && monitors->items().size() == 2 &&
                model::intField(monitors->items()[1], "screen") == 1,
            "two monitors, screens 0 and 1");
+    // The first monitor shows PUP's backglass: with its size it is the machine's PUP layout.
+    auto* table = window.editor()->findChild<QTableWidget*>(QStringLiteral("monitors"));
+    auto* pup = table ? qobject_cast<QComboBox*>(table->cellWidget(0, 4)) : nullptr;
+    expect(pup && pup->currentData().toString().isEmpty(), "a PUP window box, none at first");
+    table->item(0, 2)->setText(QStringLiteral("1920"));
+    table->item(0, 3)->setText(QStringLiteral("1080"));
+    pup->setCurrentIndex(pup->findData(QStringLiteral("Backglass")));
+    pup->activated(pup->currentIndex());
+    settle();
+    monitors = window.game()->game().fields.find("monitors");
+    expect(monitors && model::textField(monitors->items()[0], "pup") == "Backglass" &&
+               model::textField(monitors->items()[1], "pup").empty(),
+           "the first monitor shows the backglass");
+    const std::optional<runtime::PupLayout> pupLayout = runtime::machinePupLayout(*window.game());
+    expect(pupLayout && pupLayout->backglass.shown && pupLayout->backglass.width == 1920 &&
+               !pupLayout->topper.shown,
+           "the stick export converts for a 1920 x 1080 backglass");
     window.selectPage("display:Translite");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
