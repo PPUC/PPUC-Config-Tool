@@ -99,7 +99,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   Strings`, `Lamp Matrices`), a string's `Effects` and `LEDs` (by position). A heading carries
   its owner's ID and kind, so its menu adds the right part and it keeps its place and fold.
   Under a heading a label drops `kindTitle` in front (`dropKind` in `MainWindow::rebuildTree`);
-  one with neither number nor name keeps it. LEDs in the tree have round swatches
+  one with neither number nor name keeps it; the digits in front are bold (`kBoldPrefixRole`,
+  painted by `BoldPrefixDelegate`). `MainWindow::partOrder()` (setting `tree/partOrder`: wired,
+  number, name) sorts a heading's parts, stable. LEDs in the tree have round swatches
   (`ColorEdit::swatch(..., round)`).
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).

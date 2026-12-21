@@ -115,6 +115,10 @@ public:
     void applyEdit(edit::Command command);
     void undo();
     void redo();
+    // How parts are sorted under their headings in the tree: "wired" (the project's order, LEDs
+    // by their position on the string), "number" or "name". Kept in the settings.
+    [[nodiscard]] static QString partOrder();
+    void setPartOrder(const QString& order);
     // Adds a component of the kind under the parent and selects it; its ID, or empty.
     std::string addComponent(model::ComponentKind kind, const std::string& parentId);
     // Adds a rule of the role (runtime::kRuleEffect, kRuleGame) to the variant and selects it.
@@ -249,6 +253,8 @@ private:
     void saveSession() const;
     void afterEdit(const std::string& changedKey);
     void rebuildTree();
+    // The choices of partOrder() as checkable actions, into the menu.
+    void fillPartOrderMenu(QMenu* menu);
     // The issues of the active game; the tree is rebuilt for their marks unless told not to.
     void refreshIssues(bool rebuild = true);
     void applyIssueFilter();

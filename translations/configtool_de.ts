@@ -3793,6 +3793,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>PPUC-Plugin in Visual Pinball X &amp;installieren...</translation>
     </message>
     <message>
+        <source>Sort Parts</source>
+        <translation>Teile sortieren</translation>
+    </message>
+    <message>
         <source>Write AGENTS.md?</source>
         <translation>AGENTS.md schreiben?</translation>
     </message>
@@ -3863,6 +3867,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Reloaded</source>
         <translation>Neu geladen</translation>
+    </message>
+    <message>
+        <source>As Wired</source>
+        <translation>Wie verdrahtet</translation>
+    </message>
+    <message>
+        <source>By Number</source>
+        <translation>Nach Nummer</translation>
+    </message>
+    <message>
+        <source>By Name</source>
+        <translation>Nach Name</translation>
     </message>
     <message>
         <source>Save</source>

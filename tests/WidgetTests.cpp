@@ -3805,6 +3805,19 @@ void testBoardDeviceGroups()
         QString::number(model::intField(window.game()->find(flasher)->fields, "number"));
     expect(labels.contains(number + QStringLiteral(" Pop Flash")),
            "the flasher by number and name: " + labels.join(u',').toStdString());
+    // Its number bold: the tree's delegate draws as many characters bold as the item says.
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < board->child(i)->childCount(); ++j) {
+            QTreeWidgetItem* part = board->child(i)->child(j);
+            QString digits = part->text(0).section(u' ', 0, 0);
+            if (!digits.at(0).isDigit()) {
+                digits.clear(); // A string without a number: nothing bold.
+            }
+            expect(part->data(0, Qt::UserRole + 12).toInt() == digits.size(),
+                   "its number bold: " + part->text(0).toStdString());
+        }
+    }
+    window.tree()->grab();
     // Open, Outputs stays open through the next edit.
     window.applyEdit(
         edit::setField(*window.game(), flasher, "description", Value::string("Pop Flasher")));
@@ -3812,6 +3825,41 @@ void testBoardDeviceGroups()
     board = boardItem();
     expect(board->child(1)->text(0) == QLatin1String("Outputs") && board->child(1)->isExpanded(),
            "Outputs still open");
+    // Sorted by number or by name, as chosen; as wired again after.
+    const auto partsOf = [&](int heading, const char* key) {
+        std::vector<std::string> values;
+        QTreeWidgetItem* group = boardItem()->child(heading);
+        for (int i = 0; i < group->childCount(); ++i) {
+            const Component* part = window.game()->find(
+                group->child(i)->data(0, Qt::UserRole).toString().toStdString());
+            values.push_back(std::string(key) == "number"
+                                 ? std::to_string(model::intField(part->fields, "number") + 1000)
+                                 : model::textField(part->fields, key));
+        }
+        return values;
+    };
+    window.setPartOrder(QStringLiteral("number"));
+    settle();
+    for (int heading = 0; heading < 2; ++heading) {
+        const auto numbers = partsOf(heading, "number");
+        expect(std::is_sorted(numbers.begin(), numbers.end()), "by number");
+    }
+    window.setPartOrder(QStringLiteral("name"));
+    settle();
+    for (int heading = 0; heading < 2; ++heading) {
+        auto names = partsOf(heading, "description");
+        for (std::string& name : names) {
+            name = QString::fromStdString(name).toLower().toStdString();
+        }
+        expect(std::is_sorted(names.begin(), names.end()), "by name");
+    }
+    const auto byName = partsOf(1, "description");
+    window.setPartOrder(QStringLiteral("wired"));
+    settle();
+    expect(app::MainWindow::partOrder() == QLatin1String("wired") &&
+               partsOf(1, "description").back() == "Pop Flasher",
+           "as wired: the new output last");
+    expect(byName.front() != "Pop Flasher" || byName.size() == 1, "by name it moved");
 }
 
 // An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.

@@ -45,6 +45,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyle>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QFileSystemWatcher>
 #include <QToolBar>
@@ -102,6 +103,9 @@ constexpr int kFieldRole = Qt::UserRole + 9;
 // An issue's step of the overview (validate::Step), and whether it is an error.
 constexpr int kStepRole = Qt::UserRole + 10;
 constexpr int kErrorRole = Qt::UserRole + 11;
+// On a part under a heading of its kind: how many characters in front are its number, drawn bold
+// ("15" of "15 Shooter Lane").
+constexpr int kBoldPrefixRole = Qt::UserRole + 12;
 // On a heading ("Rules"): the kind it lists, for its menu.
 constexpr int kHeadingRole = Qt::UserRole + 1;
 // On a page of the game's settings ("Tilt"): the page.
@@ -174,6 +178,70 @@ bool changesStructure(const std::string& key)
            key == "editorMode";
 }
 
+// Draws the tree's items as the style does, but an item's first kBoldPrefixRole characters bold:
+// a part's number under its heading, to find it by among its names.
+class BoldPrefixDelegate : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override
+    {
+        const int bold = index.data(kBoldPrefixRole).toInt();
+        if (bold <= 0) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        QStyleOptionViewItem item(option);
+        initStyleOption(&item, index);
+        const QString text = item.text;
+        item.text.clear();
+        const QWidget* widget = item.widget;
+        const QStyle* style = widget ? widget->style() : QApplication::style();
+        // Background, selection, icon: the style's; the text ours, where the style puts it.
+        style->drawControl(QStyle::CE_ItemViewItem, &item, painter, widget);
+        QRect rect = style->subElementRect(QStyle::SE_ItemViewItemText, &item, widget);
+        const int margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1;
+        rect.adjust(margin, 0, -margin, 0);
+        const QPalette::ColorGroup group =
+            !(item.state & QStyle::State_Enabled) ? QPalette::Disabled
+            : (item.state & QStyle::State_Active) ? QPalette::Normal
+                                                   : QPalette::Inactive;
+        painter->save();
+        painter->setPen(item.palette.color(group, (item.state & QStyle::State_Selected)
+                                                      ? QPalette::HighlightedText
+                                                      : QPalette::Text));
+        QFont boldFont = item.font;
+        boldFont.setBold(true);
+        const QString head = text.left(bold);
+        painter->setFont(boldFont);
+        painter->drawText(rect, Qt::AlignLeft | Qt::AlignVCenter, head);
+        rect.setLeft(rect.left() + QFontMetrics(boldFont).horizontalAdvance(head));
+        painter->setFont(item.font);
+        painter->drawText(rect, Qt::AlignLeft | Qt::AlignVCenter,
+                          QFontMetrics(item.font).elidedText(text.mid(bold), item.textElideMode,
+                                                             rect.width()));
+        painter->restore();
+    }
+
+    [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
+                                 const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        if (const int bold = index.data(kBoldPrefixRole).toInt(); bold > 0) {
+            // As wide as the bold number is wider.
+            QStyleOptionViewItem item(option);
+            initStyleOption(&item, index);
+            QFont boldFont = item.font;
+            boldFont.setBold(true);
+            const QString head = item.text.left(bold);
+            size.rwidth() += QFontMetrics(boldFont).horizontalAdvance(head) -
+                             QFontMetrics(item.font).horizontalAdvance(head);
+        }
+        return size;
+    }
+};
+
 } // namespace
 
 namespace {
@@ -208,6 +276,7 @@ MainWindow::MainWindow()
     auto* splitter = new QSplitter(this);
     m_tree = new QTreeWidget(splitter);
     m_tree->setHeaderHidden(true);
+    m_tree->setItemDelegate(new BoldPrefixDelegate(m_tree));
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     m_stack = new QStackedWidget(splitter);
     m_editor = new ComponentEditor(m_stack);
@@ -431,6 +500,10 @@ void MainWindow::createMenus()
     m_forward = view->addAction(tr("&Forward"), QKeySequence::Forward, this,
                                 &MainWindow::goForward);
     m_forward->setToolTip(tr("Forward again"));
+    view->addSeparator();
+    QMenu* order = view->addMenu(tr("Sort Parts"));
+    connect(order, &QMenu::aboutToShow, this, [this, order] { fillPartOrderMenu(order); });
+    fillPartOrderMenu(order);
     auto* toolbar = addToolBar(tr("Navigation"));
     toolbar->setObjectName(QStringLiteral("navigation"));
     toolbar->setMovable(false);
@@ -1256,6 +1329,38 @@ std::string MainWindow::currentId() const
     return toUtf8(item->data(0, kIdRole).toString());
 }
 
+QString MainWindow::partOrder()
+{
+    const QString order = QSettings().value(QStringLiteral("tree/partOrder")).toString();
+    return order == QLatin1String("number") || order == QLatin1String("name")
+               ? order
+               : QStringLiteral("wired");
+}
+
+void MainWindow::setPartOrder(const QString& order)
+{
+    QSettings().setValue(QStringLiteral("tree/partOrder"), order);
+    rebuildTree();
+}
+
+void MainWindow::fillPartOrderMenu(QMenu* menu)
+{
+    menu->clear();
+    auto* choices = new QActionGroup(menu);
+    const std::pair<QString, QString> orders[] = {
+        {QStringLiteral("wired"), tr("As Wired")},
+        {QStringLiteral("number"), tr("By Number")},
+        {QStringLiteral("name"), tr("By Name")},
+    };
+    const QString current = partOrder();
+    for (const auto& [order, title] : orders) {
+        QAction* action = menu->addAction(title, this, [this, order] { setPartOrder(order); });
+        action->setCheckable(true);
+        action->setChecked(order == current);
+        action->setActionGroup(choices);
+    }
+}
+
 void MainWindow::showTreeMenu(const QPoint& position)
 {
     QTreeWidgetItem* item = m_tree->itemAt(position);
@@ -1337,6 +1442,12 @@ void MainWindow::showTreeMenu(const QPoint& position)
         const auto kind = static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt());
         if (kind == ComponentKind::Rule || kind == ComponentKind::Slide) {
             menu.addAction(tr("Order..."), this, [this, kind] { showOrderDialog(kind); });
+        }
+        // A board's headings and a string's LEDs: sorted as chosen.
+        const Component* owner = id.empty() ? nullptr : m_game->find(id);
+        if (owner && kind != ComponentKind::LedEffect &&
+            (owner->kind == ComponentKind::Board || owner->kind == ComponentKind::LedString)) {
+            fillPartOrderMenu(menu.addMenu(tr("Sort Parts")));
         }
     }
     if (!menu.isEmpty()) {
@@ -3055,13 +3166,51 @@ void MainWindow::rebuildTree()
     };
 
     // Under a heading of their kind ("Switches"), a part's label without the kind in front:
-    // "15 Shooter Lane", not "Switch 15 Shooter Lane". One with neither number nor name keeps it.
+    // "15 Shooter Lane", not "Switch 15 Shooter Lane", the number bold. One with neither number
+    // nor name keeps it.
     const auto dropKind = [](QTreeWidgetItem* item, ComponentKind kind) {
         const QString prefix = ComponentEditor::kindTitle(kind) + QLatin1Char(' ');
         const QString label = item->text(0);
         if (label.startsWith(prefix) && label.size() > prefix.size()) {
-            item->setText(0, label.mid(prefix.size()));
+            const QString rest = label.mid(prefix.size());
+            item->setText(0, rest);
+            // Its number in front, bold.
+            qsizetype digits = 0;
+            while (digits < rest.size() && rest.at(digits).isDigit()) {
+                ++digits;
+            }
+            if (digits > 0) {
+                item->setData(0, kBoldPrefixRole, static_cast<int>(digits));
+            }
         }
+    };
+    // Parts under a heading as chosen (partOrder()): by number, or by name, the number next;
+    // stable, so equal ones keep their order as wired.
+    const QString order = partOrder();
+    const auto sortParts = [&](std::vector<QTreeWidgetItem*>& parts) {
+        if (order == QLatin1String("wired")) {
+            return;
+        }
+        const auto fieldsOf = [&](const QTreeWidgetItem* item) -> const Value& {
+            static const Value none;
+            const Component* part = m_game->find(toUtf8(item->data(0, kIdRole).toString()));
+            return part ? part->fields : none;
+        };
+        std::stable_sort(parts.begin(), parts.end(), [&](const auto* a, const auto* b) {
+            const Value& first = fieldsOf(a);
+            const Value& second = fieldsOf(b);
+            const int64_t numberA = model::intField(first, "number", -1);
+            const int64_t numberB = model::intField(second, "number", -1);
+            if (order == QLatin1String("name")) {
+                const int byName =
+                    QString::localeAwareCompare(fromUtf8(model::textField(first, "description")),
+                                                fromUtf8(model::textField(second, "description")));
+                if (byName != 0) {
+                    return byName < 0;
+                }
+            }
+            return numberA < numberB;
+        });
     };
     auto* root = new QTreeWidgetItem(QStringList{fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
@@ -3235,8 +3384,8 @@ void MainWindow::rebuildTree()
         pending = std::move(later);
     }
     // A board's devices under a heading for each kind, folded like a string's LEDs: switches,
-    // outputs, the LED strings and the matrices. In the project's order within a heading; a
-    // heading only where the board has some.
+    // outputs, the LED strings and the matrices. Within a heading in the project's order, or
+    // as sorted (partOrder()); a heading only where the board has some.
     const ComponentKind deviceKinds[] = {ComponentKind::Switch, ComponentKind::SwitchMatrix,
                                          ComponentKind::Output, ComponentKind::LedString,
                                          ComponentKind::LampMatrix};
@@ -3269,6 +3418,7 @@ void MainWindow::rebuildTree()
             groupItem->setData(0, kIdRole, fromUtf8(board->id));
             groupItem->setToolTip(
                 0, tr("%n on this board", nullptr, static_cast<int>(devices->second.size())));
+            sortParts(devices->second);
             for (QTreeWidgetItem* child : devices->second) {
                 dropKind(child, kind);
                 groupItem->addChild(child);
@@ -3300,12 +3450,17 @@ void MainWindow::rebuildTree()
         if (leds.empty()) {
             continue;
         }
+        std::vector<QTreeWidgetItem*> sorted;
+        for (const auto& [position, child] : leds) {
+            sorted.push_back(child);
+        }
+        sortParts(sorted);
         // Under a heading of their own, after the effects: a long string's LEDs fold away.
         auto* group = new QTreeWidgetItem(stringItem, {tr("LEDs")});
         group->setData(0, kHeadingRole, static_cast<int>(ComponentKind::Led));
         group->setData(0, kIdRole, fromUtf8(string->id));
         group->setToolTip(0, tr("%n LED(s) on this string", nullptr, static_cast<int>(leds.size())));
-        for (const auto& [position, child] : leds) {
+        for (QTreeWidgetItem* child : sorted) {
             dropKind(child, ComponentKind::Led);
             group->addChild(child);
         }
