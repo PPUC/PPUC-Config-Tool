@@ -126,6 +126,10 @@ ein AltSound-Pack schaltet `AltSound` ein, ein PUP-Pack `PUP`, eine Einfärbung
 AltSound-Pack`); wähle `true` oder `false` nur, um das zu übersteuern. Was das Projekt setzt,
 gewinnt, auch `false`.
 
+`Scorbit` ergibt sich aus nichts: Eingeschaltet lädt ppuc das Plugin von Scorbit, das ROM,
+Spielspeicher und DMD an den Scorbit VPX Helper (Scorbit Desktop) auf demselben Rechner gibt, der
+die Punkte erfasst. Es braucht eine Variante mit ROM und den Helper; ppuc selbst sendet nichts.
+
 ## Anzeigen
 
 Was ein Spiel von den Displays der Maschine nutzt. Die Maschine sagt, was angeschlossen ist

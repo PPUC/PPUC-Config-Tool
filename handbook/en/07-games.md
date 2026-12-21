@@ -115,6 +115,10 @@ writes when it is left unset (`automatic: true, the variant has an AltSound pack
 `automatic: not written, no AltSound pack`); choose `true` or `false` only to override it. What
 the project sets wins, `false` included.
 
+`Scorbit` follows from nothing: switched on, ppuc loads Scorbit's plugin, which hands the ROM,
+the game's memory and the DMD to the Scorbit VPX Helper (Scorbit Desktop) on the same computer
+for score tracking. It needs a variant with a ROM and the Helper; ppuc sends nothing itself.
+
 ## Displays
 
 What a game uses of the machine's displays. The machine says what is attached ([Machine](04-machine.md));

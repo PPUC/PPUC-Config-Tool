@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Scorbit` among a variant's packs and rules (`[Runtime] Scorbit` of ppuc 94b6b77): ppuc loads
+  Scorbit's plugin for the Scorbit VPX Helper to track the scores.
+
 - `ppuc-config pup-convert` converts a PUP pack for a machine on a Raspberry Pi 4 or 5:
   every video it shows as HEVC (the codec both Pis decode in hardware) at exactly the pixel size
   it is shown at, with `--backglass`, `--scoreview` and `--topper` as `WxH` or `off`. Screens

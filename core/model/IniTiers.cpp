@@ -81,6 +81,7 @@ const std::vector<TierEntry>& tiers()
         {"Runtime", "B2SSegmentAngleDegrees", E},
         {"Runtime", "B2SSegmentGlow", E},
         {"Runtime", "B2SSegmentSmoothing", E},
+        {"Runtime", "Scorbit", O},
         {"Runtime", "ConsoleDisplay", R},
         {"Runtime", "DumpDisplay", R},
         {"Runtime", "SkipBoards", R},

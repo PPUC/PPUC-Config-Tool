@@ -148,6 +148,8 @@ const std::vector<IniKey>& iniKeys()
          "B2S segment glow intensity.", true},
         {"Runtime", "B2SSegmentSmoothing", "true", IniKind::Flag, {},
          "Enable B2S segment smoothing.", true},
+        {"Runtime", "Scorbit", "false", IniKind::Flag, {},
+         "Load Scorbit's plugin (scorbit-io/vpx-scorbit-plugin) from the plugin folder: it hands the ROM, the game's memory and the DMD to the Scorbit VPX Helper running on the same computer, which tracks the scores on Scorbit. Needs the Helper (Scorbit Desktop); without it the plugin waits and nothing happens.", true},
         {"Runtime", "ConsoleDisplay", "false", IniKind::Flag, {},
          "Render the DMD in the terminal.", true},
         {"Runtime", "DumpDisplay", "false", IniKind::Flag, {},

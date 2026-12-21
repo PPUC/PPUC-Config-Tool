@@ -74,7 +74,7 @@ bool isVariantIniKey(std::string_view section, std::string_view key)
             "Rules",         "AltColor",   "SerumTimeout", "SerumSkipFrames",
             "SerumResolution", "PUP",      "AltSound",     "AltSoundMode",
             "AltSoundFolder", "PUPFolder", "B2S",          "B2SSegmentAngleDegrees",
-            "B2SSegmentGlow", "B2SSegmentSmoothing", "NvramSave"};
+            "B2SSegmentGlow", "B2SSegmentSmoothing", "Scorbit",  "NvramSave"};
         return std::find(keys.begin(), keys.end(), key) != keys.end();
     }
     // How the game sounds: its levels, its music, its speech. The sound card's rate is the
