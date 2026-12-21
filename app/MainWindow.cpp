@@ -510,6 +510,18 @@ void MainWindow::createMenus()
     toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     toolbar->addAction(m_back);
     toolbar->addAction(m_forward);
+    // How the tree sorts a heading's parts, one click away.
+    toolbar->addSeparator();
+    auto* orderGroup = new QActionGroup(toolbar);
+    for (const auto& [key, title] : partOrders()) {
+        QAction* button = toolbar->addAction(title, this, [this, key] { setPartOrder(key); });
+        button->setData(key);
+        button->setToolTip(tr("Sort parts: %1").arg(title));
+        button->setCheckable(true);
+        button->setChecked(key == partOrder());
+        button->setActionGroup(orderGroup);
+        m_orderButtons.push_back(button);
+    }
     updateArrowIcons();
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
@@ -1256,6 +1268,52 @@ void MainWindow::updateArrowIcons()
     };
     m_back->setIcon(arrow(true));
     m_forward->setIcon(arrow(false));
+    // The sort buttons: three bars as they come (as wired), "1 9" and "A Z" over a downward
+    // arrow (by number, by name).
+    const auto sortIcon = [this](const QString& order) {
+        QIcon icon;
+        const QColor color = palette().color(QPalette::Active, QPalette::WindowText);
+        for (const int size : {16, 32, 48}) {
+            QPixmap pixmap(size, size);
+            pixmap.fill(Qt::transparent);
+            QPainter painter(&pixmap);
+            painter.setRenderHint(QPainter::Antialiasing);
+            const double s = size;
+            painter.setPen(QPen(color, s / 10.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            if (order == QLatin1String("wired")) {
+                const double lengths[] = {0.45, 0.7, 0.3};
+                for (int i = 0; i < 3; ++i) {
+                    const double y = s * (0.25 + 0.25 * i);
+                    painter.drawLine(QPointF(s * 0.15, y), QPointF(s * (0.15 + lengths[i]), y));
+                }
+            } else {
+                const bool byName = order == QLatin1String("name");
+                QFont font = painter.font();
+                font.setPixelSize(std::max(6, static_cast<int>(s * 0.42)));
+                font.setBold(true);
+                painter.setFont(font);
+                const QRectF top(0, 0, s * 0.6, s * 0.5);
+                const QRectF bottom(0, s * 0.5, s * 0.6, s * 0.5);
+                painter.drawText(top, Qt::AlignCenter,
+                                 byName ? QStringLiteral("A") : QStringLiteral("1"));
+                painter.drawText(bottom, Qt::AlignCenter,
+                                 byName ? QStringLiteral("Z") : QStringLiteral("9"));
+                QPainterPath path;
+                path.moveTo(s * 0.78, s * 0.15);
+                path.lineTo(s * 0.78, s * 0.85);
+                path.moveTo(s * 0.64, s * 0.7);
+                path.lineTo(s * 0.78, s * 0.85);
+                path.lineTo(s * 0.92, s * 0.7);
+                painter.drawPath(path);
+            }
+            painter.end();
+            icon.addPixmap(pixmap);
+        }
+        return icon;
+    };
+    for (QAction* button : m_orderButtons) {
+        button->setIcon(sortIcon(button->data().toString()));
+    }
 }
 
 void MainWindow::goBack()
@@ -1340,20 +1398,27 @@ QString MainWindow::partOrder()
 void MainWindow::setPartOrder(const QString& order)
 {
     QSettings().setValue(QStringLiteral("tree/partOrder"), order);
+    for (QAction* button : m_orderButtons) {
+        button->setChecked(button->data().toString() == partOrder());
+    }
     rebuildTree();
+}
+
+std::vector<std::pair<QString, QString>> MainWindow::partOrders()
+{
+    return {
+        {QStringLiteral("wired"), tr("As Wired")},
+        {QStringLiteral("number"), tr("By Number")},
+        {QStringLiteral("name"), tr("By Name")},
+    };
 }
 
 void MainWindow::fillPartOrderMenu(QMenu* menu)
 {
     menu->clear();
     auto* choices = new QActionGroup(menu);
-    const std::pair<QString, QString> orders[] = {
-        {QStringLiteral("wired"), tr("As Wired")},
-        {QStringLiteral("number"), tr("By Number")},
-        {QStringLiteral("name"), tr("By Name")},
-    };
     const QString current = partOrder();
-    for (const auto& [order, title] : orders) {
+    for (const auto& [order, title] : partOrders()) {
         QAction* action = menu->addAction(title, this, [this, order] { setPartOrder(order); });
         action->setCheckable(true);
         action->setChecked(order == current);

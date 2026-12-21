@@ -2749,7 +2749,11 @@ void testNavigationAndSettings()
            "the deleted part is skipped");
 
     auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("navigation"));
-    expect(toolbar && toolbar->actions().size() == 2, "the toolbar has back and forward");
+    // Back and forward first; then, after a separator, the three sort buttons.
+    expect(toolbar && toolbar->actions().size() == 6 &&
+               toolbar->actions().at(0)->text() == QLatin1String("&Back") &&
+               toolbar->actions().at(2)->isSeparator(),
+           "the toolbar has back and forward, then the sort buttons");
 
     // Settings, in the application menu on macOS by its role; nothing else gets a role but
     // Quit and About.
@@ -3860,6 +3864,25 @@ void testBoardDeviceGroups()
                partsOf(1, "description").back() == "Pop Flasher",
            "as wired: the new output last");
     expect(byName.front() != "Pop Flasher" || byName.size() == 1, "by name it moved");
+    // The toolbar's buttons choose it too, and show the choice from the menu.
+    QToolBar* toolbar = window.findChild<QToolBar*>(QStringLiteral("navigation"));
+    QAction* byNumber = nullptr;
+    QAction* asWired = nullptr;
+    for (QAction* action : toolbar->actions()) {
+        if (action->data().toString() == QLatin1String("number")) {
+            byNumber = action;
+        } else if (action->data().toString() == QLatin1String("wired")) {
+            asWired = action;
+        }
+    }
+    expect(byNumber && asWired && asWired->isChecked() && !byNumber->icon().isNull(),
+           "sort buttons in the toolbar, As Wired checked");
+    byNumber->trigger();
+    settle();
+    expect(app::MainWindow::partOrder() == QLatin1String("number") && byNumber->isChecked(),
+           "By Number from the toolbar");
+    window.setPartOrder(QStringLiteral("wired"));
+    expect(asWired->isChecked() && !byNumber->isChecked(), "the toolbar follows the menu");
 }
 
 // An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.

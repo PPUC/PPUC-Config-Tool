@@ -33,7 +33,8 @@ a board with forty switches or a string of 200 LEDs does not fill the tree:
   `Switch 15 Shooter Lane`; the heading already says what it is. The same under `Outputs`,
   `LEDs` and `Effects`.
 - **The number in front** is bold, to find a part by it among the names.
-- **Sorted** as you choose under `View > Sort Parts`, or from a heading's right-click menu:
+- **Sorted** as you choose with the three buttons in the bar at the top, under `View > Sort
+  Parts`, or from a heading's right-click menu:
   - `As Wired`: in the project's order, a string's LEDs by their position on it.
   - `By Number`: by the part's number.
   - `By Name`: alphabetically, by its name.

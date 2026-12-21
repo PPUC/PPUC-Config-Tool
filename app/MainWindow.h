@@ -118,6 +118,8 @@ public:
     // How parts are sorted under their headings in the tree: "wired" (the project's order, LEDs
     // by their position on the string), "number" or "name". Kept in the settings.
     [[nodiscard]] static QString partOrder();
+    // The orders as their key and title, in the order the menu and the toolbar show them.
+    [[nodiscard]] static std::vector<std::pair<QString, QString>> partOrders();
     void setPartOrder(const QString& order);
     // Adds a component of the kind under the parent and selects it; its ID, or empty.
     std::string addComponent(model::ComponentKind kind, const std::string& parentId);
@@ -357,6 +359,8 @@ private:
     QAction* m_writeAgents = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
+    // The toolbar's choices of partOrder(): as wired, by number, by name.
+    std::vector<QAction*> m_orderButtons;
 };
 
 } // namespace ppucconfig::app

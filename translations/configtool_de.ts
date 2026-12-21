@@ -3797,6 +3797,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Teile sortieren</translation>
     </message>
     <message>
+        <source>Sort parts: %1</source>
+        <translation>Teile sortieren: %1</translation>
+    </message>
+    <message>
         <source>Write AGENTS.md?</source>
         <translation>AGENTS.md schreiben?</translation>
     </message>

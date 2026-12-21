@@ -10,8 +10,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   the board has some. A heading's tooltip counts its parts and its right-click menu adds one of
   its kind. Under a heading a part's label leaves its kind out (`15 Shooter Lane`, not `Switch 15
   Shooter Lane`), also under a string's `LEDs` and `Effects`; the number in front is bold, and an
-  LED's color is a round dot. `View > Sort Parts` (also on a heading's menu) sorts them as wired,
-  by number or by name.
+  LED's color is a round dot. Three buttons in the toolbar, `View > Sort Parts` and a heading's
+  menu sort them as wired, by number or by name.
 
 - The board simulator, ppuc-bus and ppuc-pinmame run in a process group of their own, and
   stopping the Virtual Machine or the Boards window ends the whole group: no board process is
