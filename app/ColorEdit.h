@@ -31,8 +31,8 @@ public:
     [[nodiscard]] static QColor toColor(const QString& text);
     // A color as RRGGBB, with the white of `previous` kept in front when it had one.
     [[nodiscard]] static QString toText(const QColor& color, const QString& previous = {});
-    // A small square of the color, for tables and the tree.
-    [[nodiscard]] static QIcon swatch(const QString& text, int size = 14);
+    // A small square of the color, for tables; round, an LED's in the tree.
+    [[nodiscard]] static QIcon swatch(const QString& text, int size = 14, bool round = false);
 
 Q_SIGNALS:
     // The user changed the color, by typing a valid one or picking one.

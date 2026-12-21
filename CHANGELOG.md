@@ -6,10 +6,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 ## Next version
 
 - The tree groups a board's devices like a string's LEDs: under folded headings `Switches`,
-  `Switch Matrices`, `Coils`, `Flashers`, `Lamps`, `Motors`, `Shakers`, `LED Strings` and `Lamp
-  Matrices`, each only where the board has some. A heading's tooltip counts its parts, its
-  right-click menu adds one of its kind (`Flashers` a flasher), and an output whose type changes
-  moves to its new heading.
+  `Switch Matrices`, `Outputs` (of every type), `LED Strings` and `Lamp Matrices`, each only where
+  the board has some. A heading's tooltip counts its parts and its right-click menu adds one of
+  its kind. Under a heading a part's label leaves its kind out (`15 Shooter Lane`, not `Switch 15
+  Shooter Lane`), also under a string's `LEDs` and `Effects`; an LED's color is a round dot.
 
 - The board simulator, ppuc-bus and ppuc-pinmame run in a process group of their own, and
   stopping the Virtual Machine or the Boards window ends the whole group: no board process is

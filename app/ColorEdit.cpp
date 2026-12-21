@@ -116,11 +116,15 @@ QString ColorEdit::toText(const QColor& color, const QString& previous)
     return rgb;
 }
 
-QIcon ColorEdit::swatch(const QString& text, int size)
+QIcon ColorEdit::swatch(const QString& text, int size, bool round)
 {
-    QPixmap pixmap(size, size);
+    // At twice the size, sharp on a Retina screen; a circle needs it.
+    constexpr int kScale = 2;
+    QPixmap pixmap(size * kScale, size * kScale);
+    pixmap.setDevicePixelRatio(kScale);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, round);
     const QColor color = toColor(text);
     painter.setPen(QColor(0x80, 0x80, 0x80));
     if (color.isValid()) {
@@ -128,9 +132,15 @@ QIcon ColorEdit::swatch(const QString& text, int size)
     } else {
         painter.setBrush(Qt::NoBrush);
     }
-    painter.drawRect(0, 0, size - 1, size - 1);
+    if (round) {
+        painter.drawEllipse(QRectF(0.5, 0.5, size - 1, size - 1));
+    } else {
+        painter.drawRect(0, 0, size - 1, size - 1);
+    }
     if (!color.isValid()) {
-        painter.drawLine(0, size - 1, size - 1, 0);
+        // Within the circle: from corner to corner of the square inside it.
+        const qreal inset = round ? (size - 1) * 0.15 : 0;
+        painter.drawLine(QPointF(inset, size - 1 - inset), QPointF(size - 1 - inset, inset));
     }
     return QIcon(pixmap);
 }

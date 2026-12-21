@@ -26,15 +26,17 @@ Die Geräte eines Boards und die LEDs eines Strings stehen unter Überschriften,
 sie öffnest, damit ein Board mit vierzig Schaltern oder ein String mit 200 LEDs den Baum nicht
 füllt:
 
-- **An einem Board**: `Schalter`, `Schaltermatrizen`, dann die Ausgänge nach ihrem Typ (`Spulen`,
-  `Flasher`, `Lampen`, `Motoren`, `Shaker`), dann `LED-Strings` und `Lampenmatrizen`. Eine
-  Überschrift gibt es nur, wenn das Board solche hat; ein Ausgang ohne Typ steht unter `Ausgänge`.
+- **An einem Board**: `Schalter`, `Schaltermatrizen`, `Ausgänge` (Spulen, Flasher, Lampen und
+  Motoren gemeinsam), `LED-Strings` und `Lampenmatrizen`. Eine Überschrift gibt es nur, wenn das
+  Board solche hat.
 - **An einem LED-String**: zuerst `Zusatzeffekte`, dann `LEDs`, nach ihrer Position auf dem String.
 - **Der Tooltip einer Überschrift** sagt, wie viele darunter stehen. Was du öffnest, bleibt beim
   Bearbeiten offen, und ein Teil, den du wählst (in einer Tabelle, aus einer Meldung), öffnet
   seine Überschrift.
-- **Ein anderer Typ** verschiebt den Ausgang: Eine Spule, die zum Flasher wird, steht danach unter
-  `Flasher`.
+- **Ohne die Art davor**: Unter `Schalter` heißt ein Schalter `15 Shooter Lane`, nicht
+  `Schalter 15 Shooter Lane`; die Überschrift sagt schon, was er ist. Genauso unter `Ausgänge`,
+  `LEDs` und `Zusatzeffekte`.
+- **Die Farbe einer LED** ist ein runder Punkt, die Farbe in einer Tabelle ein Quadrat.
 
 ## Felder
 
@@ -191,7 +193,7 @@ sie geladen oder gezeigt werden.
 Rechtsklick in den Baum: Ein Board bietet an, einen Schalter, einen Ausgang, einen LED-String oder
 eine Matrix hinzuzufügen; ein LED-String eine LED oder einen Effekt; das Spiel ein Board, einen
 DIP-Schalter oder eine Regel. Eine Überschrift an einem Board fügt hinzu, was sie auflistet:
-`Flasher` einen Flasher, `Spulen` eine Spule. Ein neuer Teil bekommt die nächste freie Nummer und
+`Schalter` einen Schalter, `Ausgänge` einen Ausgang. Ein neuer Teil bekommt die nächste freie Nummer und
 den ersten freien Anschluss seiner Art, und eine neue Spule eine maximale Pulszeit, damit er von
 Anfang an gültig ist.
 

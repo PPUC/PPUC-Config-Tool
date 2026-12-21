@@ -3703,6 +3703,8 @@ void testLedTreeOrder()
     std::string effect;
     window.applyEdit(
         edit::addComponent(*window.game(), ComponentKind::LedEffect, string, &effect));
+    window.applyEdit(
+        edit::setField(*window.game(), effect, "description", Value::string("Chase")));
     settle();
     QTreeWidgetItem* stringItem = nullptr;
     QTreeWidgetItemIterator items(window.tree());
@@ -3730,10 +3732,20 @@ void testLedTreeOrder()
         }
     }
     expect(positions == std::vector<int64_t>{0, 2, 3, 9}, "its LEDs by position");
+    // Under their headings without "LED" or "LED Effect" in front; an LED's color is round.
+    for (QTreeWidgetItem* item : {ledGroup->child(0), effects->child(0)}) {
+        expect(!item->text(0).startsWith(QLatin1String("LED ")),
+               "no kind in front: " + item->text(0).toStdString());
+    }
+    expect(effects->child(0)->text(0) == QLatin1String("Chase"), "the effect by its name");
+    const QImage icon = ledGroup->child(0)->icon(0).pixmap(14, 14).toImage();
+    expect(!icon.isNull() && icon.pixelColor(0, 0).alpha() == 0 &&
+               icon.pixelColor(icon.width() / 2, icon.height() / 2).alpha() == 255,
+           "an LED's color round: clear in the corner, filled in the middle");
 }
 
-// A board's devices are grouped like a string's LEDs: a folded heading for each kind, the
-// outputs by their type.
+// A board's devices are grouped like a string's LEDs: a folded heading for each kind, every
+// output under Outputs whatever its type, and under a heading a part's label without its kind.
 void testBoardDeviceGroups()
 {
     app::MainWindow window;
@@ -3746,10 +3758,11 @@ void testBoardDeviceGroups()
             playfield = board->id;
         }
     }
-    const std::string flasher = window.addOutput(playfield, "flasher");
+    const std::string flasher = window.addComponent(ComponentKind::Output, playfield);
+    window.applyEdit(edit::setField(*window.game(), flasher, "type", Value::string("flasher")));
+    window.applyEdit(
+        edit::setField(*window.game(), flasher, "description", Value::string("Pop Flash")));
     settle();
-    expect(model::textField(window.game()->find(flasher)->fields, "type") == "flasher",
-           "added as a flasher");
     const auto boardItem = [&]() -> QTreeWidgetItem* {
         QTreeWidgetItemIterator it(window.tree());
         for (; *it; ++it) {
@@ -3767,27 +3780,38 @@ void testBoardDeviceGroups()
     for (int i = 0; i < board->childCount(); ++i) {
         QTreeWidgetItem* group = board->child(i);
         titles << QStringLiteral("%1 %2").arg(group->text(0)).arg(group->childCount());
-        // Folded, but where the new flasher is: it is selected, and shown.
+        // Folded, but where the new output is: it is selected, and shown.
         expect(group->data(0, Qt::UserRole + 1).isValid() &&
-                   group->isExpanded() == (group->text(0) == QLatin1String("Flashers")),
+                   group->isExpanded() == (group->text(0) == QLatin1String("Outputs")),
                "a folded heading: " + group->text(0).toStdString());
     }
-    expect(titles == QStringList{QStringLiteral("Switches 2"), QStringLiteral("Coils 1"),
-                                 QStringLiteral("Flashers 1"), QStringLiteral("LED Strings 1")},
-           "switches, coils, flashers, LED strings: " + titles.join(u',').toStdString());
-    QTreeWidgetItem* flashers = board->child(2);
-    expect(flashers->data(0, Qt::UserRole + 12).toString() == QLatin1String("flasher") &&
-               flashers->child(0)->data(0, Qt::UserRole).toString().toStdString() == flasher,
-           "the flasher under Flashers");
-    // Open, it stays open through the next edit; a coil turned flasher moves there.
-    const std::string coil =
-        board->child(1)->child(0)->data(0, Qt::UserRole).toString().toStdString();
-    window.applyEdit(edit::setField(*window.game(), coil, "type", Value::string("flasher")));
+    expect(titles == QStringList{QStringLiteral("Switches 2"), QStringLiteral("Outputs 2"),
+                                 QStringLiteral("LED Strings 1")},
+           "switches, outputs of every type, LED strings: " + titles.join(u',').toStdString());
+    // No kind in front under a heading: the heading says it.
+    QStringList labels;
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < board->child(i)->childCount(); ++j) {
+            labels << board->child(i)->child(j)->text(0);
+        }
+    }
+    for (const QString& label : labels) {
+        expect(!label.startsWith(QLatin1String("Switch ")) &&
+                   !label.startsWith(QLatin1String("Output ")) &&
+                   !label.startsWith(QLatin1String("LED String ")),
+               "no kind in front: " + label.toStdString());
+    }
+    const QString number =
+        QString::number(model::intField(window.game()->find(flasher)->fields, "number"));
+    expect(labels.contains(number + QStringLiteral(" Pop Flash")),
+           "the flasher by number and name: " + labels.join(u',').toStdString());
+    // Open, Outputs stays open through the next edit.
+    window.applyEdit(
+        edit::setField(*window.game(), flasher, "description", Value::string("Pop Flasher")));
     settle();
     board = boardItem();
-    expect(board->childCount() == 3 && board->child(1)->text(0) == QLatin1String("Flashers") &&
-               board->child(1)->childCount() == 2 && board->child(1)->isExpanded(),
-           "Coils gone, Flashers with two, still open");
+    expect(board->child(1)->text(0) == QLatin1String("Outputs") && board->child(1)->isExpanded(),
+           "Outputs still open");
 }
 
 // An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.

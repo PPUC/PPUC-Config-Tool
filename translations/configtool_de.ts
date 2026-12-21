@@ -4498,23 +4498,23 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Coils</source>
-        <translation>Spulen</translation>
+        <translation type="vanished">Spulen</translation>
     </message>
     <message>
         <source>Flashers</source>
-        <translation>Flasher</translation>
+        <translation type="vanished">Flasher</translation>
     </message>
     <message>
         <source>Lamps</source>
-        <translation>Lampen</translation>
+        <translation type="vanished">Lampen</translation>
     </message>
     <message>
         <source>Motors</source>
-        <translation>Motoren</translation>
+        <translation type="vanished">Motoren</translation>
     </message>
     <message>
         <source>Shakers</source>
-        <translation>Shaker</translation>
+        <translation type="vanished">Shaker</translation>
     </message>
     <message numerus="yes">
         <source>%n on this board</source>

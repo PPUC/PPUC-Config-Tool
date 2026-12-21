@@ -95,10 +95,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   checks (`core/validate/`), and a window with a form per component, add and delete from the
   tree, undo and redo, and an Issues panel.
 - The tree groups like config-tool's lists (a tester's wish, 2026-12-21): a board's devices
-  under folded headings by kind (`Switches`, `Switch Matrices`, the outputs by `type`, `LED
-  Strings`, `Lamp Matrices`; an output of no type under `Outputs`), a string's `Effects` and
-  `LEDs` (by position). A heading carries its owner's ID and kind, an output group its type
-  (`kOutputTypeRole`), so its menu adds the right part and it keeps its place and fold.
+  under folded headings by kind (`Switches`, `Switch Matrices`, `Outputs` of every type, `LED
+  Strings`, `Lamp Matrices`), a string's `Effects` and `LEDs` (by position). A heading carries
+  its owner's ID and kind, so its menu adds the right part and it keeps its place and fold.
+  Under a heading a label drops `kindTitle` in front (`dropKind` in `MainWindow::rebuildTree`);
+  one with neither number nor name keeps it. LEDs in the tree have round swatches
+  (`ColorEdit::swatch(..., round)`).
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
 - The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform

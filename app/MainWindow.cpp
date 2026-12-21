@@ -113,9 +113,6 @@ constexpr int kProjectRole = Qt::UserRole + 5;
 // On a variant's group of rules ("Effects", "Game Rules"): the role of its rules
 // (runtime::kRuleEffect, kRuleGame); the variant is its kIdRole.
 constexpr int kRuleRoleRole = Qt::UserRole + 6;
-// On a board's group of outputs ("Coils", "Flashers"): the type of its outputs; the board is
-// its kIdRole.
-constexpr int kOutputTypeRole = Qt::UserRole + 12;
 // The open project files, for the next start.
 const QString kSessionProjectsKey = QStringLiteral("session/projects");
 const QString kSessionActiveKey = QStringLiteral("session/active");
@@ -829,21 +826,6 @@ std::string MainWindow::addComponent(ComponentKind kind, const std::string& pare
     return id;
 }
 
-std::string MainWindow::addOutput(const std::string& boardId, const std::string& type)
-{
-    if (!m_game) {
-        return {};
-    }
-    std::string id;
-    edit::Command command = edit::addComponent(*m_game, ComponentKind::Output, boardId, &id);
-    if (command.changes.size() == 1 && !type.empty()) {
-        command.changes.front().after.fields.set("type", Value::string(type));
-    }
-    applyEdit(std::move(command));
-    selectComponent(id);
-    return id;
-}
-
 std::string MainWindow::addRule(const std::string& variantId, const std::string& role, bool blocks)
 {
     if (!m_game) {
@@ -1122,11 +1104,6 @@ std::string MainWindow::itemKey(const QTreeWidgetItem* item) const
             return "h:" + std::to_string(heading.toInt()) + "/" +
                    toUtf8(item->data(0, kIdRole).toString()) + "/" + toUtf8(role.toString());
         }
-        // A board's group of outputs: the board and the type too.
-        if (const QVariant type = item->data(0, kOutputTypeRole); type.isValid()) {
-            return "h:" + std::to_string(heading.toInt()) + "/" +
-                   toUtf8(item->data(0, kIdRole).toString()) + "/" + toUtf8(type.toString());
-        }
         // A string's effects: the string too.
         const QString owner = item->data(0, kIdRole).toString();
         return "h:" + std::to_string(heading.toInt()) +
@@ -1340,14 +1317,6 @@ void MainWindow::showTreeMenu(const QPoint& position)
             menu.addAction(tr("Add Rule With Blocks"), this,
                            [this, id, role = toUtf8(ruleRole.toString())] {
                                addRule(id, role, true);
-                           });
-            continue;
-        }
-        // A board's group of outputs adds one of its type.
-        if (const QVariant type = item->data(0, kOutputTypeRole); type.isValid()) {
-            menu.addAction(tr("Add %1").arg(ComponentEditor::kindTitle(kind)), this,
-                           [this, parent, outputType = toUtf8(type.toString())] {
-                               addOutput(parent, outputType);
                            });
             continue;
         }
@@ -3077,7 +3046,7 @@ void MainWindow::rebuildTree()
         item->setData(0, kIdRole, fromUtf8(component.id));
         if (component.kind == ComponentKind::Led) {
             item->setIcon(0, ColorEdit::swatch(
-                                 fromUtf8(model::textField(component.fields, "color"))));
+                                 fromUtf8(model::textField(component.fields, "color")), 14, true));
         }
         if (withErrors.count(component.id)) {
             item->setForeground(0, QColor(0xb0, 0x20, 0x20));
@@ -3085,6 +3054,15 @@ void MainWindow::rebuildTree()
         return item;
     };
 
+    // Under a heading of their kind ("Switches"), a part's label without the kind in front:
+    // "15 Shooter Lane", not "Switch 15 Shooter Lane". One with neither number nor name keeps it.
+    const auto dropKind = [](QTreeWidgetItem* item, ComponentKind kind) {
+        const QString prefix = ComponentEditor::kindTitle(kind) + QLatin1Char(' ');
+        const QString label = item->text(0);
+        if (label.startsWith(prefix) && label.size() > prefix.size()) {
+            item->setText(0, label.mid(prefix.size()));
+        }
+    };
     auto* root = new QTreeWidgetItem(QStringList{fromUtf8(m_game->title())});
     root->setData(0, kIdRole, fromUtf8(m_game->game().id));
     root->setData(0, kProjectRole, m_projects[static_cast<std::size_t>(m_active)].serial);
@@ -3226,6 +3204,9 @@ void MainWindow::rebuildTree()
                 }
             }
             QTreeWidgetItem* item = addItem(parent, *component);
+            if (component->kind == ComponentKind::LedEffect && parent != orphans) {
+                dropKind(item, ComponentKind::LedEffect);
+            }
             items[component->id] = item;
             // A variant's settings, a page each, before its DIP switches: those of its engine.
             if (component->kind == ComponentKind::Variant) {
@@ -3254,77 +3235,42 @@ void MainWindow::rebuildTree()
         pending = std::move(later);
     }
     // A board's devices under a heading for each kind, folded like a string's LEDs: switches,
-    // the outputs by their type (coils, flashers, ...), the LED strings and the matrices. In
-    // the project's order within a heading; a heading only where the board has some.
-    struct DeviceGroup {
-        ComponentKind kind;
-        const char* outputType;
-        QString title;
-    };
-    const DeviceGroup deviceGroups[] = {
-        {ComponentKind::Switch, nullptr, TableEditor::tableTitle(ComponentKind::Switch)},
-        {ComponentKind::SwitchMatrix, nullptr,
-         TableEditor::tableTitle(ComponentKind::SwitchMatrix)},
-        {ComponentKind::Output, "coil", tr("Coils")},
-        {ComponentKind::Output, "flasher", tr("Flashers")},
-        {ComponentKind::Output, "lamp", tr("Lamps")},
-        {ComponentKind::Output, "motor", tr("Motors")},
-        {ComponentKind::Output, "shaker", tr("Shakers")},
-        // An output of no known type: under Outputs, still to be given one.
-        {ComponentKind::Output, "", TableEditor::tableTitle(ComponentKind::Output)},
-        {ComponentKind::LedString, nullptr, TableEditor::tableTitle(ComponentKind::LedString)},
-        {ComponentKind::LampMatrix, nullptr, TableEditor::tableTitle(ComponentKind::LampMatrix)},
-    };
-    const auto groupOf = [&](const Component& device) -> const DeviceGroup* {
-        const std::string type = device.kind == ComponentKind::Output
-                                     ? model::textField(device.fields, "type")
-                                     : std::string();
-        const DeviceGroup* unknownType = nullptr;
-        for (const DeviceGroup& group : deviceGroups) {
-            if (group.kind != device.kind) {
-                continue;
-            }
-            if (!group.outputType || type == group.outputType) {
-                return &group;
-            }
-            if (group.outputType[0] == '\0') {
-                unknownType = &group;
-            }
-        }
-        return unknownType;
-    };
+    // outputs, the LED strings and the matrices. In the project's order within a heading; a
+    // heading only where the board has some.
+    const ComponentKind deviceKinds[] = {ComponentKind::Switch, ComponentKind::SwitchMatrix,
+                                         ComponentKind::Output, ComponentKind::LedString,
+                                         ComponentKind::LampMatrix};
     for (const Component* board : m_game->ofKind(ComponentKind::Board)) {
         const auto found = items.find(board->id);
         if (found == items.end()) {
             continue;
         }
         QTreeWidgetItem* boardItem = found->second;
-        std::map<const DeviceGroup*, std::vector<QTreeWidgetItem*>> grouped;
+        std::map<ComponentKind, std::vector<QTreeWidgetItem*>> grouped;
         for (int i = boardItem->childCount() - 1; i >= 0; --i) {
             QTreeWidgetItem* child = boardItem->child(i);
             const Component* device =
                 child->data(0, kHeadingRole).isValid()
                     ? nullptr
                     : m_game->find(toUtf8(child->data(0, kIdRole).toString()));
-            if (const DeviceGroup* group = device ? groupOf(*device) : nullptr) {
+            if (device && std::find(std::begin(deviceKinds), std::end(deviceKinds),
+                                    device->kind) != std::end(deviceKinds)) {
                 boardItem->takeChild(i);
-                grouped[group].insert(grouped[group].begin(), child);
+                grouped[device->kind].insert(grouped[device->kind].begin(), child);
             }
         }
-        for (const DeviceGroup& group : deviceGroups) {
-            const auto devices = grouped.find(&group);
+        for (const ComponentKind kind : deviceKinds) {
+            const auto devices = grouped.find(kind);
             if (devices == grouped.end()) {
                 continue;
             }
-            auto* groupItem = new QTreeWidgetItem(boardItem, {group.title});
-            groupItem->setData(0, kHeadingRole, static_cast<int>(group.kind));
+            auto* groupItem = new QTreeWidgetItem(boardItem, {TableEditor::tableTitle(kind)});
+            groupItem->setData(0, kHeadingRole, static_cast<int>(kind));
             groupItem->setData(0, kIdRole, fromUtf8(board->id));
-            if (group.outputType) {
-                groupItem->setData(0, kOutputTypeRole, QString::fromLatin1(group.outputType));
-            }
             groupItem->setToolTip(
                 0, tr("%n on this board", nullptr, static_cast<int>(devices->second.size())));
             for (QTreeWidgetItem* child : devices->second) {
+                dropKind(child, kind);
                 groupItem->addChild(child);
             }
         }
@@ -3360,6 +3306,7 @@ void MainWindow::rebuildTree()
         group->setData(0, kIdRole, fromUtf8(string->id));
         group->setToolTip(0, tr("%n LED(s) on this string", nullptr, static_cast<int>(leds.size())));
         for (const auto& [position, child] : leds) {
+            dropKind(child, ComponentKind::Led);
             group->addChild(child);
         }
     }
