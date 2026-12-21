@@ -3717,9 +3717,14 @@ void testLedTreeOrder()
     QTreeWidgetItem* effects = stringItem->child(0);
     expect(effects->text(0) == QLatin1String("Effects") && effects->childCount() == 1,
            "its effects under Effects, first");
+    // The LEDs under a heading of their own after it, folded, by position.
+    QTreeWidgetItem* ledGroup = stringItem->child(1);
+    expect(stringItem->childCount() == 2 && ledGroup->text(0) == QLatin1String("LEDs") &&
+               ledGroup->data(0, Qt::UserRole + 1).isValid() && !ledGroup->isExpanded(),
+           "its LEDs under LEDs, after the effects, folded");
     std::vector<int64_t> positions;
-    for (int i = 1; i < stringItem->childCount(); ++i) {
-        const std::string id = stringItem->child(i)->data(0, Qt::UserRole).toString().toStdString();
+    for (int i = 0; i < ledGroup->childCount(); ++i) {
+        const std::string id = ledGroup->child(i)->data(0, Qt::UserRole).toString().toStdString();
         if (const Component* led = window.game()->find(id)) {
             positions.push_back(model::intField(led->fields, "ledNumber"));
         }

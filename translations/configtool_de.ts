@@ -4497,6 +4497,17 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Anschluss %1</translation>
     </message>
     <message>
+        <source>LEDs</source>
+        <translation>LEDs</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n LED(s) on this string</source>
+        <translation>
+            <numerusform>%n LED an diesem String</numerusform>
+            <numerusform>%n LEDs an diesem String</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Summaries</source>
         <translation>Übersichten</translation>
     </message>

@@ -660,22 +660,32 @@ Command syncSegmentLeds(const Game& game, const std::string& stringId)
         }
     }
     Game scratch = game;
-    // Gone: outside every segment, under another LED, or a second one at a position.
+    const std::string name = model::textField(string->fields, "description");
+    const auto nameAt = [&](int64_t position, int64_t segment) {
+        return name + " segment " + std::to_string(segment) + " LED " +
+               std::to_string(position + 1);
+    };
+    // Gone: outside every segment, under another LED, or a second one at a position. One that
+    // stays takes the name of the segment it is in now: segments drawn anew keep their LEDs,
+    // which had the old segment's number, or the string's old name.
     for (const auto& [position, leds] : segmentLeds) {
         for (std::size_t i = 0; i < leds.size(); ++i) {
-            if (i > 0 || !covered.count(position) || others.count(position)) {
+            const auto segment = covered.find(position);
+            if (i > 0 || segment == covered.end() || others.count(position)) {
                 append(scratch, command, removeComponent(scratch, leds[i]->id));
+            } else if (const std::string expected = nameAt(position, segment->second);
+                       model::textField(leds[i]->fields, "description") != expected) {
+                append(scratch, command,
+                       setField(scratch, leds[i]->id, "description", Value::string(expected)));
             }
         }
     }
-    const std::string name = model::textField(string->fields, "description");
     for (const auto& [position, segment] : covered) {
         if (others.count(position) || segmentLeds.count(position)) {
             continue;
         }
         Value fields = Value::map();
-        fields.set("description", Value::string(name + " segment " + std::to_string(segment) +
-                                                " LED " + std::to_string(position + 1)));
+        fields.set("description", Value::string(nameAt(position, segment)));
         fields.set("number", Value::integer(0));
         fields.set("ledNumber", Value::integer(position));
         fields.set("ledRole", Value::string("segment"));

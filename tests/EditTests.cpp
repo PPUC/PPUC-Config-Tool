@@ -805,6 +805,34 @@ void testLedHelpers()
     expect(ledsAt(game, string, 29).size() == 1 &&
                model::textField(ledsAt(game, string, 29).front()->fields, "ledRole") == "gi",
            "none under the GI LED at 29");
+    // Segments drawn anew: an LED that stays is named after the segment it is in now.
+    {
+        Value split = Value::list();
+        Value low = Value::map();
+        low.set("number", Value::integer(1));
+        low.set("from", Value::integer(28));
+        low.set("to", Value::integer(31));
+        split.push(low);
+        Value high = Value::map();
+        high.set("number", Value::integer(2));
+        high.set("from", Value::integer(32));
+        high.set("to", Value::integer(34));
+        split.push(high);
+        const std::string kept = ledsAt(game, string, 33).front()->id;
+        history.apply(game,
+                      edit::withSegmentLeds(game, edit::setField(game, string, "segments", split)));
+        expect(ledsAt(game, string, 33).size() == 1 && ledsAt(game, string, 33).front()->id == kept &&
+                   model::textField(game.find(kept)->fields, "description") ==
+                       "Playfield lamps segment 2 LED 34",
+               "the LED at 33 stays, renamed to segment 2");
+        expect(model::textField(ledsAt(game, string, 31).front()->fields, "description") ==
+                   "Playfield lamps segment 1 LED 32",
+               "the one at 31 keeps segment 1");
+        history.undo(game);
+        expect(model::textField(game.find(kept)->fields, "description") ==
+                   "Playfield lamps segment 1 LED 34",
+               "undone with the segments, in one step");
+    }
     history.apply(game, edit::withSegmentLeds(game, edit::setField(game, string, "segments",
                                                                    std::nullopt)));
     expect(ledsAt(game, string, 33).empty(), "gone with the segment");

@@ -1326,7 +1326,11 @@ void MainWindow::showTreeMenu(const QPoint& position)
             menu.addAction(tr("Add Rule With Blocks"), this, [this] { addRule({}, {}, true); });
         }
     }
-    if (component && component->kind == ComponentKind::LedString) {
+    // On a string, and on its LEDs heading.
+    const bool ledHeading =
+        item->data(0, kHeadingRole).isValid() && !id.empty() &&
+        static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt()) == ComponentKind::Led;
+    if ((component && component->kind == ComponentKind::LedString) || ledHeading) {
         menu.addAction(tr("Add GI Run..."), this, [this, id] { showLedRunDialog(id); });
     }
     if (item->data(0, kHeadingRole).isValid()) {
@@ -3240,8 +3244,16 @@ void MainWindow::rebuildTree()
         for (const auto& [position, child] : leds) {
             stringItem->removeChild(child);
         }
+        if (leds.empty()) {
+            continue;
+        }
+        // Under a heading of their own, after the effects: a long string's LEDs fold away.
+        auto* group = new QTreeWidgetItem(stringItem, {tr("LEDs")});
+        group->setData(0, kHeadingRole, static_cast<int>(ComponentKind::Led));
+        group->setData(0, kIdRole, fromUtf8(string->id));
+        group->setToolTip(0, tr("%n LED(s) on this string", nullptr, static_cast<int>(leds.size())));
         for (const auto& [position, child] : leds) {
-            stringItem->addChild(child);
+            group->addChild(child);
         }
     }
 
