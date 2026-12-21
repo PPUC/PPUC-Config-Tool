@@ -5615,6 +5615,14 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>An einer PPUC/DMD-Maschine: Kopiere den Ordner nach pup/pupvideos/%1 auf der Boot-Partition der SD-Karte. ppuc-dmd findet ihn, wenn es das ROM %1 ausführt ([Game] Rom in ppuc-dmd.ini oder der Ordner der Serum-Kolorierung). Seine ppuc-dmd.ini braucht:</translation>
     </message>
     <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Convert Again</source>
+        <translation>Erneut umwandeln</translation>
+    </message>
+    <message>
         <source>Choose the PUP pack&apos;s folder.</source>
         <translation type="vanished">Wähle den Ordner des PUP-Packs.</translation>
     </message>

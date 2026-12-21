@@ -203,7 +203,9 @@ What the download needs besides is done on the way:
 - **Batch files, the option folders and the readme** stay out of the converted pack. `Readme...`
   shows the readme; its Windows steps are not needed.
 
-After converting, the dialog says where the folder goes on a PPUC/DMD machine
+After converting, the progress bar says `Done`, `Close` is the button Return presses, and
+`Convert Again` converts into the same folder once more (only what changed). The dialog says
+where the folder goes on a PPUC/DMD machine
 (`pup/pupvideos/<name>` on the SD card's boot partition) and the lines `ppuc-dmd.ini` needs.
 
 - **Each video** is converted to HEVC at exactly the size it is shown at; a video placed in half

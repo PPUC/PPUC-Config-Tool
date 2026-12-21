@@ -571,6 +571,12 @@ void PupConvertDialog::readSource()
     }
     m_readSource = text;
     m_pack.reset();
+    // Another pack: converting is the next step again.
+    m_convert->setText(tr("Convert"));
+    m_convert->setDefault(true);
+    m_close->setDefault(false);
+    m_progress->setVisible(false);
+    m_log->setVisible(false);
     m_option->clear();
     std::error_code error;
     if (!text.isEmpty() && std::filesystem::exists(pathOf(text), error)) {
@@ -825,9 +831,18 @@ void PupConvertDialog::conversionFinished()
               << dmdIniText();
     }
     m_log->setPlainText(lines.join(QLatin1Char('\n')));
-    m_progress->setFormat(QStringLiteral("%p%"));
+    const bool done = !report.cancelled && report.failed.empty() && report.notes.empty();
+    m_progress->setFormat(done ? tr("Done") : QStringLiteral("%p%"));
     setBusy(false);
     m_progress->setVisible(!report.cancelled && report.notes.empty());
+    // Done: closing is what is left, so Close is the button Return presses; converting again
+    // (into the same folder, only what changed) stays possible.
+    m_convert->setText(done ? tr("Convert Again") : tr("Convert"));
+    m_convert->setDefault(!done);
+    m_close->setDefault(done);
+    if (done) {
+        m_close->setFocus();
+    }
     updatePlan();
 }
 

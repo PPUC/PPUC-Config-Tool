@@ -218,7 +218,9 @@ Was der Download außerdem braucht, geschieht nebenbei:
 - **Batchdateien, die Optionsordner und das Readme** bleiben aus dem umgewandelten Pack.
   `Readme...` zeigt das Readme; seine Windows-Schritte sind nicht nötig.
 
-Nach dem Umwandeln sagt der Dialog, wohin der Ordner an einer PPUC/DMD-Maschine kommt
+Nach dem Umwandeln steht im Fortschrittsbalken `Fertig`, `Schließen` ist der Knopf, den die
+Eingabetaste drückt, und `Erneut umwandeln` wandelt noch einmal in denselben Ordner um (nur, was
+sich geändert hat). Der Dialog sagt, wohin der Ordner an einer PPUC/DMD-Maschine kommt
 (`pup/pupvideos/<name>` auf der Boot-Partition der SD-Karte), und welche Zeilen `ppuc-dmd.ini`
 braucht.
 
