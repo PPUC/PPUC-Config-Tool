@@ -115,8 +115,8 @@ public:
     void applyEdit(edit::Command command);
     void undo();
     void redo();
-    // How parts are sorted under their headings in the tree: "wired" (the project's order, LEDs
-    // by their position on the string), "number" or "name". Kept in the settings.
+    // How parts are sorted under their headings in the tree: "number" (the default) or "name".
+    // Kept in the settings.
     [[nodiscard]] static QString partOrder();
     // The orders as their key and title, in the order the menu and the toolbar show them.
     [[nodiscard]] static std::vector<std::pair<QString, QString>> partOrders();
@@ -359,7 +359,7 @@ private:
     QAction* m_writeAgents = nullptr;
     QAction* m_back = nullptr;
     QAction* m_forward = nullptr;
-    // The toolbar's choices of partOrder(): as wired, by number, by name.
+    // The toolbar's choices of partOrder(): by number, by name.
     std::vector<QAction*> m_orderButtons;
 };
 

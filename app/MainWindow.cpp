@@ -1271,8 +1271,7 @@ void MainWindow::updateArrowIcons()
     };
     m_back->setIcon(arrow(true));
     m_forward->setIcon(arrow(false));
-    // The sort buttons: three bars as they come (as wired), "1 9" and "A Z" over a downward
-    // arrow (by number, by name).
+    // The sort buttons: "1 9" and "A Z" beside a downward arrow (by number, by name).
     const auto sortIcon = [this](const QString& order) {
         QIcon icon;
         const QColor color = palette().color(QPalette::Active, QPalette::WindowText);
@@ -1283,32 +1282,24 @@ void MainWindow::updateArrowIcons()
             painter.setRenderHint(QPainter::Antialiasing);
             const double s = size;
             painter.setPen(QPen(color, s / 10.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            if (order == QLatin1String("wired")) {
-                const double lengths[] = {0.45, 0.7, 0.3};
-                for (int i = 0; i < 3; ++i) {
-                    const double y = s * (0.25 + 0.25 * i);
-                    painter.drawLine(QPointF(s * 0.15, y), QPointF(s * (0.15 + lengths[i]), y));
-                }
-            } else {
-                const bool byName = order == QLatin1String("name");
-                QFont font = painter.font();
-                font.setPixelSize(std::max(6, static_cast<int>(s * 0.42)));
-                font.setBold(true);
-                painter.setFont(font);
-                const QRectF top(0, 0, s * 0.6, s * 0.5);
-                const QRectF bottom(0, s * 0.5, s * 0.6, s * 0.5);
-                painter.drawText(top, Qt::AlignCenter,
-                                 byName ? QStringLiteral("A") : QStringLiteral("1"));
-                painter.drawText(bottom, Qt::AlignCenter,
-                                 byName ? QStringLiteral("Z") : QStringLiteral("9"));
-                QPainterPath path;
-                path.moveTo(s * 0.78, s * 0.15);
-                path.lineTo(s * 0.78, s * 0.85);
-                path.moveTo(s * 0.64, s * 0.7);
-                path.lineTo(s * 0.78, s * 0.85);
-                path.lineTo(s * 0.92, s * 0.7);
-                painter.drawPath(path);
-            }
+            const bool byName = order == QLatin1String("name");
+            QFont font = painter.font();
+            font.setPixelSize(std::max(6, static_cast<int>(s * 0.42)));
+            font.setBold(true);
+            painter.setFont(font);
+            const QRectF top(0, 0, s * 0.6, s * 0.5);
+            const QRectF bottom(0, s * 0.5, s * 0.6, s * 0.5);
+            painter.drawText(top, Qt::AlignCenter,
+                             byName ? QStringLiteral("A") : QStringLiteral("1"));
+            painter.drawText(bottom, Qt::AlignCenter,
+                             byName ? QStringLiteral("Z") : QStringLiteral("9"));
+            QPainterPath path;
+            path.moveTo(s * 0.78, s * 0.15);
+            path.lineTo(s * 0.78, s * 0.85);
+            path.moveTo(s * 0.64, s * 0.7);
+            path.lineTo(s * 0.78, s * 0.85);
+            path.lineTo(s * 0.92, s * 0.7);
+            painter.drawPath(path);
             painter.end();
             icon.addPixmap(pixmap);
         }
@@ -1393,9 +1384,7 @@ std::string MainWindow::currentId() const
 QString MainWindow::partOrder()
 {
     const QString order = QSettings().value(QStringLiteral("tree/partOrder")).toString();
-    return order == QLatin1String("number") || order == QLatin1String("name")
-               ? order
-               : QStringLiteral("wired");
+    return order == QLatin1String("name") ? order : QStringLiteral("number");
 }
 
 void MainWindow::setPartOrder(const QString& order)
@@ -1410,7 +1399,6 @@ void MainWindow::setPartOrder(const QString& order)
 std::vector<std::pair<QString, QString>> MainWindow::partOrders()
 {
     return {
-        {QStringLiteral("wired"), tr("As Wired")},
         {QStringLiteral("number"), tr("By Number")},
         {QStringLiteral("name"), tr("By Name")},
     };
@@ -3253,12 +3241,9 @@ void MainWindow::rebuildTree()
         }
     };
     // Parts under a heading as chosen (partOrder()): by number, or by name, the number next;
-    // stable, so equal ones keep their order as wired.
+    // stable, so equal ones keep the project's order (LEDs their position on the string).
     const QString order = partOrder();
     const auto sortParts = [&](std::vector<QTreeWidgetItem*>& parts) {
-        if (order == QLatin1String("wired")) {
-            return;
-        }
         const auto fieldsOf = [&](const QTreeWidgetItem* item) -> const Value& {
             static const Value none;
             const Component* part = m_game->find(toUtf8(item->data(0, kIdRole).toString()));
@@ -3493,8 +3478,8 @@ void MainWindow::rebuildTree()
             }
         }
     }
-    // A string's LEDs by their position on it, as they are wired; the project's order where two
-    // share one (a segment LED under a lamp).
+    // A string's LEDs by their position on it, the project's order where two share one (a
+    // segment LED under a lamp); then sorted as chosen, this order where that leaves a tie.
     for (const Component* string : m_game->ofKind(ComponentKind::LedString)) {
         const auto found = items.find(string->id);
         if (found == items.end()) {

@@ -3874,7 +3874,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>As Wired</source>
-        <translation>Wie verdrahtet</translation>
+        <translation type="vanished">Wie verdrahtet</translation>
     </message>
     <message>
         <source>By Number</source>

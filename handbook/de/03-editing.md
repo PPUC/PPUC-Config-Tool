@@ -37,11 +37,9 @@ füllt:
   `Schalter 15 Shooter Lane`; die Überschrift sagt schon, was er ist. Genauso unter `Ausgänge`,
   `LEDs` und `Zusatzeffekte`.
 - **Die Nummer vorn** ist fett, damit du einen Teil zwischen den Namen an ihr findest.
-- **Sortiert**, wie du es mit den drei Knöpfen in der Leiste oben wählst, unter `Ansicht > Teile
+- **Sortiert**, wie du es mit den zwei Knöpfen in der Leiste oben wählst, unter `Ansicht > Teile
   sortieren` oder im Rechtsklick-Menü einer Überschrift:
-  - `Wie verdrahtet`: in der Reihenfolge des Projekts, die LEDs eines Strings nach ihrer
-    Position darauf.
-  - `Nach Nummer`: nach der Nummer des Teils.
+  - `Nach Nummer`: nach der Nummer des Teils, so ist es zu Beginn.
   - `Nach Name`: alphabetisch, nach seinem Namen.
 - **Die Farbe einer LED** ist ein runder Punkt, die Farbe in einer Tabelle ein Quadrat.
 

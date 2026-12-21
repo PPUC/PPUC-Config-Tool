@@ -2752,7 +2752,7 @@ void testNavigationAndSettings()
 
     auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("navigation"));
     // Back and forward first; then, after a separator, the three sort buttons.
-    expect(toolbar && toolbar->actions().size() == 6 &&
+    expect(toolbar && toolbar->actions().size() == 5 &&
                toolbar->actions().at(0)->text() == QLatin1String("&Back") &&
                toolbar->actions().at(2)->isSeparator(),
            "the toolbar has back and forward, then the sort buttons");
@@ -3732,19 +3732,24 @@ void testLedTreeOrder()
     QTreeWidgetItem* effects = stringItem->child(0);
     expect(effects->text(0) == QLatin1String("Effects") && effects->childCount() == 1,
            "its effects under Effects, first");
-    // The LEDs under a heading of their own after it, folded, by position.
+    // The LEDs under a heading of their own after it, folded, by number.
     QTreeWidgetItem* ledGroup = stringItem->child(1);
     expect(stringItem->childCount() == 2 && ledGroup->text(0) == QLatin1String("LEDs") &&
                ledGroup->data(0, Qt::UserRole + 1).isValid() && !ledGroup->isExpanded(),
            "its LEDs under LEDs, after the effects, folded");
     std::vector<int64_t> positions;
+    std::vector<int64_t> numbers;
     for (int i = 0; i < ledGroup->childCount(); ++i) {
         const std::string id = ledGroup->child(i)->data(0, Qt::UserRole).toString().toStdString();
         if (const Component* led = window.game()->find(id)) {
             positions.push_back(model::intField(led->fields, "ledNumber"));
+            numbers.push_back(model::intField(led->fields, "number"));
         }
     }
-    expect(positions == std::vector<int64_t>{0, 2, 3, 9}, "its LEDs by position");
+    std::sort(positions.begin(), positions.end());
+    expect(positions == std::vector<int64_t>{0, 2, 3, 9} &&
+               std::is_sorted(numbers.begin(), numbers.end()),
+           "its LEDs, by their number");
     // Under their headings without "LED" or "LED Effect" in front; an LED's color is round.
     for (QTreeWidgetItem* item : {ledGroup->child(0), effects->child(0)}) {
         expect(!item->text(0).startsWith(QLatin1String("LED ")),
@@ -3838,7 +3843,8 @@ void testBoardDeviceGroups()
     board = boardItem();
     expect(board->child(1)->text(0) == QLatin1String("Outputs") && board->child(1)->isExpanded(),
            "Outputs still open");
-    // Sorted by number or by name, as chosen; as wired again after.
+    // Sorted by number unless chosen by name: the board's switches are 112 Lower Right Flipper
+    // Button and 111 Lower Right Flipper EOS in the project.
     const auto partsOf = [&](int heading, const char* key) {
         std::vector<std::string> values;
         QTreeWidgetItem* group = boardItem()->child(heading);
@@ -3851,8 +3857,7 @@ void testBoardDeviceGroups()
         }
         return values;
     };
-    window.setPartOrder(QStringLiteral("number"));
-    settle();
+    expect(app::MainWindow::partOrder() == QLatin1String("number"), "by number at first");
     for (int heading = 0; heading < 2; ++heading) {
         const auto numbers = partsOf(heading, "number");
         expect(std::is_sorted(numbers.begin(), numbers.end()), "by number");
@@ -3866,32 +3871,28 @@ void testBoardDeviceGroups()
         }
         expect(std::is_sorted(names.begin(), names.end()), "by name");
     }
-    const auto byName = partsOf(1, "description");
-    window.setPartOrder(QStringLiteral("wired"));
-    settle();
-    expect(app::MainWindow::partOrder() == QLatin1String("wired") &&
-               partsOf(1, "description").back() == "Pop Flasher",
-           "as wired: the new output last");
-    expect(byName.front() != "Pop Flasher" || byName.size() == 1, "by name it moved");
-    // The toolbar's buttons choose it too, and show the choice from the menu.
+    expect(partsOf(0, "number").front() == "1112", "by name the button first, 112");
+    // Two buttons in the toolbar choose it too, and show the choice from the menu.
     QToolBar* toolbar = window.findChild<QToolBar*>(QStringLiteral("navigation"));
     QAction* byNumber = nullptr;
-    QAction* asWired = nullptr;
+    QAction* byNameButton = nullptr;
     for (QAction* action : toolbar->actions()) {
         if (action->data().toString() == QLatin1String("number")) {
             byNumber = action;
-        } else if (action->data().toString() == QLatin1String("wired")) {
-            asWired = action;
+        } else if (action->data().toString() == QLatin1String("name")) {
+            byNameButton = action;
         }
     }
-    expect(byNumber && asWired && asWired->isChecked() && !byNumber->icon().isNull(),
-           "sort buttons in the toolbar, As Wired checked");
+    expect(byNumber && byNameButton && byNameButton->isChecked() && !byNumber->icon().isNull(),
+           "sort buttons in the toolbar, By Name checked");
     byNumber->trigger();
     settle();
-    expect(app::MainWindow::partOrder() == QLatin1String("number") && byNumber->isChecked(),
-           "By Number from the toolbar");
-    window.setPartOrder(QStringLiteral("wired"));
-    expect(asWired->isChecked() && !byNumber->isChecked(), "the toolbar follows the menu");
+    expect(app::MainWindow::partOrder() == QLatin1String("number") && byNumber->isChecked() &&
+               partsOf(0, "number").front() == "1111",
+           "By Number from the toolbar: 111 first");
+    window.setPartOrder(QStringLiteral("name"));
+    expect(byNameButton->isChecked() && !byNumber->isChecked(), "the toolbar follows the menu");
+    window.setPartOrder(QStringLiteral("number"));
 }
 
 // An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.
@@ -6048,6 +6049,7 @@ int main(int argc, char** argv)
     // What a timeline was left with in an earlier run (folds, kinds hidden) is not this run's.
     QSettings().remove(QStringLiteral("virtualMachine"));
     QSettings().remove(QStringLiteral("editor/allSettings"));
+    QSettings().remove(QStringLiteral("tree/partOrder"));
     testEditThroughTheForm();
     testAddMoveDelete();
     testSaveAndReopen();

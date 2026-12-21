@@ -100,11 +100,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   its owner's ID and kind, so its menu adds the right part and it keeps its place and fold.
   Under a heading a label drops `kindTitle` in front (`dropKind` in `MainWindow::rebuildTree`);
   one with neither number nor name keeps it; the digits in front are bold (`kBoldPrefixRole`,
-  painted by `BoldPrefixDelegate`). `MainWindow::partOrder()` (setting `tree/partOrder`: wired,
-  number, name) sorts a heading's parts, stable; chosen from the toolbar (`m_orderButtons`,
-  icons painted with the arrows), the View menu or a heading's menu. LEDs in the tree have
-  round swatches
-  (`ColorEdit::swatch(..., round)`).
+  painted by `BoldPrefixDelegate`). `MainWindow::partOrder()` (setting `tree/partOrder`:
+  number, the default, or name) sorts a heading's parts, stable; chosen from the toolbar
+  (`m_orderButtons`, icons painted with the arrows), the View menu or a heading's menu. LEDs in
+  the tree have round swatches (`ColorEdit::swatch(..., round)`).
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
 - The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform
