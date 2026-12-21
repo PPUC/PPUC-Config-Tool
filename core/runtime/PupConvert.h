@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -31,10 +32,21 @@ struct PupMonitor {
     int height = 0;
 };
 
+// How a video goes into a rectangle of another shape: stretched as PUP does (the pack's own
+// rectangles have the videos' shape), filling it and cut at the edges, or whole with black bars.
+enum class PupFit { Stretch, Fill, Fit };
+
 struct PupLayout {
     PupMonitor backglass;
     PupMonitor scoreView;
     PupMonitor topper;
+    // Screens shown on their whole window instead of where the pack places them: the main videos
+    // without the frame the pack draws around them, for a machine whose backbox has a frame of
+    // its own around a monitor smaller than the backglass. The other screens placed in that
+    // window (the frame's small side screens) are switched off; the window's own screen stays
+    // behind them. Their videos are encoded as `fullscreenFit` says.
+    std::set<std::string> fullscreen;
+    PupFit fullscreenFit = PupFit::Fill;
 
     [[nodiscard]] const PupMonitor& monitor(PupWindow window) const;
     [[nodiscard]] PupMonitor& monitor(PupWindow window);
@@ -48,13 +60,24 @@ struct PupLayout {
 struct PupScreenPlacement {
     std::string screen;
     PupWindow window = PupWindow::Backglass;
+    // Where in its window, in pixels from the window's top left (for a preview).
+    int x = 0;
+    int y = 0;
     int width = 0;
     int height = 0;
+    // Shown on its whole window (PupLayout::fullscreen).
+    bool fullscreen = false;
 };
 
 // The screens of the pack the layout shows, roots first.
 [[nodiscard]] std::vector<PupScreenPlacement> placePupScreens(const PupPack& pack,
                                                               const PupLayout& layout);
+
+// The screens of the pack's main video in a window, the ones to show full screen: the largest
+// screen placed in it (and those at the same place, a pack often has two there), the window's
+// own screen not counted. Nothing when only the window's own screen is in it.
+[[nodiscard]] std::set<std::string> pupMainScreens(const PupPack& pack, const PupLayout& layout,
+                                                   PupWindow window);
 
 enum class PupFileAction {
     // A video shown on a screen: re-encoded at `width` x `height`.
@@ -73,6 +96,7 @@ struct PupFilePlan {
     PupFileAction action = PupFileAction::Copy;
     int width = 0;
     int height = 0;
+    PupFit fit = PupFit::Stretch;
     // The screens that play it, sorted.
     std::vector<std::string> screens;
 };
@@ -117,7 +141,8 @@ inline constexpr const char* kPupProfileVersion = "hevc-main-1";
 [[nodiscard]] std::vector<std::string> pupEncodeArguments(const std::filesystem::path& input,
                                                           const std::filesystem::path& output,
                                                           int width, int height,
-                                                          const PupMediaInfo& source);
+                                                          const PupMediaInfo& source,
+                                                          PupFit fit = PupFit::Stretch);
 // Whether a video is encoded as the profile asks at that size already, and is copied.
 [[nodiscard]] bool pupVideoConforms(const PupMediaInfo& info, int width, int height);
 

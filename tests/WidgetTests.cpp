@@ -2294,6 +2294,85 @@ void testPupConvertDialog()
                dialog.pupLayout().backglass.height == 1024,
            "its windows come back with the folder");
     expect(!dialog.converting(), "nothing is converted before Convert");
+
+    // A tool of its own: in the Tools menu, there and enabled without a project.
+    app::MainWindow window;
+    const QMenu* tools = window.findChild<QMenu*>(QStringLiteral("toolsMenu"));
+    const bool offered =
+        tools && std::any_of(tools->actions().begin(), tools->actions().end(), [](QAction* a) {
+            return a->text().contains(QLatin1String("PUP Pack")) && a->isEnabled();
+        });
+    expect(offered, "Tools offers the PUP conversion without a project open");
+}
+
+void testPupConvertDialogDownload()
+{
+    // A pack as it is downloaded: the media pack without PuPCapture, its sibling with it, two
+    // layout options with a batch file each.
+    test::TemporaryFolder folder;
+    const std::filesystem::path zipFile = folder.path() / "GB.zip";
+    {
+        io::ZipWriter zip(zipFile);
+        const std::string screens = "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,"
+                                    "Priority,CustomPos\n2,Backglass,bg,,0,ForceBack,100,\n"
+                                    "11,Main,main,,0,Show,100,\"2,10,10,80,60\"\n"
+                                    "13,Side,side,,0,Show,100,\"2,0,80,10,10\"\n"
+                                    "0,Topper,top,,0,Show,100,\n";
+        const std::string noTopper = "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,"
+                                     "Priority,CustomPos\n2,Backglass,bg,,0,ForceBack,100,\n"
+                                     "11,Main,main,,0,Show,100,\"2,10,10,80,60\"\n"
+                                     "13,Side,side,,0,Show,100,\"2,0,80,10,10\"\n"
+                                     "0,Topper,top,,0,Off,100,\n";
+        const std::string playlists = "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,"
+                                      "Priority\n2,bg,,0,0,100,1\n11,main,,0,0,100,1\n"
+                                      "13,side,,0,0,100,1\n0,top,,0,0,100,1\n";
+        expect(zip.add("GB/rom_1/screens.pup", screens) &&
+                   zip.add("GB/rom_1/PuPCapture/1.bmp", "capture") &&
+                   zip.add("GB/rom_1b2s/screens.pup", screens) &&
+                   zip.add("GB/rom_1b2s/playlists.pup", playlists) &&
+                   zip.add("GB/rom_1b2s/bg/b.mp4", "v") && zip.add("GB/rom_1b2s/main/m.mp4", "v") &&
+                   zip.add("GB/rom_1b2s/side/s.mp4", "v") && zip.add("GB/rom_1b2s/top/t.mp4", "v") &&
+                   zip.add("GB/rom_1b2s/Option 1.bat",
+                           "xcopy /y \"PuP-Pack_Options\\Option 1 - Separate\\*.pup\"\n") &&
+                   zip.add("GB/rom_1b2s/Option 2.bat",
+                           "xcopy /y \"PuP-Pack_Options\\Option 2 - No Topper\\*.pup\"\n"
+                           "del bg\\b.mp4\n") &&
+                   zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 1 - Separate/screens.pup",
+                           screens) &&
+                   zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 2 - No Topper/screens.pup",
+                           noTopper) &&
+                   zip.add("GB/readme.txt", "Windows steps") && zip.finish(),
+               "a downloaded pack");
+    }
+
+    app::PupConvertDialog dialog;
+    dialog.setSource(QString::fromStdString(io::utf8FromPath(zipFile)));
+    expect(dialog.sourceText().contains(QLatin1String("GB/rom_1b2s/")) &&
+               dialog.sourceText().contains(QLatin1String("PuPCapture")) &&
+               dialog.sourceText().contains(QLatin1String("del bg\\b.mp4")),
+           "the media pack is found, PuPCapture comes from its sibling, a line the import does "
+           "not apply is shown");
+    expect(dialog.packName() == QLatin1String("rom_1"), "the name without b2s");
+    expect(dialog.optionNames().size() == 2 &&
+               dialog.optionNames()[0].contains(QLatin1String("Backglass, Topper")) &&
+               dialog.optionNames()[1].contains(QLatin1String("No Topper (Backglass)")),
+           "the options with the windows each needs");
+
+    dialog.setOption(1);
+    expect(dialog.planText().contains(QLatin1String("Screen 11 in the Backglass: 1536 x 648")) &&
+               dialog.planText().contains(QLatin1String("Screen 13 in the Backglass")),
+           "the option's layout: the main video in the frame");
+    dialog.setFullscreen(true, runtime::PupFit::Fit);
+    expect(dialog.planText().contains(
+               QLatin1String("Screen 11 in the Backglass: 1920 x 1080, full screen")) &&
+               !dialog.planText().contains(QLatin1String("Screen 13 in the Backglass")),
+           "full screen: the main video fills the window, the frame's screen goes");
+    expect(dialog.pupLayout().fullscreen == std::set<std::string>{"11"} &&
+               dialog.pupLayout().fullscreenFit == runtime::PupFit::Fit,
+           "the layout carries the main screen and the fit");
+
+    expect(dialog.dmdIniText().contains(QLatin1String("Triggers = auto")),
+           "ppuc-dmd.ini's lines, the triggers automatic by default");
 }
 
 void testSources()
@@ -6166,6 +6245,7 @@ int main(int argc, char** argv)
     testWheelGuard();
     testSources();
     testPupConvertDialog();
+    testPupConvertDialogDownload();
     testHandbooks();
     testKitAddons();
     testProjectFolderInTheWindow();

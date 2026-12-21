@@ -42,6 +42,7 @@ add_library(ppuc_config_core STATIC
     runtime/PackFiles.cpp
     runtime/Packs.cpp
     runtime/PupConvert.cpp
+    runtime/PupPackSource.cpp
     runtime/PupPack.cpp
     runtime/RuntimePart.cpp
     runtime/Scoreboard.cpp

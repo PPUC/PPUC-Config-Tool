@@ -25,8 +25,9 @@
 //   ppuc-config addon <project file | project folder> [<add-on folder | zip>]
 //                     [--variant TITLE|ID] [--kit <ppuc's lua/kit>] [--remove NAME]
 //                     [--author NAME]
-//   ppuc-config pup-convert <PUP pack folder> <converted folder> [--backglass WxH|off]
-//                           [--scoreview WxH|off] [--topper WxH|off] [--ffmpeg PATH]
+//   ppuc-config pup-convert <PUP pack folder | downloaded zip> <converted folder>
+//                           [--option N|NAME] [--backglass WxH|off] [--scoreview WxH|off]
+//                           [--topper WxH|off] [--fullscreen [fill|fit]] [--ffmpeg PATH]
 //                           [--dry-run]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
@@ -56,6 +57,7 @@
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
 #include "runtime/PupConvert.h"
+#include "runtime/PupPackSource.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
@@ -108,10 +110,14 @@ int usage()
                  "                    [--variant TITLE|ID] [--kit <ppuc's lua/kit>] "
                  "[--remove NAME]\n"
                  "  ppuc-config vpx-plugin <plugin.zip | plugin folder> [<VPX settings folder>]\n"
-                 "  ppuc-config pup-convert <PUP pack folder> <converted folder>\n"
-                 "                          [--backglass WxH|off] [--scoreview WxH|off]\n"
-                 "                          [--topper WxH|off] [--ffmpeg PATH] [--dry-run]\n"
-                 "    (default: --backglass 1920x1080, the score view and topper off)\n"
+                 "  ppuc-config pup-convert <PUP pack folder | downloaded zip> <converted folder>\n"
+                 "                          [--option N|NAME] [--backglass WxH|off]\n"
+                 "                          [--scoreview WxH|off] [--topper WxH|off]\n"
+                 "                          [--fullscreen [fill|fit]] [--ffmpeg PATH] [--dry-run]\n"
+                 "    (--fullscreen: the main videos on the whole window, without the pack's\n"
+                 "    frame; fill cuts their edges (the default), fit adds black bars)\n"
+                 "    (default: --backglass 1920x1080, the score view and topper off; a pack\n"
+                 "    with layout options needs --option, which a run without lists)\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
@@ -830,9 +836,85 @@ int installVpxPlugin(const std::filesystem::path& source, std::filesystem::path 
 
 // A PUP pack converted for a machine's screens (runtime/PupConvert.h): HEVC at the size each
 // video is shown at, what the machine does not show left out.
-int pupConvert(const std::filesystem::path& source, const std::filesystem::path& target,
-               const runtime::PupLayout& layout, const std::filesystem::path& ffmpeg, bool dryRun)
+const char* windowList(const std::vector<runtime::PupWindow>& windows, std::string* storage)
 {
+    storage->clear();
+    for (const runtime::PupWindow window : windows) {
+        *storage += (storage->empty() ? "" : ", ") + std::string(runtime::pupWindowName(window));
+    }
+    if (storage->empty()) {
+        *storage = "no window";
+    }
+    return storage->c_str();
+}
+
+int pupConvert(const std::filesystem::path& from, const std::filesystem::path& target,
+               const runtime::PupLayout& windows, const std::filesystem::path& ffmpeg,
+               const std::string& optionArgument, const std::string& fullscreen, bool dryRun)
+{
+    // A pack as it is downloaded: the pack with the media, a layout option applied the way its
+    // batch file would (read, never run), PuPCapture from a sibling.
+    const runtime::PupPackSource source = runtime::readPupPackSource(from);
+    for (const text::Message& note : source.notes) {
+        std::cerr << (source.usable() ? "note: " : "error: ") << text::render(note) << '\n';
+    }
+    if (!source.usable()) {
+        return 1;
+    }
+    const runtime::PupPackCandidate& pack = source.packs[static_cast<std::size_t>(source.chosen)];
+    std::cout << "pack: " << (pack.folder.empty() ? std::string("(top)") : pack.folder) << ", "
+              << pack.mediaFiles << " media files\n";
+    if (!source.captureFrom.empty()) {
+        std::cout << "PuPCapture from " << source.captureFrom << '\n';
+    }
+    const runtime::PupPackOption* option = nullptr;
+    std::string storage;
+    for (std::size_t i = 0; i < source.options.size(); ++i) {
+        const runtime::PupPackOption& candidate = source.options[i];
+        const bool chosen =
+            !optionArgument.empty() &&
+            (optionArgument == std::to_string(i + 1) ||
+             candidate.name.find(optionArgument) != std::string::npos);
+        if (chosen && !option) {
+            option = &candidate;
+        }
+        std::cout << (chosen && option == &candidate ? "* " : "  ") << "option " << i + 1
+                  << ": " << candidate.name << " ("
+                  << windowList(candidate.windows, &storage) << ")\n";
+        for (const std::string& line : candidate.unknownLines) {
+            std::cout << "    not applied: " << line << '\n';
+        }
+    }
+    if (!source.options.empty() && !option) {
+        std::cerr << (optionArgument.empty() ? "error: the pack has layout options: choose one "
+                                               "with --option N\n"
+                                             : "error: no option is " + optionArgument + '\n');
+        return 2;
+    }
+    if (source.options.empty() && !optionArgument.empty()) {
+        std::cerr << "error: the pack has no layout options\n";
+        return 2;
+    }
+    const std::vector<model::Asset> assets = runtime::pupPackAssets(source, option, "pack");
+    const runtime::PupPack pupPack = runtime::readPupPack(assets, "pack/");
+    runtime::PupLayout layout = windows;
+    if (!fullscreen.empty()) {
+        layout.fullscreenFit = fullscreen == "fit" ? runtime::PupFit::Fit : runtime::PupFit::Fill;
+        for (const runtime::PupWindow window : runtime::pupWindows()) {
+            if (layout.monitor(window).shown) {
+                for (const std::string& screen : runtime::pupMainScreens(pupPack, layout, window)) {
+                    layout.fullscreen.insert(screen);
+                }
+            }
+        }
+        std::cout << "full screen (" << (fullscreen == "fit" ? "fit" : "fill") << "):";
+        for (const std::string& screen : layout.fullscreen) {
+            std::cout << ' ' << screen;
+        }
+        std::cout << (layout.fullscreen.empty() ? " no screen of the pack is placed in a window\n"
+                                                : "\n");
+    }
+
     for (const runtime::PupWindow window : runtime::pupWindows()) {
         const runtime::PupMonitor& monitor = layout.monitor(window);
         std::cout << runtime::pupWindowName(window) << ": "
@@ -842,12 +924,12 @@ int pupConvert(const std::filesystem::path& source, const std::filesystem::path&
                   << '\n';
     }
     if (dryRun) {
-        const runtime::PupConversionPlan plan =
-            runtime::planPupConversion(runtime::readPupPackFolder(source), layout);
+        const runtime::PupConversionPlan plan = runtime::planPupConversion(pupPack, layout);
         for (const runtime::PupScreenPlacement& placement : plan.placements) {
             std::cout << "screen " << placement.screen << " in the "
                       << runtime::pupWindowName(placement.window) << " at " << placement.width
-                      << 'x' << placement.height << '\n';
+                      << 'x' << placement.height << " +" << placement.x << '+' << placement.y
+                      << (placement.fullscreen ? " (full screen)" : "") << '\n';
         }
         for (const std::string& screen : plan.screensOff) {
             std::cout << "screen " << screen << " switched off\n";
@@ -856,7 +938,11 @@ int pupConvert(const std::filesystem::path& source, const std::filesystem::path&
             switch (item.action) {
             case runtime::PupFileAction::Convert:
                 std::cout << "convert  " << item.file << " at " << item.width << 'x'
-                          << item.height << '\n';
+                          << item.height
+                          << (item.fit == runtime::PupFit::Fill  ? " (fill)"
+                              : item.fit == runtime::PupFit::Fit ? " (fit)"
+                                                                 : "")
+                          << '\n';
                 break;
             case runtime::PupFileAction::Copy:
                 std::cout << "copy     " << item.file << '\n';
@@ -875,8 +961,8 @@ int pupConvert(const std::filesystem::path& source, const std::filesystem::path&
         std::cerr << "error: " << text::render(error) << '\n';
         return 1;
     }
-    const runtime::PupConvertReport report = runtime::convertPupPack(
-        source, target, layout, tools, [](const runtime::PupConvertProgress& progress) {
+    const runtime::PupConvertReport report = runtime::convertPupPackAssets(
+        assets, "pack/", target, layout, tools, [](const runtime::PupConvertProgress& progress) {
             if (progress.done < progress.total) {
                 std::cout << '[' << progress.done + 1 << '/' << progress.total << "] "
                           << progress.file << '\n'
@@ -922,6 +1008,8 @@ int main(int argc, char** argv)
     pupLayout.backglass = {true, 1920, 1080};
     std::filesystem::path ffmpeg;
     bool dryRun = false;
+    std::string pupOption;
+    std::string pupFullscreen;
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--author" && i + 1 < args.size()) {
@@ -968,6 +1056,13 @@ int main(int argc, char** argv)
             ++i;
         } else if (args[i] == "--ffmpeg" && i + 1 < args.size()) {
             ffmpeg = io::pathFromUtf8(args[++i]);
+        } else if (args[i] == "--fullscreen") {
+            pupFullscreen = "fill";
+            if (i + 1 < args.size() && (args[i + 1] == "fill" || args[i + 1] == "fit")) {
+                pupFullscreen = args[++i];
+            }
+        } else if (args[i] == "--option" && i + 1 < args.size()) {
+            pupOption = args[++i];
         } else if (args[i] == "--dry-run") {
             dryRun = true;
         } else {
@@ -1079,7 +1174,7 @@ int main(int argc, char** argv)
                                                                 : std::filesystem::path());
     }
     if (command == "pup-convert" && positional.size() == 3) {
-        return pupConvert(path(1), path(2), pupLayout, ffmpeg, dryRun);
+        return pupConvert(path(1), path(2), pupLayout, ffmpeg, pupOption, pupFullscreen, dryRun);
     }
     if (command == "wizard" && positional.size() == 3) {
         return wizardGame(path(1), path(2), title, author);

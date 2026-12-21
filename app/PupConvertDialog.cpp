@@ -6,12 +6,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -57,7 +60,94 @@ QString windowLabel(runtime::PupWindow window)
     return PupConvertDialog::tr("Backglass");
 }
 
+QString windowList(const std::vector<runtime::PupWindow>& windows)
+{
+    QStringList names;
+    for (const runtime::PupWindow window : windows) {
+        names << windowLabel(window);
+    }
+    return names.isEmpty() ? PupConvertDialog::tr("no window")
+                           : names.join(QStringLiteral(", "));
+}
+
 } // namespace
+
+// The windows the machine shows side by side, each with the screens the pack places in it: what
+// a layout option and full screen do, before anything is converted.
+class PupLayoutPreview final : public QWidget {
+public:
+    explicit PupLayoutPreview(QWidget* parent)
+        : QWidget(parent)
+    {
+        setMinimumHeight(150);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+    void show(const runtime::PupLayout& layout,
+              std::vector<runtime::PupScreenPlacement> placements)
+    {
+        m_layout = layout;
+        m_placements = std::move(placements);
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        std::vector<runtime::PupWindow> shown;
+        double totalWidth = 0;
+        for (const runtime::PupWindow window : runtime::pupWindows()) {
+            const runtime::PupMonitor& monitor = m_layout.monitor(window);
+            if (monitor.shown && monitor.width > 0 && monitor.height > 0) {
+                shown.push_back(window);
+                totalWidth += static_cast<double>(monitor.width) / monitor.height;
+            }
+        }
+        if (shown.empty()) {
+            return;
+        }
+        const double gap = 12;
+        const double labelHeight = fontMetrics().height() + 4;
+        const double available = width() - gap * static_cast<double>(shown.size() - 1);
+        const double high = std::min(height() - labelHeight, available / totalWidth);
+        double left = 0;
+        const QPalette colours = palette();
+        for (const runtime::PupWindow window : shown) {
+            const runtime::PupMonitor& monitor = m_layout.monitor(window);
+            const double scale = high / monitor.height;
+            const QRectF frame(left, labelHeight, monitor.width * scale, high);
+            painter.setPen(colours.color(QPalette::WindowText));
+            painter.drawText(QRectF(left, 0, frame.width(), labelHeight),
+                             Qt::AlignLeft | Qt::AlignVCenter, windowLabel(window));
+            painter.fillRect(frame, QColor(20, 20, 20));
+            bool root = true;
+            for (const runtime::PupScreenPlacement& placement : m_placements) {
+                if (placement.window != window) {
+                    continue;
+                }
+                const QRectF box(frame.left() + placement.x * scale,
+                                 frame.top() + placement.y * scale, placement.width * scale,
+                                 placement.height * scale);
+                QColor fill = root ? QColor(70, 70, 70)
+                                   : (placement.fullscreen ? QColor(40, 120, 200, 170)
+                                                           : QColor(220, 140, 40, 170));
+                painter.fillRect(box, fill);
+                painter.setPen(QColor(230, 230, 230));
+                painter.drawRect(box.adjusted(0.5, 0.5, -0.5, -0.5));
+                painter.drawText(box.adjusted(3, 1, -2, -1), Qt::AlignLeft | Qt::AlignTop,
+                                 QString::fromStdString(placement.screen));
+                root = false;
+            }
+            left += frame.width() + gap;
+        }
+    }
+
+private:
+    runtime::PupLayout m_layout;
+    std::vector<runtime::PupScreenPlacement> m_placements;
+};
 
 PupConvertDialog::PupConvertDialog(QWidget* parent)
     : QDialog(parent)
@@ -67,35 +157,89 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
 
     auto* intro = new QLabel(
         tr("Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: "
-           "HEVC, at exactly the size it is shown at. Choose which of PUP's windows the machine "
-           "shows: what it does not show is left out and not converted."),
+           "HEVC, at exactly the size it is shown at. The pack can be the zip as it is "
+           "downloaded: its layout options are offered here, its Windows batch files are read, "
+           "never run. Choose which of PUP's windows the machine shows: what it does not show "
+           "is left out and not converted."),
         this);
     intro->setWordWrap(true);
 
-    auto* folders = new QFormLayout;
-    auto folderRow = [this, folders](QLineEdit*& edit, const QString& label,
-                                     const QString& title, const QString& help) {
-        edit = new QLineEdit(this);
-        edit->setToolTip(help);
-        auto* browse = new QPushButton(tr("Choose..."), this);
-        connect(browse, &QPushButton::clicked, this, [this, edit, title] {
-            const QString folder = QFileDialog::getExistingDirectory(this, title, edit->text());
-            if (!folder.isEmpty()) {
-                edit->setText(folder);
-            }
-        });
-        auto* line = new QHBoxLayout;
-        line->addWidget(edit, 1);
-        line->addWidget(browse);
-        folders->addRow(label, line);
-    };
-    folderRow(m_source, tr("PUP pack"), tr("Choose the PUP Pack"),
-              tr("The pack's folder, the one with screens.pup, playlists.pup and triggers.pup "
-                 "(pupvideos/<name>)."));
-    folderRow(m_target, tr("Converted pack"), tr("Choose Where the Converted Pack Goes"),
-              tr("A folder of its own for the converted pack, named like the pack, for "
-                 "pupvideos/<name> on the machine. Converting into it again converts only what "
-                 "changed."));
+    auto* form = new QFormLayout;
+    m_source = new QLineEdit(this);
+    m_source->setToolTip(tr("The pack's folder (with screens.pup, playlists.pup and "
+                            "triggers.pup), the folder a download was unpacked into, or the "
+                            "downloaded zip."));
+    auto* chooseFolder = new QPushButton(tr("Folder..."), this);
+    auto* chooseZip = new QPushButton(tr("Zip..."), this);
+    connect(chooseFolder, &QPushButton::clicked, this, [this] {
+        const QString folder =
+            QFileDialog::getExistingDirectory(this, tr("Choose the PUP Pack"), m_source->text());
+        if (!folder.isEmpty()) {
+            m_source->setText(folder);
+        }
+    });
+    connect(chooseZip, &QPushButton::clicked, this, [this] {
+        const QString zip = QFileDialog::getOpenFileName(
+            this, tr("Choose the Downloaded PUP Pack"), m_source->text(),
+            tr("Zip archives (*.zip)"));
+        if (!zip.isEmpty()) {
+            m_source->setText(zip);
+        }
+    });
+    auto* sourceLine = new QHBoxLayout;
+    sourceLine->addWidget(m_source, 1);
+    sourceLine->addWidget(chooseFolder);
+    sourceLine->addWidget(chooseZip);
+    form->addRow(tr("PUP pack"), sourceLine);
+
+    m_found = new QLabel(this);
+    m_found->setWordWrap(true);
+    m_found->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_readme = new QPushButton(tr("Readme..."), this);
+    m_readme->setToolTip(tr("The pack's readme. Its Windows steps (dmddevice files, PinUP "
+                            "folders, batch files) are not needed: this dialog does them."));
+    connect(m_readme, &QPushButton::clicked, this, &PupConvertDialog::showReadme);
+    auto* foundLine = new QHBoxLayout;
+    foundLine->addWidget(m_found, 1);
+    foundLine->addWidget(m_readme, 0, Qt::AlignTop);
+    form->addRow(QString(), foundLine);
+
+    m_option = new QComboBox(this);
+    m_option->setToolTip(tr("The pack's layout options: each places the screens differently. "
+                            "The picture below shows the one chosen on the machine's windows."));
+    m_optionLabel = new QLabel(tr("Layout option"), this);
+    form->addRow(m_optionLabel, m_option);
+
+    m_name = new QLineEdit(this);
+    m_name->setToolTip(
+        tr("The name ppuc-dmd finds the pack by: the ROM name it runs with, which is [Game] Rom "
+           "in ppuc-dmd.ini or the name of the folder of the Serum colorization (.cROMc). A "
+           "downloaded pack is often named after another ROM (a Pinball Arcade one, say)."));
+    form->addRow(tr("Name (ROM)"), m_name);
+
+    m_target = new QLineEdit(this);
+    m_target->setToolTip(tr("A folder of its own for the converted pack, named like the pack, for "
+                            "pupvideos/<name> on the machine. Converting into it again converts "
+                            "only what changed."));
+    auto* browseTarget = new QPushButton(tr("Choose..."), this);
+    connect(browseTarget, &QPushButton::clicked, this, [this] {
+        QString folder = QFileDialog::getExistingDirectory(
+            this, tr("Choose Where the Converted Pack Goes"), m_target->text());
+        if (folder.isEmpty()) {
+            return;
+        }
+        // A folder chosen to hold packs (pupvideos) gets one named after the pack.
+        const QString name = m_name->text().trimmed();
+        if (!name.isEmpty() && QFileInfo(folder).fileName() != name &&
+            !QFile::exists(QDir(folder).filePath(QString::fromUtf8(runtime::kPupScreensIni)))) {
+            folder = QDir(folder).filePath(name);
+        }
+        m_target->setText(folder);
+    });
+    auto* targetLine = new QHBoxLayout;
+    targetLine->addWidget(m_target, 1);
+    targetLine->addWidget(browseTarget);
+    form->addRow(tr("Converted pack"), targetLine);
 
     auto* windows = new QGroupBox(tr("Windows of the machine"), this);
     auto* grid = new QGridLayout(windows);
@@ -156,6 +300,41 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     m_rows[static_cast<int>(runtime::PupWindow::Topper)].shown->setToolTip(
         tr("PUP's screen 0, with every screen placed in it"));
 
+    const int below = static_cast<int>(runtime::pupWindows().size());
+    m_fullscreen = new QCheckBox(tr("Main videos full screen, without the pack's frame"), windows);
+    m_fullscreen->setToolTip(
+        tr("Many packs draw a frame around their videos, with small screens in it. A backbox "
+           "often has a frame of its own around a monitor smaller than the backglass: then the "
+           "main videos can fill the window. The frame's small screens are left out."));
+    m_fit = new QComboBox(windows);
+    m_fit->addItem(tr("Fill, cut at the edges"), static_cast<int>(runtime::PupFit::Fill));
+    m_fit->addItem(tr("Fit, black bars"), static_cast<int>(runtime::PupFit::Fit));
+    m_fit->setToolTip(tr("The window has another shape than the place the pack made the videos "
+                         "for: fill it and cut what sticks out, or show the whole video with "
+                         "black bars."));
+    m_fit->setEnabled(false);
+    grid->addWidget(m_fullscreen, below, 0, 1, 2);
+    grid->addWidget(m_fit, below, 2, 1, 3);
+    connect(m_fullscreen, &QCheckBox::toggled, this, [this](bool on) {
+        m_fit->setEnabled(on);
+        updatePlan();
+    });
+    connect(m_fit, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
+
+    m_triggers = new QComboBox(this);
+    m_triggers->addItem(tr("Automatic: the colorization's if it has any, else the pack's"),
+                        QStringLiteral("auto"));
+    m_triggers->addItem(tr("The pack's DMD images (PuPCapture)"), QStringLiteral("pack"));
+    m_triggers->addItem(tr("The Serum colorization's PUP triggers"), QStringLiteral("serum"));
+    m_triggers->setToolTip(
+        tr("Who fires the pack's DMD triggers on a PPUC/DMD machine. A Serum colorization "
+           "with PUP triggers was made for one pack: for another pack choose the pack's own "
+           "images, which ppuc-dmd then matches against the DMD while Serum only colorizes."));
+    auto* triggerForm = new QFormLayout;
+    triggerForm->addRow(tr("DMD triggers"), m_triggers);
+    connect(m_triggers, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
+
+    m_preview = new PupLayoutPreview(this);
     m_plan = new QLabel(this);
     m_plan->setWordWrap(true);
     m_plan->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -171,7 +350,21 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     connect(m_convert, &QPushButton::clicked, this, &PupConvertDialog::convert);
     connect(m_close, &QPushButton::clicked, this, &PupConvertDialog::reject);
 
-    connect(m_source, &QLineEdit::textChanged, this, [this] { updatePlan(); });
+    connect(m_source, &QLineEdit::textChanged, this, [this] {
+        readSource();
+        updatePlan();
+    });
+    connect(m_option, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
+    connect(m_name, &QLineEdit::textChanged, this, [this](const QString& name) {
+        // A target named after the pack follows its name.
+        const QString target = m_target->text().trimmed();
+        if (!m_nameShown.isEmpty() && !target.isEmpty() &&
+            QFileInfo(target).fileName() == m_nameShown && !name.trimmed().isEmpty()) {
+            m_target->setText(QFileInfo(target).dir().filePath(name.trimmed()));
+        }
+        m_nameShown = name.trimmed();
+        updatePlan();
+    });
     connect(m_target, &QLineEdit::textChanged, this, [this](const QString& folder) {
         // A pack converted before says how: its windows again.
         QFile ini(QDir(folder.trimmed()).filePath(QString::fromUtf8(runtime::kPupScreensIni)));
@@ -186,13 +379,16 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
 
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(intro);
-    layout->addLayout(folders);
+    layout->addLayout(form);
     layout->addWidget(windows);
+    layout->addLayout(triggerForm);
+    layout->addWidget(m_preview);
     layout->addWidget(m_plan);
     layout->addWidget(m_progress);
     layout->addWidget(m_log, 1);
     layout->addWidget(buttons);
-    resize(640, sizeHint().height());
+    resize(720, sizeHint().height());
+    readSource();
     updatePlan();
 }
 
@@ -209,9 +405,9 @@ PupConvertDialog::WindowRow& PupConvertDialog::row(runtime::PupWindow window)
     return m_rows[static_cast<int>(window)];
 }
 
-void PupConvertDialog::setSource(const QString& folder)
+void PupConvertDialog::setSource(const QString& folderOrZip)
 {
-    m_source->setText(folder);
+    m_source->setText(folderOrZip);
 }
 
 void PupConvertDialog::setTarget(const QString& folder)
@@ -232,7 +428,7 @@ void PupConvertDialog::setPupLayout(const runtime::PupLayout& layout)
     }
 }
 
-runtime::PupLayout PupConvertDialog::pupLayout() const
+runtime::PupLayout PupConvertDialog::windowsLayout() const
 {
     runtime::PupLayout layout;
     for (const runtime::PupWindow window : runtime::pupWindows()) {
@@ -245,31 +441,173 @@ runtime::PupLayout PupConvertDialog::pupLayout() const
     return layout;
 }
 
+runtime::PupLayout PupConvertDialog::pupLayout() const
+{
+    runtime::PupLayout layout = windowsLayout();
+    if (!m_fullscreen || !m_fullscreen->isChecked() || !m_pack || !m_pack->usable()) {
+        return layout;
+    }
+    layout.fullscreenFit = static_cast<runtime::PupFit>(m_fit->currentData().toInt());
+    const runtime::PupPack pack = runtime::readPupPack(packAssets(), "pack/");
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        if (layout.monitor(window).shown) {
+            for (const std::string& screen : runtime::pupMainScreens(pack, layout, window)) {
+                layout.fullscreen.insert(screen);
+            }
+        }
+    }
+    return layout;
+}
+
+QString PupConvertDialog::sourceText() const
+{
+    return m_found->text();
+}
+
 QString PupConvertDialog::planText() const
 {
     return m_plan->text();
 }
 
+QStringList PupConvertDialog::optionNames() const
+{
+    QStringList names;
+    for (int i = 0; i < m_option->count(); ++i) {
+        names << m_option->itemText(i);
+    }
+    return names;
+}
+
+void PupConvertDialog::setOption(int index)
+{
+    m_option->setCurrentIndex(index);
+}
+
+void PupConvertDialog::setFullscreen(bool on, runtime::PupFit fit)
+{
+    m_fit->setCurrentIndex(std::max(0, m_fit->findData(static_cast<int>(fit))));
+    m_fullscreen->setChecked(on);
+}
+
+QString PupConvertDialog::packName() const
+{
+    return m_name->text().trimmed();
+}
+
+const runtime::PupPackOption* PupConvertDialog::option() const
+{
+    if (!m_pack || m_pack->options.empty()) {
+        return nullptr;
+    }
+    const int index = m_option->currentIndex();
+    return index >= 0 && index < static_cast<int>(m_pack->options.size())
+               ? &m_pack->options[static_cast<std::size_t>(index)]
+               : nullptr;
+}
+
+std::vector<model::Asset> PupConvertDialog::packAssets() const
+{
+    if (!m_pack || !m_pack->usable()) {
+        return {};
+    }
+    return runtime::pupPackAssets(*m_pack, option(), "pack");
+}
+
+void PupConvertDialog::readSource()
+{
+    const QString text = m_source->text().trimmed();
+    if (text == m_readSource && m_pack) {
+        return;
+    }
+    m_readSource = text;
+    m_pack.reset();
+    m_option->clear();
+    std::error_code error;
+    if (!text.isEmpty() && std::filesystem::exists(pathOf(text), error)) {
+        m_pack = std::make_shared<runtime::PupPackSource>(runtime::readPupPackSource(pathOf(text)));
+    }
+    const bool usable = m_pack && m_pack->usable();
+    QStringList lines;
+    if (m_pack) {
+        for (const text::Message& note : m_pack->notes) {
+            lines << translated(note);
+        }
+    }
+    if (usable) {
+        const runtime::PupPackCandidate& pack =
+            m_pack->packs[static_cast<std::size_t>(m_pack->chosen)];
+        if (!pack.folder.empty() || m_pack->zip) {
+            lines.prepend(tr("The pack: %1 (%2 media files)")
+                              .arg(pack.folder.empty() ? QFileInfo(text).fileName()
+                                                       : QString::fromStdString(pack.folder))
+                              .arg(pack.mediaFiles));
+        }
+        if (!m_pack->captureFrom.empty()) {
+            lines << tr("Its DMD images (PuPCapture) come from %1.")
+                         .arg(QString::fromStdString(m_pack->captureFrom));
+        }
+        for (const runtime::PupPackOption& candidate : m_pack->options) {
+            m_option->addItem(tr("%1 (%2)").arg(QString::fromStdString(candidate.name),
+                                                windowList(candidate.windows)));
+            for (const std::string& line : candidate.unknownLines) {
+                lines << tr("%1 also does what is not applied here: %2")
+                             .arg(QString::fromStdString(candidate.script),
+                                  QString::fromStdString(line));
+            }
+        }
+        m_nameShown.clear();
+        m_name->setText(QString::fromStdString(m_pack->suggestedName));
+    }
+    m_found->setText(lines.join(QLatin1Char('\n')));
+    m_found->setVisible(!lines.isEmpty());
+    m_readme->setVisible(usable && !m_pack->readme.empty());
+    m_option->setVisible(usable && !m_pack->options.empty());
+    m_optionLabel->setVisible(m_option->isVisible());
+}
+
+void PupConvertDialog::showReadme()
+{
+    if (!m_pack) {
+        return;
+    }
+    QMessageBox box(this);
+    box.setWindowTitle(tr("The Pack's Readme"));
+    box.setText(tr("Its Windows steps (dmddevice files, PinUP folders, batch files) are not "
+                   "needed: this dialog does what the machine needs."));
+    box.setDetailedText(QString::fromStdString(m_pack->readme));
+    box.exec();
+}
+
+QString PupConvertDialog::dmdIniText() const
+{
+    const QString triggers = m_triggers->currentData().toString();
+    QStringList lines;
+    lines << QStringLiteral("[PUP]") << QStringLiteral("Enabled = 1")
+          << QStringLiteral("Triggers = %1").arg(triggers);
+    return lines.join(QLatin1Char('\n'));
+}
+
 void PupConvertDialog::updatePlan()
 {
-    if (!m_plan) {
+    if (!m_plan || !m_convert) {
         return;
     }
-    const std::filesystem::path source = pathOf(m_source->text());
-    std::error_code error;
-    if (m_source->text().trimmed().isEmpty() ||
-        !std::filesystem::is_directory(source, error)) {
-        m_plan->setText(tr("Choose the PUP pack's folder."));
+    if (m_source->text().trimmed().isEmpty()) {
+        m_plan->setText(tr("Choose the PUP pack: its folder or the downloaded zip."));
+        m_preview->show({}, {});
         m_convert->setEnabled(false);
         return;
     }
-    const runtime::PupPack pack = runtime::readPupPackFolder(source);
-    if (!pack.screens.original) {
-        m_plan->setText(tr("This folder has no screens.pup: it is no PUP pack."));
+    if (!m_pack || !m_pack->usable()) {
+        m_plan->setText(tr("This is no PUP pack: no folder in it has a screens.pup."));
+        m_preview->show({}, {});
         m_convert->setEnabled(false);
         return;
     }
-    const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, pupLayout());
+    const runtime::PupLayout layout = pupLayout();
+    const runtime::PupPack pack = runtime::readPupPack(packAssets(), "pack/");
+    const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, layout);
+    m_preview->show(layout, plan.placements);
     int convert = 0;
     int copy = 0;
     int leaveOut = 0;
@@ -288,7 +626,8 @@ void PupConvertDialog::updatePlan()
     }
     QStringList lines;
     for (const runtime::PupScreenPlacement& placement : plan.placements) {
-        lines << tr("Screen %1 in the %2: %3 x %4")
+        lines << (placement.fullscreen ? tr("Screen %1 in the %2: %3 x %4, full screen")
+                                       : tr("Screen %1 in the %2: %3 x %4"))
                      .arg(QString::fromStdString(placement.screen),
                           windowLabel(placement.window))
                      .arg(placement.width)
@@ -296,6 +635,10 @@ void PupConvertDialog::updatePlan()
     }
     if (plan.placements.empty()) {
         lines << tr("The pack shows nothing in the windows chosen.");
+    }
+    if (m_fullscreen->isChecked() && layout.fullscreen.empty()) {
+        lines << tr("Full screen: the pack places no screen in the windows chosen; it shows "
+                    "them as they are.");
     }
     if (!plan.screensOff.empty()) {
         QStringList off;
@@ -308,6 +651,14 @@ void PupConvertDialog::updatePlan()
                  .arg(convert)
                  .arg(copy)
                  .arg(leaveOut);
+    const bool hasCapture = std::any_of(pack.files.begin(), pack.files.end(),
+                                        [](const std::string& file) {
+                                            return file.rfind("PuPCapture/", 0) == 0;
+                                        });
+    if (!hasCapture && m_triggers->currentData().toString() == QLatin1String("pack")) {
+        lines << tr("The pack has no DMD images (PuPCapture): its own images cannot fire its "
+                    "triggers.");
+    }
     m_plan->setText(lines.join(QLatin1Char('\n')));
     m_convert->setEnabled(!m_target->text().trimmed().isEmpty() && !plan.placements.empty() &&
                           !m_thread);
@@ -317,11 +668,15 @@ void PupConvertDialog::setBusy(bool busy)
 {
     m_convert->setEnabled(!busy);
     m_close->setText(busy ? tr("Cancel") : tr("Close"));
-    for (QWidget* widget : std::initializer_list<QWidget*>{m_source, m_target}) {
+    for (QWidget* widget : std::initializer_list<QWidget*>{
+             m_source, m_target, m_name, m_option, m_fullscreen, m_fit, m_triggers}) {
         widget->setEnabled(!busy);
     }
     for (WindowRow& line : m_rows) {
         line.shown->setEnabled(!busy);
+    }
+    if (!busy) {
+        m_fit->setEnabled(m_fullscreen->isChecked());
     }
     m_progress->setVisible(true);
 }
@@ -346,13 +701,15 @@ void PupConvertDialog::convert()
     m_log->clear();
     m_cancel = false;
     m_report = std::make_shared<runtime::PupConvertReport>();
-    const std::filesystem::path source = pathOf(m_source->text());
     const std::filesystem::path target = pathOf(m_target->text());
     const runtime::PupLayout layout = pupLayout();
+    const std::vector<model::Asset> assets = packAssets();
     std::shared_ptr<runtime::PupConvertReport> report = m_report;
-    m_thread = QThread::create([this, source, target, layout, tools, report] {
-        *report = runtime::convertPupPack(
-            source, target, layout, tools,
+    // The source stays open (a zip is read from) until the thread is done with it.
+    std::shared_ptr<runtime::PupPackSource> keep = m_pack;
+    m_thread = QThread::create([this, assets, target, layout, tools, report, keep] {
+        *report = runtime::convertPupPackAssets(
+            assets, "pack/", target, layout, tools,
             [this](const runtime::PupConvertProgress& progress) {
                 const QString file = QString::fromStdString(progress.file);
                 const int done = static_cast<int>(progress.done);
@@ -398,6 +755,16 @@ void PupConvertDialog::conversionFinished()
     for (const auto& [file, message] : report.failed) {
         lines << tr("Failed: %1: %2").arg(QString::fromStdString(file),
                                           QString::fromStdString(message));
+    }
+    if (!report.cancelled && report.failed.empty() && report.notes.empty()) {
+        const QString name = QFileInfo(m_target->text().trimmed()).fileName();
+        lines << QString()
+              << tr("On a PPUC/DMD machine: copy the folder to pup/pupvideos/%1 on the SD card's "
+                    "boot partition. ppuc-dmd finds it when it runs the ROM %1 ([Game] Rom in "
+                    "ppuc-dmd.ini, or the folder of the Serum colorization). Its ppuc-dmd.ini "
+                    "needs:")
+                     .arg(name)
+              << dmdIniText();
     }
     m_log->setPlainText(lines.join(QLatin1Char('\n')));
     m_progress->setFormat(QStringLiteral("%p%"));

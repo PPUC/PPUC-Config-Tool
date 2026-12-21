@@ -108,7 +108,7 @@ SettingsDialog::SettingsDialog(Theme theme, const QString& language, QWidget* pa
                "the editor has its own checks only."),
             false);
     pathRow(m_ffmpeg, tr("ffmpeg"),
-            tr("ffmpeg with libx265, for File -> Convert PUP Pack for a Machine. Empty: the one "
+            tr("ffmpeg with libx265, for Tools -> Convert PUP Pack for a Machine. Empty: the one "
                "on the PATH or from Homebrew."),
             false);
     m_stickFolder = new QLineEdit(run);

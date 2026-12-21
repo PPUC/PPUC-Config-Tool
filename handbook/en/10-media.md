@@ -151,20 +151,56 @@ Three tabs, one per file of the pack:
 
 ### Converting a PUP pack for a machine
 
-A Raspberry Pi 4 decodes H.264 and HEVC videos in hardware, a Pi 5 only HEVC. `File > Convert
+A Raspberry Pi 4 decodes H.264 and HEVC videos in hardware, a Pi 5 only HEVC. `Tools > Convert
 PUP Pack for a Machine...` converts any PUP pack, a downloaded one for a ROM machine as well as a
-game's own, so that both play every video in hardware.
+game's own, so that both play every video in hardware. It needs no project open.
 
-- **PUP pack:** the pack's folder, the one with `screens.pup`.
+- **PUP pack:** the pack's folder, the one with `screens.pup`, or the zip as it is downloaded
+  (`Zip...`), or the folder it was unpacked into.
+- **Layout option:** for a download with options. Many packs come with
+  `PuP-Pack_Options/<option>/` and a Windows batch file for each, which copies that option's
+  `.pup` files over the pack's own: `DMD on BG`, `Topper on BG`, `BG and Topper separate` and
+  the like. The dialog reads the batch files, never runs them, and offers the options, each with
+  the windows it needs. What a batch file does beyond copying from its option's folder is listed
+  under the pack and not done.
+- **Name (ROM):** the name the converted pack goes by. ppuc-dmd finds a pack by the ROM it runs:
+  `[Game] Rom` in `ppuc-dmd.ini`, or the folder of the Serum colorization. A download is often
+  named after another ROM (Pinball Arcade's `spagb_100` for Ghostbusters, say); the dialog
+  suggests the pack's folder name without a `b2s` ending.
 - **Converted pack:** a folder of its own, named like the pack; on the machine it goes to
-  `pupvideos/<name>`.
+  `pupvideos/<name>`. A folder chosen to hold packs gets one with the name in it.
 - **Windows of the machine:** which of PUP's windows the machine shows, and the size of its
   monitor. `Backglass` is PUP's screen 2 (or 6), `Score view (FullDMD)` screen 5 (or 1),
   `Topper` screen 0, each with every screen placed in it.
 
-Below the windows the dialog shows what that means for the pack before anything happens: each
-screen shown with its size in pixels, the screens switched off, and how many videos are
-converted.
+- **Main videos full screen, without the pack's frame:** many packs draw a frame around their
+  videos, with small screens in it. A backbox often has a frame of its own around a monitor
+  smaller than the backglass. Then the main videos (the largest screen in the window, and those
+  at the same place) fill the whole window, the frame's small screens are switched off, and the
+  window's own screen stays behind. `Fill, cut at the edges` fills the window and cuts what
+  sticks out; `Fit, black bars` shows the whole video. A topper an option places inside the
+  backglass is one of the frame's screens and goes as well: choose an option without it.
+- **DMD triggers:** who fires the pack's `D` triggers on a PPUC/DMD machine (`[PUP] Triggers` in
+  `ppuc-dmd.ini`). `Automatic` takes the Serum colorization's PUP triggers when it has any,
+  else the pack's own DMD images (`PuPCapture`). A colorization with PUP triggers was made for
+  one pack: for another pack choose `The pack's DMD images`, and Serum only colorizes.
+
+Below the windows the dialog shows what that means for the pack before anything happens: a
+picture of the windows with each screen in it (the main videos shown full screen in blue), each
+screen with its size in pixels, the screens switched off, and how many videos are converted.
+
+What the download needs besides is done on the way:
+
+- **The pack with the media** is taken when the download has several pack folders (a PinUP pack
+  often has one with only the `.pup` files and `PuPCapture` and one with everything, ending in
+  `b2s`).
+- **`PuPCapture`**, the DMD images the triggers match, comes from the sibling folder when the
+  pack with the media lacks it, and is always kept, whatever screen the pack lists it under.
+- **Batch files, the option folders and the readme** stay out of the converted pack. `Readme...`
+  shows the readme; its Windows steps are not needed.
+
+After converting, the dialog says where the folder goes on a PPUC/DMD machine
+(`pup/pupvideos/<name>` on the SD card's boot partition) and the lines `ppuc-dmd.ini` needs.
 
 - **Each video** is converted to HEVC at exactly the size it is shown at; a video placed in half
   of the backglass gets half of its pixels.
@@ -185,7 +221,9 @@ are.
 The conversion needs `ffmpeg` with libx265 (Homebrew's has it): `Settings > Run > ffmpeg`, else
 the one on the PATH. Converting takes a while; `Cancel` stops after the current video, and
 converting again goes on there. On the command line: `ppuc-config pup-convert <pack> <converted
-folder> --backglass 1920x1080 --topper off`.
+folder> --backglass 1920x1080 --topper off`; a downloaded zip takes `--option N` (a run without
+lists the options), and `--fullscreen fill` or `--fullscreen fit` shows the main videos full
+screen.
 
 ### AltSound pack
 

@@ -3827,6 +3827,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Teile sortieren: %1</translation>
     </message>
     <message>
+        <source>&amp;Tools</source>
+        <translation>&amp;Werkzeuge</translation>
+    </message>
+    <message>
         <source>Write AGENTS.md?</source>
         <translation>AGENTS.md schreiben?</translation>
     </message>
@@ -5412,7 +5416,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: HEVC, at exactly the size it is shown at. Choose which of PUP&apos;s windows the machine shows: what it does not show is left out and not converted.</source>
-        <translation>Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
+        <translation type="vanished">Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
     </message>
     <message>
         <source>Choose...</source>
@@ -5428,7 +5432,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>The pack&apos;s folder, the one with screens.pup, playlists.pup and triggers.pup (pupvideos/&lt;name&gt;).</source>
-        <translation>Der Ordner des Packs, der mit screens.pup, playlists.pup und triggers.pup (pupvideos/&lt;name&gt;).</translation>
+        <translation type="vanished">Der Ordner des Packs, der mit screens.pup, playlists.pup und triggers.pup (pupvideos/&lt;name&gt;).</translation>
     </message>
     <message>
         <source>Converted pack</source>
@@ -5437,6 +5441,58 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Choose Where the Converted Pack Goes</source>
         <translation>Ziel für das umgewandelte Pack auswählen</translation>
+    </message>
+    <message>
+        <source>no window</source>
+        <translation>kein Fenster</translation>
+    </message>
+    <message>
+        <source>Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: HEVC, at exactly the size it is shown at. The pack can be the zip as it is downloaded: its layout options are offered here, its Windows batch files are read, never run. Choose which of PUP&apos;s windows the machine shows: what it does not show is left out and not converted.</source>
+        <translation>Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Das Pack kann das Zip sein, wie es heruntergeladen wurde: Seine Layout-Optionen werden hier angeboten, seine Windows-Batchdateien werden gelesen, nie ausgeführt. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s folder (with screens.pup, playlists.pup and triggers.pup), the folder a download was unpacked into, or the downloaded zip.</source>
+        <translation>Der Ordner des Packs (mit screens.pup, playlists.pup und triggers.pup), der Ordner, in den ein Download entpackt wurde, oder das heruntergeladene Zip.</translation>
+    </message>
+    <message>
+        <source>Folder...</source>
+        <translation>Ordner...</translation>
+    </message>
+    <message>
+        <source>Zip...</source>
+        <translation>Zip...</translation>
+    </message>
+    <message>
+        <source>Choose the Downloaded PUP Pack</source>
+        <translation>Heruntergeladenes PUP-Pack wählen</translation>
+    </message>
+    <message>
+        <source>Zip archives (*.zip)</source>
+        <translation>Zip-Archive (*.zip)</translation>
+    </message>
+    <message>
+        <source>Readme...</source>
+        <translation>Readme...</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s readme. Its Windows steps (dmddevice files, PinUP folders, batch files) are not needed: this dialog does them.</source>
+        <translation>Das Readme des Packs. Seine Windows-Schritte (dmddevice-Dateien, PinUP-Ordner, Batchdateien) sind nicht nötig: Dieser Dialog erledigt sie.</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s layout options: each places the screens differently. The picture below shows the one chosen on the machine&apos;s windows.</source>
+        <translation>Die Layout-Optionen des Packs: Jede platziert die Screens anders. Das Bild unten zeigt die gewählte auf den Fenstern der Maschine.</translation>
+    </message>
+    <message>
+        <source>Layout option</source>
+        <translation>Layout-Option</translation>
+    </message>
+    <message>
+        <source>The name ppuc-dmd finds the pack by: the ROM name it runs with, which is [Game] Rom in ppuc-dmd.ini or the name of the folder of the Serum colorization (.cROMc). A downloaded pack is often named after another ROM (a Pinball Arcade one, say).</source>
+        <translation>Der Name, unter dem ppuc-dmd das Pack findet: der ROM-Name, mit dem es läuft, also [Game] Rom in ppuc-dmd.ini oder der Name des Ordners der Serum-Kolorierung (.cROMc). Ein heruntergeladenes Pack ist oft nach einem anderen ROM benannt (etwa einem von Pinball Arcade).</translation>
+    </message>
+    <message>
+        <source>Name (ROM)</source>
+        <translation>Name (ROM)</translation>
     </message>
     <message>
         <source>A folder of its own for the converted pack, named like the pack, for pupvideos/&lt;name&gt; on the machine. Converting into it again converts only what changed.</source>
@@ -5471,16 +5527,96 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Screen 0 von PUP, mit allen Screens, die darin liegen</translation>
     </message>
     <message>
+        <source>Main videos full screen, without the pack&apos;s frame</source>
+        <translation>Hauptvideos im Vollbild, ohne den Rahmen des Packs</translation>
+    </message>
+    <message>
+        <source>Many packs draw a frame around their videos, with small screens in it. A backbox often has a frame of its own around a monitor smaller than the backglass: then the main videos can fill the window. The frame&apos;s small screens are left out.</source>
+        <translation>Viele Packs zeichnen einen Rahmen um ihre Videos, mit kleinen Screens darin. Eine Backbox hat oft einen eigenen Rahmen um einen Monitor, der kleiner als das Backglass ist: Dann können die Hauptvideos das Fenster füllen. Die kleinen Screens des Rahmens bleiben weg.</translation>
+    </message>
+    <message>
+        <source>Fill, cut at the edges</source>
+        <translation>Füllen, an den Rändern beschnitten</translation>
+    </message>
+    <message>
+        <source>Fit, black bars</source>
+        <translation>Einpassen, schwarze Ränder</translation>
+    </message>
+    <message>
+        <source>The window has another shape than the place the pack made the videos for: fill it and cut what sticks out, or show the whole video with black bars.</source>
+        <translation>Das Fenster hat eine andere Form als der Platz, für den das Pack die Videos gemacht hat: Es füllen und abschneiden, was übersteht, oder das ganze Video mit schwarzen Rändern zeigen.</translation>
+    </message>
+    <message>
+        <source>Automatic: the colorization&apos;s if it has any, else the pack&apos;s</source>
+        <translation>Automatisch: die der Kolorierung, wenn sie welche hat, sonst die des Packs</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s DMD images (PuPCapture)</source>
+        <translation>Die DMD-Bilder des Packs (PuPCapture)</translation>
+    </message>
+    <message>
+        <source>The Serum colorization&apos;s PUP triggers</source>
+        <translation>Die PUP-Trigger der Serum-Kolorierung</translation>
+    </message>
+    <message>
+        <source>Who fires the pack&apos;s DMD triggers on a PPUC/DMD machine. A Serum colorization with PUP triggers was made for one pack: for another pack choose the pack&apos;s own images, which ppuc-dmd then matches against the DMD while Serum only colorizes.</source>
+        <translation>Wer an einer PPUC/DMD-Maschine die DMD-Trigger des Packs auslöst. Eine Serum-Kolorierung mit PUP-Triggern wurde für ein bestimmtes Pack gemacht: Für ein anderes Pack wähle die eigenen Bilder des Packs, die ppuc-dmd dann mit dem DMD vergleicht, während Serum nur koloriert.</translation>
+    </message>
+    <message>
+        <source>DMD triggers</source>
+        <translation>DMD-Trigger</translation>
+    </message>
+    <message>
         <source>Convert</source>
         <translation>Umwandeln</translation>
     </message>
     <message>
+        <source>The pack: %1 (%2 media files)</source>
+        <translation>Das Pack: %1 (%2 Mediendateien)</translation>
+    </message>
+    <message>
+        <source>Its DMD images (PuPCapture) come from %1.</source>
+        <translation>Seine DMD-Bilder (PuPCapture) kommen aus %1.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 also does what is not applied here: %2</source>
+        <translation>%1 macht außerdem, was hier nicht angewendet wird: %2</translation>
+    </message>
+    <message>
+        <source>The Pack&apos;s Readme</source>
+        <translation>Readme des Packs</translation>
+    </message>
+    <message>
+        <source>Its Windows steps (dmddevice files, PinUP folders, batch files) are not needed: this dialog does what the machine needs.</source>
+        <translation>Seine Windows-Schritte (dmddevice-Dateien, PinUP-Ordner, Batchdateien) sind nicht nötig: Dieser Dialog erledigt, was die Maschine braucht.</translation>
+    </message>
+    <message>
+        <source>Choose the PUP pack: its folder or the downloaded zip.</source>
+        <translation>Wähle das PUP-Pack: seinen Ordner oder das heruntergeladene Zip.</translation>
+    </message>
+    <message>
+        <source>This is no PUP pack: no folder in it has a screens.pup.</source>
+        <translation>Das ist kein PUP-Pack: Kein Ordner darin hat eine screens.pup.</translation>
+    </message>
+    <message>
+        <source>Screen %1 in the %2: %3 x %4, full screen</source>
+        <translation>Screen %1 – %2: %3 x %4, Vollbild</translation>
+    </message>
+    <message>
+        <source>On a PPUC/DMD machine: copy the folder to pup/pupvideos/%1 on the SD card&apos;s boot partition. ppuc-dmd finds it when it runs the ROM %1 ([Game] Rom in ppuc-dmd.ini, or the folder of the Serum colorization). Its ppuc-dmd.ini needs:</source>
+        <translation>An einer PPUC/DMD-Maschine: Kopiere den Ordner nach pup/pupvideos/%1 auf der Boot-Partition der SD-Karte. ppuc-dmd findet ihn, wenn es das ROM %1 ausführt ([Game] Rom in ppuc-dmd.ini oder der Ordner der Serum-Kolorierung). Seine ppuc-dmd.ini braucht:</translation>
+    </message>
+    <message>
         <source>Choose the PUP pack&apos;s folder.</source>
-        <translation>Wähle den Ordner des PUP-Packs.</translation>
+        <translation type="vanished">Wähle den Ordner des PUP-Packs.</translation>
     </message>
     <message>
         <source>This folder has no screens.pup: it is no PUP pack.</source>
-        <translation>Dieser Ordner hat kein screens.pup: Er ist kein PUP-Pack.</translation>
+        <translation type="vanished">Dieser Ordner hat kein screens.pup: Er ist kein PUP-Pack.</translation>
     </message>
     <message>
         <source>Screen %1 in the %2: %3 x %4</source>
@@ -5491,12 +5627,20 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Das Pack zeigt in den gewählten Fenstern nichts.</translation>
     </message>
     <message>
+        <source>Full screen: the pack places no screen in the windows chosen; it shows them as they are.</source>
+        <translation>Vollbild: Das Pack platziert keinen Screen in den gewählten Fenstern; es zeigt sie, wie sie sind.</translation>
+    </message>
+    <message>
         <source>Switched off: screen %1</source>
         <translation>Abgeschaltet: Screen %1</translation>
     </message>
     <message>
         <source>%1 videos to convert, %2 files copied, %3 left out</source>
         <translation>%1 Videos umzuwandeln, %2 Dateien kopiert, %3 weggelassen</translation>
+    </message>
+    <message>
+        <source>The pack has no DMD images (PuPCapture): its own images cannot fire its triggers.</source>
+        <translation>Das Pack hat keine DMD-Bilder (PuPCapture): Seine eigenen Bilder können seine Trigger nicht auslösen.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -6146,8 +6290,12 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>ffmpeg</translation>
     </message>
     <message>
+        <source>ffmpeg with libx265, for Tools -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
+        <translation>ffmpeg mit libx265, für Werkzeuge -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
+    </message>
+    <message>
         <source>ffmpeg with libx265, for File -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
-        <translation>ffmpeg mit libx265, für Datei -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
+        <translation type="vanished">ffmpeg mit libx265, für Datei -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
     </message>
     <message>
         <source>The folder on the USB stick ppuc-menu lists the games of: on zedmdos the stick is /userdata, and ppuc-menu runs with --games-dir /userdata/ppuc.</source>
@@ -9466,6 +9614,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>There is no ffmpeg to convert with.</source>
         <translation>Es gibt kein ffmpeg zum Umwandeln.</translation>
+    </message>
+    <message>
+        <source>%1 is no zip and no folder.</source>
+        <translation>%1 ist weder ein Zip noch ein Ordner.</translation>
+    </message>
+    <message>
+        <source>There is no PUP pack in it: no folder has a screens.pup.</source>
+        <translation>Darin ist kein PUP-Pack: Kein Ordner hat eine screens.pup.</translation>
+    </message>
+    <message>
+        <source>%1 applies no option folder the import knows; it is left out.</source>
+        <translation>%1 wendet keinen Optionsordner an, den der Import kennt; es bleibt weg.</translation>
     </message>
 </context>
 </TS>

@@ -5,6 +5,17 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- PUP packs as they are downloaded: `Tools > Convert PUP Pack for a Machine...` (moved from `File`: it
+  needs no project) and `ppuc-config pup-convert` take the zip (or its unpacked folder). They find the pack with the
+  media, add `PuPCapture` from a sibling folder, and offer the layout options of
+  `PuP-Pack_Options/` that the pack's Windows batch files apply (read, never run; `--option N`),
+  each with a picture of the screens on the machine's windows. The name is the ROM ppuc-dmd runs
+  (`Name (ROM)`). `Main videos full screen, without the pack's frame` (`--fullscreen fill|fit`)
+  shows the main videos on the whole window, filled or fitted, for a backbox with a frame of its
+  own. `DMD triggers` chooses ppuc-dmd's `[PUP] Triggers`, and the dialog ends with the lines
+  `ppuc-dmd.ini` needs. `PuPCapture` is never left out of a converted pack any more: a pack that
+  lists it as the topper's playlist lost its triggers without a topper.
+
 - `Scorbit` among a variant's packs and rules (`[Runtime] Scorbit` of ppuc 94b6b77): ppuc loads
   Scorbit's plugin for the Scorbit VPX Helper to track the scores.
 
@@ -14,7 +25,7 @@ tagged; the changes since the last tag are listed under *Next version*.
   that are off are switched off in `screens.pup`, their videos left out; videos with alpha are
   copied and listed. A second run converts only what changed. Needs an `ffmpeg` with libx265
   (`--ffmpeg PATH`, else from `PATH`); `--dry-run` shows the plan.
-  In the window: `File > Convert PUP Pack for a Machine...`, with the windows and monitor sizes
+  In the window: `Tools > Convert PUP Pack for a Machine...`, with the windows and monitor sizes
   to choose, the plan shown before converting, progress and `Cancel`; `Settings > Run > ffmpeg`.
   A machine's monitors have a `PUP window` column (Backglass, Score view (FullDMD), Topper):
   with it, `Export To USB Stick...` and `ppuc-config stick` convert the game's PUP packs for

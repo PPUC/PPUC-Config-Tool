@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "runtime/PupConvert.h"
+#include "runtime/PupPackSource.h"
 
 class QCheckBox;
 class QComboBox;
@@ -20,11 +21,18 @@ class QThread;
 
 namespace ppucconfig::app {
 
-// File -> Convert PUP Pack for a Machine: any PUP pack, a downloaded one for a ROM machine as
-// well as a PPUC game's, converted for the screens of one machine on a Raspberry Pi 4 or 5
-// (runtime/PupConvert.h). The user says which of PUP's windows the machine shows and at what
-// size; the dialog shows what that means for the pack before anything is converted, and
-// converts on a thread of its own with ffmpeg (Settings -> Run -> ffmpeg).
+class PupLayoutPreview;
+
+// Tools -> Convert PUP Pack for a Machine, with or without a project open: any PUP pack, a
+// downloaded one for a ROM machine (a PPUC/DMD machine that colorizes with Serum and shows the
+// pack on a monitor) as well as a PPUC game's, converted for the screens of one machine on a Raspberry Pi 4 or 5
+// (runtime/PupConvert.h). The pack is a folder or the zip as it is downloaded: the dialog finds
+// the pack with the media in it, offers the layout options its batch files apply (read, never
+// run; runtime/PupPackSource.h) with a picture of each, and asks for the name ppuc-dmd finds the
+// pack by. The user says which of PUP's windows the machine shows and at what size, and whether
+// the main videos fill their window without the frame the pack draws; the dialog shows what
+// that means before anything is converted, converts on a thread of its own with ffmpeg
+// (Settings -> Run -> ffmpeg), and ends with the lines ppuc-dmd.ini needs.
 class PupConvertDialog final : public QDialog {
     Q_OBJECT
 
@@ -32,13 +40,23 @@ public:
     explicit PupConvertDialog(QWidget* parent = nullptr);
     ~PupConvertDialog() override;
 
-    void setSource(const QString& folder);
+    // A pack's folder, a folder a pack was unpacked into, or a downloaded zip.
+    void setSource(const QString& folderOrZip);
     void setTarget(const QString& folder);
     void setPupLayout(const runtime::PupLayout& layout);
+    // The windows, with the main screens chosen when full screen is on.
     [[nodiscard]] runtime::PupLayout pupLayout() const;
 
-    // For the tests: the plan as the dialog shows it, and whether a conversion runs.
+    // For the tests: what the dialog found in the source, the plan as it shows it, the layout
+    // options, the choices, and whether a conversion runs.
+    [[nodiscard]] QString sourceText() const;
     [[nodiscard]] QString planText() const;
+    [[nodiscard]] QStringList optionNames() const;
+    void setOption(int index);
+    void setFullscreen(bool on, runtime::PupFit fit = runtime::PupFit::Fill);
+    [[nodiscard]] QString packName() const;
+    // The lines of ppuc-dmd.ini for the converted pack.
+    [[nodiscard]] QString dmdIniText() const;
     [[nodiscard]] bool converting() const { return m_thread != nullptr; }
 
 protected:
@@ -52,20 +70,38 @@ private:
         QSpinBox* height = nullptr;
     };
 
+    void readSource();
     void updatePlan();
     void convert();
     void conversionFinished();
     void setBusy(bool busy);
+    void showReadme();
     [[nodiscard]] WindowRow& row(runtime::PupWindow window);
+    [[nodiscard]] const runtime::PupPackOption* option() const;
+    [[nodiscard]] std::vector<model::Asset> packAssets() const;
+    [[nodiscard]] runtime::PupLayout windowsLayout() const;
 
     QLineEdit* m_source = nullptr;
+    QLabel* m_found = nullptr;
+    QPushButton* m_readme = nullptr;
+    QComboBox* m_option = nullptr;
+    QLabel* m_optionLabel = nullptr;
+    QLineEdit* m_name = nullptr;
     QLineEdit* m_target = nullptr;
     WindowRow m_rows[3];
+    QCheckBox* m_fullscreen = nullptr;
+    QComboBox* m_fit = nullptr;
+    QComboBox* m_triggers = nullptr;
+    PupLayoutPreview* m_preview = nullptr;
     QLabel* m_plan = nullptr;
     QProgressBar* m_progress = nullptr;
     QPlainTextEdit* m_log = nullptr;
     QPushButton* m_convert = nullptr;
     QPushButton* m_close = nullptr;
+
+    std::shared_ptr<runtime::PupPackSource> m_pack;
+    QString m_readSource;
+    QString m_nameShown;
 
     QThread* m_thread = nullptr;
     std::atomic<bool> m_cancel{false};

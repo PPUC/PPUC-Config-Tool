@@ -231,7 +231,7 @@ private:
                                  const runtime::PupLayout& layout);
     void addVariantFrom();
     void showWiring();
-    // File -> Convert PUP Pack for a Machine (PupConvertDialog.h).
+    // Tools -> Convert PUP Pack for a Machine (PupConvertDialog.h).
     void convertPupPack();
     // The active project's folder, when it is saved as one (not a project file).
     [[nodiscard]] std::optional<std::filesystem::path> projectFolder() const;

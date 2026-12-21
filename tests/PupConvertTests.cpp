@@ -7,14 +7,18 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 
 #include "TestSupport.h"
+#include "io/Csv.h"
 #include "io/Process.h"
 #include "io/Utf8Path.h"
 #include "project/ProjectFile.h"
 #include "project/VariantExport.h"
 #include "runtime/PupConvert.h"
+#include "runtime/PupPackSource.h"
+#include "io/Zip.h"
 
 namespace ppucconfig::test {
 
@@ -109,6 +113,8 @@ void testPlacesTheScreensTheLayoutShows()
     expect(placements[1].screen == "10" && placements[1].width == 960 &&
                placements[1].height == 540,
            "the scene at half of the backglass: 960x540");
+    expect(placements[1].x == 192 && placements[1].y == 216,
+           "the scene placed 10% and 20% into the backglass: 192,216");
 
     layout.scoreView = monitor(1280, 390);
     layout.topper = monitor(1281, 333);
@@ -491,6 +497,228 @@ void testExportLeavesPacksForConverting()
 
 } // namespace
 
+// A pack as it is downloaded (after the Ghostbusters pack "GB1080p"): a folder with only the
+// .pup files and PuPCapture for PinUP's DMD matching, the pack with the media but without
+// PuPCapture, layout options with a batch file each, a readme.
+void writeDownload(const fs::path& zipFile)
+{
+    io::ZipWriter zip(zipFile);
+    const std::string screens = "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,"
+                                "CustomPos\r\n"
+                                "2,Backglass,bg,,0,ForceBack,100,\r\n"
+                                "0,Topper,top,,0,Show,100,\r\n";
+    const std::string inBackglass = "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,"
+                                    "Priority,CustomPos\r\n"
+                                    "2,Backglass,bg,,0,ForceBack,100,\r\n"
+                                    "0,Topper,top,,0,Show,100,\"2,0,75,100,25\"\r\n";
+    const std::string noTopper = "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,"
+                                 "CustomPos\r\n"
+                                 "2,Backglass,bg,,0,ForceBack,100,\r\n"
+                                 "0,Topper,top,,0,Off,100,\r\n";
+    const std::string playlists = "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\r\n"
+                                  "2,bg,,0,0,100,1\r\n"
+                                  "0,top,,0,0,100,1\r\n"
+                                  "0,PuPCapture,,0,30,100,0\r\n";
+    const std::string triggers = "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,"
+                                 "Priority,Length,Counter,RestSeconds,Loop,Defaults\r\n"
+                                 "1,1,,D1,2,bg,a.mp4,,1,0,0,0,Normal,\r\n";
+    bool ok = zip.add("GB/rom_1/screens.pup", screens) &&
+              zip.add("GB/rom_1/playlists.pup", playlists) &&
+              zip.add("GB/rom_1/triggers.pup", triggers) &&
+              zip.add("GB/rom_1/PuPCapture/1.bmp", "capture") &&
+              zip.add("GB/readme.txt", "Copy rom_1 to PinupSystem.") &&
+              zip.add("GB/rom_1b2s/screens.pup", screens) &&
+              zip.add("GB/rom_1b2s/playlists.pup", playlists) &&
+              zip.add("GB/rom_1b2s/triggers.pup", triggers) &&
+              zip.add("GB/rom_1b2s/bg/a.mp4", "backglass") &&
+              zip.add("GB/rom_1b2s/top/t.mp4", "topper") &&
+              zip.add("GB/rom_1b2s/Option 1 - No Topper.bat",
+                      "@echo off\r\nREM the layout without topper\r\n"
+                      "xcopy /y \"PuP-Pack_Options\\Option 1 - No Topper\\*.pup\"\r\npause\r\n") &&
+              zip.add("GB/rom_1b2s/Option 2 - Topper on BG.bat",
+                      "copy \"PuP-Pack_Options\\Option 2 - Topper on BG\\screens.pup\" .\r\n"
+                      "del /q bg\\*.mp4\r\n") &&
+              zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 1 - No Topper/screens.pup", noTopper) &&
+              zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 1 - No Topper/playlists.pup",
+                      playlists) &&
+              zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 1 - No Topper/triggers.pup",
+                      triggers) &&
+              zip.add("GB/rom_1b2s/PuP-Pack_Options/Option 2 - Topper on BG/screens.pup",
+                      inBackglass) &&
+              zip.add("__MACOSX/GB/._readme.txt", "fork") && zip.finish();
+    expect(ok, "the download is written");
+}
+
+void testReadsADownloadedPack()
+{
+    TemporaryFolder folder;
+    const fs::path zipFile = folder.path() / "GB.zip";
+    writeDownload(zipFile);
+    const runtime::PupPackSource source = runtime::readPupPackSource(zipFile);
+    expect(source.usable() && source.zip, "the download is read");
+    expect(source.packs.size() == 2, "two pack folders");
+    expect(source.usable() &&
+               source.packs[static_cast<std::size_t>(source.chosen)].folder == "GB/rom_1b2s/",
+           "the pack with the media is chosen");
+    expect(source.captureFrom == "GB/rom_1/", "PuPCapture comes from the sibling");
+    expect(source.suggestedName == "rom_1", "the name drops the b2s ending");
+    expect(source.readme == "Copy rom_1 to PinupSystem.", "the readme is read");
+    expect(source.options.size() == 2, "two options");
+    if (source.options.size() != 2) {
+        return;
+    }
+    const runtime::PupPackOption& noTopper = source.options[0];
+    const runtime::PupPackOption& onBackglass = source.options[1];
+    expect(noTopper.name == "Option 1 - No Topper" &&
+               noTopper.script == "Option 1 - No Topper.bat",
+           "an option is named after its folder and knows its batch file");
+    expect(noTopper.copies.size() == 3 && noTopper.unknownLines.empty(),
+           "xcopy of *.pup copies the three files; echo, rem and pause are no concern");
+    expect(onBackglass.copies.size() == 1 && onBackglass.unknownLines.size() == 1 &&
+               onBackglass.unknownLines[0] == "del /q bg\\*.mp4",
+           "a plain copy is understood; anything else is listed, not run");
+    expect(noTopper.windows == std::vector<runtime::PupWindow>{runtime::PupWindow::Backglass},
+           "without the topper the option needs the backglass only");
+    expect(onBackglass.windows ==
+               std::vector<runtime::PupWindow>{runtime::PupWindow::Backglass},
+           "the topper inside the backglass needs no topper monitor");
+
+    const std::vector<model::Asset> assets = runtime::pupPackAssets(source, &noTopper, "rom_1");
+    std::map<std::string, std::string> files;
+    for (const model::Asset& asset : assets) {
+        files[asset.path] = project::readAsset(asset).value_or("");
+    }
+    expect(files.count("rom_1/PuPCapture/1.bmp") == 1, "PuPCapture is added");
+    expect(files.count("rom_1/bg/a.mp4") == 1 && files.count("rom_1/top/t.mp4") == 1,
+           "the media are the pack's");
+    expect(files["rom_1/screens.pup"].find("0,Topper,top,,0,Off") != std::string::npos,
+           "the option's screens.pup replaces the pack's");
+    expect(std::none_of(files.begin(), files.end(),
+                        [](const auto& file) {
+                            return file.first.find(".bat") != std::string::npos ||
+                                   file.first.find("PuP-Pack_Options") != std::string::npos ||
+                                   file.first.find("readme") != std::string::npos;
+                        }),
+           "batch files, options and the readme are no part of the pack");
+
+    // Converted for a backglass only: the topper's video stays out, PuPCapture stays in although
+    // the pack lists it as the topper's playlist.
+    const runtime::PupPack pack = runtime::readPupPack(assets, "rom_1/");
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, layout);
+    std::map<std::string, PupFileAction> actions;
+    for (const runtime::PupFilePlan& item : plan.files) {
+        actions[item.file] = item.action;
+    }
+    expect(actions["PuPCapture/1.bmp"] == PupFileAction::Copy,
+           "the DMD images of the triggers are kept, whatever screen lists them");
+    expect(actions["top/t.mp4"] == PupFileAction::LeaveOut, "the topper video is left out");
+    expect(actions["bg/a.mp4"] == PupFileAction::Convert, "the backglass video is converted");
+
+    // The same download unpacked into a folder reads the same.
+    const fs::path unpacked = folder.path() / "unpacked";
+    io::ZipReader reader(zipFile);
+    for (const std::string& name : reader.entryNames()) {
+        const fs::path file = unpacked / io::pathFromUtf8(name);
+        fs::create_directories(file.parent_path());
+        expect(reader.extractTo(name, file), "unpacked");
+    }
+    const runtime::PupPackSource fromFolder = runtime::readPupPackSource(unpacked);
+    expect(fromFolder.usable() && !fromFolder.zip && fromFolder.options.size() == 2 &&
+               fromFolder.captureFrom == "GB/rom_1/",
+           "an unpacked download reads as the zip");
+
+    TemporaryFolder empty;
+    expect(!runtime::readPupPackSource(empty.path()).usable(),
+           "a folder without screens.pup is no pack");
+}
+
+void testFullscreenWithoutTheFrame()
+{
+    // A backglass whose own screen is the frame, the main video in it at 80% and two small
+    // screens of the frame beside it, a screen placed in the main video.
+    TemporaryFolder folder;
+    write(folder.path() / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\r\n"
+          "2,Backglass,frame,,0,ForceBack,100,\r\n"
+          "11,Main,main,,0,Show,100,\"2,10,10,80,60\"\r\n"
+          "12,Main2,,,0,ForcePop,100,\"2,10,10,80,60\"\r\n"
+          "13,Side,side,,0,Show,100,\"2,0,80,10,10\"\r\n"
+          "14,Inset,inset,,0,Show,100,\"11,50,50,50,50\"\r\n");
+    write(folder.path() / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\r\n"
+          "2,frame,,0,0,100,1\r\n11,main,,0,0,100,1\r\n13,side,,0,0,100,1\r\n"
+          "14,inset,,0,0,100,1\r\n");
+    write(folder.path() / "triggers.pup",
+          "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,Priority,Length,"
+          "Counter,RestSeconds,Loop,Defaults\r\n");
+    write(folder.path() / "frame" / "f.mp4", "frame");
+    write(folder.path() / "main" / "m.mp4", "main");
+    write(folder.path() / "side" / "s.mp4", "side");
+    write(folder.path() / "inset" / "i.mp4", "inset");
+    const runtime::PupPack pack = runtime::readPupPackFolder(folder.path());
+
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    expect(runtime::pupMainScreens(pack, layout, runtime::PupWindow::Backglass) ==
+               std::set<std::string>{"11", "12"},
+           "the main video's screens: the largest and the one at the same place");
+
+    layout.fullscreen = {"11", "12"};
+    layout.fullscreenFit = runtime::PupFit::Fit;
+    const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, layout);
+    std::map<std::string, runtime::PupScreenPlacement> placed;
+    for (const runtime::PupScreenPlacement& placement : plan.placements) {
+        placed[placement.screen] = placement;
+    }
+    expect(placed.count("11") && placed["11"].fullscreen && placed["11"].x == 0 &&
+               placed["11"].width == 1920 && placed["11"].height == 1080,
+           "the main video on the whole window");
+    expect(placed.count("14") && placed["14"].x == 960 && placed["14"].width == 960,
+           "a screen placed in it follows it");
+    expect(placed.count("2") && !placed.count("13"),
+           "the window's own screen stays behind, the frame's side screen goes");
+    std::map<std::string, runtime::PupFilePlan> files;
+    for (const runtime::PupFilePlan& item : plan.files) {
+        files[item.file] = item;
+    }
+    expect(files["main/m.mp4"].action == PupFileAction::Convert &&
+               files["main/m.mp4"].width == 1920 && files["main/m.mp4"].fit == runtime::PupFit::Fit,
+           "the main video encoded at the window's size, fitted");
+    expect(files["side/s.mp4"].action == PupFileAction::LeaveOut, "the side screen's video goes");
+    expect(files["frame/f.mp4"].fit == runtime::PupFit::Stretch,
+           "the window's own screen keeps its way");
+    const std::string screens = io::writeCsv(plan.screens.csv);
+    expect(screens.find("11,Main,main,,0,Show,100,\"2,0,0,100,100\"") != std::string::npos ||
+               screens.find("11,Main,main,,0,Show,100,2,0,0,100,100") != std::string::npos,
+           "screens.pup places the main video on the whole window");
+    expect(std::find(plan.screensOff.begin(), plan.screensOff.end(), "13") !=
+               plan.screensOff.end(),
+           "the side screen is switched off");
+
+    runtime::PupMediaInfo source;
+    source.video = true;
+    source.frameRate = 25;
+    const auto filter = [&](runtime::PupFit fit) {
+        const std::vector<std::string> arguments =
+            runtime::pupEncodeArguments("in.mp4", "out.mp4", 1920, 1080, source, fit);
+        const auto found = std::find(arguments.begin(), arguments.end(), "-vf");
+        return found == arguments.end() ? std::string() : *(found + 1);
+    };
+    expect(filter(runtime::PupFit::Fill).find("force_original_aspect_ratio=increase") !=
+                   std::string::npos &&
+               filter(runtime::PupFit::Fill).find(",crop=1920:1080") != std::string::npos,
+           "fill: scaled to cover the window, the edges cut");
+    expect(filter(runtime::PupFit::Fit).find("force_original_aspect_ratio=decrease") !=
+                   std::string::npos &&
+               filter(runtime::PupFit::Fit).find(",pad=1920:1080:") != std::string::npos,
+           "fit: scaled into the window, black bars");
+    expect(filter(runtime::PupFit::Stretch).find("crop") == std::string::npos &&
+               filter(runtime::PupFit::Stretch).find("pad") == std::string::npos,
+           "stretch as PUP does");
+}
+
 } // namespace ppucconfig::test
 
 void runPupConvertTests()
@@ -505,6 +733,8 @@ void runPupConvertTests()
     testConvertsIntoAFolder();
     testMachineLayout();
     testExportLeavesPacksForConverting();
+    testReadsADownloadedPack();
+    testFullscreenWithoutTheFrame();
     testRealFfmpeg();
     std::cout << "checked: PUP packs converted for a machine\n";
 }

@@ -326,32 +326,106 @@ std::vector<PupScreenPlacement> placePupScreens(const PupPack& pack, const PupLa
         }
         struct Pending {
             long screen;
+            double x;
+            double y;
             double width;
             double height;
         };
-        std::vector<Pending> queue = {{root, static_cast<double>(monitor.width),
-                                       static_cast<double>(monitor.height)}};
+        const double windowWidth = static_cast<double>(monitor.width);
+        const double windowHeight = static_cast<double>(monitor.height);
+        // Whether a screen of this window is shown full screen: then it alone (with what is
+        // placed in it) stands before the window's own screen.
+        bool anyFullscreen = false;
+        {
+            std::vector<long> walk = {root};
+            std::set<long> seen;
+            for (std::size_t i = 0; i < walk.size(); ++i) {
+                if (!seen.insert(walk[i]).second) {
+                    continue;
+                }
+                if (walk[i] != root && layout.fullscreen.count(std::to_string(walk[i]))) {
+                    anyFullscreen = true;
+                }
+                if (const auto found = tree.children.find(walk[i]); found != tree.children.end()) {
+                    walk.insert(walk.end(), found->second.begin(), found->second.end());
+                }
+            }
+        }
+        std::vector<Pending> queue = {{root, 0.0, 0.0, windowWidth, windowHeight}};
+        std::vector<bool> insideFullscreen = {false};
         for (std::size_t i = 0; i < queue.size(); ++i) {
-            const Pending at = queue[i];
+            Pending at = queue[i];
+            const bool inside = insideFullscreen[i];
+            const bool full = at.screen != root &&
+                              layout.fullscreen.count(std::to_string(at.screen)) > 0;
+            if (full) {
+                at = {at.screen, 0.0, 0.0, windowWidth, windowHeight};
+            }
+            const bool dropped = anyFullscreen && at.screen != root && !full && !inside;
             if (!tree.drawn(at.screen) || !placed.insert(at.screen).second) {
                 continue;
             }
+            if (dropped) {
+                // A screen of the frame: not shown, but a fullscreen screen may be placed in it.
+                if (const auto found = tree.children.find(at.screen);
+                    found != tree.children.end()) {
+                    for (const long child : found->second) {
+                        queue.push_back({child, 0.0, 0.0, 0.0, 0.0});
+                        insideFullscreen.push_back(false);
+                    }
+                }
+                continue;
+            }
             PupScreenPlacement placement;
+            placement.fullscreen = full;
             placement.screen = std::to_string(at.screen);
             placement.window = window;
+            placement.x = static_cast<int>(std::lround(at.x));
+            placement.y = static_cast<int>(std::lround(at.y));
             placement.width = even(at.width);
             placement.height = even(at.height);
             placements.push_back(placement);
             if (const auto found = tree.children.find(at.screen); found != tree.children.end()) {
                 for (const long child : found->second) {
                     const ScreenNode& node = tree.nodes.at(child);
-                    queue.push_back({child, at.width * node.width / 100.0,
+                    queue.push_back({child, at.x + at.width * node.x / 100.0,
+                                     at.y + at.height * node.y / 100.0,
+                                     at.width * node.width / 100.0,
                                      at.height * node.height / 100.0});
+                    insideFullscreen.push_back(full || inside);
                 }
             }
         }
     }
     return placements;
+}
+
+std::set<std::string> pupMainScreens(const PupPack& pack, const PupLayout& layout,
+                                     PupWindow window)
+{
+    PupLayout only;
+    only.monitor(window) = layout.monitor(window);
+    const std::vector<PupScreenPlacement> placements = placePupScreens(pack, only);
+    const PupScreenPlacement* largest = nullptr;
+    for (std::size_t i = 1; i < placements.size(); ++i) {
+        if (!largest || placements[i].width * placements[i].height >
+                            largest->width * largest->height) {
+            largest = &placements[i];
+        }
+    }
+    std::set<std::string> screens;
+    if (!largest) {
+        return screens;
+    }
+    for (std::size_t i = 1; i < placements.size(); ++i) {
+        const PupScreenPlacement& other = placements[i];
+        if (std::abs(other.x - largest->x) <= 2 && std::abs(other.y - largest->y) <= 2 &&
+            std::abs(other.width - largest->width) <= 2 &&
+            std::abs(other.height - largest->height) <= 2) {
+            screens.insert(other.screen);
+        }
+    }
+    return screens;
 }
 
 PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout)
@@ -421,12 +495,20 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
                 shown = true;
                 item.width = std::max(item.width, at->second->width);
                 item.height = std::max(item.height, at->second->height);
+                if (at->second->fullscreen) {
+                    item.fit = layout.fullscreenFit;
+                }
             } else if (const auto node = tree.nodes.find(number(screen, -1));
                        node != tree.nodes.end() && lower(node->second.mode) == "musiconly") {
                 heard = true;
             }
         }
-        if (isPupVideo(file)) {
+        if (lower(file).rfind("pupcapture/", 0) == 0) {
+            // The DMD images the D triggers match: whatever screen a pack lists them as the
+            // playlist of (often the topper, a pack's way to keep PinUP from playing them), they
+            // are the triggers' and stay.
+            item.action = PupFileAction::Copy;
+        } else if (isPupVideo(file)) {
             item.action = shown ? PupFileAction::Convert
                                 : (heard ? PupFileAction::Copy : PupFileAction::LeaveOut);
         } else if (!item.screens.empty()) {
@@ -440,6 +522,7 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
         if (item.action != PupFileAction::Convert) {
             item.width = 0;
             item.height = 0;
+            item.fit = PupFit::Stretch;
         }
         plan.files.push_back(std::move(item));
     }
@@ -456,6 +539,18 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
             continue;
         }
         const std::string mode = lower(trim(line.field(kScreenMode)));
+        if (const auto placed = placementOf.find(std::to_string(screen));
+            placed != placementOf.end() && placed->second->fullscreen) {
+            // On the whole of its window's own screen, which PUP places it in.
+            std::string root;
+            for (const PupScreenPlacement& placement : plan.placements) {
+                if (placement.window == placed->second->window) {
+                    root = placement.screen;
+                    break;
+                }
+            }
+            line.set(kScreenCustomPos, root + ",0,0,100,100");
+        }
         if (mode == "off" || mode == "musiconly" || shownScreens.count(std::to_string(screen))) {
             continue;
         }
@@ -473,7 +568,8 @@ bool pupVideoConforms(const PupMediaInfo& info, int width, int height)
 }
 
 std::vector<std::string> pupEncodeArguments(const fs::path& input, const fs::path& output,
-                                            int width, int height, const PupMediaInfo& source)
+                                            int width, int height, const PupMediaInfo& source,
+                                            PupFit fit)
 {
     const bool capped = source.frameRate <= 0 || source.frameRate > kPupMaxFrameRate + 0.01;
     const double frameRate = capped ? kPupMaxFrameRate : source.frameRate;
@@ -481,8 +577,20 @@ std::vector<std::string> pupEncodeArguments(const fs::path& input, const fs::pat
     // Level 4.1 takes 2048x1088 at 30 frames a second; a larger monitor needs 5.1.
     const char* level = width * height <= 2048 * 1088 ? "4.1" : "5.1";
 
-    std::string filter = "scale=" + std::to_string(width) + ":" + std::to_string(height) +
-                         ":flags=lanczos:out_color_matrix=bt709:out_range=tv";
+    const std::string size = std::to_string(width) + ":" + std::to_string(height);
+    std::string filter = "scale=" + size;
+    if (fit == PupFit::Fill) {
+        filter += ":force_original_aspect_ratio=increase:force_divisible_by=2";
+    } else if (fit == PupFit::Fit) {
+        filter += ":force_original_aspect_ratio=decrease:force_divisible_by=2";
+    }
+    filter += ":flags=lanczos:out_color_matrix=bt709:out_range=tv";
+    if (fit == PupFit::Fill) {
+        filter += ",crop=" + size;
+    } else if (fit == PupFit::Fit) {
+        filter += ",pad=" + size + ":(ow-iw)/2:(oh-ih)/2:black";
+    }
+    filter += ",setsar=1";
     if (capped) {
         filter += ",fps=" + std::to_string(kPupMaxFrameRate);
     }
@@ -771,6 +879,9 @@ std::string planStamp(const PupFilePlan& plan)
     std::ostringstream key;
     key << static_cast<int>(plan.action) << ' ' << plan.width << 'x' << plan.height << ' '
         << kPupProfileVersion;
+    if (plan.fit != PupFit::Stretch) {
+        key << (plan.fit == PupFit::Fill ? " fill" : " fit");
+    }
     return key.str();
 }
 
@@ -875,7 +986,8 @@ PupConvertReport convertPupFiles(const PupPack& pack,
                 part += kPartSuffix;
                 std::string message;
                 const bool encoded = tools.encode(
-                    pupEncodeArguments(*in, part, item.width, item.height, *info), &message);
+                    pupEncodeArguments(*in, part, item.width, item.height, *info, item.fit),
+                    &message);
                 release();
                 std::error_code moved;
                 if (encoded) {

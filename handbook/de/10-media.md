@@ -161,21 +161,62 @@ Drei Reiter, einer je Datei des Packs:
 
 ### Ein PUP-Pack für eine Maschine umwandeln
 
-Ein Raspberry Pi 4 dekodiert H.264- und HEVC-Videos in Hardware, ein Pi 5 nur HEVC. `Datei >
+Ein Raspberry Pi 4 dekodiert H.264- und HEVC-Videos in Hardware, ein Pi 5 nur HEVC. `Werkzeuge >
 PUP-Pack für eine Maschine umwandeln...` wandelt jedes PUP-Pack um, ein heruntergeladenes für
 eine ROM-Maschine genauso wie das eines eigenen Spiels, sodass beide jedes Video in Hardware
-abspielen.
+abspielen. Dafür muss kein Projekt geöffnet sein.
 
-- **PUP-Pack:** der Ordner des Packs, der mit `screens.pup`.
+- **PUP-Pack:** der Ordner des Packs, der mit `screens.pup`, oder das Zip, wie es
+  heruntergeladen wurde (`Zip...`), oder der Ordner, in den es entpackt wurde.
+- **Layout-Option:** für einen Download mit Optionen. Viele Packs kommen mit
+  `PuP-Pack_Options/<Option>/` und einer Windows-Batchdatei je Option, die deren `.pup`-Dateien
+  über die des Packs kopiert: `DMD on BG`, `Topper on BG`, `BG and Topper separate` und
+  ähnliche. Der Dialog liest die Batchdateien, führt sie nie aus, und bietet die Optionen an,
+  jede mit den Fenstern, die sie braucht. Was eine Batchdatei über das Kopieren aus ihrem
+  Optionsordner hinaus tut, steht unter dem Pack und wird nicht gemacht.
+- **Name (ROM):** der Name des umgewandelten Packs. ppuc-dmd findet ein Pack über das ROM, mit
+  dem es läuft: `[Game] Rom` in `ppuc-dmd.ini` oder der Ordner der Serum-Kolorierung. Ein
+  Download ist oft nach einem anderen ROM benannt (etwa `spagb_100` von Pinball Arcade für
+  Ghostbusters); der Dialog schlägt den Ordnernamen des Packs ohne die Endung `b2s` vor.
 - **Umgewandeltes Pack:** ein eigener Ordner, benannt wie das Pack; auf der Maschine kommt er
-  nach `pupvideos/<name>`.
+  nach `pupvideos/<name>`. Wählt man einen Ordner für Packs, bekommt er einen mit dem Namen.
 - **Fenster der Maschine:** welche der Fenster von PUP die Maschine zeigt, und die Größe ihres
   Monitors. `Backglass` ist Screen 2 (oder 6) von PUP, `Score-Ansicht (FullDMD)` Screen 5 (oder
   1), `Topper` Screen 0, jeweils mit allen Screens, die darin liegen.
 
-Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: jeden
-gezeigten Screen mit seiner Größe in Pixeln, die abgeschalteten Screens und wie viele Videos
-umgewandelt werden.
+- **Hauptvideos im Vollbild, ohne den Rahmen des Packs:** Viele Packs zeichnen einen Rahmen um
+  ihre Videos, mit kleinen Screens darin. Eine Backbox hat oft einen eigenen Rahmen um einen
+  Monitor, der kleiner als das Backglass ist. Dann füllen die Hauptvideos (der größte Screen im
+  Fenster und die an derselben Stelle) das ganze Fenster, die kleinen Screens des Rahmens werden
+  abgeschaltet, und der eigene Screen des Fensters bleibt dahinter. `Füllen, an den Rändern
+  beschnitten` füllt das Fenster und schneidet ab, was übersteht; `Einpassen, schwarze Ränder`
+  zeigt das ganze Video. Ein Topper, den eine Option ins Backglass legt, gehört zum Rahmen und
+  fällt ebenfalls weg: Wähle dann eine Option ohne ihn.
+- **DMD-Trigger:** wer an einer PPUC/DMD-Maschine die `D`-Trigger des Packs auslöst (`[PUP]
+  Triggers` in `ppuc-dmd.ini`). `Automatisch` nimmt die PUP-Trigger der Serum-Kolorierung, wenn
+  sie welche hat, sonst die eigenen DMD-Bilder des Packs (`PuPCapture`). Eine Kolorierung mit
+  PUP-Triggern wurde für ein bestimmtes Pack gemacht: Für ein anderes Pack wähle `Die DMD-Bilder
+  des Packs`, und Serum koloriert nur.
+
+Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: ein
+Bild der Fenster mit jedem Screen darin (die Hauptvideos im Vollbild blau), jeden gezeigten
+Screen mit seiner Größe in Pixeln, die abgeschalteten Screens und wie viele Videos umgewandelt
+werden.
+
+Was der Download außerdem braucht, geschieht nebenbei:
+
+- **Das Pack mit den Medien** wird genommen, wenn der Download mehrere Pack-Ordner hat (ein
+  PinUP-Pack hat oft einen nur mit den `.pup`-Dateien und `PuPCapture` und einen mit allem, auf
+  `b2s` endend).
+- **`PuPCapture`,** die DMD-Bilder, mit denen die Trigger verglichen werden, kommt aus dem
+  Nachbarordner, wenn das Pack mit den Medien es nicht hat, und bleibt immer erhalten, unter
+  welchem Screen das Pack es auch führt.
+- **Batchdateien, die Optionsordner und das Readme** bleiben aus dem umgewandelten Pack.
+  `Readme...` zeigt das Readme; seine Windows-Schritte sind nicht nötig.
+
+Nach dem Umwandeln sagt der Dialog, wohin der Ordner an einer PPUC/DMD-Maschine kommt
+(`pup/pupvideos/<name>` auf der Boot-Partition der SD-Karte), und welche Zeilen `ppuc-dmd.ini`
+braucht.
 
 - **Jedes Video** wird nach HEVC umgewandelt, in genau der Größe, in der es zu sehen ist; ein
   Video, das die halbe Backglass füllt, bekommt die Hälfte ihrer Pixel.
@@ -196,7 +237,9 @@ PUP-Fenster auf den Monitoren werden die Packs unverändert kopiert.
 Die Umwandlung braucht `ffmpeg` mit libx265 (das von Homebrew hat es): `Einstellungen > Ausführen
 > ffmpeg`, sonst das im PATH. Das Umwandeln dauert eine Weile; `Abbrechen` hält nach dem
 laufenden Video an, und erneutes Umwandeln macht dort weiter. Auf der Kommandozeile: `ppuc-config
-pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`.
+pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`; ein heruntergeladenes Zip
+nimmt `--option N` (ein Lauf ohne listet die Optionen auf), und `--fullscreen fill` oder
+`--fullscreen fit` zeigt die Hauptvideos im Vollbild.
 
 ### AltSound-Pack
 

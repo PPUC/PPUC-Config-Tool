@@ -182,6 +182,16 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   monitor's `pup` key, Backglass/ScoreView/Topper); the zip, folder and table exports do not
   (they are for other machines and for VPX on a PC). A stick exported raw before keeps the raw
   files of windows the conversion leaves out.
+- Downloaded PUP packs (`runtime/PupPackSource`, 2026-12-21): a zip or its folder as PinUP
+  packs are distributed. The pack folder with the most media is taken, `PuPCapture` added from
+  a sibling, and the layout options of `PuP-Pack_Options/` applied as their batch files would.
+  The batch files are only read: plain `copy`/`xcopy` from the option's folder into the pack is
+  understood, every other line is listed and not done; a pack whose scripts do more needs a look
+  by hand. Full screen (`PupLayout::fullscreen`) moves the main screens to the whole window and
+  switches the frame's screens off; that is a guess at what the pack's frame is (the largest
+  screen and those at its place), shown in the dialog's picture before converting. Whether
+  odd-sized HEVC (1720x736 and the like) decodes as fast as 16-aligned sizes on the Pis is not
+  measured.
 - Kit add-ons (`project/KitAddons`, 2026-12-13): Lua on ppuc's game kit that a game carries in
   `addons/<name>/` with its `addon.yaml` (ppuc ships the kit alone; add-ons come from PPUC's
   `lua/addons/` or from others). Kept once as project media (`project/media/addons/<name>/`),
