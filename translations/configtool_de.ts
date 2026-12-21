@@ -5567,6 +5567,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>DMD-Trigger</translation>
     </message>
     <message>
+        <source>Grey: the window&apos;s own screen, the pack&apos;s background or frame. Where no other screen lies on it, an option &quot;DMD on BG&quot; leaves room for the DMD a PC shows there; on a machine with a real DMD it stays background. Orange: a screen the pack places in the window, with its number and name from screens.pup. Blue: a main video full screen.</source>
+        <translation>Grau: der eigene Screen des Fensters, Hintergrund oder Rahmen des Packs. Wo kein anderer Screen darauf liegt, lässt eine Option „DMD on BG“ Platz für das DMD, das ein PC dort zeigt; an einer Maschine mit echtem DMD bleibt es Hintergrund. Orange: ein Screen, den das Pack ins Fenster legt, mit Nummer und Namen aus screens.pup. Blau: ein Hauptvideo im Vollbild.</translation>
+    </message>
+    <message>
         <source>Convert</source>
         <translation>Umwandeln</translation>
     </message>

@@ -2271,7 +2271,7 @@ void testPupConvertDialog()
     expect(dialog.planText().contains(QLatin1String("Choose the PUP pack")),
            "without a pack it asks for one");
     dialog.setSource(QString::fromStdString(io::utf8FromPath(pack)));
-    expect(dialog.planText().contains(QLatin1String("Screen 2 in the Backglass: 1920 x 1080")) &&
+    expect(dialog.planText().contains(QLatin1String("Screen 2 (Backglass) in the Backglass: 1920 x 1080")) &&
                dialog.planText().contains(QLatin1String("Switched off: screen 0")) &&
                dialog.planText().contains(QLatin1String("1 videos to convert")),
            "the backglass alone at 1920 x 1080, the topper switched off");
@@ -2279,7 +2279,7 @@ void testPupConvertDialog()
     runtime::PupLayout layout = dialog.pupLayout();
     layout.topper = {true, 1920, 480};
     dialog.setPupLayout(layout);
-    expect(dialog.planText().contains(QLatin1String("Screen 0 in the Topper: 1920 x 480")) &&
+    expect(dialog.planText().contains(QLatin1String("Screen 0 (Topper) in the Topper: 1920 x 480")) &&
                dialog.planText().contains(QLatin1String("2 videos to convert")),
            "with the topper both are converted");
 
@@ -2365,13 +2365,13 @@ void testPupConvertDialogDownload()
            "the options with the windows each needs");
 
     dialog.setOption(1);
-    expect(dialog.planText().contains(QLatin1String("Screen 11 in the Backglass: 1536 x 648")) &&
-               dialog.planText().contains(QLatin1String("Screen 13 in the Backglass")),
+    expect(dialog.planText().contains(QLatin1String("Screen 11 (Main) in the Backglass: 1536 x 648")) &&
+               dialog.planText().contains(QLatin1String("Screen 13 (Side) in the Backglass")),
            "the option's layout: the main video in the frame");
     dialog.setFullscreen(true, runtime::PupFit::Fit);
     expect(dialog.planText().contains(
-               QLatin1String("Screen 11 in the Backglass: 1920 x 1080, full screen")) &&
-               !dialog.planText().contains(QLatin1String("Screen 13 in the Backglass")),
+               QLatin1String("Screen 11 (Main) in the Backglass: 1920 x 1080, full screen")) &&
+               !dialog.planText().contains(QLatin1String("Screen 13 (Side) in the Backglass")),
            "full screen: the main video fills the window, the frame's screen goes");
     expect(dialog.pupLayout().fullscreen == std::set<std::string>{"11"} &&
                dialog.pupLayout().fullscreenFit == runtime::PupFit::Fit,

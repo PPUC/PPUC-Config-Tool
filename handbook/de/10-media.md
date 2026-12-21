@@ -184,6 +184,9 @@ abspielen. Dafür muss kein Projekt geöffnet sein.
   Monitors. `Backglass` ist Screen 2 (oder 6) von PUP, `Score-Ansicht (FullDMD)` Screen 5 (oder
   1), `Topper` Screen 0, jeweils mit allen Screens, die darin liegen.
 
+  Bei einer Option `Topper on BG` ist der Kasten unten im Backglass der Topper (`0 Topper`).
+  Eine Option `DMD on BG` lässt dort einen grauen Platz für das DMD, das ein PC auf dem
+  Backglass zeigt; an einer Maschine mit echtem DMD bleibt er Hintergrund.
 - **Hauptvideos im Vollbild, ohne den Rahmen des Packs:** Viele Packs zeichnen einen Rahmen um
   ihre Videos, mit kleinen Screens darin. Eine Backbox hat oft einen eigenen Rahmen um einen
   Monitor, der kleiner als das Backglass ist. Dann füllen die Hauptvideos (der größte Screen im
@@ -199,8 +202,9 @@ abspielen. Dafür muss kein Projekt geöffnet sein.
   des Packs`, und Serum koloriert nur.
 
 Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: ein
-Bild der Fenster mit jedem Screen darin (die Hauptvideos im Vollbild blau), jeden gezeigten
-Screen mit seiner Größe in Pixeln, die abgeschalteten Screens und wie viele Videos umgewandelt
+Bild der Fenster mit jedem Screen darin, mit Nummer und Namen aus `screens.pup` (grau der eigene
+Screen des Fensters, Hintergrund oder Rahmen; orange die Screens darin; blau die Hauptvideos im
+Vollbild), jeden gezeigten Screen mit seiner Größe in Pixeln, die abgeschalteten Screens und wie viele Videos umgewandelt
 werden.
 
 Was der Download außerdem braucht, geschieht nebenbei:

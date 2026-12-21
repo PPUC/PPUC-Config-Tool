@@ -79,9 +79,11 @@ public:
     explicit PupLayoutPreview(QWidget* parent)
         : QWidget(parent)
     {
-        setMinimumHeight(150);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
+
+    [[nodiscard]] QSize sizeHint() const override { return {480, 220}; }
+    [[nodiscard]] QSize minimumSizeHint() const override { return {240, 220}; }
 
     void show(const runtime::PupLayout& layout,
               std::vector<runtime::PupScreenPlacement> placements)
@@ -136,8 +138,16 @@ protected:
                 painter.fillRect(box, fill);
                 painter.setPen(QColor(230, 230, 230));
                 painter.drawRect(box.adjusted(0.5, 0.5, -0.5, -0.5));
-                painter.drawText(box.adjusted(3, 1, -2, -1), Qt::AlignLeft | Qt::AlignTop,
-                                 QString::fromStdString(placement.screen));
+                // The number and the pack's name for the screen: a box at the bottom of a
+                // backglass is a topper or a DMD only by its name.
+                QString label = QString::fromStdString(placement.screen);
+                if (!placement.description.empty()) {
+                    label += QLatin1Char(' ') + QString::fromStdString(placement.description);
+                }
+                painter.save();
+                painter.setClipRect(box);
+                painter.drawText(box.adjusted(3, 1, -2, -1), Qt::AlignLeft | Qt::AlignTop, label);
+                painter.restore();
                 root = false;
             }
             left += frame.width() + gap;
@@ -340,6 +350,15 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     connect(m_triggers, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
 
     m_preview = new PupLayoutPreview(this);
+    auto* legend = new QLabel(
+        tr("Grey: the window's own screen, the pack's background or frame. Where no other "
+           "screen lies on it, an option \"DMD on BG\" leaves room for the DMD a PC shows there; "
+           "on a machine with a real DMD it stays background. Orange: a screen the pack places "
+           "in the window, with its number and name from screens.pup. Blue: a main video full "
+           "screen."),
+        this);
+    legend->setWordWrap(true);
+    legend->setObjectName(QStringLiteral("pupPreviewLegend"));
     m_plan = new QLabel(this);
     m_plan->setWordWrap(true);
     m_plan->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -388,6 +407,7 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     layout->addWidget(windows);
     layout->addLayout(triggerForm);
     layout->addWidget(m_preview);
+    layout->addWidget(legend);
     layout->addWidget(m_plan);
     layout->addWidget(m_progress);
     layout->addWidget(m_log, 1);
@@ -638,10 +658,13 @@ void PupConvertDialog::updatePlan()
     }
     QStringList lines;
     for (const runtime::PupScreenPlacement& placement : plan.placements) {
+        QString screen = QString::fromStdString(placement.screen);
+        if (!placement.description.empty()) {
+            screen += QStringLiteral(" (%1)").arg(QString::fromStdString(placement.description));
+        }
         lines << (placement.fullscreen ? tr("Screen %1 in the %2: %3 x %4, full screen")
                                        : tr("Screen %1 in the %2: %3 x %4"))
-                     .arg(QString::fromStdString(placement.screen),
-                          windowLabel(placement.window))
+                     .arg(screen, windowLabel(placement.window))
                      .arg(placement.width)
                      .arg(placement.height);
     }

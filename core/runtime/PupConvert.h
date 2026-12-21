@@ -67,6 +67,8 @@ struct PupScreenPlacement {
     int height = 0;
     // Shown on its whole window (PupLayout::fullscreen).
     bool fullscreen = false;
+    // ScreenDes of screens.pup ("Topper", "BGmainvideos"), for people.
+    std::string description;
 };
 
 // The screens of the pack the layout shows, roots first.

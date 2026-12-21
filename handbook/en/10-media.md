@@ -173,6 +173,9 @@ game's own, so that both play every video in hardware. It needs no project open.
   monitor. `Backglass` is PUP's screen 2 (or 6), `Score view (FullDMD)` screen 5 (or 1),
   `Topper` screen 0, each with every screen placed in it.
 
+  In an option `Topper on BG` the box at the bottom of the backglass is the topper (`0
+  Topper`). An option `DMD on BG` leaves a grey place there for the DMD a PC shows on the
+  backglass; on a machine with a real DMD it stays background.
 - **Main videos full screen, without the pack's frame:** many packs draw a frame around their
   videos, with small screens in it. A backbox often has a frame of its own around a monitor
   smaller than the backglass. Then the main videos (the largest screen in the window, and those
@@ -186,8 +189,9 @@ game's own, so that both play every video in hardware. It needs no project open.
   one pack: for another pack choose `The pack's DMD images`, and Serum only colorizes.
 
 Below the windows the dialog shows what that means for the pack before anything happens: a
-picture of the windows with each screen in it (the main videos shown full screen in blue), each
-screen with its size in pixels, the screens switched off, and how many videos are converted.
+picture of the windows with each screen in it by its number and its name from `screens.pup`
+(grey the window's own screen, the background or frame; orange the screens placed in it; blue
+the main videos full screen), each screen with its size in pixels, the screens switched off, and how many videos are converted.
 
 What the download needs besides is done on the way:
 

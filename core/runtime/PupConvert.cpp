@@ -102,6 +102,7 @@ int even(double value)
 // A screen as PUP builds its tree: its mode and where CustomPos puts it.
 struct ScreenNode {
     std::string mode;
+    std::string description;
     long parent = -1;
     double x = 0, y = 0, width = 100, height = 100;
 };
@@ -183,6 +184,11 @@ ScreenTree screenTree(const PupPack& pack)
         }
         ScreenNode node;
         node.mode = trim(line->field(kScreenMode));
+        node.description = trim(line->field(kScreenDescription));
+        if (node.description.size() >= 2 && node.description.front() == '"' &&
+            node.description.back() == '"') {
+            node.description = node.description.substr(1, node.description.size() - 2);
+        }
         const std::vector<std::string> parts = io::splitCsvLine(line->field(kScreenCustomPos));
         if (parts.size() >= 5) {
             const long parent = number(parts[0], -1);
@@ -378,6 +384,9 @@ std::vector<PupScreenPlacement> placePupScreens(const PupPack& pack, const PupLa
             }
             PupScreenPlacement placement;
             placement.fullscreen = full;
+            if (const auto node = tree.nodes.find(at.screen); node != tree.nodes.end()) {
+                placement.description = node->second.description;
+            }
             placement.screen = std::to_string(at.screen);
             placement.window = window;
             placement.x = static_cast<int>(std::lround(at.x));
