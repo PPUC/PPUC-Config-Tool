@@ -19,6 +19,19 @@ its overview ([Getting Started](01-getting-started.md)). Below it, a project has
 
 Choose an entry, and its fields are on the right.
 
+## Groups in the tree
+
+A board's devices and a string's LEDs are grouped under headings, folded until you open them, so
+a board with forty switches or a string of 200 LEDs does not fill the tree:
+
+- **On a board**: `Switches`, `Switch Matrices`, then the outputs by their type (`Coils`,
+  `Flashers`, `Lamps`, `Motors`, `Shakers`), then `LED Strings` and `Lamp Matrices`. A heading is
+  there only when the board has some; an output with no type is under `Outputs`.
+- **On an LED string**: `Effects` first, then `LEDs`, by their position on the string.
+- **A heading's tooltip** says how many it holds. What you open stays open while you edit, and
+  a part you choose (in a table, from an issue) opens its heading.
+- **Changing a type** moves the output: a coil made a flasher is under `Flashers` next.
+
 ## Fields
 
 Numbers are changed in their boxes, flags by checking them, choices from their lists. Hold the
@@ -160,8 +173,9 @@ shown in.
 ## Adding and deleting
 
 Right-click in the tree: a board offers to add a switch, an output, an LED string or a matrix; an
-LED string an LED or an effect; the game a board, a DIP switch or a rule. A new part gets the next
-free number and the first free connector of its kind, and a new coil a maximum pulse time, so it
+LED string an LED or an effect; the game a board, a DIP switch or a rule. A board's heading adds
+what it lists to the board: `Flashers` a flasher, `Coils` a coil. A new part gets the next free
+number and the first free connector of its kind, and a new coil a maximum pulse time, so it
 starts out valid.
 
 `Delete` (or the Delete key in the tree) removes a part with everything that belongs to it, after

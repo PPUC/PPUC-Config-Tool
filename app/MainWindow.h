@@ -117,6 +117,8 @@ public:
     void redo();
     // Adds a component of the kind under the parent and selects it; its ID, or empty.
     std::string addComponent(model::ComponentKind kind, const std::string& parentId);
+    // An output of the given type ("coil", "flasher", ...) on a board.
+    std::string addOutput(const std::string& boardId, const std::string& type);
     // Adds a rule of the role (runtime::kRuleEffect, kRuleGame) to the variant and selects it.
     // `blocks`: built with blocks (an empty workspace), not written in Lua.
     std::string addRule(const std::string& variantId, const std::string& role, bool blocks = false);

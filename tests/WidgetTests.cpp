@@ -3732,6 +3732,64 @@ void testLedTreeOrder()
     expect(positions == std::vector<int64_t>{0, 2, 3, 9}, "its LEDs by position");
 }
 
+// A board's devices are grouped like a string's LEDs: a folded heading for each kind, the
+// outputs by their type.
+void testBoardDeviceGroups()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "opens");
+    settle();
+    std::string playfield;
+    for (const Component* board : window.game()->ofKind(ComponentKind::Board)) {
+        if (model::intField(board->fields, "number") == 2) {
+            playfield = board->id;
+        }
+    }
+    const std::string flasher = window.addOutput(playfield, "flasher");
+    settle();
+    expect(model::textField(window.game()->find(flasher)->fields, "type") == "flasher",
+           "added as a flasher");
+    const auto boardItem = [&]() -> QTreeWidgetItem* {
+        QTreeWidgetItemIterator it(window.tree());
+        for (; *it; ++it) {
+            if ((*it)->data(0, Qt::UserRole).toString().toStdString() == playfield &&
+                !(*it)->data(0, Qt::UserRole + 1).isValid() &&
+                !(*it)->data(0, Qt::UserRole + 2).isValid()) {
+                return *it;
+            }
+        }
+        return nullptr;
+    };
+    QTreeWidgetItem* board = boardItem();
+    expect(board != nullptr, "the board in the tree");
+    QStringList titles;
+    for (int i = 0; i < board->childCount(); ++i) {
+        QTreeWidgetItem* group = board->child(i);
+        titles << QStringLiteral("%1 %2").arg(group->text(0)).arg(group->childCount());
+        // Folded, but where the new flasher is: it is selected, and shown.
+        expect(group->data(0, Qt::UserRole + 1).isValid() &&
+                   group->isExpanded() == (group->text(0) == QLatin1String("Flashers")),
+               "a folded heading: " + group->text(0).toStdString());
+    }
+    expect(titles == QStringList{QStringLiteral("Switches 2"), QStringLiteral("Coils 1"),
+                                 QStringLiteral("Flashers 1"), QStringLiteral("LED Strings 1")},
+           "switches, coils, flashers, LED strings: " + titles.join(u',').toStdString());
+    QTreeWidgetItem* flashers = board->child(2);
+    expect(flashers->data(0, Qt::UserRole + 12).toString() == QLatin1String("flasher") &&
+               flashers->child(0)->data(0, Qt::UserRole).toString().toStdString() == flasher,
+           "the flasher under Flashers");
+    // Open, it stays open through the next edit; a coil turned flasher moves there.
+    const std::string coil =
+        board->child(1)->child(0)->data(0, Qt::UserRole).toString().toStdString();
+    window.applyEdit(edit::setField(*window.game(), coil, "type", Value::string("flasher")));
+    settle();
+    board = boardItem();
+    expect(board->childCount() == 3 && board->child(1)->text(0) == QLatin1String("Flashers") &&
+               board->child(1)->childCount() == 2 && board->child(1)->isExpanded(),
+           "Coils gone, Flashers with two, still open");
+}
+
 // An LED effect plays as io-boards plays it: WS2812FX on the effect's segment, or the string.
 void testLedEffectPreview()
 {
@@ -5931,6 +5989,7 @@ int main(int argc, char** argv)
     testMonitors();
     testLedEffectPreview();
     testLedTreeOrder();
+    testBoardDeviceGroups();
     testWheelGuard();
     testSources();
     testHandbooks();

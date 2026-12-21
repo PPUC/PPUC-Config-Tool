@@ -4497,6 +4497,33 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Anschluss %1</translation>
     </message>
     <message>
+        <source>Coils</source>
+        <translation>Spulen</translation>
+    </message>
+    <message>
+        <source>Flashers</source>
+        <translation>Flasher</translation>
+    </message>
+    <message>
+        <source>Lamps</source>
+        <translation>Lampen</translation>
+    </message>
+    <message>
+        <source>Motors</source>
+        <translation>Motoren</translation>
+    </message>
+    <message>
+        <source>Shakers</source>
+        <translation>Shaker</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n on this board</source>
+        <translation>
+            <numerusform>%n an diesem Board</numerusform>
+            <numerusform>%n an diesem Board</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>LEDs</source>
         <translation>LEDs</translation>
     </message>

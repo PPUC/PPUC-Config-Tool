@@ -20,6 +20,22 @@ Teile:
 
 Wähle einen Eintrag, und seine Felder stehen rechts.
 
+## Gruppen im Baum
+
+Die Geräte eines Boards und die LEDs eines Strings stehen unter Überschriften, eingeklappt, bis du
+sie öffnest, damit ein Board mit vierzig Schaltern oder ein String mit 200 LEDs den Baum nicht
+füllt:
+
+- **An einem Board**: `Schalter`, `Schaltermatrizen`, dann die Ausgänge nach ihrem Typ (`Spulen`,
+  `Flasher`, `Lampen`, `Motoren`, `Shaker`), dann `LED-Strings` und `Lampenmatrizen`. Eine
+  Überschrift gibt es nur, wenn das Board solche hat; ein Ausgang ohne Typ steht unter `Ausgänge`.
+- **An einem LED-String**: zuerst `Zusatzeffekte`, dann `LEDs`, nach ihrer Position auf dem String.
+- **Der Tooltip einer Überschrift** sagt, wie viele darunter stehen. Was du öffnest, bleibt beim
+  Bearbeiten offen, und ein Teil, den du wählst (in einer Tabelle, aus einer Meldung), öffnet
+  seine Überschrift.
+- **Ein anderer Typ** verschiebt den Ausgang: Eine Spule, die zum Flasher wird, steht danach unter
+  `Flasher`.
+
 ## Felder
 
 Zahlen änderst du in ihren Feldern, Optionen durch Ankreuzen, Auswahlen aus ihren Listen. Halte
@@ -174,9 +190,10 @@ sie geladen oder gezeigt werden.
 
 Rechtsklick in den Baum: Ein Board bietet an, einen Schalter, einen Ausgang, einen LED-String oder
 eine Matrix hinzuzufügen; ein LED-String eine LED oder einen Effekt; das Spiel ein Board, einen
-DIP-Schalter oder eine Regel. Ein neuer Teil bekommt die nächste freie Nummer und den ersten freien
-Anschluss seiner Art, und eine neue Spule eine maximale Pulszeit, damit er von Anfang an gültig
-ist.
+DIP-Schalter oder eine Regel. Eine Überschrift an einem Board fügt hinzu, was sie auflistet:
+`Flasher` einen Flasher, `Spulen` eine Spule. Ein neuer Teil bekommt die nächste freie Nummer und
+den ersten freien Anschluss seiner Art, und eine neue Spule eine maximale Pulszeit, damit er von
+Anfang an gültig ist.
 
 `Löschen` (oder die Entf-Taste im Baum) entfernt einen Teil mit allem, was zu ihm gehört, nach
 einer Rückfrage: ein Board mit dem, was darauf ist, einen String mit seinen LEDs. Listen, die
