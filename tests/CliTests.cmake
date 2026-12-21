@@ -50,4 +50,18 @@ foreach(skill add-mode fill-gaps-from-sources reverse-engineer-rom)
     endif()
 endforeach()
 run("kept AGENTS\\.md" agents "${WORK}/Game" --update)
+# A PUP pack planned for a machine with a backglass only (no ffmpeg needed for --dry-run).
+file(WRITE "${WORK}/pup/screens.pup"
+     "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+     "0,Topper,top,,0,Show,100,\n2,Backglass,bg,,0,Show,100,\n")
+file(WRITE "${WORK}/pup/playlists.pup"
+     "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n0,top,,0,0,100,1\n"
+     "2,bg,,0,0,100,1\n")
+file(WRITE "${WORK}/pup/bg/a.mp4" "video")
+file(WRITE "${WORK}/pup/top/t.mp4" "video")
+run("convert  bg/a\\.mp4 at 1280x720.*leave out top/t\\.mp4"
+    pup-convert "${WORK}/pup" "${WORK}/pup-converted" --backglass 1280x720 --dry-run)
+if(NOT last_output MATCHES "screen 0 switched off")
+    message(FATAL_ERROR "the topper is not switched off:\n${last_output}")
+endif()
 file(REMOVE_RECURSE "${WORK}")

@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `ppuc-config pup-convert` converts a PUP pack for a machine on a Raspberry Pi 4 or 5:
+  every video it shows as HEVC (the codec both Pis decode in hardware) at exactly the pixel size
+  it is shown at, with `--backglass`, `--scoreview` and `--topper` as `WxH` or `off`. Screens
+  that are off are switched off in `screens.pup`, their videos left out; videos with alpha are
+  copied and listed. A second run converts only what changed. Needs an `ffmpeg` with libx265
+  (`--ffmpeg PATH`, else from `PATH`); `--dry-run` shows the plan.
+
 - The tree groups a board's devices like a string's LEDs: under folded headings `Switches`,
   `Switch Matrices`, `Outputs` (of every type), `LED Strings` and `Lamp Matrices`, each only where
   the board has some. A heading's tooltip counts its parts and its right-click menu adds one of

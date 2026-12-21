@@ -10,6 +10,7 @@ add_library(ppuc_config_core STATIC
     io/Csv.cpp
     io/Gzip.cpp
     io/Ini.cpp
+    io/Process.cpp
     io/Json.cpp
     io/TarGz.cpp
     io/Yaml.cpp
@@ -40,6 +41,7 @@ add_library(ppuc_config_core STATIC
     runtime/Library.cpp
     runtime/PackFiles.cpp
     runtime/Packs.cpp
+    runtime/PupConvert.cpp
     runtime/PupPack.cpp
     runtime/RuntimePart.cpp
     runtime/Scoreboard.cpp

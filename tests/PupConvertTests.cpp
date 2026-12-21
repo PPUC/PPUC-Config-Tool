@@ -1,0 +1,415 @@
+// A PUP pack converted for a machine's screens (runtime/PupConvert): which screens the layout
+// shows and how big, what happens to each file, ffmpeg's arguments and ffprobe's output, the
+// converted folder and a second run into it. With an ffmpeg that has libx265 in PATH, a real
+// video is converted as well.
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+#include "TestSupport.h"
+#include "io/Process.h"
+#include "io/Utf8Path.h"
+#include "runtime/PupConvert.h"
+
+namespace ppucconfig::test {
+
+namespace {
+
+namespace fs = std::filesystem;
+using runtime::PupFileAction;
+using runtime::PupLayout;
+using runtime::PupMonitor;
+
+void write(const fs::path& path, const std::string& bytes)
+{
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << bytes;
+}
+
+std::string read(const fs::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+PupMonitor monitor(int width, int height)
+{
+    PupMonitor result;
+    result.shown = true;
+    result.width = width;
+    result.height = height;
+    return result;
+}
+
+// A pack as PPUC games and ROM packs have them: a backglass with a scene placed in it, a topper,
+// a FullDMD, a screen that only plays music, a video nothing plays, a font.
+void writePack(const fs::path& folder)
+{
+    write(folder / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\r\n"
+          "0,Topper,top,,0,Show,100,\r\n"
+          "2,Backglass,bg,,0,ForceBack,100,\r\n"
+          "4,Music,,,0,MusicOnly,100,\r\n"
+          "5,FullDMD,,,0,Show,100,\r\n"
+          "10,Scene,,,0,ForcePop,100,\"2,10,20,50,50\"\r\n");
+    write(folder / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\r\n"
+          "0,top,,0,0,100,1\r\n"
+          "2,bg,,0,0,100,1\r\n"
+          "10,scenes,,0,0,100,1\r\n"
+          "4,music,,0,0,100,1\r\n"
+          "5,dmd,,0,0,100,1\r\n");
+    write(folder / "triggers.pup",
+          "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,Priority,Length,"
+          "Counter,RestSeconds,Loop,Defaults\r\n"
+          "1,1,,D1,10,Scenes,A.mp4,,1,0,0,0,Normal,\r\n"
+          "2,1,,D2,10,bg,intro.mp4,,1,0,0,0,Normal,\r\n");
+    write(folder / "top" / "top.mp4", "topper video");
+    write(folder / "bg" / "intro.mp4", "backglass video");
+    write(folder / "bg" / "still.png", "image");
+    write(folder / "scenes" / "a.mp4", "scene video");
+    write(folder / "music" / "song.mp3", "music");
+    write(folder / "dmd" / "dmd.mp4", "dmd video");
+    write(folder / "unused" / "old.mp4", "nobody plays it");
+    write(folder / "fonts" / "font.ttf", "font");
+}
+
+const runtime::PupFilePlan& planOf(const runtime::PupConversionPlan& plan, const std::string& file)
+{
+    for (const runtime::PupFilePlan& item : plan.files) {
+        if (item.file == file) {
+            return item;
+        }
+    }
+    fail("no plan for " + file);
+}
+
+void testPlacesTheScreensTheLayoutShows()
+{
+    TemporaryFolder folder;
+    writePack(folder.path());
+    const runtime::PupPack pack = runtime::readPupPackFolder(folder.path());
+
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const std::vector<runtime::PupScreenPlacement> placements =
+        runtime::placePupScreens(pack, layout);
+    expect(placements.size() == 2, "the backglass and the scene placed in it");
+    expect(placements[0].screen == "2" && placements[0].width == 1920 &&
+               placements[0].height == 1080,
+           "the backglass at the monitor's size");
+    expect(placements[1].screen == "10" && placements[1].width == 960 &&
+               placements[1].height == 540,
+           "the scene at half of the backglass: 960x540");
+
+    layout.scoreView = monitor(1280, 390);
+    layout.topper = monitor(1281, 333);
+    const std::vector<runtime::PupScreenPlacement> all = runtime::placePupScreens(pack, layout);
+    expect(all.size() == 4, "the topper and the FullDMD as well");
+    const auto topper = std::find_if(all.begin(), all.end(), [](const auto& placement) {
+        return placement.screen == "0";
+    });
+    expect(topper != all.end() && topper->width == 1280 && topper->height == 332,
+           "sizes are even: 1281x333 becomes 1280x332");
+}
+
+void testBackglassFallsBackToScreenSix()
+{
+    TemporaryFolder folder;
+    write(folder.path() / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+          "2,Backglass,,,0,Off,100,\n"
+          "6,Backglass 4x3,bg,,0,Show,100,\n");
+    write(folder.path() / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n6,bg,,0,0,100,1\n");
+    write(folder.path() / "bg" / "a.mp4", "video");
+    PupLayout layout;
+    layout.backglass = monitor(1024, 768);
+    const runtime::PupConversionPlan plan =
+        runtime::planPupConversion(runtime::readPupPackFolder(folder.path()), layout);
+    expect(plan.placements.size() == 1 && plan.placements[0].screen == "6",
+           "screen 2 is off, so the backglass shows screen 6, as PUP does");
+    expect(planOf(plan, "bg/a.mp4").action == PupFileAction::Convert, "its video is converted");
+    expect(plan.screensOff.empty(), "an Off screen stays as it is, nothing else is switched off");
+}
+
+void testPlansEveryFile()
+{
+    TemporaryFolder folder;
+    writePack(folder.path());
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const runtime::PupConversionPlan plan =
+        runtime::planPupConversion(runtime::readPupPackFolder(folder.path()), layout);
+
+    const runtime::PupFilePlan& intro = planOf(plan, "bg/intro.mp4");
+    expect(intro.action == PupFileAction::Convert && intro.width == 1920 && intro.height == 1080,
+           "a video on the backglass and on the scene is encoded for the larger, 1920x1080");
+    expect(intro.screens == std::vector<std::string>({"10", "2"}), "both screens play it");
+    const runtime::PupFilePlan& scene = planOf(plan, "scenes/a.mp4");
+    expect(scene.action == PupFileAction::Convert && scene.width == 960 && scene.height == 540,
+           "the trigger names A.mp4, the case is ignored: 960x540");
+    expect(planOf(plan, "top/top.mp4").action == PupFileAction::LeaveOut,
+           "the topper is not shown: its video is left out");
+    expect(planOf(plan, "dmd/dmd.mp4").action == PupFileAction::LeaveOut,
+           "neither is the FullDMD's");
+    expect(planOf(plan, "music/song.mp3").action == PupFileAction::Copy,
+           "a screen that only plays music keeps its music");
+    expect(planOf(plan, "bg/still.png").action == PupFileAction::Copy, "a shown image is copied");
+    expect(planOf(plan, "unused/old.mp4").action == PupFileAction::LeaveOut,
+           "a video nothing plays is left out");
+    expect(planOf(plan, "fonts/font.ttf").action == PupFileAction::Copy, "a font is kept");
+    expect(planOf(plan, "triggers.pup").action == PupFileAction::Copy, "the .pup files are kept");
+
+    expect(plan.screensOff == std::vector<std::string>({"0", "5"}),
+           "the topper and the FullDMD are switched off");
+    const std::string screens = io::writeCsv(plan.screens.csv);
+    expect(screens.find("0,Topper,top,,0,Off,100,\r\n") != std::string::npos,
+           "the topper's mode is Off");
+    expect(screens.find("4,Music,,,0,MusicOnly,100,\r\n") != std::string::npos,
+           "the music screen is as it was");
+    expect(screens.find("10,Scene,,,0,ForcePop,100,\"2,10,20,50,50\"\r\n") != std::string::npos,
+           "a shown screen's line is kept byte for byte");
+}
+
+void testReadsFfprobe()
+{
+    const runtime::PupMediaInfo h264 = runtime::parsePupProbe(
+        "codec_name=h264|profile=High|codec_type=video|width=1258|height=708|pix_fmt=yuv420p|"
+        "r_frame_rate=25/1|avg_frame_rate=25/1|disposition:attached_pic=0\n"
+        "codec_name=aac|profile=LC|codec_type=audio|r_frame_rate=0/0|avg_frame_rate=0/0|"
+        "disposition:attached_pic=0\n");
+    expect(h264.video && h264.codec == "h264" && h264.width == 1258 && h264.height == 708 &&
+               h264.frameRate == 25 && h264.audio && !h264.alpha,
+           "an H.264 video with sound");
+
+    const runtime::PupMediaInfo webm = runtime::parsePupProbe(
+        "codec_name=vp9|profile=Profile 0|codec_type=video|width=640|height=360|"
+        "pix_fmt=yuv420p|r_frame_rate=30/1|avg_frame_rate=30/1|disposition:attached_pic=0|"
+        "tag:alpha_mode=1\n");
+    expect(webm.alpha, "WebM keeps its alpha beside the picture: the tag says so");
+
+    const runtime::PupMediaInfo cover = runtime::parsePupProbe(
+        "codec_name=mjpeg|codec_type=video|width=300|height=300|pix_fmt=yuvj420p|"
+        "r_frame_rate=90000/1|avg_frame_rate=0/0|disposition:attached_pic=1\n"
+        "codec_name=hevc|profile=Main|codec_type=video|width=1920|height=1080|"
+        "pix_fmt=yuv420p|r_frame_rate=30000/1001|avg_frame_rate=30000/1001|"
+        "disposition:attached_pic=0\n");
+    expect(cover.codec == "hevc" && cover.width == 1920, "a cover image is no video stream");
+    expect(runtime::pupVideoConforms(cover, 1920, 1080),
+           "HEVC Main at that size and 29.97 frames a second is copied as it is");
+    expect(!runtime::pupVideoConforms(cover, 1280, 720), "at another size it is not");
+    expect(!runtime::pupVideoConforms(h264, 1258, 708), "H.264 is converted");
+}
+
+void testEncodesForThePis()
+{
+    runtime::PupMediaInfo source;
+    source.video = true;
+    source.frameRate = 60;
+    source.audio = true;
+    const std::vector<std::string> arguments =
+        runtime::pupEncodeArguments("in put.mov", "out.mp4", 1920, 1080, source);
+    const auto has = [&](const std::string& value) {
+        return std::find(arguments.begin(), arguments.end(), value) != arguments.end();
+    };
+    const auto after = [&](const std::string& option) -> std::string {
+        const auto found = std::find(arguments.begin(), arguments.end(), option);
+        return found == arguments.end() || found + 1 == arguments.end() ? "" : *(found + 1);
+    };
+    expect(after("-i") == "in put.mov" && arguments.back() == "out.mp4",
+           "the paths are arguments of their own, blanks and all");
+    expect(after("-c:v") == "libx265" && after("-profile:v") == "main", "HEVC Main");
+    expect(after("-vf").find("scale=1920:1080") == 0 &&
+               after("-vf").find(",fps=30,format=yuv420p") != std::string::npos,
+           "scaled to the screen, 60 frames a second capped at 30, 4:2:0");
+    expect(after("-x265-params").find("keyint=30:min-keyint=30:scenecut=0:open-gop=0") == 0 &&
+               after("-x265-params").find("level-idc=4.1") != std::string::npos,
+           "a keyframe every second, closed GOPs, level 4.1");
+    expect(after("-ar") == "48000" && after("-c:a") == "aac", "AAC at the mixer's 48 kHz");
+    expect(has("+faststart") && after("-f") == "mp4", "MP4 with the index first");
+
+    source.frameRate = 25;
+    source.audio = false;
+    const std::vector<std::string> quiet =
+        runtime::pupEncodeArguments("a.mp4", "b.mp4", 3840, 2160, source);
+    const auto quietAfter = [&](const std::string& option) -> std::string {
+        const auto found = std::find(quiet.begin(), quiet.end(), option);
+        return found == quiet.end() || found + 1 == quiet.end() ? "" : *(found + 1);
+    };
+    expect(quietAfter("-vf").find("fps=") == std::string::npos, "25 frames a second are kept");
+    expect(quietAfter("-x265-params").find("keyint=25") == 0 &&
+               quietAfter("-x265-params").find("level-idc=5.1") != std::string::npos,
+           "a keyframe every 25 frames; 4K needs level 5.1");
+    expect(std::find(quiet.begin(), quiet.end(), "-an") != quiet.end(), "no sound, no track");
+}
+
+void testLayoutText()
+{
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    layout.topper = monitor(1280, 390);
+    const std::optional<PupLayout> read =
+        runtime::parsePupScreensIni(runtime::writePupScreensIni(layout));
+    expect(read && read->backglass.shown && read->backglass.width == 1920 &&
+               read->backglass.height == 1080 && !read->scoreView.shown && read->topper.shown &&
+               read->topper.height == 390,
+           "ppuc-screens.ini reads back as written");
+    expect(!runtime::parsePupScreensIni("nothing"), "a file without windows is none");
+    expect(runtime::parsePupMonitor("OFF") && !runtime::parsePupMonitor("off")->shown, "off");
+    const std::optional<PupMonitor> size = runtime::parsePupMonitor(" 1280x720 ");
+    expect(size && size->shown && size->width == 1280 && size->height == 720, "WxH");
+    expect(!runtime::parsePupMonitor("1280") && !runtime::parsePupMonitor("4x3"),
+           "anything else is not a monitor");
+}
+
+// ffprobe and ffmpeg stand-ins: a file's bytes say what it is, an encode writes the arguments.
+runtime::PupMediaTools fakeTools(std::vector<std::string>* encoded)
+{
+    runtime::PupMediaTools tools;
+    tools.probe = [](const fs::path& file) -> std::optional<runtime::PupMediaInfo> {
+        const std::string bytes = read(file);
+        runtime::PupMediaInfo info;
+        info.video = true;
+        info.codec = "h264";
+        info.pixelFormat = "yuv420p";
+        info.width = 1280;
+        info.height = 720;
+        info.frameRate = 30;
+        info.alpha = bytes.find("alpha") != std::string::npos;
+        return info;
+    };
+    tools.encode = [encoded](const std::vector<std::string>& arguments, std::string* error) {
+        const std::string output = arguments.back();
+        if (output.find("broken") != std::string::npos) {
+            *error = "Invalid data found when processing input";
+            return false;
+        }
+        write(io::pathFromUtf8(output), "encoded " + arguments[6]);
+        encoded->push_back(output);
+        return true;
+    };
+    return tools;
+}
+
+void testConvertsIntoAFolder()
+{
+    TemporaryFolder folder;
+    const fs::path source = folder.path() / "pack";
+    const fs::path target = folder.path() / "converted";
+    writePack(source);
+    write(source / "scenes" / "glass.webm", "alpha video");
+    write(source / "scenes" / "broken.mp4", "not a video");
+
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    layout.topper = monitor(1280, 390);
+    std::vector<std::string> encoded;
+    std::vector<std::string> seen;
+    const runtime::PupConvertReport first = runtime::convertPupPack(
+        source, target, layout, fakeTools(&encoded),
+        [&](const runtime::PupConvertProgress& progress) { seen.push_back(progress.file); });
+    expect(first.converted == 3, "the backglass, the scene and the topper video are encoded");
+    expect(first.alpha == std::vector<std::string>({"scenes/glass.webm"}),
+           "a video with alpha is listed");
+    expect(read(target / "scenes" / "glass.webm") == "alpha video", "and copied as it is");
+    expect(first.failed.size() == 1 && first.failed[0].first == "scenes/broken.mp4" &&
+               first.failed[0].second.find("Invalid data") != std::string::npos,
+           "a failed encode is reported with ffmpeg's message");
+    expect(!fs::exists(target / "scenes" / "broken.mp4.ppuc-part") &&
+               !fs::exists(target / "scenes" / "broken.mp4"),
+           "and leaves nothing behind");
+    expect(read(target / "bg" / "intro.mp4").find("encoded") == 0, "the video is the encoded one");
+    expect(!fs::exists(target / "dmd" / "dmd.mp4") && !fs::exists(target / "unused"),
+           "left out is not there");
+    expect(read(target / "screens.pup").find("5,FullDMD,,,0,Off,100,") != std::string::npos,
+           "screens.pup has the FullDMD off");
+    const std::optional<PupLayout> written =
+        runtime::parsePupScreensIni(read(target / runtime::kPupScreensIni));
+    expect(written && written->topper.shown && written->topper.width == 1280,
+           "ppuc-screens.ini says how it was converted");
+    expect(!seen.empty() && seen.back() == "triggers.pup", "progress names each file");
+
+    encoded.clear();
+    const runtime::PupConvertReport again =
+        runtime::convertPupPack(source, target, layout, fakeTools(&encoded));
+    expect(encoded.empty() && again.converted == 0 && again.unchanged >= 3,
+           "a second run converts nothing that did not change");
+
+    layout.topper = PupMonitor{};
+    const runtime::PupConvertReport smaller =
+        runtime::convertPupPack(source, target, layout, fakeTools(&encoded));
+    expect(!fs::exists(target / "top" / "top.mp4"),
+           "a window switched off takes its converted videos with it");
+    expect(fs::exists(target / "bg" / "intro.mp4") && smaller.converted == 0,
+           "the rest stays");
+
+    const runtime::PupConvertReport inside =
+        runtime::convertPupPack(source, source / "out", layout, fakeTools(&encoded));
+    expect(!inside.notes.empty() && !fs::exists(source / "out"),
+           "the pack is never converted into itself");
+}
+
+// With a real ffmpeg (libx265) in PATH: a test picture converted and probed.
+void testRealFfmpeg()
+{
+    text::Message error;
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools({}, {}, &error);
+    if (!tools.encode) {
+        std::cout << "  (no ffmpeg with libx265 in PATH: " << text::render(error)
+                  << " - real conversion skipped)\n";
+        return;
+    }
+    TemporaryFolder folder;
+    const fs::path source = folder.path() / "pack with blanks";
+    fs::create_directories(source / "bg");
+    const io::ProcessResult made = io::runProcess(
+        io::findProgram("ffmpeg"),
+        {"-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi", "-i",
+         "testsrc=size=320x240:rate=60:duration=1", "-f", "lavfi", "-i",
+         "sine=frequency=440:duration=1", "-c:v", "libx264", "-c:a", "aac", "-shortest",
+         io::utf8FromPath(source / "bg" / "intro clip.mp4")});
+    expect(made.succeeded(), "ffmpeg makes a test video: " + made.output);
+    write(source / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+          "2,Backglass,bg,,0,Show,100,\n");
+    write(source / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n2,bg,,0,0,100,1\n");
+
+    PupLayout layout;
+    layout.backglass = monitor(256, 144);
+    const fs::path target = folder.path() / "converted";
+    const runtime::PupConvertReport report = runtime::convertPupPack(source, target, layout, tools);
+    expect(report.converted == 1 && report.failed.empty(),
+           "the clip is converted: " +
+               (report.failed.empty() ? std::string() : report.failed[0].second));
+    const std::optional<runtime::PupMediaInfo> info =
+        tools.probe(target / "bg" / "intro clip.mp4");
+    expect(info && info->codec == "hevc" && runtime::pupVideoConforms(*info, 256, 144) &&
+               info->audio,
+           "HEVC Main at 256x144, 30 frames a second, with its sound");
+}
+
+} // namespace
+
+} // namespace ppucconfig::test
+
+void runPupConvertTests()
+{
+    using namespace ppucconfig::test;
+    testPlacesTheScreensTheLayoutShows();
+    testBackglassFallsBackToScreenSix();
+    testPlansEveryFile();
+    testReadsFfprobe();
+    testEncodesForThePis();
+    testLayoutText();
+    testConvertsIntoAFolder();
+    testRealFfmpeg();
+    std::cout << "checked: PUP packs converted for a machine\n";
+}

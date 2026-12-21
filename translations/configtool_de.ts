@@ -9238,5 +9238,33 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <source>Virtual machine: %1 could not configure the boards, the bench does not run. It said: %2 The bus lanes of the timeline show which board answered what.</source>
         <translation>Virtuelle Maschine: %1 konnte die Boards nicht konfigurieren, der Prüfstand läuft nicht. Es sagte: %2 Die Bus-Spuren der Zeitleiste zeigen, welches Board was geantwortet hat.</translation>
     </message>
+    <message>
+        <source>ffmpeg was not found: install it, or set where it is.</source>
+        <translation>ffmpeg wurde nicht gefunden: Installiere es oder gib an, wo es liegt.</translation>
+    </message>
+    <message>
+        <source>ffprobe was not found beside ffmpeg (%1).</source>
+        <translation>ffprobe wurde neben ffmpeg (%1) nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>ffmpeg (%1) does not run.</source>
+        <translation>ffmpeg (%1) startet nicht.</translation>
+    </message>
+    <message>
+        <source>This ffmpeg (%1) has no libx265, the HEVC encoder the conversion needs.</source>
+        <translation>Dieses ffmpeg (%1) hat kein libx265, den HEVC-Encoder, den die Umwandlung braucht.</translation>
+    </message>
+    <message>
+        <source>The PUP pack %1 is not a folder.</source>
+        <translation>Das PUP-Pack %1 ist kein Ordner.</translation>
+    </message>
+    <message>
+        <source>The converted pack cannot go into the pack itself (%1).</source>
+        <translation>Das umgewandelte Pack kann nicht in das Pack selbst geschrieben werden (%1).</translation>
+    </message>
+    <message>
+        <source>There is no ffmpeg to convert with.</source>
+        <translation>Es gibt kein ffmpeg zum Umwandeln.</translation>
+    </message>
 </context>
 </TS>

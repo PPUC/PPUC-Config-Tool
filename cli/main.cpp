@@ -25,6 +25,9 @@
 //   ppuc-config addon <project file | project folder> [<add-on folder | zip>]
 //                     [--variant TITLE|ID] [--kit <ppuc's lua/kit>] [--remove NAME]
 //                     [--author NAME]
+//   ppuc-config pup-convert <PUP pack folder> <converted folder> [--backglass WxH|off]
+//                           [--scoreview WxH|off] [--topper WxH|off] [--ffmpeg PATH]
+//                           [--dry-run]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -52,6 +55,7 @@
 #include "project/ProjectFile.h"
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
+#include "runtime/PupConvert.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 #include "runtime/Wiring.h"
@@ -103,6 +107,10 @@ int usage()
                  "                    [--variant TITLE|ID] [--kit <ppuc's lua/kit>] "
                  "[--remove NAME]\n"
                  "  ppuc-config vpx-plugin <plugin.zip | plugin folder> [<VPX settings folder>]\n"
+                 "  ppuc-config pup-convert <PUP pack folder> <converted folder>\n"
+                 "                          [--backglass WxH|off] [--scoreview WxH|off]\n"
+                 "                          [--topper WxH|off] [--ffmpeg PATH] [--dry-run]\n"
+                 "    (default: --backglass 1920x1080, the score view and topper off)\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
     return 2;
 }
@@ -784,6 +792,79 @@ int installVpxPlugin(const std::filesystem::path& source, std::filesystem::path 
     return 0;
 }
 
+// A PUP pack converted for a machine's screens (runtime/PupConvert.h): HEVC at the size each
+// video is shown at, what the machine does not show left out.
+int pupConvert(const std::filesystem::path& source, const std::filesystem::path& target,
+               const runtime::PupLayout& layout, const std::filesystem::path& ffmpeg, bool dryRun)
+{
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const runtime::PupMonitor& monitor = layout.monitor(window);
+        std::cout << runtime::pupWindowName(window) << ": "
+                  << (monitor.shown ? std::to_string(monitor.width) + "x" +
+                                          std::to_string(monitor.height)
+                                    : std::string("off"))
+                  << '\n';
+    }
+    if (dryRun) {
+        const runtime::PupConversionPlan plan =
+            runtime::planPupConversion(runtime::readPupPackFolder(source), layout);
+        for (const runtime::PupScreenPlacement& placement : plan.placements) {
+            std::cout << "screen " << placement.screen << " in the "
+                      << runtime::pupWindowName(placement.window) << " at " << placement.width
+                      << 'x' << placement.height << '\n';
+        }
+        for (const std::string& screen : plan.screensOff) {
+            std::cout << "screen " << screen << " switched off\n";
+        }
+        for (const runtime::PupFilePlan& item : plan.files) {
+            switch (item.action) {
+            case runtime::PupFileAction::Convert:
+                std::cout << "convert  " << item.file << " at " << item.width << 'x'
+                          << item.height << '\n';
+                break;
+            case runtime::PupFileAction::Copy:
+                std::cout << "copy     " << item.file << '\n';
+                break;
+            case runtime::PupFileAction::LeaveOut:
+                std::cout << "leave out " << item.file << '\n';
+                break;
+            }
+        }
+        return 0;
+    }
+
+    text::Message error;
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error);
+    if (!tools.encode) {
+        std::cerr << "error: " << text::render(error) << '\n';
+        return 1;
+    }
+    const runtime::PupConvertReport report = runtime::convertPupPack(
+        source, target, layout, tools, [](const runtime::PupConvertProgress& progress) {
+            if (progress.done < progress.total) {
+                std::cout << '[' << progress.done + 1 << '/' << progress.total << "] "
+                          << progress.file << '\n'
+                          << std::flush;
+            }
+        });
+    for (const text::Message& note : report.notes) {
+        std::cerr << "error: " << text::render(note) << '\n';
+    }
+    if (!report.notes.empty()) {
+        return 1;
+    }
+    std::cout << report.converted << " converted, " << report.copied << " copied, "
+              << report.unchanged << " unchanged, " << report.leftOut.size()
+              << " left out\n";
+    for (const std::string& file : report.alpha) {
+        std::cout << "kept with its transparency, decoded in software: " << file << '\n';
+    }
+    for (const auto& [file, message] : report.failed) {
+        std::cerr << "failed: " << file << ": " << message << '\n';
+    }
+    return report.failed.empty() ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -801,6 +882,10 @@ int main(int argc, char** argv)
     std::string removeAddon;
     std::filesystem::path kit;
     std::filesystem::path checker = defaultChecker(argv[0]);
+    runtime::PupLayout pupLayout;
+    pupLayout.backglass = {true, 1920, 1080};
+    std::filesystem::path ffmpeg;
+    bool dryRun = false;
     std::vector<std::string> positional;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--author" && i + 1 < args.size()) {
@@ -831,6 +916,24 @@ int main(int argc, char** argv)
             kit = io::pathFromUtf8(args[++i]);
         } else if (args[i] == "--libppuc-check" && i + 1 < args.size()) {
             checker = args[++i];
+        } else if ((args[i] == "--backglass" || args[i] == "--scoreview" ||
+                    args[i] == "--topper") &&
+                   i + 1 < args.size()) {
+            const std::optional<runtime::PupMonitor> monitor =
+                runtime::parsePupMonitor(args[i + 1]);
+            if (!monitor) {
+                std::cerr << "error: " << args[i] << " takes WIDTHxHEIGHT or off, not "
+                          << args[i + 1] << '\n';
+                return 2;
+            }
+            (args[i] == "--backglass"   ? pupLayout.backglass
+             : args[i] == "--scoreview" ? pupLayout.scoreView
+                                        : pupLayout.topper) = *monitor;
+            ++i;
+        } else if (args[i] == "--ffmpeg" && i + 1 < args.size()) {
+            ffmpeg = io::pathFromUtf8(args[++i]);
+        } else if (args[i] == "--dry-run") {
+            dryRun = true;
         } else {
             positional.push_back(args[i]);
         }
@@ -938,6 +1041,9 @@ int main(int argc, char** argv)
     if (command == "vpx-plugin" && (positional.size() == 2 || positional.size() == 3)) {
         return installVpxPlugin(path(1), positional.size() == 3 ? path(2)
                                                                 : std::filesystem::path());
+    }
+    if (command == "pup-convert" && positional.size() == 3) {
+        return pupConvert(path(1), path(2), pupLayout, ffmpeg, dryRun);
     }
     if (command == "wizard" && positional.size() == 3) {
         return wizardGame(path(1), path(2), title, author);

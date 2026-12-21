@@ -10,6 +10,7 @@ add_executable(ppuc_config_tests
     LuaTests.cpp
     LspTests.cpp
     PackEditTests.cpp
+    PupConvertTests.cpp
     ProjectFileTests.cpp
     StackGameTests.cpp
     TableFolderTests.cpp

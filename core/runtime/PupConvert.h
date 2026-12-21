@@ -1,0 +1,182 @@
+#pragma once
+
+#include <atomic>
+#include <filesystem>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "runtime/PupPack.h"
+#include "text/Message.h"
+
+namespace ppucconfig::runtime {
+
+// A PUP pack converted for one machine on a Raspberry Pi 4 or 5 (dmd-zedmdos'
+// LIBVPXHOST_PLAN.md, phase 3, "Pack conversion"): every video it shows re-encoded as HEVC,
+// the one codec both Pis decode in hardware, at exactly the pixel size it is shown at, and
+// nothing of the screens the machine does not show.
+//
+// VPX's PUP plugin draws three windows (plugins/pup/PUPManager.cpp): the Topper from screen 0,
+// the Backglass from screen 2 (6 when 2 has nothing), the score view (FullDMD) from screen 5
+// (1 when 5 has nothing). Every other screen is placed into one of them by its CustomPos,
+// "<parent>,x,y,width,height" in percent of the parent, or not shown at all.
+
+enum class PupWindow { Backglass, ScoreView, Topper };
+
+// One window of the machine: shown on a monitor of that size, or not at all.
+struct PupMonitor {
+    bool shown = false;
+    int width = 0;
+    int height = 0;
+};
+
+struct PupLayout {
+    PupMonitor backglass;
+    PupMonitor scoreView;
+    PupMonitor topper;
+
+    [[nodiscard]] const PupMonitor& monitor(PupWindow window) const;
+    [[nodiscard]] PupMonitor& monitor(PupWindow window);
+};
+
+// The name in ppuc-screens.ini and on the command line ("Backglass", "ScoreView", "Topper").
+[[nodiscard]] const char* pupWindowName(PupWindow window);
+[[nodiscard]] const std::vector<PupWindow>& pupWindows();
+
+// A screen the machine shows, and how big, in pixels.
+struct PupScreenPlacement {
+    std::string screen;
+    PupWindow window = PupWindow::Backglass;
+    int width = 0;
+    int height = 0;
+};
+
+// The screens of the pack the layout shows, roots first.
+[[nodiscard]] std::vector<PupScreenPlacement> placePupScreens(const PupPack& pack,
+                                                              const PupLayout& layout);
+
+enum class PupFileAction {
+    // A video shown on a screen: re-encoded at `width` x `height`.
+    Convert,
+    // Copied as it is: images, sound, fonts, the pack's .pup files, videos of a screen that
+    // only plays their sound.
+    Copy,
+    // Not in the converted pack: only played on screens the machine does not show, or a video
+    // nothing plays.
+    LeaveOut,
+};
+
+struct PupFilePlan {
+    // Relative to the pack's folder, as in PupPack::files.
+    std::string file;
+    PupFileAction action = PupFileAction::Copy;
+    int width = 0;
+    int height = 0;
+    // The screens that play it, sorted.
+    std::vector<std::string> screens;
+};
+
+struct PupConversionPlan {
+    std::vector<PupFilePlan> files;
+    std::vector<PupScreenPlacement> placements;
+    // screens.pup with every screen the machine does not show switched Off.
+    PackCsv screens;
+    // The screens switched Off, in the order of screens.pup.
+    std::vector<std::string> screensOff;
+};
+
+// Whether the file's extension is one of a video PUP plays.
+[[nodiscard]] bool isPupVideo(const std::string& file);
+
+[[nodiscard]] PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout);
+
+// What ffprobe says of a file's first video stream and whether it has sound.
+struct PupMediaInfo {
+    bool video = false;
+    std::string codec;
+    std::string pixelFormat;
+    std::string profile;
+    int width = 0;
+    int height = 0;
+    double frameRate = 0;
+    // Transparency: a pixel format with alpha, or WebM's alpha_mode tag (VP8/VP9 keep their
+    // alpha beside the picture, and their pixel format does not show it).
+    bool alpha = false;
+    bool audio = false;
+};
+
+// The encoding the Pis decode in hardware: HEVC Main, 4:2:0, 8 bit, BT.709 limited range, at
+// most 30 frames a second, a keyframe every second, closed GOPs, MP4 with the index first;
+// sound AAC-LC at 48 kHz stereo, the rate of ppuc-media's mixer.
+inline constexpr int kPupMaxFrameRate = 30;
+inline constexpr int kPupCrf = 24;
+inline constexpr const char* kPupProfileVersion = "hevc-main-1";
+
+// The ffmpeg arguments that encode `input` into `output` (MP4, whatever its extension).
+[[nodiscard]] std::vector<std::string> pupEncodeArguments(const std::filesystem::path& input,
+                                                          const std::filesystem::path& output,
+                                                          int width, int height,
+                                                          const PupMediaInfo& source);
+// Whether a video is encoded as the profile asks at that size already, and is copied.
+[[nodiscard]] bool pupVideoConforms(const PupMediaInfo& info, int width, int height);
+
+// What runs ffprobe and ffmpeg; the tests give their own.
+struct PupMediaTools {
+    std::function<std::optional<PupMediaInfo>(const std::filesystem::path&)> probe;
+    // Runs ffmpeg with the arguments; false with its message when it fails.
+    std::function<bool(const std::vector<std::string>&, std::string*)> encode;
+};
+
+// ffprobe and ffmpeg at those paths (or found in PATH when a path is empty). Empty functions
+// when ffmpeg is not there or has no libx265, with the reason in `error`.
+[[nodiscard]] PupMediaTools ffmpegPupTools(const std::filesystem::path& ffmpeg,
+                                           const std::filesystem::path& ffprobe,
+                                           text::Message* error);
+
+// ffprobe's "-of compact" lines read (for the tests).
+[[nodiscard]] PupMediaInfo parsePupProbe(const std::string& output);
+
+// The pack in a folder on disk (paths relative to it).
+[[nodiscard]] PupPack readPupPackFolder(const std::filesystem::path& folder);
+
+struct PupConvertProgress {
+    std::size_t done = 0;
+    std::size_t total = 0;
+    std::string file;
+};
+
+struct PupConvertReport {
+    std::size_t converted = 0;
+    std::size_t copied = 0;
+    // Converted or copied by an earlier run with the same source and settings.
+    std::size_t unchanged = 0;
+    std::vector<std::string> leftOut;
+    // Videos with transparency, copied as they are: HEVC carries none in this path, so they
+    // decode in software on the Pi.
+    std::vector<std::string> alpha;
+    // Files that failed, with ffmpeg's message.
+    std::vector<std::pair<std::string, std::string>> failed;
+    bool cancelled = false;
+    std::vector<text::Message> notes;
+};
+
+// The pack in `source` converted into `target` for the layout. A second run into the same
+// target converts and copies only what changed (the manifest `.ppuc-convert` in `target`) and
+// removes what the layout no longer shows. Writes ppuc-screens.ini, the layout ppuc-dmd places
+// the windows by. `cancel` is looked at between files.
+[[nodiscard]] PupConvertReport convertPupPack(
+    const std::filesystem::path& source, const std::filesystem::path& target,
+    const PupLayout& layout, const PupMediaTools& tools,
+    const std::function<void(const PupConvertProgress&)>& progress = {},
+    const std::atomic<bool>* cancel = nullptr);
+
+// ppuc-screens.ini for the layout and back.
+inline constexpr const char* kPupScreensIni = "ppuc-screens.ini";
+[[nodiscard]] std::string writePupScreensIni(const PupLayout& layout);
+[[nodiscard]] std::optional<PupLayout> parsePupScreensIni(const std::string& text);
+
+// "1920x1080" or "off" (case ignored); nothing for anything else.
+[[nodiscard]] std::optional<PupMonitor> parsePupMonitor(const std::string& text);
+
+} // namespace ppucconfig::runtime
