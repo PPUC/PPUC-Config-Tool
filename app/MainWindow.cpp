@@ -535,7 +535,9 @@ void MainWindow::createMenus()
     // Tools work on files of their own, with or without a project open.
     QMenu* tools = menuBar()->addMenu(tr("&Tools"));
     tools->setObjectName(QStringLiteral("toolsMenu"));
-    tools->addAction(tr("Convert &PUP Pack for a Machine..."), this, &MainWindow::convertPupPack);
+    QAction* convertPup =
+        tools->addAction(tr("Convert &PUP Pack for a Machine..."), this, &MainWindow::convertPupPack);
+    convertPup->setObjectName(QStringLiteral("convertPupPack"));
 
     QMenu* help = menuBar()->addMenu(tr("&Help"));
     QAction* handbook = help->addAction(tr("&Handbook"), this, [this] { showHandbook(); });

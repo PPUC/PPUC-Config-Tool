@@ -2300,9 +2300,15 @@ void testPupConvertDialog()
     const QMenu* tools = window.findChild<QMenu*>(QStringLiteral("toolsMenu"));
     const bool offered =
         tools && std::any_of(tools->actions().begin(), tools->actions().end(), [](QAction* a) {
-            return a->text().contains(QLatin1String("PUP Pack")) && a->isEnabled();
+            return a->objectName() == QLatin1String("convertPupPack") && a->isEnabled();
         });
-    expect(offered, "Tools offers the PUP conversion without a project open");
+    std::string seen = tools ? "" : "no Tools menu";
+    if (tools) {
+        for (const QAction* a : tools->actions()) {
+            seen += " [" + a->text().toStdString() + (a->isEnabled() ? "" : ", disabled") + "]";
+        }
+    }
+    expect(offered, "Tools offers the PUP conversion without a project open:" + seen);
 }
 
 void testPupConvertDialogDownload()
