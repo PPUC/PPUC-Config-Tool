@@ -867,6 +867,8 @@ void MainWindow::applyEdit(edit::Command command)
     const bool structural = command.mergeKey.empty() || changesStructure(key);
     // An LED string's segment LEDs follow its segments and LEDs, in the same step.
     command = edit::withSegmentLeds(*m_game, std::move(command));
+    // A board's first switch makes it polled, unless polling was chosen (withPolledBoards).
+    command = edit::withPolledBoards(*m_game, std::move(command));
     m_history.apply(*m_game, std::move(command));
     afterEdit(structural ? std::string("*") : key);
 }

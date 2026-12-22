@@ -371,20 +371,7 @@ private:
     // polled).
     bool boardHasSwitches(const Component& board) const
     {
-        for (const Component* device : m_game.childrenOf(board.id, ComponentKind::Switch)) {
-            if (model::isEnabled(device->fields)) {
-                return true;
-            }
-        }
-        for (const Component* matrix : m_game.childrenOf(board.id, ComponentKind::SwitchMatrix)) {
-            for (const Component* device :
-                 m_game.childrenOf(matrix->id, ComponentKind::MatrixSwitch)) {
-                if (model::isEnabled(device->fields)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return model::boardHasSwitches(m_game, board);
     }
 
     Value boardEntry(const Component& board) const

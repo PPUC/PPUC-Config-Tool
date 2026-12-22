@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A board's first switch makes it polled: `Polled for switches` set to false on a board without
+  switches, as an imported `io-boards.yaml` writes it, goes back to Automatic when a switch is
+  added, enabled or moved onto it, in the same undo step. Switches added to such a board were
+  never read. A board with switches that is not polled is now warned about.
 - PUP packs as they are downloaded: `Tools > Convert PUP Pack for a Machine...` (moved from `File`: it
   needs no project) and `ppuc-config pup-convert` take the zip (or its unpacked folder). They find the pack with the
   media, add `PuPCapture` from a sibling folder, and offer the layout options of

@@ -112,6 +112,16 @@ private:
                 hardware && !refusal.empty()) {
                 error(*board, "number", refusal);
             }
+            if (hardware && model::boardRefusesPolling(*board) &&
+                model::boardHasSwitches(m_game, *board)) {
+                warning(*board, "pollEvents",
+                        message(QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "board %1 has switches but is not polled for them (Polled for "
+                            "switches: false): ppuc never reads them. Automatic polls a board "
+                            "with switches."),
+                                numberText(*board)));
+            }
             if (!type.empty() && !model::boardType(type)) {
                 warning(*board, "type",
                         message(QT_TRANSLATE_NOOP(

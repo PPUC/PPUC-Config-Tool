@@ -164,6 +164,11 @@ struct LedRun {
 void addSegmentLeds(model::Game& game);
 // The command with the segment LEDs of the strings it changes brought in line, as one step.
 [[nodiscard]] Command withSegmentLeds(const model::Game& game, Command command);
+// The command with "Polled for switches" back on Automatic for each board that gets its first
+// active switch from it while it says false: false on a board without switches is what Automatic
+// is there too, and was most likely never chosen (an imported io-boards.yaml writes it). A board
+// whose pollEvents the command sets itself keeps what it sets; a virtual board is never polled.
+[[nodiscard]] Command withPolledBoards(const model::Game& game, Command command);
 // The LEDs' positions on their string moved by `by`; nothing when one would go below 0.
 [[nodiscard]] Command shiftLedPositions(const model::Game& game,
                                         const std::vector<std::string>& ids, int64_t by,

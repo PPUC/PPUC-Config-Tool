@@ -8564,6 +8564,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Board-Nummer %1 hat schon ein anderes Board</translation>
     </message>
     <message>
+        <source>board %1 has switches but is not polled for them (Polled for switches: false): ppuc never reads them. Automatic polls a board with switches.</source>
+        <translation>Board %1 hat Schalter, wird aber nicht abgefragt (Schalter abfragen: false): ppuc liest sie nie. Automatisch fragt ein Board mit Schaltern ab.</translation>
+    </message>
+    <message>
         <source>board type %1 is not one the tool knows; its pins are not checked</source>
         <translation>Board-Typ %1 kennt das Tool nicht; seine Pins werden nicht geprüft</translation>
     </message>

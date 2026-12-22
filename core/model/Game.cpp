@@ -313,4 +313,33 @@ bool isEnabled(const Value& fields)
     return !field || field->toBool().value_or(true);
 }
 
+bool boardHasSwitches(const Game& game, const Component& board)
+{
+    for (const Component* device : game.childrenOf(board.id, ComponentKind::Switch)) {
+        if (isEnabled(device->fields)) {
+            return true;
+        }
+    }
+    for (const Component* matrix : game.childrenOf(board.id, ComponentKind::SwitchMatrix)) {
+        for (const Component* device : game.childrenOf(matrix->id, ComponentKind::MatrixSwitch)) {
+            if (isEnabled(device->fields)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool boardRefusesPolling(const Component& board)
+{
+    const Value* field = board.fields.find("pollEvents");
+    return field && field->isScalar() && !field->toBool().value_or(true);
+}
+
+bool isVirtualBoard(const Component& board)
+{
+    const Value* field = board.fields.find("virtual");
+    return field && field->toBool().value_or(false);
+}
+
 } // namespace ppucconfig::model

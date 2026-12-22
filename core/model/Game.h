@@ -174,5 +174,12 @@ private:
 [[nodiscard]] std::string textField(const value::Value& fields, std::string_view key);
 // Whether a component takes part itself: false only for an explicit "enabled: false".
 [[nodiscard]] bool isEnabled(const value::Value& fields);
+// Whether a switch that takes part is on the board, directly or in one of its matrices: then the
+// host polls it unless the board says otherwise (pollEvents).
+[[nodiscard]] bool boardHasSwitches(const Game& game, const Component& board);
+// A board that says itself it is not polled ("pollEvents: false").
+[[nodiscard]] bool boardRefusesPolling(const Component& board);
+// The host's own board (virtual: true): it carries switches and is never polled.
+[[nodiscard]] bool isVirtualBoard(const Component& board);
 
 } // namespace ppucconfig::model

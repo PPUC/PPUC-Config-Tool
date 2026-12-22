@@ -901,6 +901,42 @@ void testCopyAndPaste()
     expect(!edit::pasteComponents(game, "hello", {}).error.empty(), "text is not a copy");
 }
 
+// "Polled for switches" false on a board without switches, as an imported io-boards.yaml writes
+// it: the board's first switch puts it back on Automatic, so the switch is read.
+void testFirstSwitchPollsTheBoard()
+{
+    model::Game game = minimal();
+    edit::History history;
+    std::string board;
+    history.apply(game, edit::addComponent(game, ComponentKind::Board, game.game().id, &board));
+    game.find(board)->fields.set("pollEvents", Value::boolean(false));
+    expect(!model::boardHasSwitches(game, *game.find(board)), "the new board has no switch");
+
+    std::string first;
+    history.apply(game, edit::withPolledBoards(
+                            game, edit::addComponent(game, ComponentKind::Switch, board, &first)));
+    expect(!game.find(board)->fields.find("pollEvents"),
+           "its first switch puts Polled for switches back on Automatic");
+    expect(issuesOf(game, board).empty(), "and nothing warns");
+    history.undo(game);
+    expect(model::boardRefusesPolling(*game.find(board)) && !game.find(first),
+           "one step: undo brings false back with the switch gone");
+    history.redo(game);
+
+    // Chosen with a switch on the board: kept, also when another switch comes.
+    history.apply(game, edit::withPolledBoards(
+                            game, edit::setField(game, board, "pollEvents", Value::boolean(false))));
+    std::string second;
+    history.apply(game, edit::withPolledBoards(
+                            game, edit::addComponent(game, ComponentKind::Switch, board, &second)));
+    expect(model::boardRefusesPolling(*game.find(board)), "a choice made with switches stays");
+    bool warned = false;
+    for (const validate::Issue& issue : issuesOf(game, board)) {
+        warned = warned || issue.field == "pollEvents";
+    }
+    expect(warned, "a board with switches that is not polled is warned about");
+}
+
 void runEditTests()
 {
     testSchema();
@@ -918,4 +954,5 @@ void runEditTests()
     testReferencesFollowRenumbering();
     testLedHelpers();
     testCopyAndPaste();
+    testFirstSwitchPollsTheBoard();
 }

@@ -744,6 +744,57 @@ Command withSegmentLeds(const Game& game, Command command)
     return command;
 }
 
+Command withPolledBoards(const Game& game, Command command)
+{
+    bool touchesSwitches = false;
+    std::set<std::string> boardsSetByCommand;
+    for (const Change& change : command.changes) {
+        for (const Component* component : {&change.before, &change.after}) {
+            switch (component->kind) {
+            case ComponentKind::Switch:
+            case ComponentKind::SwitchMatrix:
+            case ComponentKind::MatrixSwitch:
+                touchesSwitches = true;
+                break;
+            default:
+                break;
+            }
+        }
+        if (change.type == Change::Type::Replace && change.after.kind == ComponentKind::Board) {
+            const Value* before = change.before.fields.find("pollEvents");
+            const Value* after = change.after.fields.find("pollEvents");
+            const bool same = (!before && !after) ||
+                              (before && after && before->isScalar() && after->isScalar() &&
+                               before->text() == after->text());
+            if (!same) {
+                boardsSetByCommand.insert(change.after.id);
+            }
+        }
+    }
+    if (!touchesSwitches) {
+        return command;
+    }
+    Game scratch = game;
+    applyChanges(scratch, command, false);
+    for (const Component* board : scratch.ofKind(ComponentKind::Board)) {
+        if (boardsSetByCommand.count(board->id) || model::isVirtualBoard(*board) ||
+            !model::boardRefusesPolling(*board) || !model::boardHasSwitches(scratch, *board)) {
+            continue;
+        }
+        const Component* before = game.find(board->id);
+        if (before && model::boardHasSwitches(game, *before)) {
+            // It had switches and said false all the same: that was chosen.
+            continue;
+        }
+        Command automatic = setField(scratch, board->id, "pollEvents", std::nullopt);
+        applyChanges(scratch, automatic, false);
+        for (Change& change : automatic.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
+    return command;
+}
+
 Command shiftLedPositions(const Game& game, const std::vector<std::string>& ids, int64_t by,
                           std::string* error, text::Message* errorText)
 {
