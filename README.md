@@ -60,6 +60,12 @@ script of the platform:
 MACDEPLOYQT="$(brew --prefix qt)/bin/macdeployqt" packaging/package-macos.sh build out.zip
 ```
 
+The Windows package can bring ppuc in a folder `ppuc/` beside the tool: ppuc-pinmame, the bus
+tool and the board simulator, which the tool then finds before anything on the PATH, so Run and
+the virtual machine work without installing ppuc. `PPUC_DIR` names a Windows build of ppuc for
+`packaging/package-windows.sh`; CI downloads the ppuc release `PPUC_RELEASE` names in the
+workflow, and leaves ppuc out while that is empty.
+
 ## License
 
 GPL-3.0, as the rest of PPUC.

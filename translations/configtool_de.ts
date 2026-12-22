@@ -6784,6 +6784,17 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::UnixStream</name>
+    <message>
+        <source>Winsock did not start.</source>
+        <translation>Winsock ist nicht gestartet.</translation>
+    </message>
+    <message>
+        <source>The socket&apos;s path is too long: %1</source>
+        <translation>Der Pfad des Sockets ist zu lang: %1</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::VirtualMachineWindow</name>
     <message>
         <source>Coil</source>
@@ -7178,6 +7189,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>&lt;b&gt;Bei %1 s&lt;/b&gt;</translation>
     </message>
     <message>
+        <source>The board simulator, ppuc-io-sim, was not found beside ppuc-pinmame or on the PATH. It comes with ppuc in its sim/ folder, and with the tool&apos;s package where that brings ppuc; a ppuc for Windows has it since December 2026. ppuc&apos;s build.sh builds it into ppuc/sim/, io-boards&apos; sim/build.sh on its own.</source>
+        <translation>Der Board-Simulator ppuc-io-sim wurde weder neben ppuc-pinmame noch im PATH gefunden. Er kommt mit ppuc in dessen Ordner sim/ und mit dem Paket des Tools, wo es ppuc mitbringt; ein ppuc für Windows hat ihn seit Dezember 2026. ppucs build.sh baut ihn nach ppuc/sim/, die sim/build.sh von io-boards baut ihn einzeln.</translation>
+    </message>
+    <message>
         <source>No later cycle recorded yet.</source>
         <translation>Noch kein späterer Zyklus aufgezeichnet.</translation>
     </message>
@@ -7395,7 +7410,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>The board simulator, ppuc-io-sim, was not found beside ppuc-pinmame or on the PATH. ppuc&apos;s build.sh builds it into ppuc/sim/; io-boards&apos; sim/build.sh builds it on its own.</source>
-        <translation>Der Board-Simulator ppuc-io-sim wurde weder neben ppuc-pinmame noch im PATH gefunden. ppucs build.sh baut ihn nach ppuc/sim/, die sim/build.sh von io-boards baut ihn einzeln.</translation>
+        <translation type="vanished">Der Board-Simulator ppuc-io-sim wurde weder neben ppuc-pinmame noch im PATH gefunden. ppucs build.sh baut ihn nach ppuc/sim/, die sim/build.sh von io-boards baut ihn einzeln.</translation>
     </message>
     <message>
         <source>ppuc-bus was not found. It comes with ppuc, beside ppuc-pinmame: choose that ppuc-pinmame in Settings under Run.</source>

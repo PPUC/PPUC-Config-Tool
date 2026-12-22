@@ -3156,8 +3156,10 @@ void VirtualMachineWindow::start()
     if (simulator.isEmpty()) {
         QMessageBox::warning(this, tr("Virtual Machine"),
             tr("The board simulator, ppuc-io-sim, was not found beside ppuc-pinmame "
-               "or on the PATH. ppuc's build.sh builds it into ppuc/sim/; io-boards' "
-               "sim/build.sh builds it on its own."));
+               "or on the PATH. It comes with ppuc in its sim/ folder, and with the tool's "
+               "package where that brings ppuc; a ppuc for Windows has it since December "
+               "2026. ppuc's build.sh builds it into ppuc/sim/, io-boards' sim/build.sh on "
+               "its own."));
         return;
     }
     if (bench && busTool.isEmpty()) {

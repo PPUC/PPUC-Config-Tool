@@ -6,6 +6,11 @@
 #
 # Usage, in an MSYS2 UCRT64 shell: package-windows.sh <build dir> <output .zip>
 #
+# PPUC_DIR, when set, is a Windows build of ppuc (the ppuc/ folder platforms/win-mingw/x64/build.sh
+# makes, or an unpacked ppuc-<version>-win-mingw-x64.zip): it goes into the package as ppuc/, with
+# ppuc-pinmame, the bus tool and the board simulator (sim/), so Run and the virtual machine work
+# without anything else installed. It keeps its own DLLs; the check below covers it separately.
+#
 # The build must be configured with -DPPUC_CONFIG_PACKAGE=ON. Needs the MSYS2 packages qt6-base
 # (windeployqt6), qt6-multimedia (its FFmpeg plugin and FFmpeg's DLLs are picked up below),
 # qt6-pdf, qt6-declarative (Qt Qml, Blockly's Lua generator), binutils (objdump, which comes with gcc) and zip of the UCRT64 environment.
@@ -30,6 +35,10 @@ prefix_bin="${MINGW_PREFIX}/bin"
 
 if [ ! -f "${exe}" ] || [ ! -f "${cli}" ]; then
     echo "No ${exe} or ${cli}: build the tool first (-DPPUC_CONFIG_PACKAGE=ON)." >&2
+    exit 1
+fi
+if [ -n "${PPUC_DIR:-}" ] && [ ! -f "${PPUC_DIR}/ppuc-pinmame.exe" ]; then
+    echo "PPUC_DIR=${PPUC_DIR} has no ppuc-pinmame.exe." >&2
     exit 1
 fi
 
@@ -128,6 +137,52 @@ fi
 # The command line tool reads a game folder, with the DLLs shipped beside it.
 (cd "${check}" && PATH="${system_path}" ./ppuc-config.exe info \
     "$(cygpath -w "${here}/../tests/fixtures/minimal-game")" >/dev/null)
+
+# ppuc, after the tool's own DLLs are settled: its executables find their DLLs in their own
+# folder, which the queue above knows nothing about.
+if [ -n "${PPUC_DIR:-}" ]; then
+    cp -R "${PPUC_DIR}" "${package}/ppuc"
+    ppuc="${package}/ppuc"
+    in_folder() {
+        [ -n "$(find "$1" -maxdepth 1 -iname "$2" -print -quit)" ]
+    }
+    missing=""
+    while IFS= read -r -d '' file; do
+        folder=$(dirname "${file}")
+        while IFS= read -r name; do
+            [ -n "${name}" ] || continue
+            case "${name,,}" in api-ms-* | ext-ms-*) continue ;; esac
+            in_folder "${folder}" "${name}" && continue
+            # A plugin in a subfolder is loaded into ppuc-pinmame, whose folder is searched too;
+            # sim/'s programs run on their own and have only theirs (and are linked statically).
+            if [ "${folder}" != "${ppuc}/sim" ] && in_folder "${ppuc}" "${name}"; then continue; fi
+            found=""
+            for dir in "${system_dirs[@]}"; do
+                if in_folder "${dir}" "${name}"; then found=1; break; fi
+            done
+            [ -n "${found}" ] || missing+="${name} (needed by ppuc/${file#"${ppuc}"/})"$'\n'
+        done < <(imports_of "${file}")
+    done < <(find "${ppuc}" -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
+    missing=$(printf '%s' "${missing}" | sort -u)
+    if [ -n "${missing}" ]; then
+        echo "ppuc in the package lacks DLLs:" >&2
+        echo "${missing}" >&2
+        exit 1
+    fi
+    if [ ! -f "${ppuc}/sim/ppuc-io-sim.exe" ]; then
+        echo "WARNING: ${PPUC_DIR} has no sim/ppuc-io-sim.exe: the virtual machine will not run" >&2
+    else
+        # Started without a game it names its options and exits 2: it loads and runs.
+        set +e
+        (cd "${ppuc}/sim" && PATH="${system_path}" ./ppuc-io-sim.exe >/dev/null 2>&1)
+        status=$?
+        set -e
+        if [ "${status}" -ne 2 ]; then
+            echo "The packaged board simulator did not start (exit status ${status})." >&2
+            exit 1
+        fi
+    fi
+fi
 
 rm -f "${output}"
 (cd "${stage}" && zip -qr "${output}" PPUC-Config-Tool)

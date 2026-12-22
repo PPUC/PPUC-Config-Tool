@@ -1,6 +1,7 @@
 #include "Run.h"
 
 #include <QCloseEvent>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -103,6 +104,19 @@ QString findPpucPinmame(const RunSettings& settings)
 {
     if (!settings.ppucPinmame.isEmpty()) {
         return appExecutable(settings.ppucPinmame);
+    }
+    // The ppuc a package brings, in ppuc/ beside the tool (packaging/package-windows.sh): the
+    // version the tool was released with, before whatever else is on the PATH. Its board
+    // simulator, bus tool and firmware are found beside it.
+#ifdef Q_OS_WIN
+    const QString bundled = QCoreApplication::applicationDirPath() +
+                            QStringLiteral("/ppuc/ppuc-pinmame.exe");
+#else
+    const QString bundled = QCoreApplication::applicationDirPath() +
+                            QStringLiteral("/ppuc/ppuc-pinmame");
+#endif
+    if (QFileInfo(bundled).isExecutable()) {
+        return QFileInfo(bundled).absoluteFilePath();
     }
     const QString onPath = QStandardPaths::findExecutable(QStringLiteral("ppuc-pinmame"));
     if (!onPath.isEmpty()) {

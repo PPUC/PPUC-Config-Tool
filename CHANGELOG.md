@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The Windows package can bring ppuc in `ppuc/` beside the tool (ppuc-pinmame, the bus tool,
+  the board simulator), found before anything on the PATH: Run and the virtual machine then work
+  without installing ppuc. `PPUC_DIR` for `packaging/package-windows.sh`, `PPUC_RELEASE` in CI
+  (empty until ppuc publishes a release).
 - The virtual machine on Windows: the board simulator exists there now (io-boards, built into
   ppuc's Windows package under `sim/`), and the tool reads its state socket with Winsock, since
   `QLocalSocket` is a named pipe on Windows. `ppuc-io-sim.exe` is found beside ppuc-pinmame or in

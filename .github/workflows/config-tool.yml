@@ -41,6 +41,10 @@ env:
   LINUXDEPLOY_PLUGIN_QT_VERSION: 1-alpha-20250213-1
   LINUXDEPLOY_PLUGIN_QT_SHA256_X86_64: 15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724
   LINUXDEPLOY_PLUGIN_QT_SHA256_AARCH64: bf1c24aff6d749b5cf423afad6f15abd4440f81dec1aab95706b25f6667cdcf1
+  # The ppuc release the Windows package brings in ppuc/ (ppuc-pinmame, the bus tool, the board
+  # simulator), so Run and the virtual machine work without installing ppuc. Empty: the package
+  # comes without it, as before. ppuc has no published release yet.
+  PPUC_RELEASE: ''
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_BASEDIR: ${{ github.workspace }}
   CCACHE_MAXSIZE: 300M
@@ -249,6 +253,15 @@ jobs:
       #
       # Package
       #
+      - name: Fetch ppuc (Windows)
+        if: matrix.platform == 'windows' && env.PPUC_RELEASE != ''
+        run: |
+          ZIP="ppuc-${PPUC_RELEASE}-win-mingw-x64"
+          curl -fsSL -o ppuc.zip \
+            "https://github.com/PPUC/ppuc/releases/download/${PPUC_RELEASE}/${ZIP}.zip"
+          unzip -q ppuc.zip -d ppuc-release
+          echo "PPUC_DIR=$(cd "ppuc-release/${ZIP}" && pwd -W)" >> "${GITHUB_ENV}"
+
       - name: Package (Windows)
         if: matrix.platform == 'windows'
         shell: msys2 {0}
