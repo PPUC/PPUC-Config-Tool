@@ -12,7 +12,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   each with a picture of the screens on the machine's windows. The name is the ROM ppuc-dmd runs
   (`Name (ROM)`). `Main videos full screen, without the pack's frame` (`--fullscreen fill|fit`)
   shows the main videos on the whole window, filled or fitted, for a backbox with a frame of its
-  own. `DMD triggers` chooses ppuc-dmd's `[PUP] Triggers`, and the dialog ends with the lines
+  own. `DMD triggers` chooses ppuc-dmd's `[PUP] Triggers`, `Play the pack's sound` switched off
+  adds `[Sound] Enabled = 0` for a silent pack, and the dialog ends with the lines
   `ppuc-dmd.ini` needs. `PuPCapture` is never left out of a converted pack any more: a pack that
   lists it as the topper's playlist lost its triggers without a topper.
 

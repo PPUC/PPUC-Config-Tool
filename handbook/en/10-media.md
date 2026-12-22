@@ -187,6 +187,9 @@ game's own, so that both play every video in hardware. It needs no project open.
   `ppuc-dmd.ini`). `Automatic` takes the Serum colorization's PUP triggers when it has any,
   else the pack's own DMD images (`PuPCapture`). A colorization with PUP triggers was made for
   one pack: for another pack choose `The pack's DMD images`, and Serum only colorizes.
+- **Sound:** `Play the pack's sound` switched off shows the videos silent (`[Sound] Enabled = 0`
+  in `ppuc-dmd.ini`), for packs whose sound the machine does not need. The machine then does not
+  decode the sound at all. The converted pack keeps it, so the line is all there is to change.
 
 Below the windows the dialog shows what that means for the pack before anything happens: a
 picture of the windows with each screen in it by its number and its name from `screens.pup`

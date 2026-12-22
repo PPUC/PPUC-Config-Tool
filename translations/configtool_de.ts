@@ -5567,6 +5567,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>DMD-Trigger</translation>
     </message>
     <message>
+        <source>Play the pack&apos;s sound</source>
+        <translation>Ton des Packs abspielen</translation>
+    </message>
+    <message>
+        <source>Off: the machine shows the pack&apos;s videos silent and does not even decode their sound, for packs whose sound the machine does not need. The converted pack keeps its sound, so it can be switched on again in ppuc-dmd.ini.</source>
+        <translation>Aus: Die Maschine zeigt die Videos des Packs stumm und dekodiert ihren Ton gar nicht erst, für Packs, deren Ton die Maschine nicht braucht. Das umgewandelte Pack behält seinen Ton, in ppuc-dmd.ini lässt er sich wieder einschalten.</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
         <source>Grey: the window&apos;s own screen, the pack&apos;s background or frame. Where no other screen lies on it, an option &quot;DMD on BG&quot; leaves room for the DMD a PC shows there; on a machine with a real DMD it stays background. Orange: a screen the pack places in the window, with its number and name from screens.pup. Blue: a main video full screen.</source>
         <translation>Grau: der eigene Screen des Fensters, Hintergrund oder Rahmen des Packs. Wo kein anderer Screen darauf liegt, lässt eine Option „DMD on BG“ Platz für das DMD, das ein PC dort zeigt; an einer Maschine mit echtem DMD bleibt es Hintergrund. Orange: ein Screen, den das Pack ins Fenster legt, mit Nummer und Namen aus screens.pup. Blau: ein Hauptvideo im Vollbild.</translation>
     </message>

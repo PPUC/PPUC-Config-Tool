@@ -356,6 +356,14 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     triggerForm->addRow(tr("DMD triggers"), m_triggers);
     connect(m_triggers, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
 
+    m_sound = new QCheckBox(tr("Play the pack's sound"), this);
+    m_sound->setChecked(true);
+    m_sound->setToolTip(
+        tr("Off: the machine shows the pack's videos silent and does not even decode their "
+           "sound, for packs whose sound the machine does not need. The converted pack keeps "
+           "its sound, so it can be switched on again in ppuc-dmd.ini."));
+    triggerForm->addRow(tr("Sound"), m_sound);
+
     m_preview = new PupLayoutPreview(this);
     auto* legend = new QLabel(
         tr("Grey: the window's own screen, the pack's background or frame. Where no other "
@@ -639,12 +647,20 @@ void PupConvertDialog::showReadme()
     box.exec();
 }
 
+void PupConvertDialog::setSound(bool on)
+{
+    m_sound->setChecked(on);
+}
+
 QString PupConvertDialog::dmdIniText() const
 {
     const QString triggers = m_triggers->currentData().toString();
     QStringList lines;
     lines << QStringLiteral("[PUP]") << QStringLiteral("Enabled = 1")
           << QStringLiteral("Triggers = %1").arg(triggers);
+    if (!m_sound->isChecked()) {
+        lines << QString() << QStringLiteral("[Sound]") << QStringLiteral("Enabled = 0");
+    }
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -733,7 +749,7 @@ void PupConvertDialog::setBusy(bool busy)
     m_convert->setEnabled(!busy);
     m_close->setText(busy ? tr("Cancel") : tr("Close"));
     for (QWidget* widget : std::initializer_list<QWidget*>{
-             m_source, m_target, m_name, m_option, m_fullscreen, m_fit, m_triggers}) {
+             m_source, m_target, m_name, m_option, m_fullscreen, m_fit, m_triggers, m_sound}) {
         widget->setEnabled(!busy);
     }
     for (WindowRow& line : m_rows) {

@@ -57,6 +57,7 @@ public:
     [[nodiscard]] QString packName() const;
     // The lines of ppuc-dmd.ini for the converted pack.
     [[nodiscard]] QString dmdIniText() const;
+    void setSound(bool on);
     [[nodiscard]] bool converting() const { return m_thread != nullptr; }
 
 protected:
@@ -92,6 +93,7 @@ private:
     QCheckBox* m_fullscreen = nullptr;
     QComboBox* m_fit = nullptr;
     QComboBox* m_triggers = nullptr;
+    QCheckBox* m_sound = nullptr;
     PupLayoutPreview* m_preview = nullptr;
     QLabel* m_plan = nullptr;
     QProgressBar* m_progress = nullptr;

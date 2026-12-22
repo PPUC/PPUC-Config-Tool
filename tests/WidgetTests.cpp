@@ -2379,6 +2379,11 @@ void testPupConvertDialogDownload()
 
     expect(dialog.dmdIniText().contains(QLatin1String("Triggers = auto")),
            "ppuc-dmd.ini's lines, the triggers automatic by default");
+    expect(!dialog.dmdIniText().contains(QLatin1String("[Sound]")),
+           "the pack plays its sound by default");
+    dialog.setSound(false);
+    expect(dialog.dmdIniText().contains(QLatin1String("[Sound]\nEnabled = 0")),
+           "without sound ppuc-dmd.ini switches it off");
 }
 
 void testSources()

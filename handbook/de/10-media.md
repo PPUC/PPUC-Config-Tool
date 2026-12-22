@@ -200,6 +200,9 @@ abspielen. Dafür muss kein Projekt geöffnet sein.
   sie welche hat, sonst die eigenen DMD-Bilder des Packs (`PuPCapture`). Eine Kolorierung mit
   PUP-Triggern wurde für ein bestimmtes Pack gemacht: Für ein anderes Pack wähle `Die DMD-Bilder
   des Packs`, und Serum koloriert nur.
+- **Ton:** Ist `Ton des Packs abspielen` aus, laufen die Videos stumm (`[Sound] Enabled = 0` in
+  `ppuc-dmd.ini`), für Packs, deren Ton die Maschine nicht braucht. Die Maschine dekodiert den
+  Ton dann gar nicht erst. Das umgewandelte Pack behält ihn, ändern muss man nur die Zeile.
 
 Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: ein
 Bild der Fenster mit jedem Screen darin, mit Nummer und Namen aus `screens.pup` (grau der eigene
