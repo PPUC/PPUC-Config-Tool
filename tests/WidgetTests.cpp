@@ -2298,15 +2298,15 @@ void testPupConvertDialog()
     // A tool of its own: in the Tools menu, there and enabled without a project.
     app::MainWindow window;
     const QMenu* tools = window.findChild<QMenu*>(QStringLiteral("toolsMenu"));
-    const bool offered =
-        tools && std::any_of(tools->actions().begin(), tools->actions().end(), [](QAction* a) {
-            return a->objectName() == QLatin1String("convertPupPack") && a->isEnabled();
-        });
+    // One list: actions() returns a new one with every call, so begin() and end() of two calls
+    // do not belong together.
+    const QList<QAction*> entries = tools ? tools->actions() : QList<QAction*>();
     std::string seen = tools ? "" : "no Tools menu";
-    if (tools) {
-        for (const QAction* a : tools->actions()) {
-            seen += " [" + a->text().toStdString() + (a->isEnabled() ? "" : ", disabled") + "]";
-        }
+    bool offered = false;
+    for (const QAction* a : entries) {
+        offered = offered ||
+                  (a->objectName() == QLatin1String("convertPupPack") && a->isEnabled());
+        seen += " [" + a->text().toStdString() + (a->isEnabled() ? "" : ", disabled") + "]";
     }
     expect(offered, "Tools offers the PUP conversion without a project open:" + seen);
 }
