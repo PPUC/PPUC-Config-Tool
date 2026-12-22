@@ -46,6 +46,8 @@ add_library(ppuc_config_widgets STATIC
     SettingsDialog.cpp
     SimulatorSession.cpp
     SimulatorSession.h
+    UnixStream.cpp
+    UnixStream.h
     PupConvertDialog.h
     SettingsDialog.h
     SlideEditor.cpp
@@ -75,6 +77,10 @@ target_link_libraries(ppuc_config_widgets PUBLIC ppuc_config_core ppuc_config_bl
                                                   Qt6::MultimediaWidgets Qt6::Network)
 # The LED effect preview runs io-boards' WS2812FX (libs/WS2812FX).
 target_link_libraries(ppuc_config_widgets PRIVATE ws2812fx_desktop)
+# Winsock: the board simulator's state socket (UnixStream.cpp).
+if(WIN32)
+    target_link_libraries(ppuc_config_widgets PRIVATE ws2_32)
+endif()
 target_compile_definitions(ppuc_config_widgets PUBLIC QT_NO_KEYWORDS)
 if(PPUC_CONFIG_WITH_WEBVIEW)
     target_link_libraries(ppuc_config_widgets PUBLIC Qt6::WebView)

@@ -12,7 +12,7 @@
 #include "sim/MachineState.h"
 
 class QFile;
-class QLocalSocket;
+namespace ppucconfig::app { class UnixStream; }
 class QTemporaryDir;
 class QTimer;
 
@@ -90,7 +90,7 @@ private:
     QStringList m_ppucArguments;
     QProcess* m_simulator = nullptr;
     QProcess* m_game = nullptr;
-    QLocalSocket* m_stateSocket = nullptr;
+    UnixStream* m_stateSocket = nullptr;
     QTimer* m_connectTimer = nullptr;
     QTimer* m_notifyTimer = nullptr;
     QByteArray m_pending;

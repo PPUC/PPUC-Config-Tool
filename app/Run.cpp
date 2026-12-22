@@ -142,10 +142,16 @@ QString findBoardSimulator(const RunSettings& settings)
         return chosen;
     }
     const QString name = QStringLiteral("ppuc-io-sim");
+    // The file beside ppuc-pinmame has its .exe on Windows; findExecutable adds it itself.
+#ifdef Q_OS_WIN
+    const QString file = name + QStringLiteral(".exe");
+#else
+    const QString file = name;
+#endif
     if (const QString ppuc = findPpucPinmame(settings); !ppuc.isEmpty()) {
         const QDir dir = QFileInfo(ppuc).dir();
-        for (const QString& beside : {dir.filePath(name), dir.filePath(QStringLiteral("sim/") + name),
-                                      dir.filePath(QStringLiteral("../sim/") + name)}) {
+        for (const QString& beside : {dir.filePath(file), dir.filePath(QStringLiteral("sim/") + file),
+                                      dir.filePath(QStringLiteral("../sim/") + file)}) {
             if (QFileInfo(beside).isExecutable()) {
                 return QFileInfo(beside).absoluteFilePath();
             }

@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The virtual machine on Windows: the board simulator exists there now (io-boards, built into
+  ppuc's Windows package under `sim/`), and the tool reads its state socket with Winsock, since
+  `QLocalSocket` is a named pipe on Windows. `ppuc-io-sim.exe` is found beside ppuc-pinmame or in
+  its `sim/` folder.
 - A board's first switch makes it polled: `Polled for switches` set to false on a board without
   switches, as an imported `io-boards.yaml` writes it, goes back to Automatic when a switch is
   added, enabled or moved onto it, in the same undo step. Switches added to such a board were

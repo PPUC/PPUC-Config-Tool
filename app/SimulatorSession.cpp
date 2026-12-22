@@ -1,11 +1,12 @@
 #include "SimulatorSession.h"
+
+#include "UnixStream.h"
 #include "Run.h"
 
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QLocalSocket>
 #include <QTemporaryDir>
 #include <QTimer>
 
@@ -64,7 +65,9 @@ bool SimulatorSession::start(const QString& simulator, const QString& gameFolder
         *error = tr("No temporary folder for the simulator's socket.");
         return false;
     }
-    m_socket = m_dir->filePath(QStringLiteral("bus.sock"));
+    // In the system's own form: on Windows an AF_UNIX path with backslashes, as Winsock and
+    // ppuc-io-sim take it.
+    m_socket = QDir::toNativeSeparators(m_dir->filePath(QStringLiteral("bus.sock")));
     m_state.clear();
     m_ppuc = ppucPinmame;
     m_ppucArguments = ppucArguments;
@@ -106,10 +109,9 @@ void SimulatorSession::connectState()
         return;
     }
     m_connectTimer->stop();
-    m_stateSocket = new QLocalSocket(this);
-    connect(m_stateSocket, &QLocalSocket::readyRead, this, &SimulatorSession::readState);
-    m_stateSocket->connectToServer(m_socket + QStringLiteral(".state"));
-    if (!m_stateSocket->waitForConnected(2000)) {
+    m_stateSocket = new UnixStream(this);
+    connect(m_stateSocket, &UnixStream::readyRead, this, &SimulatorSession::readState);
+    if (!m_stateSocket->connectTo(m_socket + QStringLiteral(".state"), 2000)) {
         Q_EMIT finished(
             tr("Cannot read the board simulator: %1").arg(m_stateSocket->errorString()));
         stop();
@@ -177,9 +179,8 @@ void SimulatorSession::feed(std::string_view line)
 
 void SimulatorSession::send(const QString& json)
 {
-    if (m_stateSocket && m_stateSocket->state() == QLocalSocket::ConnectedState) {
+    if (m_stateSocket && m_stateSocket->isConnected()) {
         m_stateSocket->write(json.toUtf8() + '\n');
-        m_stateSocket->flush();
     }
 }
 
@@ -224,7 +225,7 @@ void SimulatorSession::stop()
     }
     if (m_stateSocket) {
         send(QStringLiteral(R"({"cmd":"quit"})"));
-        m_stateSocket->disconnectFromServer();
+        m_stateSocket->close();
         m_stateSocket->deleteLater();
         m_stateSocket = nullptr;
     }
