@@ -9,6 +9,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <string_view>
 
 #include "TestSupport.h"
 #include "io/Csv.h"
@@ -86,14 +87,16 @@ void writePack(const fs::path& folder)
     write(folder / "fonts" / "font.ttf", "font");
 }
 
-const runtime::PupFilePlan& planOf(const runtime::PupConversionPlan& plan, const std::string& file)
+// The name as a view: a const std::string& made from a literal is a temporary, and GCC 15's
+// -Wdangling-reference takes the returned reference for one into it.
+const runtime::PupFilePlan& planOf(const runtime::PupConversionPlan& plan, std::string_view file)
 {
     for (const runtime::PupFilePlan& item : plan.files) {
         if (item.file == file) {
             return item;
         }
     }
-    fail("no plan for " + file);
+    fail("no plan for " + std::string(file));
 }
 
 void testPlacesTheScreensTheLayoutShows()

@@ -352,8 +352,12 @@ std::vector<PupScreenPlacement> placePupScreens(const PupPack& pack, const PupLa
                 if (walk[i] != root && layout.fullscreen.count(std::to_string(walk[i]))) {
                     anyFullscreen = true;
                 }
+                // One by one: GCC 13 takes insert(end, ...) of a vector into itself's growth for
+                // an overflow (-Wstringop-overflow) at -O3.
                 if (const auto found = tree.children.find(walk[i]); found != tree.children.end()) {
-                    walk.insert(walk.end(), found->second.begin(), found->second.end());
+                    for (const long child : found->second) {
+                        walk.push_back(child);
+                    }
                 }
             }
         }
