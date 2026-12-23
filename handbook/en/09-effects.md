@@ -45,8 +45,13 @@ it and without, for a machine that shows its DMD on a monitor.
 
 What the machine needs:
 
-- **The regular firmware** of the PPUC/CPU's display processor, in a version that knows these
-  strings. An older one leaves them dark, and nothing reports it.
+- **The firmware with speaker lights** on the PPUC/CPU's display processor, 6.1.5 or newer. Its
+  file name has `_sl` in it. An older one, or one without `_sl`, leaves the strings dark, and
+  nothing reports it.
+- **Its update on zedmdos:** the card's boot partition has the files in `ppucdmd-firmwares`, one
+  folder per panel size. Copy the matching one, `update_128x32_sl_v6.1.5.hex` for example, into
+  `pico_update` and switch the machine on. Without panels, take `128x32_sl`. A flashed file is in
+  `pico_update/installed` afterwards; one that failed ends in `.fail` or `.nodetect`.
 - **Without panels,** `Enabled` stays off on the display page `ZeDMD on SPI`. ppuc opens the
   connection for the LEDs itself. The width and height there must be those the firmware is made
   for.

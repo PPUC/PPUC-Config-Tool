@@ -48,8 +48,14 @@ LED-Panels daran und ohne, also auch in einer Maschine, die ihre DMD auf einem M
 
 Was die Maschine dafür braucht:
 
-- **Die normale Firmware** des Display-Prozessors der PPUC/CPU, in einer Version, die diese Strings
-  kennt. Mit einer älteren bleiben sie dunkel, und nichts meldet es.
+- **Die Firmware mit Speaker Lights** auf dem Display-Prozessor der PPUC/CPU, 6.1.5 oder neuer. Ihr
+  Dateiname enthält `_sl`. Mit einer älteren oder einer ohne `_sl` bleiben die Strings dunkel, und
+  nichts meldet es.
+- **Ihr Update unter zedmdos:** Auf der Boot-Partition der Karte liegen die Dateien in
+  `ppucdmd-firmwares`, ein Ordner je Panel-Größe. Kopiere die passende, zum Beispiel
+  `update_128x32_sl_v6.1.5.hex`, nach `pico_update` und schalte die Maschine ein. Ohne Panels nimm
+  `128x32_sl`. Eine geflashte Datei liegt danach in `pico_update/installed`; ging es schief, endet
+  sie auf `.fail` oder `.nodetect`.
 - **Ohne Panels** bleibt `Enabled` auf der Display-Seite `ZeDMD über SPI` aus. ppuc öffnet die Verbindung
   für die LEDs selbst. Breite und Höhe dort müssen die sein, für die die Firmware gemacht ist.
 - **ppuc zeigt die Displays selbst.** Ist ein DMD-Server eingeschaltet, bleiben die Strings dunkel;
