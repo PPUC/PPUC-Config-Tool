@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
 #include "model/Coils.h"
 #include "model/IniTiers.h"
@@ -43,6 +44,7 @@ public:
         checkRunTimeSettings();
         checkMatrices();
         checkLeds();
+        checkCpuLeds();
         checkRules();
         checkSlides();
         checkEffects();
@@ -142,7 +144,8 @@ private:
              {ComponentKind::Switch, ComponentKind::Output, ComponentKind::LedString}) {
             for (const Component* device : active(kind)) {
                 const Component* board = referenced(*device, "board");
-                if (!board || board->kind != ComponentKind::Board) {
+                const bool onCpu = model::isOnCpu(m_game, *device);
+                if (!onCpu && (!board || board->kind != ComponentKind::Board)) {
                     error(*device, "board",
                           message(QT_TRANSLATE_NOOP("ppucconfig::core", "is on no board")));
                     continue;
@@ -163,8 +166,8 @@ private:
                               ? model::DeviceUse::Lamp
                               : model::DeviceUse::Output;
                 }
-                text::Message refusal = model::pinRefusal(model::textField(board->fields, "type"),
-                                                          use, static_cast<int>(*port));
+                text::Message refusal = model::pinRefusal(model::pinTypeName(*board), use,
+                                                          static_cast<int>(*port));
                 if (!refusal.empty()) {
                     error(*device, "port", std::move(refusal));
                 }
@@ -539,6 +542,57 @@ private:
         }
     }
 
+    // The LED strings on the PPUC/CPU: what libppuc refuses there (ValidateCpuLedStripes()), and
+    // strings left there after the master became a USB adapter.
+    void checkCpuLeds()
+    {
+        for (const Component* string : active(ComponentKind::LedString)) {
+            if (!model::isOnCpu(m_game, *string)) {
+                continue;
+            }
+            const model::BusMaster master = model::busMaster(m_game);
+            if (master == model::BusMaster::Usb) {
+                error(*string, "board",
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "is on the PPUC/CPU, but the bus master is a USB-RS485 adapter, which "
+                          "has no LED ports: put it on an I/O board, or change the RS485 bus "
+                          "master on the Wiring page")));
+            } else if (master == model::BusMaster::Unknown) {
+                warning(*string, "board",
+                        message(QT_TRANSLATE_NOOP(
+                            "ppucconfig::core",
+                            "is on the PPUC/CPU, but the machine does not say it has one: set the "
+                            "RS485 bus master on the Wiring page")));
+            }
+            if (model::intField(string->fields, "amount") < 1) {
+                error(*string, "amount",
+                      message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "the number of LEDs is not set")));
+            }
+            const Value* segments = string->fields.find("segments");
+            if (segments && segments->isList() &&
+                segments->items().size() > model::kMaxCpuLedSegments) {
+                error(*string, "segments",
+                      message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                "a string on the PPUC/CPU has at most %1 segments, "
+                                                "this one has %2"),
+                              model::kMaxCpuLedSegments, segments->items().size()));
+            }
+            for (const Component* led : m_game.childrenOf(string->id, ComponentKind::Led)) {
+                if (model::isEnabled(led->fields) &&
+                    model::textField(led->fields, "ledRole") != "segment") {
+                    error(*led, "ledRole",
+                          message(QT_TRANSLATE_NOOP(
+                              "ppucconfig::core",
+                              "the PPUC/CPU only plays effects, no single lamps, flashers or GI: "
+                              "put the LED on an I/O board, or make a segment of one LED with an "
+                              "effect the lamp triggers")));
+                }
+            }
+        }
+    }
+
     // What libppuc refuses in an effect, and segments that do not fit their string.
     void checkEffects()
     {
@@ -602,8 +656,9 @@ private:
                 // setSegment()); 0 without segments is the whole string.
                 const int64_t segment = model::intField(effect->fields, "segment");
                 if ((count > 0 || segment != 0) && !numbers.count(segment)) {
-                    warning(
-                        *effect, "segment",
+                    // libppuc refuses it on the PPUC/CPU; a board ignores the effect.
+                    add(model::isOnCpu(m_game, *string) ? Severity::Error : Severity::Warning,
+                        effect->id, "segment",
                         message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                                   "segment %1 is not a segment of the string %2"),
                                 segment, model::textField(string->fields, "description")));

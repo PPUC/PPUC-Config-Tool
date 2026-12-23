@@ -46,6 +46,10 @@ std::string parentFor(const Game& game, ComponentKind kind, const std::string& t
     const std::optional<ComponentKind> wanted = parentKind(kind);
     const Component* candidate = game.find(targetId);
     for (int depth = 0; wanted && candidate && depth < 3; ++depth) {
+        // A string on the PPUC/CPU chosen: the copy goes there too.
+        if (kind == ComponentKind::LedString && model::isOnCpu(game, *candidate)) {
+            return game.game().id;
+        }
         if (candidate->kind == *wanted) {
             return candidate->id;
         }

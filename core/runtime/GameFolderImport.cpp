@@ -11,6 +11,8 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "io/Zip.h"
+#include "model/BoardHardware.h"
+#include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "vpx/TableImport.h"
 
@@ -42,7 +44,7 @@ std::optional<int64_t> numberOf(const Value& fields, const char* key = "number")
 bool isListKey(const std::string& key)
 {
     static const std::set<std::string> keys = {"boards",  "dipSwitches", "switches", "ledStripes",
-                                               "pwmOutput", "lamps",     "flashers", "gi",
+                                               "cpuLedStripes", "pwmOutput", "lamps",     "flashers", "gi",
                                                "effects", "segments"};
     return keys.count(key) > 0;
 }
@@ -128,7 +130,17 @@ public:
         }
         if (const Value* list = document.find("ledStripes"); list && list->isList()) {
             for (const Value& item : list->items()) {
-                importLedString(item);
+                importLedString(item, "ledStripes");
+            }
+        }
+        if (const Value* list = document.find("cpuLedStripes"); list && list->isList()) {
+            for (const Value& item : list->items()) {
+                importLedString(item, "cpuLedStripes");
+            }
+            // Strings on the PPUC/CPU: it is the bus master, unless the project says otherwise.
+            if (!list->items().empty() &&
+                model::busMaster(m_game) == model::BusMaster::Unknown) {
+                model::setFieldAt(m_game.game().fields, "rs485.master", Value::plain("cpu"));
             }
         }
         if (const Value* list = document.find("pwmOutput"); list && list->isList()) {
@@ -248,16 +260,19 @@ private:
         m_game.add(matrixKind, std::move(fields), id);
     }
 
-    void importLedString(const Value& item)
+    void importLedString(const Value& item, const char* section)
     {
         if (!item.isMap()) {
             m_result.add(
                 text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                                 "%1: an entry that is not a map was left out"),
-                              "ledStripes"));
+                              section));
             return;
         }
         Value fields = withBoard(item);
+        if (std::string(section) == "cpuLedStripes") {
+            fields.set("board", Value::string(m_game.game().id));
+        }
         const std::string id = model::newUuid();
         importChildren(fields, id, "lamps", ComponentKind::Led, "string", "lamp");
         importChildren(fields, id, "flashers", ComponentKind::Led, "string", "flasher");

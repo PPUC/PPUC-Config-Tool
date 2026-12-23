@@ -114,6 +114,8 @@ ist. Er wird aus derselben `io-boards.yaml` gezeichnet wie `wiring.md`.
   jedem Schalter oder jeder Lampe in ihrem Feld.
 - **LED-Strings** zeigen jede Position in der Reihenfolge, in der die Daten laufen, ab der ersten
   LED.
+- **Die PPUC/CPU** hat ein eigenes Blatt, wenn LED-Strings daran hängen: ihre vier LED-Anschlüsse
+  und die Strings ([Effekte](09-effects.md)). `wiring.md` hat dafür am Ende einen Abschnitt.
 
 **Kabelfarben** werden in ihren Farben gezeichnet, die Grundfarbe mit der Kennfarbe als Streifen,
 und über dem Kabel benannt: die Farben, die bei den Geräten eingetragen sind (siehe Kabelfarben

@@ -104,6 +104,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   number, the default, or name) sorts a heading's parts, stable; chosen from the toolbar
   (`m_orderButtons`, icons painted with the arrows), the View menu or a heading's menu. LEDs in
   the tree have round swatches (`ColorEdit::swatch(..., round)`).
+- LED strings on the PPUC/CPU (`cpuLedStripes`): their `board` names the machine itself (its ID),
+  as `rs485.route` names the bus master, so parents, ports, copies and undo work as on a board
+  (`model::isOnCpu()`). `kCpuTypeName` gives its pins (GPIO 21 to 24 as ports 1 to 4), but it is not
+  among `boardTypes()`. The tree's `PPUC/CPU` is a heading that carries the machine's ID. The
+  Virtual Machine does not show these strings: the simulator has only the boards.
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
 - The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform

@@ -2,6 +2,7 @@ add_executable(ppuc_config_tests
     main.cpp
     ArchiveTests.cpp
     BoardHardwareTests.cpp
+    CpuLedTests.cpp
     BusTests.cpp
     ContentImportTests.cpp
     EditTests.cpp

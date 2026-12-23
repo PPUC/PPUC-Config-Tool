@@ -26,6 +26,36 @@ by right-clicking an output or an LED string in the tree; `Summaries -> Output E
 - **Gamma correction**, **Fade rate** (0-7) and **Size** (0-3) refine some patterns; not set,
   the pattern's own.
 
+## LED strings on the PPUC/CPU
+
+The PPUC/CPU has four LED ports of its own, made for speaker lights. They work with LED panels on
+it and without, for a machine that shows its DMD on a monitor.
+
+- **Set the bus master first:** `RS485 bus master` on the machine's `Wiring` page to `PPUC/CPU`.
+  The tree then has `PPUC/CPU` under `Boards`.
+- **Add a string:** right-click `PPUC/CPU`, `Add LED String`. A string of a board can be moved there
+  in its form: `Board` offers the PPUC/CPU, and the port goes along.
+- **Connector:** 1 to 4, one string each.
+- **Number of LEDs:** must be set. A long string needs a power supply of its own, with its ground
+  connected to the PPUC/CPU's.
+- **Segments and effects** as on a board, with up to ten segments. ppuc starts the effects there, by
+  rules or by the same switches and lamps.
+- **No single lamps, flashers or GI:** put those LEDs on an I/O board. For one lamp, make a segment
+  of one LED with a `static` effect the lamp triggers.
+
+What the machine needs:
+
+- **The regular firmware** of the PPUC/CPU's display processor, in a version that knows these
+  strings. An older one leaves them dark, and nothing reports it.
+- **Without panels,** `Enabled` stays off on the display page `ZeDMD on SPI`. ppuc opens the
+  connection for the LEDs itself. The width and height there must be those the firmware is made
+  for.
+- **ppuc shows the displays itself.** With a DMD server switched on, the strings stay dark; ppuc
+  says so when it starts.
+- **A colorization's speaker lights** use the ports the game has no string on.
+
+The virtual machine does not show these strings.
+
 ## The preview
 
 An LED effect's page plays it above its fields, and `Summaries -> LED Effects` plays the

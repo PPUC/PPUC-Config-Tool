@@ -134,6 +134,7 @@ public:
         if (boards.empty()) {
             line("_This game has no I/O boards._");
             line();
+            renderCpu();
             return finish();
         }
         line("| Board | Name | Type | Switches | Outputs | Lamps | LED strings |");
@@ -153,6 +154,7 @@ public:
         for (const Value& board : boards) {
             renderBoard(board);
         }
+        renderCpu();
         return finish();
     }
 
@@ -593,11 +595,31 @@ private:
         line();
     }
 
-    void renderLedString(int64_t board, const Value& string)
+    // The LED strings on the PPUC/CPU, which is the bus master and no I/O board.
+    void renderCpu()
+    {
+        const std::vector<Value>& strings = listOf(m_yaml, "cpuLedStripes");
+        if (strings.empty()) {
+            return;
+        }
+        line("## PPUC/CPU");
+        line();
+        line("The bus master. Its four LED ports play effects only, no single lamps. A long string "
+             "needs a power supply of its own, with its ground connected to the PPUC/CPU's.");
+        line();
+        for (const Value& string : strings) {
+            renderLedString(std::nullopt, string);
+        }
+    }
+
+    // On a board, or without one on the PPUC/CPU.
+    void renderLedString(std::optional<int64_t> board, const Value& string)
     {
         line("### LED string: " + inlineText(text(string, "description")));
         line();
-        line("- Port: " + connectorOf(board, string.find("port")));
+        line("- Port: " + (board ? connectorOf(*board, string.find("port"))
+                                 : model::portLabel(model::kCpuTypeName,
+                                                    static_cast<int>(number(string, "port", -1)))));
         line("- LED type: " + inlineText(text(string, "ledType")));
         line("- LEDs on the string: " + std::to_string(number(string, "amount")));
         line();
@@ -635,7 +657,8 @@ private:
                 const auto segment = segmentOf.find(position);
                 leds.push_back({position, -1,
                                 segment == segmentOf.end()
-                                    ? std::string("not used")
+                                    ? std::string(board || !segmentOf.empty() ? "not used"
+                                                                              : "whole string")
                                     : "segment " + std::to_string(segment->second),
                                 ""});
             }

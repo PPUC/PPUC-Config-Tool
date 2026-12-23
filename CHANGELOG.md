@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- LED strings on the PPUC/CPU: with it as the RS485 bus master, the tree has `PPUC/CPU` under
+  `Boards`, with four LED ports for strings with segments and effects (no single lamps, flashers or
+  GI). They are written to `cpuLedStripes` of `io-boards.yaml` (ppuc d3e22b1), read back by the
+  import, checked as libppuc checks them, and shown in `wiring.md` and the wiring diagram.
 - The Windows package can bring ppuc in `ppuc/` beside the tool (ppuc-pinmame, the bus tool,
   the board simulator), found before anything on the PATH: Run and the virtual machine then work
   without installing ppuc. `PPUC_DIR` for `packaging/package-windows.sh`, `PPUC_RELEASE` in CI

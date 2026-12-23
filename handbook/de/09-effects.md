@@ -28,6 +28,37 @@ listen alle auf.
 - **Gamma-Korrektur**, **Ausblendrate** (0-7) und **Größe** (0-3) verfeinern manche Muster;
   nicht gesetzt, gilt der eigene Wert des Musters.
 
+## LED-Strings an der PPUC/CPU
+
+Die PPUC/CPU hat vier eigene LED-Anschlüsse, gedacht für Speaker Lights. Sie arbeiten mit
+LED-Panels daran und ohne, also auch in einer Maschine, die ihre DMD auf einem Monitor zeigt.
+
+- **Erst den Bus-Master setzen:** `RS485-Bus-Master` auf der Seite `Verkabelung` der Maschine auf
+  `PPUC/CPU`. Dann steht `PPUC/CPU` im Baum unter `Boards`.
+- **Einen String hinzufügen:** Rechtsklick auf `PPUC/CPU`, `LED-String hinzufügen`. Ein String eines
+  Boards lässt sich in seinem Formular dorthin umziehen: `Board` bietet die PPUC/CPU an, und der
+  Anschluss zieht mit um.
+- **Anschluss:** 1 bis 4, je ein String.
+- **Anzahl LEDs:** muss gesetzt sein. Ein langer String braucht ein eigenes Netzteil, dessen Masse
+  mit der PPUC/CPU verbunden ist.
+- **Segmente und Effekte** wie an einem Board, mit bis zu zehn Segmenten. Dort startet ppuc die
+  Effekte, durch Regeln oder dieselben Schalter und Lampen.
+- **Keine einzelnen Lampen, Flasher oder GI:** Setze diese LEDs auf ein I/O-Board. Für eine einzelne
+  Lampe lege ein Segment aus einer LED an, mit einem Effekt `static`, den die Lampe auslöst.
+
+Was die Maschine dafür braucht:
+
+- **Die normale Firmware** des Display-Prozessors der PPUC/CPU, in einer Version, die diese Strings
+  kennt. Mit einer älteren bleiben sie dunkel, und nichts meldet es.
+- **Ohne Panels** bleibt `Enabled` auf der Display-Seite `ZeDMD über SPI` aus. ppuc öffnet die Verbindung
+  für die LEDs selbst. Breite und Höhe dort müssen die sein, für die die Firmware gemacht ist.
+- **ppuc zeigt die Displays selbst.** Ist ein DMD-Server eingeschaltet, bleiben die Strings dunkel;
+  ppuc sagt es beim Start.
+- **Die Speaker Lights einer Kolorierung** nutzen die Anschlüsse, an denen das Spiel keinen String
+  hat.
+
+Die virtuelle Maschine zeigt diese Strings nicht.
+
 ## Die Vorschau
 
 Die Seite eines LED-Effekts spielt ihn über seinen Feldern ab, und `Übersichten -> LED-Effekte`

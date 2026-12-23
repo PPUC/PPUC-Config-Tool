@@ -73,7 +73,13 @@ struct AddressSwitch {
 enum class DeviceUse { Switch, Output, Lamp, LedString };
 
 [[nodiscard]] const std::vector<BoardType>& boardTypes();
+// The PPUC/CPU, the bus master with a Raspberry Pi: no I/O board, so not among boardTypes(), but
+// with four LED ports. Its LED strings are the machine's cpuLedStripes, their port 21 to 24.
+inline constexpr std::string_view kCpuTypeName = "PPUC/CPU";
+// How many segments an LED string on it can have (WS2812FX's MAX_NUM_SEGMENTS).
+inline constexpr std::size_t kMaxCpuLedSegments = 10;
 // The type of the name; IO_16_8_1 for an empty name, as libppuc judges a board without a type.
+// kCpuTypeName gives the PPUC/CPU's ports.
 [[nodiscard]] const BoardType* boardType(std::string_view name);
 // The GPIO of config-tool's pin number on a board type; nothing for a pin the type does not have.
 [[nodiscard]] std::optional<int> gpioOfConnector(std::string_view boardTypeName, int connector);

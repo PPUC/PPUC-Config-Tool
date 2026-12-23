@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "io/Json.h"
+#include "model/Schema.h"
 #include "text/Message.h"
 
 namespace ppucconfig::sim {
@@ -484,6 +485,10 @@ LiveMap::LiveMap(const model::Game& game)
     };
     std::map<std::string, std::pair<int, int>> strings;
     for (const model::Component* string : game.ofKind(ComponentKind::LedString)) {
+        // The simulator has the boards; what the PPUC/CPU's strings show it does not know.
+        if (model::isOnCpu(game, *string)) {
+            continue;
+        }
         strings[string->id]
             = { boardOf(*string), static_cast<int>(model::intField(string->fields, "port", -1)) };
     }

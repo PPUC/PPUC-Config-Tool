@@ -1366,6 +1366,74 @@ void testEffectForm()
         (std::filesystem::temp_directory_path() / "ppuc-config-effect.png").string()));
 }
 
+// LED strings on the PPUC/CPU: a place of its own in the tree where that is the bus master, and
+// the string's form offers it as a board, with its four ports.
+void testCpuLedStrings()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string machine = window.game()->game().id;
+    const auto inTree = [&](const QString& text) -> QTreeWidgetItem* {
+        const auto found = window.tree()->findItems(text, Qt::MatchExactly | Qt::MatchRecursive);
+        return found.isEmpty() ? nullptr : found.front();
+    };
+    // The form's current widget: the one before is hidden and deleted later.
+    const auto current = [&](const char* key) -> QComboBox* {
+        const auto all = window.editor()->findChildren<QComboBox*>(QString::fromLatin1(key));
+        expect(!all.isEmpty(), std::string("the form has a field ") + key);
+        return all.back();
+    };
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    window.selectComponent(string);
+    settle();
+    expect(!inTree(QStringLiteral("PPUC/CPU")) &&
+               current("board")->findText(QStringLiteral("PPUC/CPU")) < 0,
+           "no PPUC/CPU while the machine does not say it has one");
+
+    window.applyEdit(edit::setField(*window.game(), machine, "rs485.master", Value::plain("cpu")));
+    settle();
+    expect(inTree(QStringLiteral("PPUC/CPU")) != nullptr, "among the boards once it is the master");
+    std::string added;
+    window.applyEdit(edit::addComponent(*window.game(), ComponentKind::LedString, machine, &added));
+    settle();
+    window.selectComponent(added);
+    settle();
+    QTreeWidgetItem* item = window.tree()->currentItem();
+    expect(item && item->parent() && item->parent()->text(0) == QStringLiteral("PPUC/CPU") &&
+               item->toolTip(0) == QStringLiteral("Connector 1"),
+           "a string added there is below it, on connector 1");
+    auto* board = current("board");
+    auto* port = current("port");
+    expect(board->currentText() == QStringLiteral("PPUC/CPU") && port->count() == 4 &&
+               port->currentText() == QStringLiteral("1"),
+           "its form shows the PPUC/CPU and the four ports: " + board->currentText().toStdString() +
+               ", " + std::to_string(port->count()) + ", " + port->currentText().toStdString());
+    window.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-cpu-leds.png").string()));
+
+    // The minimal game's own string moved there in the form: the port goes with it.
+    window.selectComponent(string);
+    settle();
+    board = current("board");
+    board->setCurrentIndex(board->findText(QStringLiteral("PPUC/CPU")));
+    settle();
+    expect(model::isOnCpu(*window.game(), *window.game()->find(string)) &&
+               model::intField(window.game()->find(string)->fields, "port") == 22,
+           "moved onto the PPUC/CPU, on the next port");
+    window.undo();
+    settle();
+    expect(model::intField(window.game()->find(string)->fields, "port") == 29,
+           "one undo takes both back");
+
+    // The master changed to an adapter: the string stays in sight.
+    window.applyEdit(edit::setField(*window.game(), machine, "rs485.master", Value::plain("usb")));
+    settle();
+    expect(inTree(QStringLiteral("PPUC/CPU")) && !inTree(QStringLiteral("Not placed")),
+           "with a USB adapter its string is still under the PPUC/CPU, to be moved");
+}
+
 // The boards under the playfield, seen from below, and the RS485 bus: where a board is built in,
 // its place on the bus, the jumpers to set (model/BoardHardware.h).
 void testPlayfieldBoards()
@@ -6236,6 +6304,7 @@ int main(int argc, char** argv)
     testEffectForm();
     testPlayfield();
     testPlayfieldBoards();
+    testCpuLedStrings();
     testHandbook();
     testOldFeatures();
     testWizard();

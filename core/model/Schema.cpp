@@ -497,7 +497,8 @@ int64_t nextNumber(const Game& game, ComponentKind kind, int64_t first)
 const Component* boardOf(const Game& game, const std::string& parentId)
 {
     const Component* parent = game.find(parentId);
-    if (parent && parent->kind == K::Board) {
+    // The machine stands for the PPUC/CPU, which has LED ports only (freePort()).
+    if (parent && (parent->kind == K::Board || parent->kind == K::Game)) {
         return parent;
     }
     const Value* board = parent ? parent->fields.find("board") : nullptr;
@@ -512,8 +513,8 @@ std::optional<int64_t> freePort(const Game& game, const std::string& boardId, De
         return std::nullopt;
     }
     // A new coil goes on an output connector first: an IO_16_8_1's inputs drive low power only.
-    std::vector<int> candidates = usablePins(textField(board->fields, "type"), use);
-    if (const BoardType* type = boardType(textField(board->fields, "type"));
+    std::vector<int> candidates = usablePins(pinTypeName(*board), use);
+    if (const BoardType* type = boardType(pinTypeName(*board));
         type && use == DeviceUse::Output) {
         std::stable_partition(candidates.begin(), candidates.end(), [&](int gpio) {
             return std::any_of(type->pins.begin(), type->pins.end(), [&](const BoardPin& pin) {
@@ -746,6 +747,16 @@ void setFieldAt(Value& fields, std::string_view path, std::optional<Value> value
         current = next;
         path = path.substr(dot + 1);
     }
+}
+
+bool isOnCpu(const Game& game, const Component& device)
+{
+    return device.kind == K::LedString && textField(device.fields, "board") == game.game().id;
+}
+
+std::string pinTypeName(const Component& board)
+{
+    return board.kind == K::Game ? std::string(kCpuTypeName) : textField(board.fields, "type");
 }
 
 Value newFields(const Game& game, ComponentKind kind, const std::string& parentId)

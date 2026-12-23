@@ -15,6 +15,7 @@
 
 #include "ColorEdit.h"
 #include "ComponentEditor.h"
+#include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
 
 namespace ppucconfig::app {
@@ -158,6 +159,9 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     switch (spec.type) {
     case FieldType::Reference: {
         const Component* target = value->isString() ? game.find(value->text()) : nullptr;
+        if (model::isOnCpu(game, component) && target == &game.game()) {
+            return fromView(model::kCpuTypeName);
+        }
         if (target) {
             return ComponentEditor::componentLabel(*target);
         }
@@ -220,7 +224,7 @@ QString fieldText(const model::Game& game, const FieldSpec& spec, const Componen
     }
     case FieldType::Port: {
         const Component* board = boardOf(game, component);
-        return fromUtf8(model::portLabel(board ? model::textField(board->fields, "type") : std::string(),
+        return fromUtf8(model::portLabel(board ? model::pinTypeName(*board) : std::string(),
                                          static_cast<int>(value->toInteger().value_or(-1))));
     }
     default:
@@ -501,6 +505,11 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         for (const Component* target : targets) {
             box->addItem(ComponentEditor::componentLabel(*target), fromUtf8(target->id));
         }
+        // An LED string may hang on the PPUC/CPU too, where that is the bus master.
+        if (component.kind == ComponentKind::LedString && key == "board" &&
+            (model::busMaster(game) == model::BusMaster::Cpu || model::isOnCpu(game, component))) {
+            box->addItem(fromView(model::kCpuTypeName), fromUtf8(game.game().id));
+        }
         QString current;
         if (value && value->isString()) {
             current = fromUtf8(value->text());
@@ -587,7 +596,7 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
     case FieldType::Port: {
         auto* box = new QComboBox(parent);
         const Component* board = boardOf(game, component);
-        const std::string type = board ? model::textField(board->fields, "type") : std::string();
+        const std::string type = board ? model::pinTypeName(*board) : std::string();
         const model::DeviceUse use = useOf(spec, component);
         for (const int gpio : model::usablePins(type, use)) {
             box->addItem(fromUtf8(model::portLabel(type, gpio)), gpio);

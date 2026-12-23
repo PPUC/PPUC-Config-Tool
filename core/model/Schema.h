@@ -144,6 +144,13 @@ void setFieldAt(value::Value& fields, std::string_view path, std::optional<value
 
 // The fields a new component of the kind starts with: what config-tool's forms and the wizard's
 // defaults give a new device, a number one past the highest of its kind, and its parent.
+// What `board` of a device names: a board, or for an LED string on the PPUC/CPU the machine itself,
+// as the bus cable names its master (rs485.route).
+[[nodiscard]] bool isOnCpu(const Game& game, const Component& device);
+// The type of what a device is on, for the pins (BoardTypes.h): the board's type, or
+// kCpuTypeName for the machine.
+[[nodiscard]] std::string pinTypeName(const Component& board);
+
 [[nodiscard]] value::Value newFields(const Game& game, ComponentKind kind,
                                      const std::string& parentId);
 

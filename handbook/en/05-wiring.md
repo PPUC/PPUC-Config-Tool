@@ -104,6 +104,8 @@ same `io-boards.yaml` as `wiring.md`.
 - **Matrices** show their column and row lines on the connectors, and a grid with each switch or
   lamp in its cell.
 - **LED strings** show every position in the order the data runs, from the first LED on.
+- **The PPUC/CPU** has a sheet of its own when LED strings hang on it: its four LED ports and the
+  strings ([Effects](09-effects.md)). `wiring.md` has a section for them at its end.
 
 **Wire colors** are drawn in their colors, base color with the tracer as a stripe, and named
 above the wire: the colors entered on the devices (see Cable colors above). A wire without a color

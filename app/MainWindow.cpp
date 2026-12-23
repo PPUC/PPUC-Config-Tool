@@ -80,6 +80,7 @@
 #include "io/TarGz.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
+#include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
 #include "model/IniPages.h"
 #include "model/Schema.h"
@@ -172,6 +173,15 @@ std::vector<ComponentKind> childKinds(ComponentKind kind)
     default:
         return {};
     }
+}
+
+// What can be added under this component: an LED string on the PPUC/CPU has effects only.
+std::vector<ComponentKind> childKinds(const model::Game& game, const Component& component)
+{
+    if (model::isOnCpu(game, component)) {
+        return {ComponentKind::LedEffect};
+    }
+    return childKinds(component.kind);
 }
 
 // Keys whose change moves a component in the tree or changes what the form offers.
@@ -1482,7 +1492,7 @@ void MainWindow::showTreeMenu(const QPoint& position)
         kinds = {ComponentKind::Board, ComponentKind::Slide};
         component = nullptr;
     } else if (component) {
-        kinds = childKinds(component->kind);
+        kinds = childKinds(*m_game, *component);
     } else if (item->data(0, kHeadingRole).isValid()) {
         // A heading ("Rules") adds what it lists, to the game; a string's "Effects" to the string.
         kinds = {static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt())};
@@ -1511,7 +1521,9 @@ void MainWindow::showTreeMenu(const QPoint& position)
     const bool ledHeading =
         item->data(0, kHeadingRole).isValid() && !id.empty() &&
         static_cast<ComponentKind>(item->data(0, kHeadingRole).toInt()) == ComponentKind::Led;
-    if ((component && component->kind == ComponentKind::LedString) || ledHeading) {
+    const Component* string = m_game->find(id);
+    const bool singleLeds = !string || !model::isOnCpu(*m_game, *string);
+    if (((component && component->kind == ComponentKind::LedString) || ledHeading) && singleLeds) {
         menu.addAction(tr("Add GI Run..."), this, [this, id] { showLedRunDialog(id); });
     }
     if (item->data(0, kHeadingRole).isValid()) {
@@ -3409,6 +3421,17 @@ void MainWindow::rebuildTree()
     // The boards first, under a heading of their own: the machine's pages below them. The
     // heading shows the boards as a table.
     heading(ComponentKind::Board, tr("Boards"), machine);
+    // The bus master among them, where it is a PPUC/CPU or still has LED strings: a heading for
+    // those, since it is no board. It carries the machine's ID, which its strings name.
+    QTreeWidgetItem* cpu = nullptr;
+    if (model::busMaster(*m_game) == model::BusMaster::Cpu ||
+        !m_game->childrenOf(m_game->game().id, ComponentKind::LedString).empty()) {
+        cpu = new QTreeWidgetItem(headings[ComponentKind::Board],
+                                  {QString::fromLatin1("PPUC/CPU")});
+        cpu->setData(0, kHeadingRole, static_cast<int>(ComponentKind::LedString));
+        cpu->setData(0, kIdRole, fromUtf8(m_game->game().id));
+        cpu->setToolTip(0, tr("The bus master, with four LED ports: LED strings that play effects"));
+    }
     // A variant's expert pages with Show all settings.
     const bool allSettings = ComponentEditor::showAllSettings();
     for (const std::string_view page : model::gamePages()) {
@@ -3505,6 +3528,8 @@ void MainWindow::rebuildTree()
                         }
                         parent = group;
                     }
+                } else if (cpu && model::isOnCpu(*m_game, *component)) {
+                    parent = cpu;
                 } else if (reference && reference->isString() &&
                            m_game->find(reference->text()) && pass < 3) {
                     later.push_back(component);
@@ -3519,6 +3544,9 @@ void MainWindow::rebuildTree()
             QTreeWidgetItem* item = addItem(parent, *component);
             if (component->kind == ComponentKind::LedEffect && parent != orphans) {
                 dropKind(item, ComponentKind::LedEffect);
+            }
+            if (cpu && parent == cpu) {
+                dropKind(item, ComponentKind::LedString);
             }
             items[component->id] = item;
             // A variant's settings, a page each, before its DIP switches: those of its engine.
@@ -3541,7 +3569,7 @@ void MainWindow::rebuildTree()
                 item->setToolTip(
                     0, tr("Connector %1")
                            .arg(fromUtf8(model::portLabel(
-                               model::textField(boardComponent->fields, "type"),
+                               model::pinTypeName(*boardComponent),
                                static_cast<int>(model::intField(component->fields, "port"))))));
             }
         }

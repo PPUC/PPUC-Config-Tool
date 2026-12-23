@@ -733,7 +733,13 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "the GI string's (GI), as the manual gives it. Above 100: a lamp of your own.")},
         {"ledString.port",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The board's LED connector the string is wired to.")},
+                           "The board's LED connector the string is wired to. The PPUC/CPU has four, "
+                           "1 to 4.")},
+        {"ledString.board",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "The I/O board the string is wired to, or the PPUC/CPU, where that is the "
+                           "RS485 bus master (Wiring page). On the PPUC/CPU it plays effects, but no "
+                           "single lamps, flashers or GI.")},
         {"board.number",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The board's address, 0 to 15, as set on the board.")},
@@ -1398,8 +1404,11 @@ void ComponentEditor::rebuild()
         if (paged && spec.page != fieldPage) {
             continue;
         }
-        // A field that does not apply for another's value (FieldSpec::shownWhen).
-        if (!model::fieldShown(spec, component->fields)) {
+        // A field that does not apply for another's value (FieldSpec::shownWhen), or is about the
+        // lamps of a string on the PPUC/CPU, which has none.
+        const bool lampsOnly = spec.key == "lightUp" || spec.key == "afterGlow";
+        if (!model::fieldShown(spec, component->fields) ||
+            (lampsOnly && model::isOnCpu(*m_game, *component))) {
             continue;
         }
         const Value* value = model::fieldAt(component->fields, spec.key);

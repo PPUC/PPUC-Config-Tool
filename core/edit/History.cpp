@@ -226,6 +226,19 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                 component.fields.set("coolDownTime",
                                      Value::integer(model::kProposedKickCoolDownMs));
             }
+            // Onto the PPUC/CPU or off it: the port of the one is never one of the other.
+            if (key == "board" && component.kind == ComponentKind::LedString) {
+                const Component* before = game.find(id);
+                const std::string target = model::textField(component.fields, "board");
+                if (before && model::isOnCpu(game, *before) != (target == game.game().id)) {
+                    const Value fresh = model::newFields(game, ComponentKind::LedString, target);
+                    if (const Value* port = fresh.find("port")) {
+                        component.fields.set("port", *port);
+                    } else {
+                        component.fields.remove("port");
+                    }
+                }
+            }
         });
 }
 

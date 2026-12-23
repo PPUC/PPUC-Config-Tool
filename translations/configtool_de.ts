@@ -2362,7 +2362,7 @@
     </message>
     <message>
         <source>The board&apos;s LED connector the string is wired to.</source>
-        <translation>Der LED-Anschluss des Boards, an dem der String angeschlossen ist.</translation>
+        <translation type="vanished">Der LED-Anschluss des Boards, an dem der String angeschlossen ist.</translation>
     </message>
     <message>
         <source>The board&apos;s address, 0 to 15, as set on the board.</source>
@@ -2565,6 +2565,14 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf e
     <message>
         <source>IO_16_8_1: how many microseconds into a column&apos;s strobe the rows are read, at most three quarters of it. Empty: 100. Longer when the rows need longer to settle.</source>
         <translation>IO_16_8_1: wie viele Mikrosekunden nach Beginn des Strobes einer Spalte die Zeilen gelesen werden, höchstens drei Viertel davon. Leer: 100. Länger, wenn die Zeilen länger zum Einschwingen brauchen.</translation>
+    </message>
+    <message>
+        <source>The board&apos;s LED connector the string is wired to. The PPUC/CPU has four, 1 to 4.</source>
+        <translation>Der LED-Anschluss des Boards, an dem der String hängt. Die PPUC/CPU hat vier, 1 bis 4.</translation>
+    </message>
+    <message>
+        <source>The I/O board the string is wired to, or the PPUC/CPU, where that is the RS485 bus master (Wiring page). On the PPUC/CPU it plays effects, but no single lamps, flashers or GI.</source>
+        <translation>Das I/O-Board, an dem der String hängt, oder die PPUC/CPU, wenn sie der RS485-Bus-Master ist (Seite Verkabelung). An der PPUC/CPU spielt er Effekte, aber keine einzelnen Lampen, Flasher oder GI.</translation>
     </message>
     <message>
         <source>The wire from the switch to the board&apos;s input. Write it as the manual does, base color first: Gry-Yel is a gray wire with a yellow stripe.</source>
@@ -4545,6 +4553,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Boards</source>
         <translation>Boards</translation>
+    </message>
+    <message>
+        <source>The bus master, with four LED ports: LED strings that play effects</source>
+        <translation>Der Bus-Master mit vier LED-Anschlüssen: LED-Strings, die Effekte spielen</translation>
     </message>
     <message>
         <source>Not active</source>
@@ -8693,6 +8705,26 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>position %1 of the string is taken by %2</source>
         <translation>Position %1 des Strings ist von %2 belegt</translation>
+    </message>
+    <message>
+        <source>is on the PPUC/CPU, but the bus master is a USB-RS485 adapter, which has no LED ports: put it on an I/O board, or change the RS485 bus master on the Wiring page</source>
+        <translation>hängt an der PPUC/CPU, aber der Bus-Master ist ein USB-RS485-Adapter, der keine LED-Anschlüsse hat: Setze ihn auf ein I/O-Board oder ändere den RS485-Bus-Master auf der Seite Verkabelung</translation>
+    </message>
+    <message>
+        <source>is on the PPUC/CPU, but the machine does not say it has one: set the RS485 bus master on the Wiring page</source>
+        <translation>hängt an der PPUC/CPU, aber laut Projekt hat die Maschine keine: Setze den RS485-Bus-Master auf der Seite Verkabelung</translation>
+    </message>
+    <message>
+        <source>the number of LEDs is not set</source>
+        <translation>die Anzahl der LEDs ist nicht gesetzt</translation>
+    </message>
+    <message>
+        <source>a string on the PPUC/CPU has at most %1 segments, this one has %2</source>
+        <translation>ein String an der PPUC/CPU hat höchstens %1 Segmente, dieser hat %2</translation>
+    </message>
+    <message>
+        <source>the PPUC/CPU only plays effects, no single lamps, flashers or GI: put the LED on an I/O board, or make a segment of one LED with an effect the lamp triggers</source>
+        <translation>die PPUC/CPU spielt nur Effekte, keine einzelnen Lampen, Flasher oder GI: Setze die LED auf ein I/O-Board oder lege ein Segment aus einer LED mit einem Effekt an, den die Lampe auslöst</translation>
     </message>
     <message>
         <source>the trigger needs what triggers it, its number and its value; clear all three for an effect only rules start</source>

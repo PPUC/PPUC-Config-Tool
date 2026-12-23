@@ -11,6 +11,7 @@
 #include "io/Ini.h"
 #include "io/Yaml.h"
 #include "model/IniPages.h"
+#include "model/Schema.h"
 #include "vpx/TableImport.h"
 
 namespace ppucconfig::runtime {
@@ -259,6 +260,10 @@ private:
                 (key == info.parentKey && key != "board")) {
                 return;
             }
+            // The PPUC/CPU has no board number: its strings have a list of their own.
+            if (key == "board" && model::isOnCpu(m_game, component)) {
+                return;
+            }
             if (field.isNull()) {
                 if (std::optional<Value> generated = fill(key)) {
                     result.set(key, std::move(*generated));
@@ -331,6 +336,12 @@ private:
             break;
         case ComponentKind::LedString:
             for (const LedList& list : kLedLists) {
+                if (model::isOnCpu(m_game, component)) {
+                    // It plays effects only; libppuc refuses LEDs of a lamp, a flasher or GI,
+                    // and the check names each one.
+                    children[list.key] = Value::list();
+                    continue;
+                }
                 children[list.key] = childList(component, ComponentKind::Led, list.role);
             }
             children["effects"] = childList(component, ComponentKind::LedEffect);
@@ -403,10 +414,11 @@ private:
     // place (`placed`) or when it has entries; a matrix only when there is one.
     std::optional<Value> componentSection(const std::string& key, bool placed)
     {
-        auto listOf = [&](ComponentKind kind) -> std::optional<Value> {
+        auto listOf = [&](ComponentKind kind, bool onCpu = false) -> std::optional<Value> {
             Value list = Value::list();
             for (const Component* component : m_game.ofKind(kind)) {
-                if (!m_game.isActive(*component)) {
+                if (!m_game.isActive(*component) ||
+                    model::isOnCpu(m_game, *component) != onCpu) {
                     continue;
                 }
                 list.push(kind == ComponentKind::Board ? boardEntry(*component)
@@ -451,6 +463,9 @@ private:
         }
         if (key == "ledStripes") {
             return listOf(ComponentKind::LedString);
+        }
+        if (key == "cpuLedStripes") {
+            return listOf(ComponentKind::LedString, true);
         }
         if (key == "dipSwitches") {
             return listOf(ComponentKind::DipSwitch);
@@ -499,7 +514,7 @@ const std::vector<std::string>& componentSections()
 {
     static const std::vector<std::string> sections = {
         "boards", "dipSwitches", "switches", "ledStripes", "pwmOutput", "switchMatrix",
-        "lampMatrix"};
+        "lampMatrix", "cpuLedStripes"};
     return sections;
 }
 

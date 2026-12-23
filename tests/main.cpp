@@ -19,6 +19,7 @@ void runVariantTests();
 void runTableFolderTests();
 void runTableImportTests();
 void runBoardHardwareTests();
+void runCpuLedTests();
 void runLspTests();
 void runKitAddonsTests();
 void runVpxPluginTests();
@@ -110,6 +111,7 @@ int main()
     runTableFolderTests();
     runTableImportTests();
     runBoardHardwareTests();
+    runCpuLedTests();
     runLspTests();
     runKitAddonsTests();
     runVpxPluginTests();

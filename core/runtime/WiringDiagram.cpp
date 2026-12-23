@@ -204,6 +204,9 @@ public:
                 sheets.push_back(boardSheet(board, subtitle));
             }
         }
+        if (!listOf(m_yaml, "cpuLedStripes").empty()) {
+            sheets.push_back(cpuSheet(subtitle));
+        }
         return sheets;
     }
 
@@ -951,6 +954,74 @@ private:
         return y + rows * cellH + 8;
     }
 
+    // The PPUC/CPU's LED ports with the strings on them.
+    DiagramSheet cpuSheet(const std::string& subtitle)
+    {
+        DiagramSheet sheet;
+        sheet.title = std::string(model::kCpuTypeName);
+        sheet.width = kSheetWidth;
+        auto& items = sheet.items;
+        items.push_back(label(kMargin, 14, "PPUC/CPU: LED ports", 6, Item::Anchor::Start, true));
+        items.push_back(label(kMargin, 20, "the RS485 bus master, no ADDRESS", 3.2));
+        items.push_back(label(kMargin, 25, subtitle, 2.8, Item::Anchor::Start, false, kGrey));
+        const model::BoardType* type = model::boardType(model::kCpuTypeName);
+        const double top = 36;
+        const double boardLeft = kMargin + 4;
+        const double boardRight = 62;
+        const double deviceLeft = 135;
+        const double deviceRight = 225;
+        double y = top;
+        items.push_back(rect(boardLeft, top - 4, boardRight,
+                             top + static_cast<double>(type->pins.size() - 1) * kRow + 4, "#e8f1e4",
+                             kInk, 0.5));
+        items.push_back(label((boardLeft + boardRight) / 2, top - 6, type->name, 3,
+                              Item::Anchor::Middle, true));
+        items.push_back(label(deviceLeft, top - 6, "Wired to it", 3, Item::Anchor::Start, true));
+        for (const model::BoardPin& pin : type->pins) {
+            const Value* string = nullptr;
+            for (const Value& candidate : listOf(m_yaml, "cpuLedStripes")) {
+                if (number(candidate, "port", -1) == pin.gpio) {
+                    string = &candidate;
+                    break;
+                }
+            }
+            items.push_back(label(boardRight - 6, y + 1, std::to_string(pin.connector), 2.8,
+                                  Item::Anchor::End, string != nullptr));
+            items.push_back(label(boardLeft + 2, y + 1, "LED", 2.2, Item::Anchor::Start, false, kGrey));
+            items.push_back(circle(boardRight - 2.5, y, 1, string ? kInk : "#ffffff"));
+            if (string) {
+                const auto found = m_ledStrings.find(text(*string, "description"));
+                const std::string id = found == m_ledStrings.end() ? std::string() : found->second;
+                wire(sheet, boardRight - 1.5, deviceLeft, y, {});
+                Item box = rect(deviceLeft, y - 2.8, deviceRight, y + 2.8);
+                box.componentId = id;
+                items.push_back(box);
+                Item what = label(deviceLeft + 1.5, y + 1,
+                                  "LED string  " + shortText(text(*string, "description"), 24) + "  (" +
+                                      std::to_string(number(*string, "amount")) + " × " +
+                                      text(*string, "ledType") + ")",
+                                  2.7);
+                what.componentId = id;
+                items.push_back(what);
+            } else {
+                items.push_back(label(boardRight + 4, y + 1, "free", 2.4, Item::Anchor::Start, false,
+                                      kGrey));
+            }
+            y += kRow;
+        }
+        y += 5;
+        items.push_back(label(kMargin, y,
+                              "Plays effects only, no single lamps. A long string needs a power supply of "
+                              "its own, with its ground connected to the PPUC/CPU's.",
+                              2.8, Item::Anchor::Start, true));
+        y += 8;
+        for (const Value& string : listOf(m_yaml, "cpuLedStripes")) {
+            y = ledChain(sheet, string, y);
+        }
+        sheet.height = y + 6;
+        return sheet;
+    }
+
     // An LED string in the order it is wired: data in at the first LED, on to the last.
     double ledChain(DiagramSheet& sheet, const Value& string, double y)
     {
@@ -968,6 +1039,20 @@ private:
                 entry += (entry.empty() ? "" : " / ") + std::to_string(number(led, "number")) + " " +
                          text(led, "description");
                 (void)role;
+            }
+        }
+        // On the PPUC/CPU a place has no LED of its own: the segment it is in, or the whole string.
+        if (!string.find("board")) {
+            const std::vector<Value>& segments = listOf(string, "segments");
+            for (int64_t position = 0; segments.empty() && position < number(string, "amount"); ++position) {
+                leds[position] = "whole string";
+            }
+            for (const Value& segment : segments) {
+                const int64_t last = std::min(number(segment, "to"), number(string, "amount") - 1);
+                for (int64_t position = std::max<int64_t>(number(segment, "from"), 0); position <= last;
+                     ++position) {
+                    leds.emplace(position, "segment " + std::to_string(number(segment, "number")));
+                }
             }
         }
         const int64_t amount = std::max<int64_t>(number(string, "amount"), 0);

@@ -60,6 +60,12 @@ const BoardType* boardType(std::string_view name)
     if (name.empty()) {
         name = "IO_16_8_1";
     }
+    if (name == kCpuTypeName) {
+        static const BoardType cpu = {std::string(kCpuTypeName),
+                                      numbered(1, {21, 22, 23, 24}, PinRole::Led), std::nullopt,
+                                      std::nullopt, false};
+        return &cpu;
+    }
     for (const BoardType& type : boardTypes()) {
         if (type.name == name) {
             return &type;
