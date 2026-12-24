@@ -64,6 +64,7 @@
 #include "model/IniKeys.h"
 #include "model/IniPages.h"
 #include "model/IniTiers.h"
+#include "model/Platforms.h"
 #include "model/Schema.h"
 #include "model/Sources.h"
 #include "project/AssetFields.h"
@@ -444,11 +445,11 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "numbering of switches, coils and lamps.")},
         {"ioBoards.coinDoorClosedSwitch",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The switch that tells the coin door is closed (WPC: 22); 0: none.")},
+                           "The switch that tells the coin door is closed; 0: none.")},
         {"ioBoards.gameOnSolenoid",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The solenoid the ROM turns on while a game runs (WPC: 31, System 3-11 and Data "
-                           "East: 23); the boards fire coils only while it is on.")},
+                           "The solenoid PinMAME turns on while a game runs; the boards fire coils only "
+                           "while it is on. Choosing the platform sets it.")},
         {"ioBoards.serialPort",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The serial port of the RS485 adapter; ppuc-pinmame --serial overrides it for one run.")},
@@ -686,10 +687,10 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
     static const std::map<std::string, const char*> byKind = {
         {"switch.number",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The switch's number in the machine's switch matrix, as the manual gives it: "
-                           "column x 10 + row. WPC Fliptronic flipper buttons are 112 to 118, their "
-                           "end-of-stroke switches 111 to 117. Above 200: a switch of your own the ROM "
-                           "never sees.")},
+                           "The switch's number as PinMAME and the VPX scripts have it. Negative "
+                           "numbers are cabinet switches beside the matrix (a SAM's -3 to 0); the game "
+                           "folder, the rules and the logs have them as 240 (0), 241 (-1) to 255 (-15). "
+                           "200 to 239: switches of your own the ROM never sees.")},
         {"switch.port",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The board's connector the switch is wired to.")},
@@ -705,8 +706,8 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "the flipper and start buttons.")},
         {"matrixSwitch.number",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The switch's number in the machine's switch matrix, as the manual gives it: "
-                           "column x 10 + row. Above 200: a switch of your own the ROM never sees.")},
+                           "The switch's number as PinMAME and the VPX scripts have it. 200 to 239: "
+                           "switches of your own the ROM never sees.")},
         {"matrixSwitch.port",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The position in the matrix, from 0: column x rows + row.")},
@@ -781,6 +782,53 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
     }
     const auto it = help.find(key);
     return it == help.end() ? QString() : ComponentEditor::tr(it->second);
+}
+
+// What the machine's platform fixes about the field, below its help.
+QString platformHelp(const model::Game& game, ComponentKind kind, const std::string& key)
+{
+    const Value* name = model::fieldAt(game.game().fields, "ioBoards.platform");
+    const model::Platform* platform =
+        model::platformOf(name && name->isScalar() ? name->text() : std::string());
+    if (!platform) {
+        return {};
+    }
+    const QString machines = fromView(platform->machines);
+    if (key == "ioBoards.gameOnSolenoid") {
+        QStringList solenoids;
+        for (const int number : platform->gameOnSolenoids) {
+            solenoids << QString::number(number);
+        }
+        return ComponentEditor::tr("%1: %2").arg(machines, solenoids.join(QStringLiteral(", ")));
+    }
+    if (key == "ioBoards.coinDoorClosedSwitch") {
+        return platform->coinDoorClosedSwitch != 0
+                   ? ComponentEditor::tr("%1: %2").arg(machines).arg(platform->coinDoorClosedSwitch)
+                   : ComponentEditor::tr("%1: the ROM reads none. A door switch wired to a board "
+                                         "gets a number of your own, 200 to 239.")
+                         .arg(machines);
+    }
+    if (key != "number" ||
+        (kind != ComponentKind::Switch && kind != ComponentKind::MatrixSwitch)) {
+        return {};
+    }
+    QStringList lines;
+    lines << ComponentEditor::tr("%1, switch matrix: %2").arg(machines, fromView(platform->matrixRule));
+    QStringList cabinet;
+    for (const model::CabinetSwitch& known : platform->cabinet) {
+        cabinet << QStringLiteral("%1 %2").arg(known.number).arg(fromView(known.name));
+    }
+    lines << ComponentEditor::tr("Cabinet: %1").arg(cabinet.join(QStringLiteral(", ")));
+    if (!platform->flipperButtons.empty()) {
+        QStringList buttons;
+        for (const int number : platform->flipperButtons) {
+            buttons << QString::number(number);
+        }
+        lines << ComponentEditor::tr("Flipper buttons, lower right, lower left, upper right, upper "
+                                     "left: %1")
+                     .arg(buttons.join(QStringLiteral(", ")));
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 } // namespace
@@ -1515,7 +1563,9 @@ void ComponentEditor::addField(const FieldContext& context)
     const std::string key(spec.key);
     const std::string id = component.id;
     // A field others depend on builds the form again, with them shown or not.
-    const bool showsOthers = model::showsOtherFields(component.kind, key);
+    // The platform sets others (model::followPlatform()).
+    const bool showsOthers = model::showsOtherFields(component.kind, key) ||
+                             key == "ioBoards.platform";
     auto set = [this, id, key, showsOthers](std::optional<Value> newValue) {
         emitEdit(edit::setField(*m_game, id, key, std::move(newValue)));
         if (showsOthers) {
@@ -1535,7 +1585,10 @@ void ComponentEditor::addField(const FieldContext& context)
 
     widget->setObjectName(fromUtf8(key));
     widget->setProperty("fieldKey", fromUtf8(key));
-    const QString help = fieldHelp(component.kind, key);
+    QString help = fieldHelp(component.kind, key);
+    if (const QString numbers = platformHelp(*m_game, component.kind, key); !numbers.isEmpty()) {
+        help += QStringLiteral("\n\n") + numbers;
+    }
     widget->setProperty("fieldHelp", help);
     widget->setToolTip(help);
     // The label shows it too: that is where the mouse goes to read what a field is.

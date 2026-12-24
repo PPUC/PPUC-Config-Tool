@@ -17,6 +17,7 @@
 #include "ComponentEditor.h"
 #include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
+#include "model/Platforms.h"
 
 namespace ppucconfig::app {
 
@@ -139,8 +140,10 @@ Value referenceOf(const model::Game& game, int64_t number, ComponentKind target)
         candidates.insert(candidates.end(), matrix.begin(), matrix.end());
     }
     const Component* found = nullptr;
+    const int64_t wanted =
+        target == ComponentKind::Switch ? model::busSwitchNumber(number) : number;
     for (const Component* candidate : candidates) {
-        if (model::intField(candidate->fields, "number", -1) == number) {
+        if (model::runtimeNumber(*candidate) == wanted) {
             if (found) {
                 return Value::integer(number);
             }

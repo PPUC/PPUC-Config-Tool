@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "model/BoardTypes.h"
+#include "model/Platforms.h"
 #include "runtime/RuntimePart.h"
 
 namespace ppucconfig::runtime {
@@ -61,6 +62,15 @@ std::string inlineText(const std::string& text)
 int64_t number(const Value& device, const char* key, int64_t fallback = 0)
 {
     return model::intField(device, key, fallback);
+}
+
+// A switch's number, with the one PinMAME and the VPX scripts know it by where that is below 1.
+std::string switchNumber(int64_t number)
+{
+    const int64_t pinmame = 240 - number;
+    return pinmame <= 0 && pinmame >= model::kLowestSwitchNumber
+               ? std::to_string(pinmame) + " (" + std::to_string(number) + ")"
+               : std::to_string(number);
 }
 
 std::string text(const Value& device, const char* key)
@@ -281,23 +291,23 @@ private:
         return devices;
     }
 
-    std::string switchReference(int64_t switchNumber) const
+    std::string switchReference(int64_t wanted) const
     {
         for (const Value& device : listOf(m_yaml, "switches")) {
-            if (number(device, "number") == switchNumber) {
-                return std::to_string(switchNumber) + " (" + trim(text(device, "description")) +
+            if (number(device, "number") == wanted) {
+                return switchNumber(wanted) + " (" + trim(text(device, "description")) +
                        ", board " + std::to_string(number(device, "board")) + ")";
             }
         }
         if (const Value* matrix = m_yaml.find("switchMatrix"); matrix && matrix->isMap()) {
             for (const Value& device : listOf(*matrix, "switches")) {
-                if (number(device, "number") == switchNumber) {
-                    return std::to_string(switchNumber) + " (" + trim(text(device, "description")) +
+                if (number(device, "number") == wanted) {
+                    return switchNumber(wanted) + " (" + trim(text(device, "description")) +
                            ", matrix)";
                 }
             }
         }
-        return std::to_string(switchNumber);
+        return switchNumber(wanted);
     }
 
     // A Markdown table, with the wire columns only when a row has a color.
@@ -392,7 +402,7 @@ private:
             std::vector<Wires> wires;
             for (const Value& device : inConnectorOrder(n, switches)) {
                 rows.push_back({connectorOf(n, device.find("port")),
-                                std::to_string(number(device, "number")),
+                                switchNumber(number(device, "number")),
                                 cell(text(device, "description")),
                                 flag(device, "button") ? "cabinet button" : ""});
                 wires.push_back(portWires(n, device));
@@ -547,7 +557,7 @@ private:
         std::vector<Wires> wires;
         for (const Value& device : listOf(*matrix, "switches")) {
             const int64_t position = number(device, "port");
-            table.push_back({std::to_string(number(device, "number")),
+            table.push_back({switchNumber(number(device, "number")),
                              cell(text(device, "description")),
                              matrixLine(geometry ? geometry->columns : std::vector<std::string>(),
                                         position / rows),

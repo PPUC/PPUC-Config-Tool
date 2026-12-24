@@ -10,6 +10,7 @@
 #include "model/Coils.h"
 #include "model/IniTiers.h"
 #include "model/LuaApi.h"
+#include "model/Platforms.h"
 #include "model/Schema.h"
 #include "project/KitAddons.h"
 #include "runtime/RuntimePart.h"
@@ -39,6 +40,7 @@ public:
         checkBoards();
         checkDevices();
         checkSwitchNumbers();
+        checkGameOnSolenoid();
         checkCoils();
         checkTimingSafeguards();
         checkRunTimeSettings();
@@ -189,7 +191,8 @@ private:
         for (const ComponentKind kind : {ComponentKind::Switch, ComponentKind::MatrixSwitch}) {
             for (const Component* device : active(kind)) {
                 const int64_t number = model::intField(device->fields, "number", -1);
-                const auto [it, inserted] = numbers.emplace(number, device);
+                // -3 and 243 are one switch (model/Platforms.h).
+                const auto [it, inserted] = numbers.emplace(model::runtimeNumber(*device), device);
                 if (!inserted) {
                     error(*device, "number",
                           message(QT_TRANSLATE_NOOP("ppucconfig::core",
@@ -198,6 +201,50 @@ private:
                 }
             }
         }
+    }
+
+    // With a ROM, ppuc knows that a game runs from the platform's game-on solenoid; another number
+    // never comes on, and with it the high power stays off. A game of its own rules names any.
+    void checkGameOnSolenoid()
+    {
+        const Value& machine = m_game.game().fields;
+        const Value* name = model::fieldAt(machine, "ioBoards.platform");
+        const model::Platform* platform =
+            model::platformOf(name && name->isScalar() ? name->text() : std::string());
+        if (!platform || platform->gameOnSolenoids.empty() || !playsRom()) {
+            return;
+        }
+        const Value* field = model::fieldAt(machine, "ioBoards.gameOnSolenoid");
+        const int64_t number = field ? field->toInteger().value_or(0) : 0;
+        const std::vector<int>& known = platform->gameOnSolenoids;
+        if (std::find(known.begin(), known.end(), number) != known.end()) {
+            return;
+        }
+        std::string expected;
+        for (const int solenoid : known) {
+            expected += (expected.empty() ? "" : ", ") + std::to_string(solenoid);
+        }
+        warning(m_game.game(), "ioBoards.gameOnSolenoid",
+                message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                          "the game-on solenoid is %1; on %2 PinMAME turns on %3 "
+                                          "while a game runs"),
+                        number, platform->name, expected));
+    }
+
+    // Whether any of the machine's games plays a ROM.
+    bool playsRom() const
+    {
+        const std::vector<const Component*> variants = runtime::variants(m_game);
+        if (!variants.empty()) {
+            return std::any_of(variants.begin(), variants.end(), [](const Component* variant) {
+                return runtime::variantEngine(*variant) != "script" &&
+                       !runtime::variantRom(*variant).empty();
+            });
+        }
+        const Value* engine = model::fieldAt(m_game.game().fields, "ini.Game.Engine");
+        const Value* rom = model::fieldAt(m_game.game().fields, "ini.Game.Rom");
+        return rom && rom->isScalar() && !rom->text().empty() && rom->text() != "dummy" &&
+               !(engine && engine->isScalar() && engine->text() != "pinmame");
     }
 
     // The board's timing safeguards beyond a coil's bound (checkCoils), and what it does
@@ -704,7 +751,7 @@ private:
         std::set<int64_t> numbers;
         for (const ComponentKind kind : kinds) {
             for (const Component* component : active(kind)) {
-                numbers.insert(model::intField(component->fields, "number", -1));
+                numbers.insert(model::runtimeNumber(*component));
             }
         }
         return numbers;

@@ -23,6 +23,7 @@
 #include "LuaLanguageServer.h"
 #include "Translations.h"
 #include "model/LuaApi.h"
+#include "model/Platforms.h"
 
 namespace ppucconfig::app {
 
@@ -686,7 +687,8 @@ void LuaEditor::setGame(const model::Game& game)
 {
     m_words->removeRows(m_fixedWords, m_words->rowCount() - m_fixedWords);
     const auto add = [this](const QString& what, const Component& component) {
-        const QString number = QString::number(model::intField(component.fields, "number"));
+        // As the rules get it: a switch of PinMAME's below 0 is 240 and up there.
+        const QString number = QString::number(model::runtimeNumber(component));
         const QString description = fromUtf8(model::textField(component.fields, "description"));
         const QString label = what + QLatin1Char(' ') + number + QStringLiteral("  ") + description;
         auto* item = new QStandardItem(label);

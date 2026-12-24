@@ -11,6 +11,47 @@ Darunter stehen `Boards`, die Boards mit allem darauf ([Verkabelung](05-wiring.m
 [Spielfeld](06-playfield.md)), dann ihre Seiten und die Attract-Folien ([Folien](11-slides.md)), jede in allen
 Spielen, sofern sie keine nennt.
 
+## Plattform und Nummern
+
+Ein Schalter, eine Spule oder eine Lampe hat die Nummer, unter der PinMAME und die VPX-Skripte
+(`WPC.vbs`, `sam.vbs`, `s6.vbs` …) sie kennen, nicht immer die der Anleitung. `Plattform` sagt,
+welches System es ist:
+
+| Plattform | Maschinen | Game-On-Spule | Nummer in der Schaltermatrix |
+| --- | --- | --- | --- |
+| WPC | Williams/Bally WPC | 31 | Spalte x 10 + Zeile |
+| DE | Data East | 23 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SYS3 | Williams System 3 | 23 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SYS4 | Williams System 4 | 23 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SYS6 | Williams System 6 | 23 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SYS7 | Williams System 7 | 25 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SYS11 | Williams System 11 | 23 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| BALLY35 | Bally AS-2518 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| BALLY6803 | Bally 6803 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| STERN | Stern MPU-100/200 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
+| GTS1 | Gottlieb System 1 | 17 | Zeile x 10 + Spalte - 1 |
+| GTS80 | Gottlieb System 80 | 10 | Zeile x 10 + Spalte - 1 |
+| GTS3 | Gottlieb System 3 | 32 | Strobe x 10 + Return, beide ab 0 |
+| CAPCOM | Capcom | 51 | Spalte x 8 + Zeile + 8, daneben das Cabinet 1 bis 8 |
+
+- **Game-On-Spule:** Sie steht in keiner Anleitung; PinMAME schaltet sie ein, solange ein Spiel
+  läuft. Die Wahl der Plattform setzt sie, außer du hattest eine eigene Nummer eingetragen. Vor
+  einer anderen wird bei einem ROM-Spiel gewarnt: Die Spulenspannung bliebe aus.
+- **Die Game-On-Spule einer SAM** gibt es nur bei ROM-Versionen, die PinMAME kennt. Star Trek
+  braucht `st_161h`, `st_162` oder `st_162h`.
+- **Whitestar:** 15; 48 bei den wenigen Spielen mit eigener Flipper-Technik (`sega2.vbs`:
+  Apollo 13, GoldenEye).
+- **Cabinet-Schalter** neben der Matrix sind in PinMAME 0 und kleiner: Back einer SAM ist -3,
+  Minus -2, Plus -1, Select 0, Slam Tilt -6, Tilt -7. Trage sie so ein. Der Hinweis über der
+  `Nummer` eines Schalters zeigt die Liste der Plattform, auch die Flippertasten.
+- **Im Spielordner** sind sie 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in den Regeln und
+  im Log von ppuc. Ein Projekt darf beides enthalten; -3 und 243 sind derselbe Schalter.
+- **Eigene Schalter**, die das ROM nie sieht: 200 bis 239. Liest das ROM einer Plattform keinen
+  Münztürschalter, bekommt ein an ein Board angeschlossener Türschalter eine dieser Nummern.
+
 ## Dateien: Standard und je Variante
 
 Die Dateien, mit denen eine Maschine spielt, die git aber nie aufnimmt, werden auf eine Weise

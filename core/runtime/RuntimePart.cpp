@@ -11,6 +11,7 @@
 #include "io/Ini.h"
 #include "io/Yaml.h"
 #include "model/IniPages.h"
+#include "model/Platforms.h"
 #include "model/Schema.h"
 #include "vpx/TableImport.h"
 
@@ -222,7 +223,10 @@ private:
     std::optional<Value> resolved(const Value& reference, const text::Message& where) const
     {
         if (!reference.isString()) {
-            return reference;
+            // Only a switch has a number below 0.
+            const std::optional<int64_t> plain = reference.toInteger();
+            return plain && *plain < 0 ? Value::integer(model::busSwitchNumber(*plain))
+                                       : reference;
         }
         const Component* target = m_game.find(reference.text());
         if (!target) {
@@ -239,12 +243,20 @@ private:
             return std::nullopt;
         }
         if (const Value* number = target->fields.find("number")) {
-            return *number;
+            return runtimeNumberOf(*target, *number);
         }
         issue(
             text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "%1 names %2, which has no number"),
                           where, describe(*target)));
         return std::nullopt;
+    }
+
+    // A switch's number as the bus has it: PinMAME's 0 and below are 240 and up there.
+    static Value runtimeNumberOf(const Component& component, const Value& number)
+    {
+        const std::optional<int64_t> value = number.toInteger();
+        const int64_t written = model::runtimeNumber(component);
+        return value && *value != written ? Value::integer(written) : number;
     }
 
     // A component's entry: its fields without the editor's keys and the reference to what it
@@ -274,7 +286,7 @@ private:
             }
             const model::ReferenceKey* reference = model::referenceKey(component.kind, key);
             if (!reference) {
-                result.set(key, field);
+                result.set(key, key == "number" ? runtimeNumberOf(component, field) : field);
                 return;
             }
             const text::Message where = at(component, key);
@@ -595,7 +607,7 @@ void linkReferences(Game& game)
     for (const ComponentKind kind : {ComponentKind::Switch, ComponentKind::MatrixSwitch}) {
         for (const Component* device : game.ofKind(kind)) {
             if (const Value* number = device->fields.find("number"); number && number->toInteger()) {
-                switches[*number->toInteger()].push_back(device->id);
+                switches[model::runtimeNumber(*device)].push_back(device->id);
             }
         }
     }
@@ -610,7 +622,9 @@ void linkReferences(Game& game)
             return;
         }
         const auto& byNumber = target == ComponentKind::Output ? outputs : switches;
-        const auto it = byNumber.find(*number);
+        const auto it = byNumber.find(target == ComponentKind::Output
+                                          ? *number
+                                          : model::busSwitchNumber(*number));
         if (it != byNumber.end() && it->second.size() == 1) {
             field = Value::string(it->second.front());
         }

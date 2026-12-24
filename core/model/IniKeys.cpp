@@ -195,7 +195,7 @@ const std::vector<IniKey>& iniKeys()
         {"Runtime", "CloseCoinDoor", "false", IniKind::Flag, {},
          "Force the configured coin-door-closed switch closed when virtualized.", true},
         {"Runtime", "CoinDoorButtons", "5, 6, 7, 8", IniKind::Text, {},
-         "The coin door's service buttons as escape, down, up, enter: switch numbers from io-boards.yaml, 0 for a button the door does not have. With the door open, ENTER opens the PPUC tools and the four buttons drive them. Known for WPC (5, 6, 7, 8); left empty there, set it for any other platform.", true},
+         "The coin door's service buttons as escape, down, up, enter: switch numbers from io-boards.yaml, 0 for a button the door does not have. With the door open, ENTER opens the PPUC tools and the four buttons drive them. Known for WPC (5, 6, 7, 8), SAM (-3, -2, -1, 240) and SPIKE 1 (112, 111, 110, 109); left empty there, set it for any other platform. PinMAME's negative numbers may be written as they are; its 0 is 240.", true},
         {"Runtime", "ToolSounds", "", IniKind::Text, {},
          "The tools' menu sounds, sent to the game's AltSound pack like a rule's ppuc.soundCommand: five sound commands for opening the menu, ENTER, UP, DOWN and ESCAPE, decimal or 0x hex, 0 for a silent one. Empty, the tools are silent. Dirty Harry's: 0x03DA, 0x03DB, 0x03D4, 0x03D5, 0x03DC. Run the ROM with DebugSoundCommands = true and use its own menu to find a game's.", true},
         {"Runtime", "HardReset", "false", IniKind::Flag, {},

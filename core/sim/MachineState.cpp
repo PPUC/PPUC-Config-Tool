@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "io/Json.h"
+#include "model/Platforms.h"
 #include "model/Schema.h"
 #include "text/Message.h"
 
@@ -516,7 +517,7 @@ LiveMap::LiveMap(const model::Game& game)
         if (!game.isActive(component)) {
             continue;
         }
-        const int number = static_cast<int>(model::intField(component.fields, "number", -1));
+        const int number = static_cast<int>(model::runtimeNumber(component));
         switch (component.kind) {
         case ComponentKind::Switch:
         case ComponentKind::MatrixSwitch:

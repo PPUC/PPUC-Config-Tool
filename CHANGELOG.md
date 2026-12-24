@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- All of PinMAME's vendors as platforms: added are BALLY6803, STERN, SPIKE1, GTS1, GTS80 and GTS3.
+  Choosing the platform sets its game-on solenoid (WPC 31, SAM 33, System 7 25 ...), a ROM game
+  with another one is warned about, and the hint on a switch's number lists the platform's
+  cabinet switches, flipper buttons and matrix numbering.
+- Switch numbers 0 to -15, as the VPX scripts write cabinet switches (a SAM's coin door buttons
+  are -3 to 0). They go to the game folder as 240 to 255, which every ppuc reads; -1 and 0 reach
+  the ROM only with the ppuc that comes with this change.
 - New Game From the Manual knows WPC-95 (`"platform": "WPC-95"`, the project stays WPC): the
   driver board's own outputs 37-40 (Attack from Mars' saucer LEDs and strobe) become 41-44, where
   PinMAME's tables look for them. They were taken for the 8-driver board's and got 51-54.

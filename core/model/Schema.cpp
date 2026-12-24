@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "model/Platforms.h"
+
 namespace ppucconfig::model {
 
 using value::Value;
@@ -107,7 +109,8 @@ void triggerFields(std::vector<FieldSpec>& fields)
 {
     fields.push_back(choice("simpleTrigger.source", {"switch", "lamp"}, true));
     // A trigger's number and value only with its source.
-    fields.push_back(shownUnless(optionalInteger("simpleTrigger.number", 0, 65535), "simpleTrigger.source", {""}));
+    fields.push_back(shownUnless(optionalInteger("simpleTrigger.number", kLowestSwitchNumber, 65535),
+                                 "simpleTrigger.source", {""}));
     fields.push_back(shownUnless(optionalInteger("simpleTrigger.value", 0, 1), "simpleTrigger.source", {""}));
 }
 
@@ -348,7 +351,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Switch:
         fields = {
             important(text("description")),
-            important(integer("number", 0, number)),
+            important(integer("number", kLowestSwitchNumber, number)),
             important(reference("board", K::Board)),
             important(port(DeviceUse::Switch)),
             expert(integer("debounce", 0, byte)),
@@ -445,7 +448,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
         break;
     case K::MatrixSwitch:
         fields = {
-            text("description"), integer("number", 0, number), integer("port", 0, 255),
+            text("description"), integer("number", kLowestSwitchNumber, number), integer("port", 0, 255),
             flag("button"),
             // A switch matrix's row says nothing of an opto; a direct switch is one by its board.
             authoring(flag("opto")),
@@ -648,9 +651,13 @@ std::vector<std::string_view> shownVariantPages(std::string_view engine,
 
 const std::vector<std::string_view>& platforms()
 {
-    static const std::vector<std::string_view> names = {
-        "WPC", "DE", "SYS3", "SYS4", "SYS6", "SYS7", "SYS11", "BALLY35", "WHITESTAR", "SAM",
-        "CAPCOM"};
+    static const std::vector<std::string_view> names = [] {
+        std::vector<std::string_view> all;
+        for (const Platform& platform : platformList()) {
+            all.push_back(platform.name);
+        }
+        return all;
+    }();
     return names;
 }
 

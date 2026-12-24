@@ -111,6 +111,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   Virtual Machine does not show these strings: the simulator has only the boards.
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
+- The platforms PinMAME emulates and their fixed numbers are in `core/model/Platforms.cpp`, from the
+  VPX scripts. The new game wizard still builds WPC machines only: its solenoid classes, flipper
+  windings and opto harness are WPC's.
 - The wizard (`core/wizard/`, a port of config-tool's Wizard/*: prompt, parser, platform
   numbers, defaults, hardware allocator, game builder; `app/WizardDialog`). Location page
   corners are the game's `locationCorners`, also read from config-tool's media

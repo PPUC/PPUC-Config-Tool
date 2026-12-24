@@ -2026,11 +2026,11 @@
     </message>
     <message>
         <source>The switch that tells the coin door is closed (WPC: 22); 0: none.</source>
-        <translation>Der Schalter, der meldet, dass die Münztür zu ist (WPC: 22); 0: keiner.</translation>
+        <translation type="vanished">Der Schalter, der meldet, dass die Münztür zu ist (WPC: 22); 0: keiner.</translation>
     </message>
     <message>
         <source>The solenoid the ROM turns on while a game runs (WPC: 31, System 3-11 and Data East: 23); the boards fire coils only while it is on.</source>
-        <translation>Die Spule, die das ROM einschaltet, solange ein Spiel läuft (WPC: 31, System 3-11 und Data East: 23); die Boards feuern Spulen nur, solange sie an ist.</translation>
+        <translation type="vanished">Die Spule, die das ROM einschaltet, solange ein Spiel läuft (WPC: 31, System 3-11 und Data East: 23); die Boards feuern Spulen nur, solange sie an ist.</translation>
     </message>
     <message>
         <source>The serial port of the RS485 adapter; ppuc-pinmame --serial overrides it for one run.</source>
@@ -2322,7 +2322,7 @@
     </message>
     <message>
         <source>The switch&apos;s number in the machine&apos;s switch matrix, as the manual gives it: column x 10 + row. WPC Fliptronic flipper buttons are 112 to 118, their end-of-stroke switches 111 to 117. Above 200: a switch of your own the ROM never sees.</source>
-        <translation>Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. WPC-Fliptronic-Flippertasten sind 112 bis 118, ihre End-of-Stroke-Schalter 111 bis 117. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
+        <translation type="vanished">Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. WPC-Fliptronic-Flippertasten sind 112 bis 118, ihre End-of-Stroke-Schalter 111 bis 117. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
     </message>
     <message>
         <source>The board&apos;s connector the switch is wired to.</source>
@@ -2334,7 +2334,7 @@
     </message>
     <message>
         <source>The switch&apos;s number in the machine&apos;s switch matrix, as the manual gives it: column x 10 + row. Above 200: a switch of your own the ROM never sees.</source>
-        <translation>Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
+        <translation type="vanished">Die Nummer des Schalters in der Schaltermatrix der Maschine, wie die Anleitung sie angibt: Spalte x 10 + Zeile. Über 200: ein eigener Schalter, den das ROM nie sieht.</translation>
     </message>
     <message>
         <source>The position in the matrix, from 0: column x rows + row.</source>
@@ -2567,12 +2567,44 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf e
         <translation>IO_16_8_1: wie viele Mikrosekunden nach Beginn des Strobes einer Spalte die Zeilen gelesen werden, höchstens drei Viertel davon. Leer: 100. Länger, wenn die Zeilen länger zum Einschwingen brauchen.</translation>
     </message>
     <message>
+        <source>The switch that tells the coin door is closed; 0: none.</source>
+        <translation>Der Schalter, der meldet, dass die Münztür geschlossen ist; 0: keiner.</translation>
+    </message>
+    <message>
+        <source>The solenoid PinMAME turns on while a game runs; the boards fire coils only while it is on. Choosing the platform sets it.</source>
+        <translation>Die Spule, die PinMAME einschaltet, solange ein Spiel läuft; nur dann feuern die Boards Spulen. Die Wahl der Plattform setzt sie.</translation>
+    </message>
+    <message>
+        <source>The switch&apos;s number as PinMAME and the VPX scripts have it. Negative numbers are cabinet switches beside the matrix (a SAM&apos;s -3 to 0); the game folder, the rules and the logs have them as 240 (0), 241 (-1) to 255 (-15). 200 to 239: switches of your own the ROM never sees.</source>
+        <translation>Die Nummer des Schalters, wie PinMAME und die VPX-Skripte sie haben. Negative Nummern sind Cabinet-Schalter neben der Matrix (bei einer SAM -3 bis 0); im Spielordner, in den Regeln und im Log sind sie 240 (0), 241 (-1) bis 255 (-15). 200 bis 239: eigene Schalter, die das ROM nie sieht.</translation>
+    </message>
+    <message>
+        <source>The switch&apos;s number as PinMAME and the VPX scripts have it. 200 to 239: switches of your own the ROM never sees.</source>
+        <translation>Die Nummer des Schalters, wie PinMAME und die VPX-Skripte sie haben. 200 bis 239: eigene Schalter, die das ROM nie sieht.</translation>
+    </message>
+    <message>
         <source>The board&apos;s LED connector the string is wired to. The PPUC/CPU has four, 1 to 4.</source>
         <translation>Der LED-Anschluss des Boards, an dem der String hängt. Die PPUC/CPU hat vier, 1 bis 4.</translation>
     </message>
     <message>
         <source>The I/O board the string is wired to, or the PPUC/CPU, where that is the RS485 bus master (Wiring page). On the PPUC/CPU it plays effects, but no single lamps, flashers or GI.</source>
         <translation>Das I/O-Board, an dem der String hängt, oder die PPUC/CPU, wenn sie der RS485-Bus-Master ist (Seite Verkabelung). An der PPUC/CPU spielt er Effekte, aber keine einzelnen Lampen, Flasher oder GI.</translation>
+    </message>
+    <message>
+        <source>%1: the ROM reads none. A door switch wired to a board gets a number of your own, 200 to 239.</source>
+        <translation>%1: Das ROM liest keinen. Ein an ein Board angeschlossener Türschalter bekommt eine eigene Nummer, 200 bis 239.</translation>
+    </message>
+    <message>
+        <source>%1, switch matrix: %2</source>
+        <translation>%1, Schaltermatrix: %2</translation>
+    </message>
+    <message>
+        <source>Cabinet: %1</source>
+        <translation>Cabinet: %1</translation>
+    </message>
+    <message>
+        <source>Flipper buttons, lower right, lower left, upper right, upper left: %1</source>
+        <translation>Flippertasten, unten rechts, unten links, oben rechts, oben links: %1</translation>
     </message>
     <message>
         <source>The wire from the switch to the board&apos;s input. Write it as the manual does, base color first: Gry-Yel is a gray wire with a yellow stripe.</source>
@@ -8613,6 +8645,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>switch number %1 is used by %2 too</source>
         <translation>Schalternummer %1 hat auch %2</translation>
+    </message>
+    <message>
+        <source>the game-on solenoid is %1; on %2 PinMAME turns on %3 while a game runs</source>
+        <translation>die Game-On-Spule ist %1; auf %2 schaltet PinMAME %3 ein, solange ein Spiel läuft</translation>
     </message>
     <message>
         <source>only a coil or a motor has a cool-down</source>

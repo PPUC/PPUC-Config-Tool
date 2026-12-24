@@ -1,0 +1,144 @@
+#include "model/Platforms.h"
+
+#include <algorithm>
+#include <optional>
+
+#include "model/Schema.h"
+
+namespace ppucconfig::model {
+
+namespace {
+
+constexpr std::string_view kSequential = "(column - 1) x 8 + row, 1 to 64";
+constexpr std::string_view kColumnRow = "column x 10 + row";
+
+// Williams System 3 to 11 share their cabinet: the coin door's buttons below 0, the rest at the
+// start of the matrix.
+std::vector<CabinetSwitch> williamsCabinet()
+{
+    return {{-7, "Advance"},     {-6, "Up/Down"},       {-5, "CPU Diagnostic"},
+            {-4, "Sound Diagnostic"}, {1, "Plumb Bob Tilt"}, {2, "Ball Roll Tilt"},
+            {3, "Start"},        {4, "Right Coin"},     {5, "Center Coin"},
+            {6, "Left Coin"},    {7, "Slam Tilt"},      {8, "High Score Reset"}};
+}
+
+std::vector<Platform> makeList()
+{
+    std::vector<CabinetSwitch> system3 = williamsCabinet();
+    system3.insert(system3.begin() + 4, {-3, "Master Command Enter"});
+    return {
+        {"WPC", "Williams/Bally WPC", {31}, 22, kColumnRow,
+         {{1, "Left Coin"}, {2, "Center Coin"}, {3, "Right Coin"}, {4, "4th Coin"},
+          {5, "Escape"}, {6, "Down"}, {7, "Up"}, {8, "Enter"}, {13, "Start"},
+          {14, "Plumb Bob Tilt"}, {21, "Slam Tilt"}, {22, "Coin Door Closed"}},
+         {112, 114, 116, 118}},
+        {"DE", "Data East", {23}, 0, kSequential,
+         {{-7, "Black"}, {-6, "Green"}, {1, "Tilt"}, {2, "Ball Roll Tilt"},
+          {3, "Start"}, {4, "Coin 1"}, {5, "Coin 2"}, {6, "Coin 3"}, {7, "Slam Tilt"}},
+         {82, 84, 86, 88}},
+        {"SYS3", "Williams System 3", {23}, 0, kSequential, system3, {82, 84, 81, 83}},
+        {"SYS4", "Williams System 4", {23}, 0, kSequential, system3, {82, 84, 81, 83}},
+        {"SYS6", "Williams System 6", {23}, 0, kSequential, system3, {82, 84, 81, 83}},
+        {"SYS7", "Williams System 7", {25}, 0, kSequential, williamsCabinet(), {82, 84, 83, 81}},
+        {"SYS11", "Williams System 11", {23}, 0, kSequential, williamsCabinet(),
+         {82, 84, 81, 83}},
+        {"BALLY35", "Bally AS-2518", {19}, 0, kSequential,
+         {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {-5, "Sound Diagnostic"}, {6, "Start"},
+          {7, "Tilt"}, {9, "Coin 1"}, {10, "Coin 2"}, {11, "Coin 3"}, {16, "Slam Tilt"}},
+         {82, 84, 81, 83}},
+        {"BALLY6803", "Bally 6803", {19}, 0, kSequential,
+         {{-7, "CPU Diagnostic"}, {-6, "Sound Diagnostic"}, {6, "Start"}, {9, "Coin 3"},
+          {10, "Coin 1"}, {11, "Coin 2"}, {14, "Slam Tilt"}, {15, "Tilt"}},
+         {82, 84, 81, 83}},
+        {"STERN", "Stern MPU-100/200", {19}, 0, kSequential,
+         {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {-5, "Sound Diagnostic"}, {1, "Coin 1"},
+          {2, "Coin 2"}, {3, "Coin 3"}, {6, "Start"}, {7, "Tilt"}, {8, "Slam Tilt"}},
+         {82, 84, 81, 83}},
+        {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
+         {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
+          {5, "Coin 1"}, {6, "Coin 2"}, {54, "Start"}, {55, "Slam Tilt"}, {56, "Tilt"}},
+         {82, 84, 81, 83}},
+        {"SAM", "Stern SAM", {33}, 0, kSequential,
+         {{0, "Select"}, {-1, "Plus"}, {-2, "Minus"}, {-3, "Back"}, {-4, "Dedicated 20"},
+          {-5, "Ticket Notch"}, {-6, "Slam Tilt"}, {-7, "Tilt"}, {15, "Tournament"},
+          {16, "Start"}, {65, "Coin 1"}, {66, "Coin 2"}, {67, "Coin 3"}},
+         {82, 84, 86, 88}},
+        {"SPIKE1", "Stern SPIKE 1", {33}, 116, "the manual's switch number, nothing converted",
+         {{109, "Select"}, {110, "Plus"}, {111, "Minus"}, {112, "Back"},
+          {116, "Coin Door Closed"}},
+         {}},
+        {"GTS1", "Gottlieb System 1", {17}, 0, "row x 10 + column - 1",
+         {{0, "Play/Test"}, {1, "Coin 1"}, {2, "Coin 2"}, {3, "Start"}, {4, "Tilt"},
+          {76, "Slam Tilt"}},
+         {82, 84, 81, 83}},
+        {"GTS80", "Gottlieb System 80", {10}, 0, "row x 10 + column - 1",
+         {{-1, "Slam Tilt"}, {7, "Self Test"}, {17, "Coin 1"}, {27, "Coin 2"},
+          {37, "Coin 3"}, {47, "Start"}, {57, "Tilt"}},
+         {112, 114, 113, 115}},
+        {"GTS3", "Gottlieb System 3", {32}, 0, "strobe x 10 + return, both from 0",
+         {{-8, "Diagnostic"}, {-7, "Tilt"}, {-6, "Slam Tilt"}, {0, "Coin 1"}, {1, "Coin 2"},
+          {2, "Coin 3"}, {3, "Coin 4"}},
+         {141, 143, 145, 147}},
+        {"CAPCOM", "Capcom", {51}, 0, "column x 8 + row + 8, the cabinet beside it 1 to 8",
+         {{1, "Coin 1"}, {2, "Coin 2"}, {3, "Coin 3"}, {4, "Coin 4"}, {7, "Start"},
+          {8, "Coin Door/Diagnostic"}, {9, "Slam Tilt"}, {10, "Tilt"}, {11, "Buy-In"}},
+         {82, 84, 81, 83}},
+    };
+}
+
+} // namespace
+
+const std::vector<Platform>& platformList()
+{
+    static const std::vector<Platform> list = makeList();
+    return list;
+}
+
+const Platform* platformOf(std::string_view name)
+{
+    const std::vector<Platform>& list = platformList();
+    const auto found = std::find_if(list.begin(), list.end(),
+                                    [&](const Platform& known) { return known.name == name; });
+    return found == list.end() ? nullptr : &*found;
+}
+
+void followPlatform(value::Value& gameFields, std::string_view before)
+{
+    const value::Value* name = fieldAt(gameFields, "ioBoards.platform");
+    const Platform* now = platformOf(name && name->isScalar() ? name->text() : std::string());
+    if (!now) {
+        return;
+    }
+    const Platform* old = platformOf(before);
+    const auto follow = [&](std::string_view path, int64_t oldNumber, int64_t newNumber) {
+        const value::Value* field = fieldAt(gameFields, path);
+        const int64_t current = field ? field->toInteger().value_or(0) : 0;
+        if (current != newNumber && (current == 0 || (old && current == oldNumber))) {
+            setFieldAt(gameFields, path, value::Value::integer(newNumber));
+        }
+    };
+    const auto gameOn = [](const Platform* platform) {
+        return platform && !platform->gameOnSolenoids.empty()
+                   ? static_cast<int64_t>(platform->gameOnSolenoids.front())
+                   : 0;
+    };
+    follow("ioBoards.gameOnSolenoid", gameOn(old), gameOn(now));
+    // Only taken back: a door switch the machine may not have is not declared for it.
+    if (now->coinDoorClosedSwitch == 0 && old && old->coinDoorClosedSwitch != 0) {
+        follow("ioBoards.coinDoorClosedSwitch", old->coinDoorClosedSwitch, 0);
+    }
+}
+
+int64_t runtimeNumber(const Component& component)
+{
+    const value::Value* field = component.fields.find("number");
+    const std::optional<int64_t> number = field ? field->toInteger() : std::nullopt;
+    if (!number) {
+        return -1;
+    }
+    const bool isSwitch = component.kind == ComponentKind::Switch ||
+                          component.kind == ComponentKind::MatrixSwitch;
+    return isSwitch ? busSwitchNumber(*number) : *number;
+}
+
+} // namespace ppucconfig::model

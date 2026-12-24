@@ -11,6 +11,46 @@ Below it are `Boards`, the boards with everything on them ([Wiring](05-wiring.md
 [Playfield](06-playfield.md)), then its pages and the attract slides ([Slides](11-slides.md)), each in every game
 unless it names some.
 
+## Platform and numbers
+
+A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `sam.vbs`,
+`s6.vbs` ...) know it by, not always the one a manual prints. `Platform` says which system it is:
+
+| Platform | Machines | Game-on solenoid | Number in the switch matrix |
+| --- | --- | --- | --- |
+| WPC | Williams/Bally WPC | 31 | column x 10 + row |
+| DE | Data East | 23 | (column - 1) x 8 + row, 1 to 64 |
+| SYS3 | Williams System 3 | 23 | (column - 1) x 8 + row, 1 to 64 |
+| SYS4 | Williams System 4 | 23 | (column - 1) x 8 + row, 1 to 64 |
+| SYS6 | Williams System 6 | 23 | (column - 1) x 8 + row, 1 to 64 |
+| SYS7 | Williams System 7 | 25 | (column - 1) x 8 + row, 1 to 64 |
+| SYS11 | Williams System 11 | 23 | (column - 1) x 8 + row, 1 to 64 |
+| BALLY35 | Bally AS-2518 | 19 | (column - 1) x 8 + row, 1 to 64 |
+| BALLY6803 | Bally 6803 | 19 | (column - 1) x 8 + row, 1 to 64 |
+| STERN | Stern MPU-100/200 | 19 | (column - 1) x 8 + row, 1 to 64 |
+| WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
+| SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
+| SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
+| GTS1 | Gottlieb System 1 | 17 | row x 10 + column - 1 |
+| GTS80 | Gottlieb System 80 | 10 | row x 10 + column - 1 |
+| GTS3 | Gottlieb System 3 | 32 | strobe x 10 + return, both from 0 |
+| CAPCOM | Capcom | 51 | column x 8 + row + 8, the cabinet beside it 1 to 8 |
+
+- **Game-on solenoid:** no manual has it; PinMAME turns it on while a game runs. Choosing the
+  platform sets it, unless you had set a number of your own. A ROM game with another one is warned
+  about: the high power would stay off.
+- **A SAM's game-on solenoid** exists only for ROM versions PinMAME knows. Star Trek needs
+  `st_161h`, `st_162` or `st_162h`.
+- **Whitestar:** 15; 48 on the few games with flippers of their own kind (`sega2.vbs`: Apollo 13,
+  GoldenEye).
+- **Cabinet switches** beside the matrix are 0 and below in PinMAME: a SAM's Back is -3, Minus
+  -2, Plus -1, Select 0, slam tilt -6, tilt -7. Enter them so. Hover over a switch's `Number` for
+  the platform's list, its flipper buttons included.
+- **In the game folder** they are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so in the rules
+  and ppuc's logs. A project may hold either; -3 and 243 are the same switch.
+- **Switches of your own** the ROM never sees: 200 to 239. On a platform whose ROM reads no coin
+  door switch, a door switch wired to a board is one of these.
+
 ## Assets: default and per variant
 
 The files a machine plays with but git never keeps are chosen one way, each in a box of its own

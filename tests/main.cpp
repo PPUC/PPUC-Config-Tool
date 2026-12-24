@@ -24,6 +24,7 @@ void runLspTests();
 void runKitAddonsTests();
 void runVpxPluginTests();
 void runPackEditTests();
+void runPlatformTests();
 void runPupConvertTests();
 
 namespace ppucconfig::test {
@@ -116,6 +117,7 @@ int main()
     runKitAddonsTests();
     runVpxPluginTests();
     runPackEditTests();
+    runPlatformTests();
     runPupConvertTests();
     std::cout << "all tests passed\n";
     return 0;

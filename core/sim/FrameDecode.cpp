@@ -1,4 +1,5 @@
 #include "sim/FrameDecode.h"
+#include "model/Platforms.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -95,7 +96,7 @@ public:
         }
         for (const ComponentKind kind : kinds) {
             for (const Component* c : m_game->ofKind(kind)) {
-                if (model::intField(c->fields, "number", -1) == number && (!wanted || wanted(*c))) {
+                if (model::runtimeNumber(*c) == number && (!wanted || wanted(*c))) {
                     return c;
                 }
             }

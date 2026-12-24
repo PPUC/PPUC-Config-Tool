@@ -23,6 +23,7 @@ add_library(ppuc_config_core STATIC
     model/IniPages.cpp
     model/IniTiers.cpp
     model/LuaApi.cpp
+    model/Platforms.cpp
     model/Schema.cpp
     model/Sources.cpp
     project/AgentFiles.cpp

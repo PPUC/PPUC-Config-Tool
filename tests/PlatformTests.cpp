@@ -1,0 +1,180 @@
+// The platforms' numbers: switches below 1 as PinMAME has them, the game-on solenoid.
+
+#include "TestSupport.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <set>
+
+#include "edit/History.h"
+#include "io/Yaml.h"
+#include "model/Platforms.h"
+#include "model/Schema.h"
+#include "runtime/GameFolderImport.h"
+#include "runtime/RuntimePart.h"
+#include "runtime/Variants.h"
+#include "validate/Validation.h"
+
+using namespace ppucconfig;
+using model::Component;
+using model::ComponentKind;
+using test::expect;
+using value::Value;
+
+namespace {
+
+model::Game minimal()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    return std::move(*imported.game);
+}
+
+std::string switchWithNumber(const model::Game& game, int64_t number)
+{
+    for (const Component* device : game.ofKind(ComponentKind::Switch)) {
+        if (model::intField(device->fields, "number") == number) {
+            return device->id;
+        }
+    }
+    test::fail("no switch " + std::to_string(number));
+}
+
+int64_t setting(const model::Game& game, const char* path)
+{
+    const Value* field = model::fieldAt(game.game().fields, path);
+    return field ? field->toInteger().value_or(-1) : -1;
+}
+
+int gameOnWarnings(const model::Game& game)
+{
+    const std::vector<validate::Issue> issues = validate::validate(game);
+    return static_cast<int>(std::count_if(issues.begin(), issues.end(), [](const auto& issue) {
+        return issue.field == "ioBoards.gameOnSolenoid";
+    }));
+}
+
+void expectLibppucAccepts(const std::string& yaml)
+{
+#ifdef PPUC_CONFIG_LIBPPUC_CHECK
+    test::TemporaryFolder folder;
+    const std::filesystem::path file = folder.path() / "io-boards.yaml";
+    std::ofstream(file) << yaml;
+    const std::string command = std::string("\"") + PPUC_CONFIG_LIBPPUC_CHECK + "\" \"" +
+                                file.string() + "\"";
+    expect(std::system(command.c_str()) == 0, "libppuc accepts a SAM's cabinet switches");
+#else
+    (void)yaml;
+#endif
+}
+
+void testTable()
+{
+    std::set<std::string_view> names;
+    for (const model::Platform& platform : model::platformList()) {
+        expect(names.insert(platform.name).second, "every platform once");
+        expect(!platform.matrixRule.empty() && !platform.gameOnSolenoids.empty(),
+               "a platform's numbering and game-on solenoid");
+        std::set<int> numbers;
+        for (const model::CabinetSwitch& known : platform.cabinet) {
+            expect(numbers.insert(known.number).second && known.number >= -15 &&
+                       known.number < 200,
+                   std::string(platform.name) + ": cabinet switch " + std::to_string(known.number));
+        }
+    }
+    expect(model::platforms().size() == names.size() && names.count("SAM") &&
+               names.count("SPIKE1") && names.count("GTS80"),
+           "the schema offers all of them");
+    expect(model::platformOf("SAM")->gameOnSolenoids.front() == 33 && !model::platformOf("X"),
+           "a SAM's game-on solenoid is 33");
+}
+
+void testNegativeSwitches()
+{
+    expect(model::busSwitchNumber(0) == 240 && model::busSwitchNumber(-3) == 243 &&
+               model::busSwitchNumber(-15) == 255 && model::busSwitchNumber(-16) == -16 &&
+               model::busSwitchNumber(1) == 1 && model::busSwitchNumber(243) == 243,
+           "0 to -15 are 240 to 255");
+
+    model::Game game = minimal();
+    const std::string button = switchWithNumber(game, 112);
+    const std::string start = switchWithNumber(game, 13);
+    edit::applyChanges(game, edit::setField(game, button, "number", Value::integer(-2)), false);
+    edit::applyChanges(game, edit::setField(game, start, "number", Value::integer(0)), false);
+
+    const runtime::RuntimePart part = runtime::generateRuntimePart(game);
+    std::string yaml;
+    for (const runtime::GeneratedFile& file : part.files) {
+        if (file.path == runtime::kIoBoardsFile) {
+            yaml = file.bytes;
+        }
+    }
+    const io::YamlParseResult document = io::parseYaml(yaml);
+    expect(document.error.empty(), "io-boards.yaml reads");
+    std::set<int64_t> written;
+    for (const Value& device : document.document.find("switches")->items()) {
+        written.insert(model::intField(device, "number"));
+    }
+    expect(written.count(242) && written.count(240) && !written.count(-2) && !written.count(0),
+           "switches -2 and 0 are written as 242 and 240");
+    const Value& flipper = document.document.find("pwmOutput")->items().front();
+    expect(model::intField(flipper, "fastFlipSwitch") == 242,
+           "a reference has the number the switch is written with");
+    expectLibppucAccepts(yaml);
+
+    // -2 and 242 are the same switch.
+    edit::applyChanges(game, edit::setField(game, start, "number", Value::integer(242)), false);
+    const std::vector<validate::Issue> issues = validate::validate(game);
+    expect(std::any_of(issues.begin(), issues.end(),
+                       [&](const auto& issue) {
+                           return issue.severity == validate::Severity::Error &&
+                                  issue.field == "number" &&
+                                  (issue.componentId == start || issue.componentId == button);
+                       }),
+           "-2 beside 242 is a number used twice");
+}
+
+void testPlatformChange()
+{
+    model::Game game = minimal();
+    const std::string id = game.game().id;
+    const auto choose = [&](const char* platform) {
+        const edit::Command command =
+            edit::setField(game, id, "ioBoards.platform", Value::plain(platform));
+        edit::applyChanges(game, command, false);
+        return command;
+    };
+    const edit::Command toSam = choose("SAM");
+    expect(setting(game, "ioBoards.gameOnSolenoid") == 33 &&
+               setting(game, "ioBoards.coinDoorClosedSwitch") == 0,
+           "WPC's numbers become a SAM's");
+    edit::applyChanges(game, toSam, true);
+    expect(setting(game, "ioBoards.gameOnSolenoid") == 31 &&
+               setting(game, "ioBoards.coinDoorClosedSwitch") == 22,
+           "one step to undo");
+    edit::applyChanges(
+        game, edit::setField(game, id, "ioBoards.gameOnSolenoid", Value::integer(12)), false);
+    choose("SYS7");
+    expect(setting(game, "ioBoards.gameOnSolenoid") == 12, "a number of the author's own stays");
+
+    const std::vector<const Component*> variants = runtime::variants(game);
+    const std::string played = variants.empty() ? id : variants.front()->id;
+    edit::applyChanges(game, edit::setField(game, played, "ini.Game.Rom", Value::string("")), false);
+    expect(gameOnWarnings(game) == 0, "without a ROM any solenoid is right");
+    edit::applyChanges(game, edit::setField(game, played, "ini.Game.Rom", Value::string("bk_l4")),
+                       false);
+    expect(gameOnWarnings(game) == 1, "with a ROM the platform's solenoid is expected");
+    edit::applyChanges(
+        game, edit::setField(game, id, "ioBoards.gameOnSolenoid", Value::integer(25)), false);
+    expect(gameOnWarnings(game) == 0, "System 7's is 25");
+}
+
+} // namespace
+
+void runPlatformTests()
+{
+    testTable();
+    testNegativeSwitches();
+    testPlatformChange();
+}

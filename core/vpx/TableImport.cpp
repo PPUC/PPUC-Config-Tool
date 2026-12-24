@@ -11,6 +11,7 @@
 #include "io/Json.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
+#include "model/Platforms.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -853,13 +854,21 @@ std::optional<Point> currentPosition(const model::Component& component)
     return pointOf(component.fields.find("playfield"));
 }
 
+// A table's script has PinMAME's numbers, 0 and below for the cabinet (sam.vbs).
+int runtimeNumber(const TableDevice& device)
+{
+    return device.kind == DeviceKind::Switch
+               ? static_cast<int>(model::busSwitchNumber(device.number))
+               : device.number;
+}
+
 } // namespace
 
 std::vector<Placement> placements(const model::Game& game, const UnpackedTable& table)
 {
     std::map<Key, const TableDevice*> devices;
     for (const TableDevice& device : table.devices) {
-        devices[{device.kind, device.number}] = &device;
+        devices[{device.kind, runtimeNumber(device)}] = &device;
     }
     std::vector<Placement> result;
     for (const model::Component& component : game.components()) {
@@ -867,7 +876,7 @@ std::vector<Placement> placements(const model::Game& game, const UnpackedTable& 
         if (!kind || !component.fields.find("number")) {
             continue;
         }
-        const int number = static_cast<int>(model::intField(component.fields, "number", -1));
+        const int number = static_cast<int>(model::runtimeNumber(component));
         const auto it = devices.find({*kind, number});
         if (it == devices.end()) {
             continue;
@@ -890,12 +899,12 @@ std::vector<TableDevice> unmatched(const model::Game& game, const UnpackedTable&
     std::set<Key> known;
     for (const model::Component& component : game.components()) {
         if (const std::optional<DeviceKind> kind = deviceKind(component)) {
-            known.insert({*kind, static_cast<int>(model::intField(component.fields, "number", -1))});
+            known.insert({*kind, static_cast<int>(model::runtimeNumber(component))});
         }
     }
     std::vector<TableDevice> result;
     for (const TableDevice& device : table.devices) {
-        if (!known.count({device.kind, device.number})) {
+        if (!known.count({device.kind, runtimeNumber(device)})) {
             result.push_back(device);
         }
     }

@@ -6,6 +6,7 @@
 
 #include "edit/Clipboard.h"
 #include "model/Coils.h"
+#include "model/Platforms.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 
@@ -225,6 +226,13 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                 model::intField(component.fields, "coolDownTime") <= 0) {
                 component.fields.set("coolDownTime",
                                      Value::integer(model::kProposedKickCoolDownMs));
+            }
+            // The numbers a platform fixes follow it, where they were the old platform's or none.
+            if (key == "ioBoards.platform" && component.kind == ComponentKind::Game) {
+                const Value* before = model::fieldAt(game.game().fields, key);
+                model::followPlatform(component.fields, before && before->isScalar()
+                                                            ? before->text()
+                                                            : std::string());
             }
             // Onto the PPUC/CPU or off it: the port of the one is never one of the other.
             if (key == "board" && component.kind == ComponentKind::LedString) {
