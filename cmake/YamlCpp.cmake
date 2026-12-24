@@ -3,7 +3,7 @@
 #
 # The commit is the one libppuc pins (YAML_CPP_SHA in libppuc/platforms/config.sh). Raise both
 # together.
-set(PPUC_CONFIG_YAML_CPP_SHA "56e3bb550c91fd7005566f19c079cb7a503223cf")
+set(PPUC_CONFIG_YAML_CPP_SHA "fce6a3c2ead8ac4146e7f6345f8e34b63f989311")
 set(PPUC_CONFIG_YAML_CPP_DIR "" CACHE PATH
     "yaml-cpp source checkout; empty fetches the pinned commit from GitHub")
 
