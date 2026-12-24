@@ -17,6 +17,11 @@ namespace ppucconfig::wizard {
 
 // Whether anything is known about the platform's non-matrix switches.
 [[nodiscard]] bool isKnownPlatform(std::string_view platform);
+// What the manual's tables may call the last WPC generation: its outputs 37-40 differ from the
+// other WPC games' (auxDriverNumber()). Known to the wizard only.
+inline constexpr const char* kWpc95 = "WPC-95";
+// The platform a project of the game gets: "WPC" for WPC-95, others as they are.
+[[nodiscard]] std::string_view projectPlatform(std::string_view platform);
 // The direct (dedicated) switches: number to its conventional name; empty when unknown.
 [[nodiscard]] const std::map<int, std::string>& directSwitches(std::string_view platform);
 // The flipper positions the platform defines, in a stable order (lowerRight, lowerLeft, ...).
@@ -50,7 +55,8 @@ struct MachineNumbers {
 // 8-driver board (Demolition Man, Indiana Jones, Road Show, STTNG, Twilight Zone) is C37-C44 in
 // the manual and solenoids 51-58 in PinMAME, so in the ROM's VPX tables and the rules too. PPUC
 // has no such board: its outputs, mostly flashers, become LEDs or PWM outputs on the io-boards,
-// keyed by PinMAME's number. A number the platform does not move is returned as it is.
+// keyed by PinMAME's number. WPC-95's own outputs C37-C40 are 41-44. A number the platform does
+// not move is returned as it is.
 [[nodiscard]] int auxDriverNumber(std::string_view platform, int manualNumber);
 
 // Power and pulse times, as config-tool's DeviceDefaults.php. The solenoid type of the manual's

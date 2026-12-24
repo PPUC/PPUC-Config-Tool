@@ -22,7 +22,8 @@ struct PlatformTable {
 
 const std::map<std::string, PlatformTable, std::less<>>& platformTables()
 {
-    static const std::map<std::string, PlatformTable, std::less<>> tables = {
+    static const std::map<std::string, PlatformTable, std::less<>> tables = [] {
+        std::map<std::string, PlatformTable, std::less<>> known = {
         {"WPC",
          {// The D column: dedicated grounded switches, read outside the matrix.
           {{1, "Left Coin Chute"},
@@ -50,6 +51,14 @@ const std::map<std::string, PlatformTable, std::less<>>& platformTables()
           // which start at 51 (CORE_FIRSTCUSTSOL).
           {{37, 51}, {38, 52}, {39, 53}, {40, 54}, {41, 55}, {42, 56}, {43, 57}, {44, 58}}}},
     };
+        // WPC-95 (Congo, Attack from Mars ...) is WPC with four outputs of its own on the driver
+        // board, C37-C40 (LED boards, strobes), and no 8-driver board. PinMAME has them as 37-40
+        // and again as 41-44, where the VPX tables look (core.c).
+        PlatformTable wpc95 = known.at("WPC");
+        wpc95.auxDrivers = {{37, 41}, {38, 42}, {39, 43}, {40, 44}};
+        known.emplace(kWpc95, std::move(wpc95));
+        return known;
+    }();
     return tables;
 }
 
@@ -73,6 +82,11 @@ std::optional<std::pair<int, int>> flipperSwitches(std::string_view platform,
 }
 
 } // namespace
+
+std::string_view projectPlatform(std::string_view platform)
+{
+    return platform == kWpc95 ? std::string_view("WPC") : platform;
+}
 
 bool isKnownPlatform(std::string_view platform)
 {

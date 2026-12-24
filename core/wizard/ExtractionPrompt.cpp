@@ -117,7 +117,14 @@ std::string rules(const std::string& platform)
     const std::vector<std::string> list = {
         "The numbers are the manual's own. A switch or lamp in a matrix is the number\n"
         "printed in its cell, which is column x 10 + row. A coil is its solenoid number.\n"
-        "Do not renumber anything.",
+        "Do not renumber anything." +
+            std::string(platform == "WPC"
+                            ? "\n"
+                              "If the schematics show a WPC-95 board set (\"WPC '95 Power\n"
+                              "Driver\", \"Audio Visual Board\"), \"platform\" is \"WPC-95\": its\n"
+                              "solenoids 37 to 40 are that board's own, on older games they are\n"
+                              "an 8-driver board's."
+                            : ""),
 
         "Leave out every row the manual marks \"Not Used\", and leave out a switch called\n"
         "\"Always Closed\" - it exists for the original CPU and is not needed here.",

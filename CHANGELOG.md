@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- New Game From the Manual knows WPC-95 (`"platform": "WPC-95"`, the project stays WPC): the
+  driver board's own outputs 37-40 (Attack from Mars' saucer LEDs and strobe) become 41-44, where
+  PinMAME's tables look for them. They were taken for the 8-driver board's and got 51-54.
 - LED strings on the PPUC/CPU: with it as the RS485 bus master, the tree has `PPUC/CPU` under
   `Boards`, with four LED ports for strings with segments and effects (no single lamps, flashers or
   GI). They are written to `cpuLedStripes` of `io-boards.yaml` (ppuc d3e22b1), read back by the

@@ -157,6 +157,7 @@ public:
             renumberAuxDrivers(data);
         }
         if (m_errors.empty()) {
+            data.game.platform = std::string(projectPlatform(data.game.platform));
             result.data = std::move(data);
         }
         return finish(result);
@@ -841,7 +842,7 @@ private:
     }
 
     // Moves the outputs of an auxiliary driver board, coils and flashers alike, from the manual's
-    // numbers to PinMAME's (WPC's 8-driver board: 37-44 to 51-58).
+    // numbers to PinMAME's (WPC's 8-driver board: 37-44 to 51-58; WPC-95: 37-40 to 41-44).
     void renumberAuxDrivers(DeviceData& data)
     {
         const std::string& platform = data.game.platform;

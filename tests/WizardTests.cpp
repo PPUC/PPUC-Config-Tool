@@ -716,6 +716,17 @@ void roadShow()
     expect(places.back() - places.front() == 4 &&
                model::textField(byNumber[51].front()->fields, "description") == "Red's Mouth 1",
            "a flasher's LEDs sit together in the string, numbered in their description");
+    // WPC-95 has no 8-driver board: 37-40 are the driver board's own, PinMAME's 41-44.
+    const wizard::ParseResult wpc95 = wizard::parseDeviceData(
+        R"({ "game": { "title": "T", "platform": "WPC-95" },
+             "coils": [ { "number": 37, "description": "LED Clock", "class": "genPurpose" },
+                        { "number": 31, "description": "P", "class": "highPower" },
+                        { "number": 32, "description": "H", "class": "lowPower" } ],
+             "flippers": [ { "name": "Lower Left", "powerCoil": 31, "holdCoil": 32 } ],
+             "flashers": [ { "number": 39, "description": "Strobe" } ] })");
+    expect(wpc95.data && wpc95.data->coils[0].number == 41 && wpc95.data->coils[1].number == 47 &&
+               wpc95.data->flashers[0].number == 43 && wpc95.data->game.platform == "WPC",
+           "WPC-95's outputs 37-40 become 41-44, and the project's platform is WPC");
     expect(contains(errorsOf(withGame(
                         R"("flashers": [ { "number": 17, "description": "F", "leds": 0 } ])")),
                     "flashers[0] (\"F\") has \"leds\" that is no whole number from 1 to 16."),
