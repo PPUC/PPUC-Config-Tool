@@ -54,6 +54,7 @@
 #include "SimulatorSession.h"
 #include "Translations.h"
 #include "WiringDiagramWindow.h"
+#include "model/Lamps.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
@@ -308,7 +309,7 @@ public:
             const wizard::Point at
                 = wizard::playfieldToImage(corners, { position->x(), position->y() });
             m_base.push_back({ component.id, at.x, at.y, PlayfieldPage::markerOf(*game, component),
-                QString::number(model::intField(component.fields, "number")), component.kind });
+                fromUtf8(model::lampText(component.fields)), component.kind });
         }
         update();
     }
@@ -3555,6 +3556,23 @@ void VirtualMachineWindow::press(const std::string& componentId, bool hold)
             || component->kind == model::ComponentKind::Led
             || (component->kind == model::ComponentKind::Output
                 && model::textField(component->fields, "type") == "lamp");
+        if (component->kind == model::ComponentKind::Led && model::mixesLamps(component->fields)) {
+            // All three lamps together: white, then dark again.
+            const std::vector<int64_t> mixed = model::lampsOf(*component);
+            const bool now = std::none_of(mixed.begin(), mixed.end(), [this](int64_t number) {
+                return std::find(m_lampsOn.begin(), m_lampsOn.end(), number) != m_lampsOn.end();
+            });
+            for (const int64_t number : mixed) {
+                const int n = static_cast<int>(number);
+                m_lampsOn.erase(std::remove(m_lampsOn.begin(), m_lampsOn.end(), n),
+                                m_lampsOn.end());
+                if (now) {
+                    m_lampsOn.push_back(n);
+                }
+                m_bus->send("lamp", { bus::arg("number", n), bus::flagArg("on", now) });
+            }
+            return;
+        }
         if (lamp && output >= 0) {
             const auto on = std::find(m_lampsOn.begin(), m_lampsOn.end(), output);
             const bool now = on == m_lampsOn.end();

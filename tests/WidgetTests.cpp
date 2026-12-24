@@ -1366,6 +1366,54 @@ void testEffectForm()
         (std::filesystem::temp_directory_path() / "ppuc-config-effect.png").string()));
 }
 
+// An LED that mixes three lamps: the form asks for them in place of the number and the color, and
+// the LED is named by all three.
+void testMixedLamps()
+{
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    const std::string string = window.game()->ofKind(ComponentKind::LedString).front()->id;
+    std::string led;
+    window.applyEdit(edit::addComponent(*window.game(), ComponentKind::Led, string, &led));
+    window.selectComponent(led);
+    settle();
+    const auto labels = [&window] {
+        QStringList shown;
+        for (const QLabel* label : window.editor()->findChildren<QLabel*>()) {
+            if (label->isVisibleTo(window.editor())) {
+                shown << label->text().remove(QLatin1Char(':'));
+            }
+        }
+        return shown;
+    };
+    QStringList shown = labels();
+    expect(shown.contains(QStringLiteral("Red from lamp")) &&
+               !shown.contains(QStringLiteral("Green from lamp")) &&
+               shown.contains(QStringLiteral("Color")),
+           "one lamp: its color, and the way to three: " +
+               shown.join(QLatin1Char('|')).toStdString());
+    for (const auto& [key, number] :
+         {std::pair{"red", 101}, std::pair{"green", 102}, std::pair{"blue", 339}}) {
+        const auto boxes = window.editor()->findChildren<QSpinBox*>(QString::fromLatin1(key));
+        expect(!boxes.isEmpty(), std::string("the form has ") + key);
+        expect(!boxes.back()->keyboardTracking(), "a number is taken when it is complete");
+        boxes.back()->setValue(number);
+        settle();
+        expect(model::intField(window.game()->find(led)->fields, key) == number,
+               std::string("typed into ") + key);
+    }
+    shown = labels();
+    expect(shown.contains(QStringLiteral("Green from lamp")) &&
+               shown.contains(QStringLiteral("Blue from lamp")) &&
+               !shown.contains(QStringLiteral("Color")),
+           "three lamps: no color: " + shown.join(QLatin1Char('|')).toStdString());
+    expect(app::ComponentEditor::componentLabel(*window.game()->find(led))
+               .contains(QStringLiteral("101/102/339")),
+           "named by the three");
+}
+
 // LED strings on the PPUC/CPU: a place of its own in the tree where that is the bus master, and
 // the string's form offers it as a board, with its four ports.
 void testCpuLedStrings()
@@ -6305,6 +6353,7 @@ int main(int argc, char** argv)
     testPlayfield();
     testPlayfieldBoards();
     testCpuLedStrings();
+    testMixedLamps();
     testHandbook();
     testOldFeatures();
     testWizard();

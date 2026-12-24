@@ -509,7 +509,7 @@ LiveMap::LiveMap(const model::Game& game)
                     m_tracks.push_back({ { ChannelKey::Kind::Led, place.board, place.pin,
                                              place.index, -1 },
                         component.id, place.board, model::textField(component.fields, "ledRole"),
-                        static_cast<int>(model::intField(component.fields, "number", -1)) });
+                        static_cast<int>(model::runtimeNumber(component)) });
                 }
             }
             continue;

@@ -111,6 +111,12 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   Virtual Machine does not show these strings: the simulator has only the boards.
 - ppuc runs a `.ppuc` directly (ppuc 05971bf, `src/GamePackage.cpp`): unpacked beside it into
   `.<name>.ppuc.game/`, changed entries only, the machine's state kept (DESIGN §7 item 15).
+- An LED may mix three lamps (`red`, `green`, `blue` in place of `number` and `color`;
+  `core/model/Lamps`). The project keeps the number and the color, the generator leaves them out.
+  Everything that asks which lamps an LED has uses `model::lampsOf()`, not its `number`. Lamp
+  numbers above 255 stay as they are; libppuc finds them free numbers on the bus, which the
+  virtual machine's frames show (not translated back: a known gap). Brightness levels are a design
+  (ppuc `docs/PLATFORMS.md`).
 - The platforms PinMAME emulates and their fixed numbers are in `core/model/Platforms.cpp`, from the
   VPX scripts. The new game wizard still builds WPC machines only: its solenoid classes, flipper
   windings and opto harness are WPC's.

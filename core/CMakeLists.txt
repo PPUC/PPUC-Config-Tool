@@ -22,6 +22,7 @@ add_library(ppuc_config_core STATIC
     model/IniKeys.cpp
     model/IniPages.cpp
     model/IniTiers.cpp
+    model/Lamps.cpp
     model/LuaApi.cpp
     model/Platforms.cpp
     model/Schema.cpp

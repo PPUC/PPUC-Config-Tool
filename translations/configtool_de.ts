@@ -1471,6 +1471,18 @@
         <translation>Position im String</translation>
     </message>
     <message>
+        <source>Red from lamp</source>
+        <translation>Rot von Lampe</translation>
+    </message>
+    <message>
+        <source>Green from lamp</source>
+        <translation>Grün von Lampe</translation>
+    </message>
+    <message>
+        <source>Blue from lamp</source>
+        <translation>Blau von Lampe</translation>
+    </message>
+    <message>
         <source>Variant number</source>
         <translation>Variantennummer</translation>
     </message>
@@ -1931,6 +1943,18 @@
     <message>
         <source>The LED&apos;s color when the game turns it on and no effect runs.</source>
         <translation>Die Farbe der LED, wenn das Spiel sie einschaltet und kein Effekt läuft.</translation>
+    </message>
+    <message>
+        <source>For an RGB insert the ROM drives with three lamps (Stern SAM): the lamp that lights the red. Green and blue get a lamp of their own, and the number and the color do not apply. Needs board firmware 0.5.16. Empty: one lamp.</source>
+        <translation>Für einen RGB-Insert, den das ROM mit drei Lampen steuert (Stern SAM): die Lampe, die das Rot schaltet. Grün und Blau bekommen je eine eigene Lampe, Nummer und Farbe gelten dann nicht. Braucht Board-Firmware 0.5.16. Leer: eine Lampe.</translation>
+    </message>
+    <message>
+        <source>The lamp that lights the green.</source>
+        <translation>Die Lampe, die das Grün schaltet.</translation>
+    </message>
+    <message>
+        <source>The lamp that lights the blue.</source>
+        <translation>Die Lampe, die das Blau schaltet.</translation>
     </message>
     <message>
         <source>The effect&apos;s colors, up to three; most effects use the first.</source>
@@ -8743,6 +8767,18 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Position %1 des Strings ist von %2 belegt</translation>
     </message>
     <message>
+        <source>only an LED in the role lamp mixes three lamps: clear red, green and blue, or change the role</source>
+        <translation>nur eine LED in der Rolle Lampe mischt drei Lampen: Leere Rot, Grün und Blau oder ändere die Rolle</translation>
+    </message>
+    <message>
+        <source>an LED that mixes three lamps needs a lamp number from 1 for red, green and blue; clear all three for an LED with one lamp</source>
+        <translation>eine LED, die drei Lampen mischt, braucht für Rot, Grün und Blau je eine Lampennummer ab 1; leere alle drei für eine LED mit einer Lampe</translation>
+    </message>
+    <message>
+        <source>the game uses %1 lamp numbers; the boards take %2 at most</source>
+        <translation>das Spiel nutzt %1 Lampennummern; die Boards nehmen höchstens %2</translation>
+    </message>
+    <message>
         <source>is on the PPUC/CPU, but the bus master is a USB-RS485 adapter, which has no LED ports: put it on an I/O board, or change the RS485 bus master on the Wiring page</source>
         <translation>hängt an der PPUC/CPU, aber der Bus-Master ist ein USB-RS485-Adapter, der keine LED-Anschlüsse hat: Setze ihn auf ein I/O-Board oder ändere den RS485-Bus-Master auf der Seite Verkabelung</translation>
     </message>
@@ -9685,6 +9721,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Board %1 runs firmware %2; ppuc comes with %3. Update it in Run, Boards.</source>
         <translation>Board %1 läuft mit Firmware %2; ppuc bringt %3 mit. Unter Ausführen, Boards aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Board %1 runs firmware %2; its LEDs that mix three lamps stay dark before %3.</source>
+        <translation>Auf Board %1 läuft Firmware %2; seine LEDs, die drei Lampen mischen, bleiben vor %3 dunkel.</translation>
     </message>
     <message>
         <source>Board %1 runs firmware %2, but the rules use %3, which needs %4.</source>

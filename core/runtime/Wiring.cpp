@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "model/BoardTypes.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 #include "runtime/RuntimePart.h"
 
@@ -636,6 +637,7 @@ private:
         struct Led {
             int64_t position;
             int64_t number;
+            std::string shown;
             std::string role;
             std::string description;
         };
@@ -643,7 +645,8 @@ private:
         for (const auto& [key, label] : {std::pair{"lamps", "lamp"}, std::pair{"flashers", "flasher"},
                                          std::pair{"gi", "GI"}}) {
             for (const Value& led : listOf(string, key)) {
-                leds.push_back({number(led, "ledNumber"), number(led, "number"), label,
+                leds.push_back({number(led, "ledNumber"), model::firstLamp(led),
+                                model::lampText(led), label,
                                 text(led, "description")});
             }
         }
@@ -665,7 +668,7 @@ private:
         for (int64_t position = 0; position < amount; ++position) {
             if (!used.count(position)) {
                 const auto segment = segmentOf.find(position);
-                leds.push_back({position, -1,
+                leds.push_back({position, -1, "",
                                 segment == segmentOf.end()
                                     ? std::string(board || !segmentOf.empty() ? "not used"
                                                                               : "whole string")
@@ -684,8 +687,7 @@ private:
         line("|---|---|---|---|");
         for (const Led& led : leds) {
             line("| " + std::to_string(led.position + 1) + " | " +
-                 (led.number < 0 ? std::string() : std::to_string(led.number)) + " | " + led.role +
-                 " | " + cell(led.description) + " |");
+                 led.shown + " | " + led.role + " | " + cell(led.description) + " |");
         }
         line();
     }

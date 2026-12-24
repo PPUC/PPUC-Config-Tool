@@ -11,6 +11,7 @@
 #include "io/Ini.h"
 #include "io/Yaml.h"
 #include "model/IniPages.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
 #include "vpx/TableImport.h"
@@ -267,7 +268,13 @@ private:
     {
         const model::KindInfo& info = model::kindInfo(component.kind);
         Value result = Value::map();
+        const bool mixes =
+            component.kind == ComponentKind::Led && model::mixesLamps(component.fields);
         auto copy = [&](const std::string& key, const Value& field) {
+            // An LED that mixes three lamps has no lamp and no color of its own.
+            if (mixes && (key == "number" || key == "color")) {
+                return;
+            }
             if (model::isAuthoringKey(component.kind, key) ||
                 (key == info.parentKey && key != "board")) {
                 return;

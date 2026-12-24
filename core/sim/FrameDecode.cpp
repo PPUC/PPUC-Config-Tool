@@ -1,4 +1,5 @@
 #include "sim/FrameDecode.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 
 #include <algorithm>
@@ -130,6 +131,16 @@ public:
                         || model::textField(c.fields, "type") == "lamp"
                         || model::textField(c.fields, "type") == "flasher";
                 });
+        if (!c && m_game) {
+            // One of the three lamps an LED mixes.
+            for (const Component* led : m_game->ofKind(ComponentKind::Led)) {
+                const std::vector<int64_t> lamps = model::lampsOf(*led);
+                if (std::find(lamps.begin(), lamps.end(), number) != lamps.end()) {
+                    c = led;
+                    break;
+                }
+            }
+        }
         return c ? label(*c, "lamp", number) : "lamp " + std::to_string(number);
     }
     [[nodiscard]] std::string switchName(int number) const
@@ -228,6 +239,11 @@ std::string valueText(int topic, int key, uint32_t value)
         && (topic == kTopicPwm || topic == kTopicSwitches || topic == kTopicLedString)) {
         return "GPIO " + std::to_string(value);
     }
+    if (key == kKeyNumber && topic == kTopicLamps && value > 0xff) {
+        // An LED that mixes three lamps: red, green and blue in one value (io-boards Event.h).
+        return std::to_string(value & 0xff) + "/" + std::to_string((value >> 8) & 0xff) + "/"
+            + std::to_string((value >> 16) & 0xff);
+    }
     return std::to_string(value);
 }
 
@@ -286,7 +302,9 @@ std::string deviceOf(
             }
         }
     }
-    const int n = number ? static_cast<int>(*number) : -1;
+    // An LED that mixes three lamps goes by the first of them.
+    const int n = number ? static_cast<int>(tuple.topic == kTopicLamps ? *number & 0xff : *number)
+                         : -1;
     const Component* c = nullptr;
     const char* what = "";
     switch (tuple.topic) {

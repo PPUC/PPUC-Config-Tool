@@ -32,7 +32,8 @@ Du siehst, was passiert, und kannst Schalter drücken, bevor irgendetwas verkabe
 **Am Prüfstand** treibt ein Klick auch die Ausgänge:
 
 - ein Klick auf eine **Spule** pulst sie, für ihre maximale Pulszeit, höchstens 100 ms;
-- ein Klick auf eine **Lampe** schaltet sie an oder aus;
+- ein Klick auf eine **Lampe** schaltet sie an oder aus, eine LED, die drei Lampen mischt, mit
+  allen dreien;
 - Schalter werden gedrückt wie in jedem Modus.
 
 Es gelten dieselben Grenzen wie am Kabinett, weil dasselbe Programm sie setzt: immer nur eine

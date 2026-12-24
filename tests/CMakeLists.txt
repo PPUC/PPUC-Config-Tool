@@ -8,6 +8,7 @@ add_executable(ppuc_config_tests
     EditTests.cpp
     GameFolderImportTests.cpp
     KitAddonsTests.cpp
+    LampTests.cpp
     LuaTests.cpp
     LspTests.cpp
     PackEditTests.cpp

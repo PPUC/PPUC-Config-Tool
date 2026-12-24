@@ -104,7 +104,8 @@ The boards found against the project's, one row per address:
 - **virtual**: played by the host, silent as it should be.
 
 Firmware older than what ppuc comes with, and firmware too old for what the rules use (GI
-colours 0.5.9, switching a fast flip 0.5.10, lamp colours 0.5.11), are listed too.
+colours 0.5.9, switching a fast flip 0.5.10, lamp colours 0.5.11) or for LEDs that mix three
+lamps (0.5.16), are listed too.
 
 What is wrong is also in **Issues** while the window is connected. A double-click opens the
 board in the main window.

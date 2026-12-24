@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <set>
 
+#include "model/Lamps.h"
+
 namespace ppucconfig::bus {
 
 using model::Component;
@@ -63,6 +65,20 @@ std::vector<Need> needs(const model::Game& game)
         out.push_back({kLampColorFirmware, QT_TRANSLATE_NOOP("ppucconfig::core", "lamp colours")});
     }
     return out;
+}
+
+// Whether a string on the board has an LED that mixes three lamps, which older firmware leaves
+// dark.
+bool mixesLampsOnBoard(const model::Game& game, const std::string& boardId)
+{
+    for (const Component* string : game.childrenOf(boardId, ComponentKind::LedString)) {
+        for (const Component* led : game.childrenOf(string->id, ComponentKind::Led)) {
+            if (game.isActive(*led) && model::mixesLamps(led->fields)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 std::string versionText(uint32_t ordinal)
@@ -161,6 +177,14 @@ Comparison compareBoards(const model::Game& game, const std::vector<BoardReport>
                                       "Board %1 runs firmware %2; ppuc comes with %3. Update it "
                                       "in Run, Boards."),
                         where, row.found.firmware, s->second)));
+            }
+            if (!boardId.empty() && running != 0 && running < kMixedLampsFirmware &&
+                mixesLampsOnBoard(game, boardId)) {
+                result.issues.push_back(issue(Severity::Error, boardId,
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "Board %1 runs firmware %2; its LEDs that mix three lamps "
+                                      "stay dark before %3."),
+                        where, row.found.firmware, versionText(kMixedLampsFirmware))));
             }
             if (!boardId.empty()) {
                 for (const Need& need : wanted) {

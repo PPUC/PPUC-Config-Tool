@@ -64,6 +64,7 @@
 #include "model/IniKeys.h"
 #include "model/IniPages.h"
 #include "model/IniTiers.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
 #include "model/Sources.h"
@@ -351,6 +352,16 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
         {"color",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The LED's color when the game turns it on and no effect runs.")},
+        {"red",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "For an RGB insert the ROM drives with three lamps (Stern SAM): the "
+                           "lamp that lights the red. Green and blue get a lamp of their own, and "
+                           "the number and the color do not apply. Needs board firmware 0.5.16. "
+                           "Empty: one lamp.")},
+        {"green",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "The lamp that lights the green.")},
+        {"blue",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "The lamp that lights the blue.")},
         {"colors",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The effect's colors, up to three; most effects use the first.")},
@@ -1109,7 +1120,9 @@ QString ComponentEditor::componentLabel(const Component& component)
         return label;
     }
     QString number;
-    if (fields.find("number")) {
+    if (component.kind == ComponentKind::Led && model::mixesLamps(fields)) {
+        number = fromUtf8(model::lampText(fields));
+    } else if (fields.find("number")) {
         number = QString::number(model::intField(fields, "number"));
     } else if (component.kind == ComponentKind::Rule || component.kind == ComponentKind::Slide) {
         number = QString::number(model::intField(fields, "weight"));
@@ -1180,6 +1193,9 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"lightUp", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Light up (ms)")},
         {"afterGlow", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "After glow (ms)")},
         {"ledNumber", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Position in the string")},
+        {"red", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Red from lamp")},
+        {"green", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Green from lamp")},
+        {"blue", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Blue from lamp")},
         {"variantNumber", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number")},
         {"numberVariants",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number in")},
@@ -1571,7 +1587,17 @@ void ComponentEditor::addField(const FieldContext& context)
         if (showsOthers) {
             QTimer::singleShot(0, this, [this] {
                 if (!m_filling) {
+                    // Whoever goes through the form with the keyboard stays where they are.
+                    const QWidget* focused = QApplication::focusWidget();
+                    const QString name = focused && m_content->isAncestorOf(focused)
+                                             ? focused->objectName()
+                                             : QString();
                     rebuild();
+                    const QList<QWidget*> again =
+                        name.isEmpty() ? QList<QWidget*>() : m_content->findChildren<QWidget*>(name);
+                    if (!again.isEmpty()) {
+                        again.back()->setFocus();
+                    }
                 }
             });
         }

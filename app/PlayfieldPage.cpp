@@ -32,6 +32,7 @@
 #include "model/BoardHardware.h"
 #include "io/Yaml.h"
 #include "VpxTableImport.h"
+#include "model/Lamps.h"
 #include "model/Schema.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
@@ -1562,7 +1563,7 @@ void PlayfieldPage::fill()
             continue;
         }
         const std::optional<vpx::DeviceKind> kind = vpx::deviceKind(component);
-        if (kind && component.fields.find("number")) {
+        if (kind && (component.fields.find("number") || model::mixesLamps(component.fields))) {
             // On a variant's page, the number the variant gives the LED (runtime::variantNumber()).
             const int64_t number = numberOf(component);
             const auto key = std::make_pair(static_cast<int>(*kind), number);
@@ -1655,7 +1656,9 @@ void PlayfieldPage::fill()
         } else if (!allPlaced) {
             item->setToolTip(0, tr("Not all of its devices placed yet"));
         }
-        const QString number = QString::number(numberOf(first));
+        const QString number = model::mixesLamps(first.fields)
+                                   ? fromUtf8(model::lampText(first.fields))
+                                   : QString::number(numberOf(first));
         if (group) {
             for (const Component* device : entry.devices) {
                 QString text = describe(*device);
@@ -1752,6 +1755,9 @@ PlayfieldCanvas::Marker PlayfieldPage::markerOf(const model::Game& game, const C
 
 int64_t PlayfieldPage::numberOf(const Component& component) const
 {
+    if (component.kind == ComponentKind::Led && model::mixesLamps(component.fields)) {
+        return model::firstLamp(component.fields);
+    }
     if (component.kind == ComponentKind::Led) {
         if (const std::optional<int64_t> own = runtime::variantNumber(component, m_variant)) {
             return *own;

@@ -83,6 +83,7 @@
 #include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
 #include "model/IniPages.h"
+#include "model/Lamps.h"
 #include "model/Schema.h"
 #include "project/AgentFiles.h"
 #include "project/ProjectFile.h"
@@ -1084,6 +1085,9 @@ void MainWindow::updateGameColors()
     std::map<QString, int> counts;
     if (m_game) {
         for (const Component* led : m_game->ofKind(ComponentKind::Led)) {
+            if (model::mixesLamps(led->fields)) {
+                continue;
+            }
             const QString color = fromUtf8(model::textField(led->fields, "color")).toUpper();
             if (ColorEdit::toColor(color).isValid()) {
                 ++counts[color];
@@ -3334,7 +3338,8 @@ void MainWindow::rebuildTree()
     auto addItem = [&](QTreeWidgetItem* parent, const Component& component) {
         auto* item = new QTreeWidgetItem(parent, {ComponentEditor::componentLabel(component)});
         item->setData(0, kIdRole, fromUtf8(component.id));
-        if (component.kind == ComponentKind::Led) {
+        // One that mixes three lamps has no color of its own.
+        if (component.kind == ComponentKind::Led && !model::mixesLamps(component.fields)) {
             item->setIcon(0, ColorEdit::swatch(
                                  fromUtf8(model::textField(component.fields, "color")), 14, true));
         }
@@ -3375,8 +3380,8 @@ void MainWindow::rebuildTree()
         std::stable_sort(parts.begin(), parts.end(), [&](const auto* a, const auto* b) {
             const Value& first = fieldsOf(a);
             const Value& second = fieldsOf(b);
-            const int64_t numberA = model::intField(first, "number", -1);
-            const int64_t numberB = model::intField(second, "number", -1);
+            const int64_t numberA = model::firstLamp(first, -1);
+            const int64_t numberB = model::firstLamp(second, -1);
             if (order == QLatin1String("name")) {
                 const int byName =
                     QString::localeAwareCompare(fromUtf8(model::textField(first, "description")),

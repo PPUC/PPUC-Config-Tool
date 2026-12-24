@@ -139,5 +139,7 @@ inline constexpr uint32_t kDiagnosticsFirmware = (0u << 16) | (5u << 8) | 7u;
 inline constexpr uint32_t kGiProgramFirmware = (0u << 16) | (5u << 8) | 9u;
 inline constexpr uint32_t kFastFlipSwitchFirmware = (0u << 16) | (5u << 8) | 10u;
 inline constexpr uint32_t kLampColorFirmware = (0u << 16) | (5u << 8) | 11u;
+// LEDs that mix three lamps (model/Lamps.h).
+inline constexpr uint32_t kMixedLampsFirmware = (0u << 16) | (5u << 8) | 16u;
 
 } // namespace ppucconfig::bus

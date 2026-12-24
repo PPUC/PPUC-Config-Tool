@@ -30,7 +30,7 @@ You see what happens and can press switches, before anything is wired.
 **In the bench** a click drives the outputs too:
 
 - a click on a **coil** pulses it, for its maximum pulse time, at most 100 ms;
-- a click on a **lamp** switches it on or off;
+- a click on a **lamp** switches it on or off, one that mixes three lamps with all three;
 - switches are pressed as in every mode.
 
 The same limits as at the cabinet hold, because the same program sets them: one coil at a time,

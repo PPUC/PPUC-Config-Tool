@@ -163,6 +163,36 @@ void testCompare()
                c.issues[0].message.find("lamp colours") != std::string::npos &&
                c.issues[0].message.find("0.5.11") != std::string::npos,
         "lamp colours need 0.5.11; GI colours 0.5.9 are there");
+
+    // An LED that mixes three lamps, on one board: only that board needs the firmware.
+    game = minimal();
+    const std::vector<const model::Component*> strings =
+        game.ofKind(model::ComponentKind::LedString);
+    expect(!strings.empty(), "the minimal game has an LED string");
+    const model::Component* on = game.find(model::textField(strings.front()->fields, "board"));
+    const std::string boardId = on->id;
+    const int address = static_cast<int>(model::intField(on->fields, "number"));
+    value::Value fields = value::Value::map();
+    fields.set("string", value::Value::string(strings.front()->id));
+    fields.set("ledRole", value::Value::string("lamp"));
+    for (const char* key : {"red", "green", "blue"}) {
+        fields.set(key, value::Value::integer(300));
+    }
+    game.add(model::ComponentKind::Led, std::move(fields));
+    const auto scan = [address](const char* itsFirmware) {
+        std::vector<bus::BoardReport> boards;
+        for (const int number : {1, 2}) {
+            boards.push_back(
+                board(number, "IO_16_8_1", number == address ? itsFirmware : "0.5.15"));
+        }
+        return boards;
+    };
+    c = bus::compareBoards(game, scan("0.5.15"));
+    expect(c.issues.size() == 1 && c.issues[0].componentId == boardId &&
+               c.issues[0].message.find("0.5.16") != std::string::npos,
+        "the board with the LED needs 0.5.16");
+    expect(bus::compareBoards(game, scan("0.5.16")).issues.empty(),
+        "the other board, with older firmware, does not");
 }
 
 } // namespace

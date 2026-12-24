@@ -52,6 +52,34 @@ welches System es ist:
 - **Eigene Schalter**, die das ROM nie sieht: 200 bis 239. Liest das ROM einer Plattform keinen
   Münztürschalter, bekommt ein an ein Board angeschlossener Türschalter eine dieser Nummern.
 
+## RGB-Inserts und Lampen über 255
+
+Neuere Maschinen beleuchten manche Inserts mit einer RGB-LED: Das ROM steuert sie mit drei Lampen,
+je eine für Rot, Grün und Blau. Eine Stern SAM hat für ihre LED-Boards die Nummern ab 81; die
+Rampen von Tron sind 101, 102, 103 und 104, 105, 106.
+
+**Eine LED, die drei Lampen mischt:** Wähle die LED auf ihrem String und fülle aus:
+
+- `Rot von Lampe`: die Lampe, die das Rot schaltet. Dann erscheinen die beiden anderen, und
+  `Nummer` und `Farbe` verschwinden: Sie gelten nicht.
+- `Grün von Lampe` und `Blau von Lampe`: die beiden anderen.
+
+Jede Farbe ist an oder aus wie ihre Lampe, die LED zeigt also acht Farben. Helligkeitsstufen kommen
+noch nicht an: Blendet das ROM einen Insert, schaltet er um.
+
+- **Zurück:** Leere `Rot von Lampe` und die beiden anderen; Nummer und Farbe sind wieder da.
+- **Firmware 0.5.16** oder neuer braucht das Board. Mit einer älteren bleibt die LED dunkel.
+  `Ausführen -> Boards...` sagt es.
+- **`ppuc.setLampColor`** in einer Regel ändert eine solche LED nicht: Ihre Lampen sind ihre Farbe.
+- **Der Lampentest** zeigt die drei Lampen nacheinander.
+
+**Lampen über 255** (eine Star Trek LE geht bis 339) trägst du ein, wie sie sind. Die Nummer bleibt
+im Projekt, in den Regeln und im Log gleich und braucht keine neue Firmware.
+
+- **Höchstens 256 Lampen** in einer Maschine, egal mit welchen Nummern; mehr sind ein Fehler.
+- **In der Frame-Liste der virtuellen Maschine** hat eine solche Lampe eine andere, freie Nummer:
+  die, die sie auf dem Bus hat.
+
 ## Dateien: Standard und je Variante
 
 Die Dateien, mit denen eine Maschine spielt, die git aber nie aufnimmt, werden auf eine Weise

@@ -105,8 +105,8 @@ Die gefundenen Boards gegen die des Projekts, eine Zeile pro Adresse:
 - **virtuell**: vom Host gespielt, stumm wie es sein soll.
 
 Firmware, die älter ist als die von ppuc mitgebrachte, und Firmware, die zu alt ist für das, was
-die Regeln nutzen (GI-Farben 0.5.9, das Umschalten eines Fast Flip 0.5.10, Lampenfarben 0.5.11),
-stehen auch dort.
+die Regeln nutzen (GI-Farben 0.5.9, das Umschalten eines Fast Flip 0.5.10, Lampenfarben 0.5.11)
+oder für LEDs, die drei Lampen mischen (0.5.16), stehen auch dort.
 
 Was nicht stimmt, steht auch in den **Meldungen**, solange das Fenster verbunden ist. Ein
 Doppelklick öffnet das Board im Hauptfenster.

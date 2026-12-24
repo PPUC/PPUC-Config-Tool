@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <optional>
 
+#include "model/Lamps.h"
 #include "model/Schema.h"
 
 namespace ppucconfig::model {
@@ -131,6 +132,9 @@ void followPlatform(value::Value& gameFields, std::string_view before)
 
 int64_t runtimeNumber(const Component& component)
 {
+    if (component.kind == ComponentKind::Led) {
+        return firstLamp(component.fields, -1);
+    }
     const value::Value* field = component.fields.find("number");
     const std::optional<int64_t> number = field ? field->toInteger() : std::nullopt;
     if (!number) {

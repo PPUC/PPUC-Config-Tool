@@ -49,6 +49,7 @@ inline constexpr int64_t kLowestSwitchNumber = -15;
 
 // The number a switch or matrix switch has in the game folder, on the bus and in the rules; the
 // number as it is for every other component, -1 without one.
+// An LED that mixes three lamps goes by its first (model/Lamps.h).
 [[nodiscard]] int64_t runtimeNumber(const Component& component);
 
 // After the machine's platform changed from `before`: its game-on solenoid and coin door switch

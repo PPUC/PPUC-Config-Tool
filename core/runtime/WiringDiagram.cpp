@@ -12,6 +12,7 @@
 
 #include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
+#include "model/Lamps.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
 
@@ -1036,7 +1037,7 @@ private:
                                         std::pair{"gi", "GI"}}) {
             for (const Value& led : listOf(string, key)) {
                 std::string& entry = leds[number(led, "ledNumber")];
-                entry += (entry.empty() ? "" : " / ") + std::to_string(number(led, "number")) + " " +
+                entry += (entry.empty() ? "" : " / ") + model::lampText(led) + " " +
                          text(led, "description");
                 (void)role;
             }

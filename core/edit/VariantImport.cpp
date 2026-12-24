@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 
+#include "model/Lamps.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -36,6 +37,9 @@ std::string entryKey(const Value& entry)
 {
     if (const Value* number = entry.find("number"); number && number->isScalar()) {
         return number->text();
+    }
+    if (model::mixesLamps(entry)) {
+        return model::lampText(entry);
     }
     std::string key;
     if (const Value* board = entry.find("board"); board && board->isScalar()) {

@@ -9,6 +9,7 @@
 #include "model/BoardTypes.h"
 #include "model/Coils.h"
 #include "model/IniTiers.h"
+#include "model/Lamps.h"
 #include "model/LuaApi.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
@@ -46,6 +47,7 @@ public:
         checkRunTimeSettings();
         checkMatrices();
         checkLeds();
+        checkLampCount();
         checkCpuLeds();
         checkRules();
         checkSlides();
@@ -563,6 +565,7 @@ private:
                                     position + 1, amount,
                                     model::textField(string->fields, "description")));
                 }
+                checkMixedLamps(*led);
                 // A variant number needs its variants, and they need the number.
                 const Value* named = led->fields.find("numberVariants");
                 const bool hasVariants = named && named->isList() && !named->items().empty();
@@ -586,6 +589,55 @@ private:
                                   position + 1, model::textField(it->second->fields, "description")));
                 }
             }
+        }
+    }
+
+    // An LED that mixes three lamps (model/Lamps.h): all three, each a lamp, and only in the role
+    // of a lamp, as libppuc takes it.
+    void checkMixedLamps(const Component& led)
+    {
+        if (!model::mixesLamps(led.fields)) {
+            return;
+        }
+        const std::string role = model::textField(led.fields, "ledRole");
+        if (!role.empty() && role != "lamp") {
+            error(led, "red",
+                  message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "only an LED in the role lamp mixes three lamps: "
+                                            "clear red, green and blue, or change the role")));
+            return;
+        }
+        for (const std::string_view key : model::mixedLampKeys()) {
+            const Value* field = led.fields.find(key);
+            const std::optional<int64_t> number = field ? field->toInteger() : std::nullopt;
+            if (!number || *number < 1 || *number > 65535) {
+                error(led, std::string(key),
+                      message(QT_TRANSLATE_NOOP(
+                          "ppucconfig::core",
+                          "an LED that mixes three lamps needs a lamp number from 1 for red, "
+                          "green and blue; clear all three for an LED with one lamp")));
+                return;
+            }
+        }
+    }
+
+    // The output frame has room for so many lamps, whatever their numbers; libppuc refuses more.
+    void checkLampCount()
+    {
+        std::set<int64_t> lamps;
+        for (const ComponentKind kind :
+             {ComponentKind::Led, ComponentKind::MatrixLamp, ComponentKind::Output}) {
+            for (const Component* component : active(kind)) {
+                const std::vector<int64_t> own = model::lampsOf(*component);
+                lamps.insert(own.begin(), own.end());
+            }
+        }
+        if (lamps.size() > model::kMaxLamps) {
+            error(m_game.game(), {},
+                  message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                            "the game uses %1 lamp numbers; the boards take %2 at "
+                                            "most"),
+                          lamps.size(), model::kMaxLamps));
         }
     }
 
@@ -794,6 +846,10 @@ private:
             numbersOf({ComponentKind::Switch, ComponentKind::MatrixSwitch});
         std::set<int64_t> coils;
         std::set<int64_t> lamps = numbersOf({ComponentKind::MatrixLamp, ComponentKind::Led});
+        for (const Component* led : active(ComponentKind::Led)) {
+            const std::vector<int64_t> own = model::lampsOf(*led);
+            lamps.insert(own.begin(), own.end());
+        }
         for (const Component* output : active(ComponentKind::Output)) {
             const int64_t number = model::intField(output->fields, "number", -1);
             (model::textField(output->fields, "type") == "lamp" ? lamps : coils).insert(number);

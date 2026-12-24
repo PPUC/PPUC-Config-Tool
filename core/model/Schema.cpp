@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 
 namespace ppucconfig::model {
@@ -413,13 +414,18 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Led:
         fields = {
             important(text("description")),
-            important(integer("number", 0, number)),
+            // Without three lamps to mix (model/Lamps.h), one lamp and its color.
+            shownWhen(important(integer("number", 0, number)), "red", {""}),
             important(fromOne(integer("ledNumber", 0, 1023))),
             authoring(choice("ledRole", {"lamp", "flasher", "gi", "segment"})),
-            {"color", T::Color},
+            shownWhen({"color", T::Color}, "red", {""}),
+            optionalInteger("red", 1, number),
+            shownUnless(optionalInteger("green", 1, number), "red", {""}),
+            shownUnless(optionalInteger("blue", 1, number), "red", {""}),
             expert(authoring(text("ledKind"))),
-            expert(authoring(optionalInteger("variantNumber", 0, number))),
-            expert(authoring(references("numberVariants", K::Variant))),
+            shownWhen(expert(authoring(optionalInteger("variantNumber", 0, number))), "red",
+                      {""}),
+            shownWhen(expert(authoring(references("numberVariants", K::Variant))), "red", {""}),
             position,
         };
         break;
@@ -492,6 +498,9 @@ int64_t nextNumber(const Game& game, ComponentKind kind, int64_t first)
     int64_t highest = first - 1;
     for (const Component* component : game.ofKind(kind)) {
         highest = std::max(highest, intField(component->fields, "number", first - 1));
+        for (const int64_t lamp : lampsOf(*component)) {
+            highest = std::max(highest, lamp);
+        }
     }
     return highest + 1;
 }
@@ -702,7 +711,12 @@ bool fieldShown(const FieldSpec& spec, const Value& fields)
         return true;
     }
     const Value* other = fieldAt(fields, spec.shownWhen);
-    const std::string value = other && other->isScalar() ? other->text() : std::string();
+    std::string value = other && other->isScalar() ? other->text() : std::string();
+    if (spec.shownWhen == mixedLampKeys().front() && value.empty() && mixesLamps(fields)) {
+        // Any of an LED's three lamps counts for red, so that clearing red first hides neither
+        // of the others with its number still in it.
+        value = "?";
+    }
     const bool listed = std::find(spec.shownValues.begin(), spec.shownValues.end(), value) !=
                         spec.shownValues.end();
     return spec.shownUnless ? !listed : listed;
@@ -711,6 +725,10 @@ bool fieldShown(const FieldSpec& spec, const Value& fields)
 bool showsOtherFields(ComponentKind kind, std::string_view key)
 {
     const std::vector<FieldSpec>& fields = fieldsOf(kind);
+    const std::vector<std::string_view>& lamps = mixedLampKeys();
+    if (kind == K::Led && std::find(lamps.begin(), lamps.end(), key) != lamps.end()) {
+        return true;
+    }
     return std::any_of(fields.begin(), fields.end(),
                        [key](const FieldSpec& spec) { return spec.shownWhen == key; });
 }

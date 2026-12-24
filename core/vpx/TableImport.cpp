@@ -11,6 +11,7 @@
 #include "io/Json.h"
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -873,7 +874,7 @@ std::vector<Placement> placements(const model::Game& game, const UnpackedTable& 
     std::vector<Placement> result;
     for (const model::Component& component : game.components()) {
         const std::optional<DeviceKind> kind = deviceKind(component);
-        if (!kind || !component.fields.find("number")) {
+        if (!kind || (!component.fields.find("number") && !model::mixesLamps(component.fields))) {
             continue;
         }
         const int number = static_cast<int>(model::runtimeNumber(component));
@@ -900,6 +901,10 @@ std::vector<TableDevice> unmatched(const model::Game& game, const UnpackedTable&
     for (const model::Component& component : game.components()) {
         if (const std::optional<DeviceKind> kind = deviceKind(component)) {
             known.insert({*kind, static_cast<int>(model::runtimeNumber(component))});
+            // Every lamp of an LED that mixes three has its device.
+            for (const int64_t lamp : model::lampsOf(component)) {
+                known.insert({*kind, static_cast<int>(lamp)});
+            }
         }
     }
     std::vector<TableDevice> result;

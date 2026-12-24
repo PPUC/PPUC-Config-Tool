@@ -51,6 +51,35 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 - **Switches of your own** the ROM never sees: 200 to 239. On a platform whose ROM reads no coin
   door switch, a door switch wired to a board is one of these.
 
+## RGB inserts and lamps above 255
+
+Later machines light some inserts with an RGB LED: the ROM drives it with three lamps, one each
+for red, green and blue. A Stern SAM has the numbers from 81 up for its LED boards; Tron's ramps
+are 101, 102, 103 and 104, 105, 106.
+
+**An LED that mixes three lamps:** choose the LED on its string and fill in
+
+- `Red from lamp`: the lamp that lights the red. The two others appear then, and `Number` and
+  `Color` go: they do not apply.
+- `Green from lamp` and `Blue from lamp`: the two others.
+
+Each color is on or off as its lamp is, so the LED shows eight colors. Brightness levels are not
+passed on yet: a ROM that fades an insert makes it switch.
+
+- **Going back:** clear `Red from lamp` and the other two; the number and the color are there
+  again.
+- **Firmware 0.5.16** or later is needed on the board. With an older one the LED stays dark.
+  `Run -> Boards...` says so.
+- **`ppuc.setLampColor`** in a rule does not change such an LED: its lamps are its color.
+- **The lamp test** shows the three lamps one after the other.
+
+**Lamps above 255** (a Star Trek LE goes up to 339) are entered as they are. The number stays the
+same in the project, the rules and the logs, and needs no new firmware.
+
+- **At most 256 lamps** in one machine, whatever their numbers; more are an error.
+- **In the virtual machine's list of frames** such a lamp has another, free number: the one it has
+  on the bus.
+
 ## Assets: default and per variant
 
 The files a machine plays with but git never keeps are chosen one way, each in a box of its own

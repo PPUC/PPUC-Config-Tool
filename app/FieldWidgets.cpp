@@ -311,6 +311,10 @@ QWidget* createFieldWidget(const model::Game& game, const FieldSpec& spec,
         if (spec.oneBased) {
             box->setToolTip(ComponentEditor::tr("Counted from 1; io-boards.yaml counts from 0"));
         }
+        if (model::showsOtherFields(component.kind, spec.key)) {
+            // The edit builds the form again: with the whole number, not after its first digit.
+            box->setKeyboardTracking(false);
+        }
         QObject::connect(box, &QSpinBox::valueChanged, box, [set, spec, shift](int number) {
             if (number - shift < spec.min) {
                 set(std::nullopt);

@@ -22,6 +22,7 @@
 
 #include "LuaLanguageServer.h"
 #include "Translations.h"
+#include "model/Lamps.h"
 #include "model/LuaApi.h"
 #include "model/Platforms.h"
 
@@ -686,9 +687,9 @@ LuaEditor::LuaEditor(QWidget* parent)
 void LuaEditor::setGame(const model::Game& game)
 {
     m_words->removeRows(m_fixedWords, m_words->rowCount() - m_fixedWords);
-    const auto add = [this](const QString& what, const Component& component) {
-        // As the rules get it: a switch of PinMAME's below 0 is 240 and up there.
-        const QString number = QString::number(model::runtimeNumber(component));
+    const auto addNumber = [this](const QString& what, const Component& component,
+                                  int64_t runtimeNumber) {
+        const QString number = QString::number(runtimeNumber);
         const QString description = fromUtf8(model::textField(component.fields, "description"));
         const QString label = what + QLatin1Char(' ') + number + QStringLiteral("  ") + description;
         auto* item = new QStandardItem(label);
@@ -697,6 +698,10 @@ void LuaEditor::setGame(const model::Game& game)
         item->setData(false, kHandlerRole);
         item->setEditable(false);
         m_words->appendRow(item);
+    };
+    const auto add = [&addNumber](const QString& what, const Component& component) {
+        // As the rules get it: a switch of PinMAME's below 0 is 240 and up there.
+        addNumber(what, component, model::runtimeNumber(component));
     };
     for (const ComponentKind kind : {ComponentKind::Switch, ComponentKind::MatrixSwitch}) {
         for (const Component* component : game.ofKind(kind)) {
@@ -711,7 +716,11 @@ void LuaEditor::setGame(const model::Game& game)
         add(tr("lamp"), *component);
     }
     for (const Component* component : game.ofKind(ComponentKind::Led)) {
-        if (model::intField(component->fields, "number") > 0) {
+        if (model::mixesLamps(component->fields)) {
+            for (const int64_t lamp : model::lampsOf(*component)) {
+                addNumber(tr("LED"), *component, lamp);
+            }
+        } else if (model::intField(component->fields, "number") > 0) {
             add(tr("LED"), *component);
         }
     }
