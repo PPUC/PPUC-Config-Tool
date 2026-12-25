@@ -362,6 +362,12 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "The lamp that lights the green.")},
         {"blue",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "The lamp that lights the blue.")},
+        {"mixColors",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "For an insert that also shows orange, pink or turquoise: the levels "
+                           "the ROM gives its three lamps make the color, not only their on and "
+                           "off. Each change of color costs a little time on the bus. Needs "
+                           "firmware 0.5.11 on every board.")},
         {"colors",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The effect's colors, up to three; most effects use the first.")},
@@ -1196,6 +1202,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"red", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Red from lamp")},
         {"green", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Green from lamp")},
         {"blue", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Blue from lamp")},
+        {"mixColors", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Mixed colors")},
         {"variantNumber", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number")},
         {"numberVariants",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Variant number in")},

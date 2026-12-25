@@ -9,6 +9,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   lamp`, `Green from lamp` and `Blue from lamp` in place of the number and the color, written to
   `io-boards.yaml` as `red`, `green` and `blue`. Needs board firmware 0.5.16, which the Boards
   window checks, and the ppuc that comes with this change.
+- `Mixed colors` for such an LED: the levels the ROM gives its lamps make the color, so an insert
+  can also be orange, pink or turquoise. Written as `mixColors`; needs firmware 0.5.11 on every
+  board and the ppuc that comes with this change.
 - Lamp numbers above 255 (a Star Trek LE's LED boards go up to 339) work with that ppuc, with any
   firmware. A machine with more than 256 lamps is an error.
 - All of PinMAME's vendors as platforms: added are BALLY6803, STERN, SPIKE1, GTS1, GTS80 and GTS3.

@@ -23,6 +23,10 @@ inline constexpr std::size_t kMaxLamps = 256;
 // number and color do not apply then and are not written.
 [[nodiscard]] bool mixesLamps(const value::Value& led);
 
+// Whether such an LED takes its color from the levels of its lamps (`mixColors`), not from their
+// on and off. To its board it is then one lamp, whose color libppuc sends.
+[[nodiscard]] bool mixesColors(const value::Value& led);
+
 // The lamp number an LED goes by where there is room for one: the first of the three it mixes,
 // else its number; `fallback` without one.
 [[nodiscard]] int64_t firstLamp(const value::Value& led, int64_t fallback = 0);

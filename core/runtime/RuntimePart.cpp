@@ -275,6 +275,11 @@ private:
             if (mixes && (key == "number" || key == "color")) {
                 return;
             }
+            // Only for one that mixes; libppuc refuses it elsewhere.
+            if (component.kind == ComponentKind::Led && key == "mixColors" &&
+                !model::mixesColors(component.fields)) {
+                return;
+            }
             if (model::isAuthoringKey(component.kind, key) ||
                 (key == info.parentKey && key != "board")) {
                 return;

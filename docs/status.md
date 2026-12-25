@@ -115,8 +115,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   `core/model/Lamps`). The project keeps the number and the color, the generator leaves them out.
   Everything that asks which lamps an LED has uses `model::lampsOf()`, not its `number`. Lamp
   numbers above 255 stay as they are; libppuc finds them free numbers on the bus, which the
-  virtual machine's frames show (not translated back: a known gap). Brightness levels are a design
-  (ppuc `docs/PLATFORMS.md`).
+  virtual machine's frames show (not translated back: a known gap). With `mixColors`
+  (`model::mixesColors()`) the LED is one lamp on the bus and libppuc sends its color (ppuc
+  `docs/PLATFORMS.md`), so the lamp count and the firmware check treat it differently.
 - The platforms PinMAME emulates and their fixed numbers are in `core/model/Platforms.cpp`, from the
   VPX scripts. The new game wizard still builds WPC machines only: its solenoid classes, flipper
   windings and opto harness are WPC's.

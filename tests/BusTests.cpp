@@ -193,6 +193,18 @@ void testCompare()
         "the board with the LED needs 0.5.16");
     expect(bus::compareBoards(game, scan("0.5.16")).issues.empty(),
         "the other board, with older firmware, does not");
+
+    // With mixed colors the LED is an ordinary lamp to its board, and every board has to know the
+    // color command.
+    for (const model::Component* led : game.ofKind(model::ComponentKind::Led)) {
+        if (led->fields.find("red")) {
+            game.find(led->id)->fields.set("mixColors", value::Value::boolean(true));
+        }
+    }
+    expect(bus::compareBoards(game, scan("0.5.15")).issues.empty(), "0.5.15 mixes colors");
+    c = bus::compareBoards(game, scan("0.5.10"));
+    expect(c.issues.size() == 1 && c.issues[0].message.find("0.5.11") != std::string::npos,
+        "0.5.10 does not");
 }
 
 } // namespace

@@ -1483,6 +1483,10 @@
         <translation>Blau von Lampe</translation>
     </message>
     <message>
+        <source>Mixed colors</source>
+        <translation>Mischfarben</translation>
+    </message>
+    <message>
         <source>Variant number</source>
         <translation>Variantennummer</translation>
     </message>
@@ -1955,6 +1959,10 @@
     <message>
         <source>The lamp that lights the blue.</source>
         <translation>Die Lampe, die das Blau schaltet.</translation>
+    </message>
+    <message>
+        <source>For an insert that also shows orange, pink or turquoise: the levels the ROM gives its three lamps make the color, not only their on and off. Each change of color costs a little time on the bus. Needs firmware 0.5.11 on every board.</source>
+        <translation>Für einen Insert, der auch Orange, Rosa oder Türkis zeigt: Die Stufen, die das ROM seinen drei Lampen gibt, ergeben die Farbe, nicht nur ihr An und Aus. Jeder Farbwechsel kostet etwas Zeit auf dem Bus. Braucht Firmware 0.5.11 auf jedem Board.</translation>
     </message>
     <message>
         <source>The effect&apos;s colors, up to three; most effects use the first.</source>
@@ -9725,6 +9733,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>Board %1 runs firmware %2; its LEDs that mix three lamps stay dark before %3.</source>
         <translation>Auf Board %1 läuft Firmware %2; seine LEDs, die drei Lampen mischen, bleiben vor %3 dunkel.</translation>
+    </message>
+    <message>
+        <source>Board %1 runs firmware %2; every board needs %3 for LEDs that mix colors, or they stay white.</source>
+        <translation>Auf Board %1 läuft Firmware %2; für LEDs mit Mischfarben braucht jedes Board %3, sonst bleiben sie weiß.</translation>
     </message>
     <message>
         <source>Board %1 runs firmware %2, but the rules use %3, which needs %4.</source>

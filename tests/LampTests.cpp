@@ -167,6 +167,56 @@ void testWritten()
     expectLibppuc(game, true, "the LED with one lamp");
 }
 
+// mixColors: written for an LED that mixes three lamps, and nowhere else.
+void testMixedColors()
+{
+    model::Game game = minimalGame();
+    const Insert insert = addInsert(game);
+    const auto shown = [&] {
+        return model::fieldShown(*model::fieldSpec(ComponentKind::Led, "mixColors"),
+                                 game.find(insert.led)->fields);
+    };
+    expect(shown(), "an LED that mixes three lamps offers mixed colors");
+    Value document = runtime::ioBoardsDocument(game);
+    expect(!written(document, "Warp")->find("mixColors"), "not written unless chosen");
+    set(game, insert.led, "mixColors", Value::boolean(true));
+    document = runtime::ioBoardsDocument(game);
+    expect(model::mixesColors(*written(document, "Warp")), "written when chosen");
+    expectLibppuc(game, true, "an LED that mixes colors");
+
+    // One lamp on the bus, not three: 256 inserts fit, one lamp more does not.
+    std::set<int64_t> used;
+    for (const Component& component : game.components()) {
+        if (component.id != insert.led) {
+            for (const int64_t lamp : model::lampsOf(component)) {
+                used.insert(lamp);
+            }
+        }
+    }
+    int64_t next = 1000;
+    for (std::size_t count = used.size() + 1; count < model::kMaxLamps; ++count) {
+        const std::string led = add(game, ComponentKind::Led, insert.string);
+        for (const char* key : {"red", "green", "blue"}) {
+            set(game, led, key, Value::integer(next++));
+        }
+        set(game, led, "mixColors", Value::boolean(true));
+    }
+    expect(!hasError(game, game.game().id, ""), "256 inserts and lamps");
+    expectLibppuc(game, true, "256 inserts and lamps");
+    const std::string one = add(game, ComponentKind::Led, insert.string);
+    set(game, one, "number", Value::integer(5000));
+    expect(hasError(game, game.game().id, ""), "257 are too many");
+    expectLibppuc(game, false, "257 inserts and lamps");
+
+    // Left over from an LED that no longer mixes, it is not written.
+    for (const char* key : {"red", "green", "blue"}) {
+        clear(game, insert.led, key);
+    }
+    expect(!shown(), "one lamp has no color to mix");
+    document = runtime::ioBoardsDocument(game);
+    expect(!written(document, "Warp")->find("mixColors"), "and does not get the key");
+}
+
 // Every mistake the check calls an error is one libppuc refuses.
 void testMistakes()
 {
@@ -263,6 +313,7 @@ void testShown()
 void runLampTests()
 {
     testWritten();
+    testMixedColors();
     testMistakes();
     testShown();
 }

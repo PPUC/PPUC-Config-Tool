@@ -63,12 +63,22 @@ are 101, 102, 103 and 104, 105, 106.
   `Color` go: they do not apply.
 - `Green from lamp` and `Blue from lamp`: the two others.
 
-Each color is on or off as its lamp is, so the LED shows eight colors. Brightness levels are not
-passed on yet: a ROM that fades an insert makes it switch.
+Each color is on or off as its lamp is, so the LED shows eight colors.
+
+**`Mixed colors`** is for inserts that also show orange, pink or turquoise. The levels the ROM
+gives the three lamps then make the color, in four steps for each:
+
+- **On and off** stay as fast as for any lamp. An insert that goes off never waits for a color.
+- **Each change of color** is a short message of its own. In play there are few; in a colorful
+  attract mode some colors come a few tenths of a second late.
+- **How bright** a color is does not change: a ROM that fades an insert makes it switch.
+- **Firmware 0.5.11** or later is needed on every board of the machine.
+- **It counts as one lamp**, not three, towards the 256 a machine may have.
 
 - **Going back:** clear `Red from lamp` and the other two; the number and the color are there
   again.
-- **Firmware 0.5.16** or later is needed on the board. With an older one the LED stays dark.
+- **Firmware 0.5.16** or later is needed on the board of an LED without mixed colors. With an
+  older one it stays dark.
   `Run -> Boards...` says so.
 - **`ppuc.setLampColor`** in a rule does not change such an LED: its lamps are its color.
 - **The lamp test** shows the three lamps one after the other.

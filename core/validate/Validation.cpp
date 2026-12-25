@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <map>
 #include <set>
 
@@ -624,20 +625,45 @@ private:
     // The output frame has room for so many lamps, whatever their numbers; libppuc refuses more.
     void checkLampCount()
     {
+        // The lamps that start an effect on a board: one of an insert that mixes its color has to
+        // be on the bus as well.
+        std::set<int64_t> triggers;
+        for (const ComponentKind kind : {ComponentKind::PwmEffect, ComponentKind::LedEffect}) {
+            for (const Component* effect : active(kind)) {
+                const Component* string =
+                    m_game.find(model::textField(effect->fields, "string"));
+                if (string && model::isOnCpu(m_game, *string)) {
+                    continue;
+                }
+                const Value* trigger = effect->fields.find("simpleTrigger");
+                if (trigger && trigger->isMap() &&
+                    model::textField(*trigger, "source") == "lamp") {
+                    triggers.insert(model::intField(*trigger, "number"));
+                }
+            }
+        }
         std::set<int64_t> lamps;
+        std::set<std::vector<int64_t>> inserts;
         for (const ComponentKind kind :
              {ComponentKind::Led, ComponentKind::MatrixLamp, ComponentKind::Output}) {
             for (const Component* component : active(kind)) {
                 const std::vector<int64_t> own = model::lampsOf(*component);
+                if (kind == ComponentKind::Led && model::mixesColors(component->fields)) {
+                    inserts.insert(own);
+                    std::copy_if(own.begin(), own.end(), std::inserter(lamps, lamps.end()),
+                                 [&](int64_t lamp) { return triggers.count(lamp) != 0; });
+                    continue;
+                }
                 lamps.insert(own.begin(), own.end());
             }
         }
-        if (lamps.size() > model::kMaxLamps) {
+        const std::size_t count = lamps.size() + inserts.size();
+        if (count > model::kMaxLamps) {
             error(m_game.game(), {},
                   message(QT_TRANSLATE_NOOP("ppucconfig::core",
                                             "the game uses %1 lamp numbers; the boards take %2 at "
                                             "most"),
-                          lamps.size(), model::kMaxLamps));
+                          count, model::kMaxLamps));
         }
     }
 

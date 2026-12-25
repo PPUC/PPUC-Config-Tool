@@ -64,11 +64,22 @@ Rampen von Tron sind 101, 102, 103 und 104, 105, 106.
   `Nummer` und `Farbe` verschwinden: Sie gelten nicht.
 - `Grün von Lampe` und `Blau von Lampe`: die beiden anderen.
 
-Jede Farbe ist an oder aus wie ihre Lampe, die LED zeigt also acht Farben. Helligkeitsstufen kommen
-noch nicht an: Blendet das ROM einen Insert, schaltet er um.
+Jede Farbe ist an oder aus wie ihre Lampe, die LED zeigt also acht Farben.
+
+**`Mischfarben`** ist für Inserts, die auch Orange, Rosa oder Türkis zeigen. Dann ergeben die Stufen,
+die das ROM den drei Lampen gibt, die Farbe, in vier Schritten je Lampe:
+
+- **An und Aus** bleiben so schnell wie bei jeder Lampe. Ein Insert, der ausgeht, wartet nie auf
+  eine Farbe.
+- **Jeder Farbwechsel** ist eine kurze eigene Nachricht. Im Spiel sind es wenige; in einem bunten
+  Attract Mode kommen manche Farben einige Zehntelsekunden später.
+- **Wie hell** eine Farbe ist, ändert sich nicht: Blendet das ROM einen Insert, schaltet er um.
+- **Firmware 0.5.11** oder neuer braucht jedes Board der Maschine.
+- **Er zählt als eine Lampe**, nicht als drei, bei den 256, die eine Maschine haben darf.
 
 - **Zurück:** Leere `Rot von Lampe` und die beiden anderen; Nummer und Farbe sind wieder da.
-- **Firmware 0.5.16** oder neuer braucht das Board. Mit einer älteren bleibt die LED dunkel.
+- **Firmware 0.5.16** oder neuer braucht das Board einer LED ohne Mischfarben. Mit einer älteren
+  bleibt sie dunkel.
   `Ausführen -> Boards...` sagt es.
 - **`ppuc.setLampColor`** in einer Regel ändert eine solche LED nicht: Ihre Lampen sind ihre Farbe.
 - **Der Lampentest** zeigt die drei Lampen nacheinander.

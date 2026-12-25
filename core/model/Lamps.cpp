@@ -14,6 +14,12 @@ std::optional<int64_t> numberAt(const Value& fields, std::string_view key)
     return field ? field->toInteger() : std::nullopt;
 }
 
+bool flagAt(const Value& fields, std::string_view key)
+{
+    const Value* field = fields.find(key);
+    return field && field->toBool().value_or(false);
+}
+
 } // namespace
 
 const std::vector<std::string_view>& mixedLampKeys()
@@ -29,6 +35,11 @@ bool mixesLamps(const Value& led)
         const Value* field = led.find(key);
         return field && field->isScalar() && !field->text().empty();
     });
+}
+
+bool mixesColors(const Value& led)
+{
+    return mixesLamps(led) && flagAt(led, "mixColors");
 }
 
 int64_t firstLamp(const Value& led, int64_t fallback)

@@ -73,12 +73,23 @@ bool mixesLampsOnBoard(const model::Game& game, const std::string& boardId)
 {
     for (const Component* string : game.childrenOf(boardId, ComponentKind::LedString)) {
         for (const Component* led : game.childrenOf(string->id, ComponentKind::Led)) {
-            if (game.isActive(*led) && model::mixesLamps(led->fields)) {
+            if (game.isActive(*led) && model::mixesLamps(led->fields) &&
+                !model::mixesColors(led->fields)) {
                 return true;
             }
         }
     }
     return false;
+}
+
+// Whether any insert takes its color from its lamps' levels. libppuc sends such colors only when
+// every board knows them.
+bool mixesColors(const model::Game& game)
+{
+    const std::vector<const Component*> leds = game.ofKind(ComponentKind::Led);
+    return std::any_of(leds.begin(), leds.end(), [&game](const Component* led) {
+        return game.isActive(*led) && model::mixesColors(led->fields);
+    });
 }
 
 std::string versionText(uint32_t ordinal)
@@ -119,6 +130,7 @@ Comparison compareBoards(const model::Game& game, const std::vector<BoardReport>
         addresses.insert(address);
     }
     const std::vector<Need> wanted = needs(game);
+    const bool mixed = mixesColors(game);
 
     for (const int address : addresses) {
         BoardRow row;
@@ -185,6 +197,13 @@ Comparison compareBoards(const model::Game& game, const std::vector<BoardReport>
                                       "Board %1 runs firmware %2; its LEDs that mix three lamps "
                                       "stay dark before %3."),
                         where, row.found.firmware, versionText(kMixedLampsFirmware))));
+            }
+            if (!boardId.empty() && running != 0 && running < kLampColorFirmware && mixed) {
+                result.issues.push_back(issue(Severity::Error, boardId,
+                    text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                      "Board %1 runs firmware %2; every board needs %3 for LEDs "
+                                      "that mix colors, or they stay white."),
+                        where, row.found.firmware, versionText(kLampColorFirmware))));
             }
             if (!boardId.empty()) {
                 for (const Need& need : wanted) {

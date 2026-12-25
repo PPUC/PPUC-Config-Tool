@@ -422,6 +422,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
             optionalInteger("red", 1, number),
             shownUnless(optionalInteger("green", 1, number), "red", {""}),
             shownUnless(optionalInteger("blue", 1, number), "red", {""}),
+            shownUnless(flag("mixColors"), "red", {""}),
             expert(authoring(text("ledKind"))),
             shownWhen(expert(authoring(optionalInteger("variantNumber", 0, number))), "red",
                       {""}),
