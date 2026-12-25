@@ -33,6 +33,8 @@ What the tool sets by itself:
   it.
 - **What WPC fixes for every machine**: the game-on solenoid (31), the coin door switch (22,
   when the switch list has it) and that the boards drive the flippers.
+- **Coils that work without a game**: every coil and motor the ROM drives itself, so that it can
+  empty its locks after the game. Not the flippers, slings and jets.
 - **PinMAME's numbers**: a machine converted to PPUC has no auxiliary driver board, everything
   is on the io-boards, but the ROM and the VPX tables still drive its outputs. So they keep
   PinMAME's numbers: WPC's 8-driver board, 37-44 in the manual, becomes 51-58. The JSON carries

@@ -39,6 +39,10 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 - **Game-on solenoid:** no manual has it; PinMAME turns it on while a game runs. Choosing the
   platform sets it, unless you had set a number of your own. A ROM game with another one is warned
   about: the high power would stay off.
+- **Coils without a game:** the boards cut every coil while the game-on solenoid is off. ROMs kick
+  balls then too: out of a lock after the game, or into the trough. So every coil the ROM fires
+  itself needs `Runs without game on` (an expert field). The wizard sets it. Flippers, slings and
+  jets do not get it. The open coin door cuts all of them.
 - **A SAM's game-on solenoid** exists only for ROM versions PinMAME knows. Star Trek needs
   `st_161h`, `st_162` or `st_162h`.
 - **Whitestar:** 15; 48 on the few games with flippers of their own kind (`sega2.vbs`: Apollo 13,

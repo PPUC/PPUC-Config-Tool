@@ -40,6 +40,10 @@ welches System es ist:
 - **Game-On-Spule:** Sie steht in keiner Anleitung; PinMAME schaltet sie ein, solange ein Spiel
   läuft. Die Wahl der Plattform setzt sie, außer du hattest eine eigene Nummer eingetragen. Vor
   einer anderen wird bei einem ROM-Spiel gewarnt: Die Spulenspannung bliebe aus.
+- **Spulen ohne Spiel:** Solange die Game-On-Spule aus ist, sperren die Boards jede Spule. Auch dann
+  werfen ROMs Kugeln aus: nach dem Spiel aus einem Lock oder in den Trough. Deshalb braucht jede
+  Spule, die das ROM selbst auslöst, `Läuft ohne Spiel` (ein Expertenfeld). Der Assistent setzt es.
+  Flipper, Slings und Bumper bekommen es nicht. Die offene Münztür schaltet alle ab.
 - **Die Game-On-Spule einer SAM** gibt es nur bei ROM-Versionen, die PinMAME kennt. Star Trek
   braucht `st_161h`, `st_162` oder `st_162h`.
 - **Whitestar:** 15; 48 bei den wenigen Spielen mit eigener Flipper-Technik (`sega2.vbs`:

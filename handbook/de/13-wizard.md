@@ -34,6 +34,8 @@ Was das Tool selbst setzt:
   Namen, den das JSON ihm gibt.
 - **Was WPC für jede Maschine festlegt**: den Game-On-Solenoid (31), den Münztür-Schalter (22,
   wenn die Schalterliste ihn hat) und dass die Boards die Flipper ansteuern.
+- **Spulen, die ohne Spiel arbeiten**: jede Spule und jeder Motor, die das ROM selbst ansteuert,
+  damit es nach dem Spiel seine Locks leeren kann. Nicht die Flipper, Slings und Bumper.
 - **Die Nummern von PinMAME**: Eine auf PPUC umgerüstete Maschine hat kein Zusatz-Treiberboard,
   alles liegt auf den io-boards. Das ROM und die VPX-Tische steuern seine Ausgänge aber weiter
   an, deshalb behalten sie die Nummern von PinMAME: Das 8-Treiber-Board von WPC, in der

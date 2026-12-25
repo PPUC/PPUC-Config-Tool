@@ -247,8 +247,12 @@ private:
                 // A sling or a jet: its switch fires it on the board, for this long.
                 coil.minPulseTime = !unbounded && entry.fastFlipSwitch ? kKickPulseTimeMs : 0;
                 coil.holdWinding = entry.holdWinding;
-                // A ROM moves its motors with no game running (Dirty Harry's gun search at boot).
-                coil.ignoreGameOn = isMotor;
+                // A ROM moves its motors with no game running (Dirty Harry's gun search at boot),
+                // and kicks balls: out of a lock after the game, into the trough, into Star Trek:
+                // TNG's guns before the first one. Only what a switch fires on the board (a
+                // sling, a jet) waits for the game, as the flippers do.
+                coil.ignoreGameOn =
+                    isMotor || (entry.type == "coil" && !entry.fastFlipSwitch);
                 coil.stopSwitches = entry.endSwitches;
                 coil.role = entry.holdWinding ? CoilRole::HoldWinding : CoilRole::Coil;
             } else {

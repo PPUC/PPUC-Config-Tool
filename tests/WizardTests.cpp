@@ -334,6 +334,10 @@ void build()
                model::intField(release.fields, "power") == 255 &&
                model::intField(release.fields, "fastFlipSwitch", -1) == 0,
            "an ordinary coil's defaults");
+    expect(release.fields.find("ignoreGameOn") && trapDoor.fields.find("ignoreGameOn") &&
+               !sling.fields.find("ignoreGameOn") && !power.fields.find("ignoreGameOn") &&
+               !hold.fields.find("ignoreGameOn"),
+           "what the ROM fires itself works without a game; slings and flippers do not");
     const Component& knocker = numbered(game, ComponentKind::Output, 7);
     expect(model::textField(boardOf(game, knocker).fields, "description") ==
                "Cabinet 1 (IO_16_8_1)",

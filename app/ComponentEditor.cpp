@@ -179,8 +179,10 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "hands over to it.")},
         {"ignoreGameOn",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "Runs with no game running, as a gun search at boot does. The coin "
-                           "door still cuts it.")},
+                           "Works with no game running, as a gun search at boot or a ball kicked "
+                           "out of a lock after the game needs. For every coil the ROM fires "
+                           "itself; not for flippers, slings and jets. The coin door still cuts "
+                           "it.")},
         {"romSpeed",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "A motor whose speed the ROM varies by pulsing it: ppuc measures it "

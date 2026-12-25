@@ -1813,8 +1813,8 @@
         <translation>Eine Spule mit eigener Haltewicklung und einem End-of-Stroke-Kontakt, der an sie übergibt.</translation>
     </message>
     <message>
-        <source>Runs with no game running, as a gun search at boot does. The coin door still cuts it.</source>
-        <translation>Läuft auch ohne laufendes Spiel, wie die Kanonensuche beim Start. Die Münztür schaltet ihn trotzdem ab.</translation>
+        <source>Works with no game running, as a gun search at boot or a ball kicked out of a lock after the game needs. For every coil the ROM fires itself; not for flippers, slings and jets. The coin door still cuts it.</source>
+        <translation>Arbeitet auch ohne laufendes Spiel, wie es die Kanonensuche beim Start oder eine Kugel braucht, die nach dem Spiel aus einem Lock geworfen wird. Für jede Spule, die das ROM selbst auslöst; nicht für Flipper, Slings und Bumper. Die Münztür schaltet ihn trotzdem ab.</translation>
     </message>
     <message>
         <source>A motor whose speed the ROM varies by pulsing it: ppuc measures it and the board runs the motor at that share of its power.</source>

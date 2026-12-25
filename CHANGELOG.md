@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- New Game From the Manual sets `Runs without game on` for every coil the ROM fires itself, not only
+  for motors: the boards blocked a ball kicked out of a lock or the outhole after the game. Games
+  made before need it set on these coils (not on flippers, slings and jets).
 - An LED can mix its color from three lamps, as a Stern SAM's ROM drives an RGB insert: `Red from
   lamp`, `Green from lamp` and `Blue from lamp` in place of the number and the color, written to
   `io-boards.yaml` as `red`, `green` and `blue`. Needs board firmware 0.5.16, which the Boards
