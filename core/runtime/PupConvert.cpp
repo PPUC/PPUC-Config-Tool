@@ -536,6 +536,10 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
             item.width = 0;
             item.height = 0;
             item.fit = PupFit::Stretch;
+        } else {
+            const PupVideoSize size = pupEncodeSize(item.width, item.height, layout.codec);
+            item.width = size.width;
+            item.height = size.height;
         }
         plan.files.push_back(std::move(item));
     }
@@ -573,16 +577,69 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
     return plan;
 }
 
-bool pupVideoConforms(const PupMediaInfo& info, int width, int height)
+const char* pupCodecName(PupCodec codec)
 {
-    return info.video && !info.alpha && info.codec == "hevc" && lower(info.profile) == "main" &&
-           info.pixelFormat == "yuv420p" && info.width == width && info.height == height &&
+    return codec == PupCodec::H264 ? "h264" : "hevc";
+}
+
+std::optional<PupCodec> parsePupCodec(const std::string& text)
+{
+    const std::string name = lower(trim(text));
+    for (const PupCodec codec : {PupCodec::Hevc, PupCodec::H264}) {
+        if (name == pupCodecName(codec)) {
+            return codec;
+        }
+    }
+    return std::nullopt;
+}
+
+const char* pupProfileVersion(PupCodec codec)
+{
+    return codec == PupCodec::H264 ? "h264-high-1" : "hevc-main-1";
+}
+
+PupVideoSize pupEncodeSize(int width, int height, PupCodec codec)
+{
+    if (codec != PupCodec::H264 || width <= 0 || height <= 0) {
+        return {width, height};
+    }
+    // 1080p: the 8160 macroblocks level 4.1 takes 30 times a second.
+    constexpr int kMaxSide = 1920;
+    constexpr int kMaxMacroblocks = 120 * 68;
+    const auto fits = [](int w, int h) {
+        return w <= kMaxSide && h <= kMaxSide &&
+               ((w + 15) / 16) * ((h + 15) / 16) <= kMaxMacroblocks;
+    };
+    PupVideoSize size{width, height};
+    for (int side = std::min(std::max(width, height), kMaxSide);
+         !fits(size.width, size.height) && side > 16; side -= 2) {
+        const double scale = static_cast<double>(side) / std::max(width, height);
+        size.width = std::max(2, static_cast<int>(std::lround(width * scale / 2)) * 2);
+        size.height = std::max(2, static_cast<int>(std::lround(height * scale / 2)) * 2);
+    }
+    return size;
+}
+
+bool pupVideoConforms(const PupMediaInfo& info, int width, int height, PupCodec codec)
+{
+    const std::string profile = lower(info.profile);
+    if (codec == PupCodec::H264) {
+        // Level 4.2 is as far as the Pi 3's decoder goes.
+        if (info.codec != "h264" || info.level > 42 ||
+            (profile != "high" && profile != "main" && profile != "constrained baseline")) {
+            return false;
+        }
+    } else if (info.codec != "hevc" || profile != "main") {
+        return false;
+    }
+    return info.video && !info.alpha && info.pixelFormat == "yuv420p" && info.width == width &&
+           info.height == height &&
            info.frameRate > 0 && info.frameRate <= kPupMaxFrameRate + 0.01;
 }
 
 std::vector<std::string> pupEncodeArguments(const fs::path& input, const fs::path& output,
                                             int width, int height, const PupMediaInfo& source,
-                                            PupFit fit)
+                                            PupFit fit, PupCodec codec)
 {
     const bool capped = source.frameRate <= 0 || source.frameRate > kPupMaxFrameRate + 0.01;
     const double frameRate = capped ? kPupMaxFrameRate : source.frameRate;
@@ -619,11 +676,24 @@ std::vector<std::string> pupEncodeArguments(const fs::path& input, const fs::pat
     if (source.audio) {
         arguments.insert(arguments.end(), {"-map", "0:a:0"});
     }
-    arguments.insert(arguments.end(),
-                     {"-vf", filter, "-c:v", "libx265", "-preset", "slow", "-crf",
-                      std::to_string(kPupCrf), "-profile:v", "main", "-tag:v", "hvc1",
-                      "-x265-params", x265, "-color_primaries", "bt709", "-color_trc", "bt709",
-                      "-colorspace", "bt709", "-color_range", "tv"});
+    if (codec == PupCodec::H264) {
+        const bool large = width * height > 1280 * 720;
+        const std::string x264 = "keyint=" + std::to_string(keyframes) +
+                                 ":min-keyint=" + std::to_string(keyframes) +
+                                 ":scenecut=0:open-gop=0:ref=2:bframes=2:b-pyramid=none";
+        arguments.insert(arguments.end(),
+                         {"-vf", filter, "-c:v", "libx264", "-preset", "slow", "-crf",
+                          std::to_string(kPupH264Crf), "-maxrate", large ? "8M" : "5M", "-bufsize",
+                          large ? "16M" : "10M", "-profile:v", "high", "-level:v", "4.1",
+                          "-x264-params", x264});
+    } else {
+        arguments.insert(arguments.end(),
+                         {"-vf", filter, "-c:v", "libx265", "-preset", "slow", "-crf",
+                          std::to_string(kPupCrf), "-profile:v", "main", "-tag:v", "hvc1",
+                          "-x265-params", x265});
+    }
+    arguments.insert(arguments.end(), {"-color_primaries", "bt709", "-color_trc", "bt709",
+                                       "-colorspace", "bt709", "-color_range", "tv"});
     if (source.audio) {
         arguments.insert(arguments.end(),
                          {"-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"});
@@ -667,6 +737,7 @@ PupMediaInfo parsePupProbe(const std::string& output)
         info.codec = lower(fields["codec_name"]);
         info.profile = fields["profile"];
         info.pixelFormat = lower(fields["pix_fmt"]);
+        info.level = static_cast<int>(std::max(0L, number(fields["level"], 0)));
         info.width = static_cast<int>(number(fields["width"], 0));
         info.height = static_cast<int>(number(fields["height"], 0));
         for (const char* key : {"avg_frame_rate", "r_frame_rate"}) {
@@ -691,8 +762,17 @@ PupMediaInfo parsePupProbe(const std::string& output)
     return info;
 }
 
+namespace {
+
+const char* encoderOf(PupCodec codec)
+{
+    return codec == PupCodec::H264 ? "libx264" : "libx265";
+}
+
+} // namespace
+
 PupMediaTools ffmpegPupTools(const fs::path& ffmpegPath, const fs::path& ffprobePath,
-                             text::Message* error)
+                             text::Message* error, PupCodec codec)
 {
     PupMediaTools tools;
     fs::path ffmpeg = ffmpegPath.empty() ? io::findProgram("ffmpeg") : ffmpegPath;
@@ -730,12 +810,12 @@ PupMediaTools ffmpegPupTools(const fs::path& ffmpegPath, const fs::path& ffprobe
         }
         return tools;
     }
-    if (encoders.output.find("libx265") == std::string::npos) {
+    if (encoders.output.find(encoderOf(codec)) == std::string::npos) {
         if (error) {
             *error = text::message(QT_TRANSLATE_NOOP("ppucconfig::core",
-                                                     "This ffmpeg (%1) has no libx265, the "
-                                                     "HEVC encoder the conversion needs."),
-                                   io::utf8FromPath(ffmpeg));
+                                                     "This ffmpeg (%1) has no %2, the encoder "
+                                                     "the conversion needs."),
+                                   io::utf8FromPath(ffmpeg), encoderOf(codec));
         }
         return tools;
     }
@@ -743,7 +823,8 @@ PupMediaTools ffmpegPupTools(const fs::path& ffmpegPath, const fs::path& ffprobe
     tools.probe = [ffprobe](const fs::path& file) -> std::optional<PupMediaInfo> {
         const io::ProcessResult result = io::runProcess(
             ffprobe, {"-v", "error", "-show_entries",
-                      "stream=codec_type,codec_name,profile,width,height,pix_fmt,avg_frame_rate,"
+                      "stream=codec_type,codec_name,profile,level,width,height,pix_fmt,"
+                      "avg_frame_rate,"
                       "r_frame_rate:stream_disposition=attached_pic:stream_tags=alpha_mode",
                       "-of", "compact=p=0", io::utf8FromPath(file)});
         if (!result.succeeded()) {
@@ -787,7 +868,10 @@ std::string writePupScreensIni(const PupLayout& layout)
 {
     std::ostringstream out;
     out << "# The windows of the machine this PUP pack was converted for (ppuc-config\n"
-           "# pup-convert). ppuc-dmd places PUP's windows by it.\n";
+           "# pup-convert). ppuc-dmd places PUP's windows by it.\n"
+           "# The videos: hevc for a Raspberry Pi 4 or 5, h264 for a Pi 3 or Zero 2 W.\n"
+           "[Video]\nCodec="
+        << pupCodecName(layout.codec) << "\n\n";
     bool first = true;
     for (const PupWindow window : pupWindows()) {
         const PupMonitor& monitor = layout.monitor(window);
@@ -805,6 +889,7 @@ std::optional<PupLayout> parsePupScreensIni(const std::string& text)
 {
     PupLayout layout;
     PupMonitor* section = nullptr;
+    bool video = false;
     bool any = false;
     std::istringstream lines(text);
     std::string line;
@@ -816,6 +901,7 @@ std::optional<PupLayout> parsePupScreensIni(const std::string& text)
         if (line.front() == '[' && line.back() == ']') {
             section = nullptr;
             const std::string name = trim(line.substr(1, line.size() - 2));
+            video = sameNameIgnoringCase(name, "Video");
             for (const PupWindow window : pupWindows()) {
                 if (sameNameIgnoringCase(name, pupWindowName(window))) {
                     section = &layout.monitor(window);
@@ -825,10 +911,16 @@ std::optional<PupLayout> parsePupScreensIni(const std::string& text)
             continue;
         }
         const std::size_t equals = line.find('=');
-        if (!section || equals == std::string::npos) {
+        if ((!section && !video) || equals == std::string::npos) {
             continue;
         }
         const std::string key = lower(trim(line.substr(0, equals)));
+        if (video) {
+            if (key == "codec") {
+                layout.codec = parsePupCodec(line.substr(equals + 1)).value_or(PupCodec::Hevc);
+            }
+            continue;
+        }
         const long value = number(line.substr(equals + 1), 0);
         if (key == "shown") {
             section->shown = value != 0;
@@ -887,11 +979,11 @@ std::string fileStamp(const fs::path& file)
     return std::to_string(size) + ' ' + std::to_string(time);
 }
 
-std::string planStamp(const PupFilePlan& plan)
+std::string planStamp(const PupFilePlan& plan, PupCodec codec)
 {
     std::ostringstream key;
     key << static_cast<int>(plan.action) << ' ' << plan.width << 'x' << plan.height << ' '
-        << kPupProfileVersion;
+        << pupProfileVersion(codec);
     if (plan.fit != PupFit::Stretch) {
         key << (plan.fit == PupFit::Fill ? " fill" : " fit");
     }
@@ -911,8 +1003,8 @@ PupConvertReport convertPupFiles(const PupPack& pack,
     if (!canConvert) {
         report.notes.push_back(text::message(QT_TRANSLATE_NOOP(
             "ppucconfig::core",
-            "There is no ffmpeg with libx265: the PUP pack's videos are copied as they are, "
-            "and the Pi decodes those it cannot in software.")));
+            "There is no ffmpeg with %1: the PUP pack's videos are copied as they are, "
+            "and the Pi decodes those it cannot in software."), encoderOf(layout.codec)));
     }
     const PupConversionPlan plan = planPupConversion(pack, layout);
     fs::create_directories(to, error);
@@ -960,7 +1052,7 @@ PupConvertReport convertPupFiles(const PupPack& pack,
             done.width = 0;
             done.height = 0;
         }
-        const std::string key = source.stamp + ' ' + planStamp(done);
+        const std::string key = source.stamp + ' ' + planStamp(done, layout.codec);
         if (const auto found = previous.find(item.file);
             found != previous.end() && found->second == key && fs::exists(out, error)) {
             manifest[item.file] = key;
@@ -992,14 +1084,15 @@ PupConvertReport convertPupFiles(const PupPack& pack,
             if (info->alpha) {
                 report.alpha.push_back(item.file);
                 copy = true;
-            } else if (pupVideoConforms(*info, item.width, item.height)) {
+            } else if (pupVideoConforms(*info, item.width, item.height, layout.codec)) {
                 copy = true;
             } else {
                 fs::path part = out;
                 part += kPartSuffix;
                 std::string message;
                 const bool encoded = tools.encode(
-                    pupEncodeArguments(*in, part, item.width, item.height, *info, item.fit),
+                    pupEncodeArguments(*in, part, item.width, item.height, *info, item.fit,
+                                       layout.codec),
                     &message);
                 release();
                 std::error_code moved;
@@ -1170,6 +1263,8 @@ std::optional<PupLayout> machinePupLayout(const model::Game& game)
         return std::nullopt;
     }
     PupLayout layout;
+    layout.codec =
+        parsePupCodec(model::textField(game.game().fields, "pupCodec")).value_or(PupCodec::Hevc);
     bool any = false;
     for (const value::Value& monitor : monitors->items()) {
         const std::string window = model::textField(monitor, "pup");

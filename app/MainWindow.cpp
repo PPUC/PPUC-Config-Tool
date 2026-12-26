@@ -2730,7 +2730,8 @@ void MainWindow::convertExportedPupPacks(const std::vector<project::PupPackExpor
 {
     text::Message error;
     const runtime::PupMediaTools tools =
-        runtime::ffmpegPupTools(toPath(findFfmpeg(loadRunSettings())), {}, &error);
+        runtime::ffmpegPupTools(toPath(findFfmpeg(loadRunSettings())), {}, &error,
+                                layout.codec);
     QProgressDialog progress(tr("Converting the PUP packs for the machine's monitors..."),
                              tr("Cancel"), 0, 0, this);
     progress.setWindowTitle(tr("PUP Packs"));

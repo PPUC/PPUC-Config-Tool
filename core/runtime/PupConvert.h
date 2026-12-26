@@ -13,10 +13,10 @@
 
 namespace ppucconfig::runtime {
 
-// A PUP pack converted for one machine on a Raspberry Pi 4 or 5 (dmd-zedmdos'
-// LIBVPXHOST_PLAN.md, phase 3, "Pack conversion"): every video it shows re-encoded as HEVC,
-// the one codec both Pis decode in hardware, at exactly the pixel size it is shown at, and
-// nothing of the screens the machine does not show.
+// A PUP pack converted for one machine on a Raspberry Pi (dmd-zedmdos' LIBVPXHOST_PLAN.md,
+// phase 3, "Pack conversion"): every video it shows re-encoded in the codec that Pi decodes in
+// hardware (PupCodec), at exactly the pixel size it is shown at, and nothing of the screens the
+// machine does not show.
 //
 // VPX's PUP plugin draws three windows (plugins/pup/PUPManager.cpp): the Topper from screen 0,
 // the Backglass from screen 2 (6 when 2 has nothing), the score view (FullDMD) from screen 5
@@ -36,7 +36,23 @@ struct PupMonitor {
 // rectangles have the videos' shape), filling it and cut at the edges, or whole with black bars.
 enum class PupFit { Stretch, Fill, Fit };
 
+// The codec the machine's Raspberry Pi decodes in hardware. No codec does for all of them: the
+// Pi 5 has no H.264 decoder, the Pi 3 and the Zero 2 W none for HEVC. (The Pi 4 has both; HEVC
+// is the one a pack then shares with a Pi 5.)
+enum class PupCodec {
+    // Raspberry Pi 4 and 5.
+    Hevc,
+    // Raspberry Pi 3 and Zero 2 W: at most 1920x1080 (or as many pixels in another shape), a
+    // larger window gets a smaller video, which the Pi scales up.
+    H264,
+};
+
+// "hevc", "h264": in ppuc-screens.ini, the machine's field "pupCodec" and on the command line.
+[[nodiscard]] const char* pupCodecName(PupCodec codec);
+[[nodiscard]] std::optional<PupCodec> parsePupCodec(const std::string& text);
+
 struct PupLayout {
+    PupCodec codec = PupCodec::Hevc;
     PupMonitor backglass;
     PupMonitor scoreView;
     PupMonitor topper;
@@ -126,27 +142,42 @@ struct PupMediaInfo {
     int width = 0;
     int height = 0;
     double frameRate = 0;
+    // As ffprobe gives it: 41 is H.264's level 4.1. 0 when it is not known.
+    int level = 0;
     // Transparency: a pixel format with alpha, or WebM's alpha_mode tag (VP8/VP9 keep their
     // alpha beside the picture, and their pixel format does not show it).
     bool alpha = false;
     bool audio = false;
 };
 
-// The encoding the Pis decode in hardware: HEVC Main, 4:2:0, 8 bit, BT.709 limited range, at
-// most 30 frames a second, a keyframe every second, closed GOPs, MP4 with the index first;
-// sound AAC-LC at 48 kHz stereo, the rate of ppuc-media's mixer.
+// The encoding the Pis decode in hardware: HEVC Main or H.264 High, 4:2:0, 8 bit, BT.709 limited
+// range, at most 30 frames a second, a keyframe every second, closed GOPs, MP4 with the index
+// first; sound AAC-LC at 48 kHz stereo, the rate of ppuc-media's mixer. H.264 with a capped bit
+// rate and few reference frames: a Zero 2 W's decoder has little memory, and PUP runs several.
 inline constexpr int kPupMaxFrameRate = 30;
 inline constexpr int kPupCrf = 24;
-inline constexpr const char* kPupProfileVersion = "hevc-main-1";
+inline constexpr int kPupH264Crf = 20;
+// The profile's name in the manifest: a change of it converts a pack again.
+[[nodiscard]] const char* pupProfileVersion(PupCodec codec);
+
+// The size a video shown at `width` x `height` is encoded at: the same, but for H.264 no more
+// than the decoder takes (1920 either way, 1080p's number of macroblocks), in the same shape.
+struct PupVideoSize {
+    int width = 0;
+    int height = 0;
+};
+[[nodiscard]] PupVideoSize pupEncodeSize(int width, int height, PupCodec codec);
 
 // The ffmpeg arguments that encode `input` into `output` (MP4, whatever its extension).
 [[nodiscard]] std::vector<std::string> pupEncodeArguments(const std::filesystem::path& input,
                                                           const std::filesystem::path& output,
                                                           int width, int height,
                                                           const PupMediaInfo& source,
-                                                          PupFit fit = PupFit::Stretch);
+                                                          PupFit fit = PupFit::Stretch,
+                                                          PupCodec codec = PupCodec::Hevc);
 // Whether a video is encoded as the profile asks at that size already, and is copied.
-[[nodiscard]] bool pupVideoConforms(const PupMediaInfo& info, int width, int height);
+[[nodiscard]] bool pupVideoConforms(const PupMediaInfo& info, int width, int height,
+                                    PupCodec codec = PupCodec::Hevc);
 
 // What runs ffprobe and ffmpeg; the tests give their own.
 struct PupMediaTools {
@@ -156,10 +187,12 @@ struct PupMediaTools {
 };
 
 // ffprobe and ffmpeg at those paths (or found in PATH when a path is empty). Empty functions
-// when ffmpeg is not there or has no libx265, with the reason in `error`.
+// when ffmpeg is not there or has no encoder for the codec (libx265, libx264), with the reason in
+// `error`.
 [[nodiscard]] PupMediaTools ffmpegPupTools(const std::filesystem::path& ffmpeg,
                                            const std::filesystem::path& ffprobe,
-                                           text::Message* error);
+                                           text::Message* error,
+                                           PupCodec codec = PupCodec::Hevc);
 
 // ffprobe's "-of compact" lines read (for the tests).
 [[nodiscard]] PupMediaInfo parsePupProbe(const std::string& output);
@@ -179,7 +212,7 @@ struct PupConvertReport {
     // Converted or copied by an earlier run with the same source and settings.
     std::size_t unchanged = 0;
     std::vector<std::string> leftOut;
-    // Videos with transparency, copied as they are: HEVC carries none in this path, so they
+    // Videos with transparency, copied as they are: neither codec carries any here, so they
     // decode in software on the Pi.
     std::vector<std::string> alpha;
     // Files that failed, with ffmpeg's message.
@@ -209,7 +242,8 @@ struct PupConvertReport {
 
 // The machine's PUP windows from its monitors (the field "monitors", each with "pup":
 // "Backglass", "ScoreView" or "Topper", and its width and height); nothing when no monitor
-// shows one. A window on a monitor without a size is not shown.
+// shows one. A window on a monitor without a size is not shown. The codec is the machine's field
+// "pupCodec".
 [[nodiscard]] std::optional<PupLayout> machinePupLayout(const model::Game& game);
 
 // ppuc-screens.ini for the layout and back.

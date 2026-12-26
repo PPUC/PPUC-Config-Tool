@@ -27,8 +27,8 @@
 //                     [--author NAME]
 //   ppuc-config pup-convert <PUP pack folder | downloaded zip> <converted folder>
 //                           [--option N|NAME] [--backglass WxH|off] [--scoreview WxH|off]
-//                           [--topper WxH|off] [--fullscreen [fill|fit]] [--ffmpeg PATH]
-//                           [--dry-run]
+//                           [--topper WxH|off] [--codec hevc|h264] [--fullscreen [fill|fit]]
+//                           [--ffmpeg PATH] [--dry-run]
 //
 // <project> is anything the editor opens: a .ppuc file, a project folder, a zipped game folder, a
 // game folder, or config-tool's game folder archive (.tar.gz).
@@ -113,7 +113,10 @@ int usage()
                  "  ppuc-config pup-convert <PUP pack folder | downloaded zip> <converted folder>\n"
                  "                          [--option N|NAME] [--backglass WxH|off]\n"
                  "                          [--scoreview WxH|off] [--topper WxH|off]\n"
-                 "                          [--fullscreen [fill|fit]] [--ffmpeg PATH] [--dry-run]\n"
+                 "                          [--codec hevc|h264] [--fullscreen [fill|fit]]\n"
+                 "                          [--ffmpeg PATH] [--dry-run]\n"
+                 "    (--codec: hevc for a Raspberry Pi 4 or 5, the default; h264 for a Pi 3 or\n"
+                 "    Zero 2 W, at most 1920x1080)\n"
                  "    (--fullscreen: the main videos on the whole window, without the pack's\n"
                  "    frame; fill cuts their edges (the default), fit adds black bars)\n"
                  "    (default: --backglass 1920x1080, the score view and topper off; a pack\n"
@@ -630,7 +633,7 @@ int exportStick(const std::filesystem::path& source, const std::filesystem::path
         return status;
     }
     text::Message error;
-    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error);
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error, pup->codec);
     if (!tools.encode) {
         std::cerr << "issue: " << text::render(error) << '\n';
     }
@@ -834,7 +837,7 @@ int installVpxPlugin(const std::filesystem::path& source, std::filesystem::path 
     return 0;
 }
 
-// A PUP pack converted for a machine's screens (runtime/PupConvert.h): HEVC at the size each
+// A PUP pack converted for a machine's screens (runtime/PupConvert.h): at the size each
 // video is shown at, what the machine does not show left out.
 const char* windowList(const std::vector<runtime::PupWindow>& windows, std::string* storage)
 {
@@ -956,7 +959,7 @@ int pupConvert(const std::filesystem::path& from, const std::filesystem::path& t
     }
 
     text::Message error;
-    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error);
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools(ffmpeg, {}, &error, layout.codec);
     if (!tools.encode) {
         std::cerr << "error: " << text::render(error) << '\n';
         return 1;
@@ -1056,6 +1059,13 @@ int main(int argc, char** argv)
             ++i;
         } else if (args[i] == "--ffmpeg" && i + 1 < args.size()) {
             ffmpeg = io::pathFromUtf8(args[++i]);
+        } else if (args[i] == "--codec" && i + 1 < args.size()) {
+            const std::optional<runtime::PupCodec> codec = runtime::parsePupCodec(args[++i]);
+            if (!codec) {
+                std::cerr << "error: --codec takes hevc or h264, not " << args[i] << '\n';
+                return 2;
+            }
+            pupLayout.codec = *codec;
         } else if (args[i] == "--fullscreen") {
             pupFullscreen = "fill";
             if (i + 1 < args.size() && (args[i + 1] == "fill" || args[i + 1] == "fit")) {

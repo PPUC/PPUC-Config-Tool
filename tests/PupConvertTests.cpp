@@ -261,6 +261,54 @@ void testEncodesForThePis()
     expect(std::find(quiet.begin(), quiet.end(), "-an") != quiet.end(), "no sound, no track");
 }
 
+// H.264 for a Pi 3 or Zero 2 W: the profile, and no video larger than its decoder takes.
+void testEncodesForThePi3()
+{
+    using runtime::PupCodec;
+    runtime::PupMediaInfo source;
+    source.video = true;
+    source.frameRate = 60;
+    const std::vector<std::string> arguments = runtime::pupEncodeArguments(
+        "in.mov", "out.mp4", 1920, 1080, source, runtime::PupFit::Stretch, PupCodec::H264);
+    const auto after = [&](const std::string& option) -> std::string {
+        const auto found = std::find(arguments.begin(), arguments.end(), option);
+        return found == arguments.end() || found + 1 == arguments.end() ? "" : *(found + 1);
+    };
+    expect(after("-c:v") == "libx264" && after("-profile:v") == "high" &&
+               after("-level:v") == "4.1" && after("-maxrate") == "8M",
+           "H.264 High, level 4.1, the bit rate capped");
+    expect(after("-x264-params").find("keyint=30:min-keyint=30:scenecut=0:open-gop=0:ref=2") == 0,
+           "a keyframe every second, two reference frames");
+    expect(after("-x265-params").empty() && after("-tag:v").empty(), "nothing of HEVC's");
+
+    const auto size = [](int width, int height, PupCodec codec) {
+        const runtime::PupVideoSize fitted = runtime::pupEncodeSize(width, height, codec);
+        return std::to_string(fitted.width) + "x" + std::to_string(fitted.height);
+    };
+    expect(size(1920, 1080, PupCodec::H264) == "1920x1080", "1080p stays");
+    expect(size(1080, 1920, PupCodec::H264) == "1080x1920", "also on its side");
+    expect(size(3840, 2160, PupCodec::H264) == "1920x1080", "4K becomes 1080p");
+    expect(size(2560, 720, PupCodec::H264) == "1920x540", "a wide one keeps its shape");
+    expect(size(3840, 2160, PupCodec::Hevc) == "3840x2160", "HEVC is encoded as shown");
+    const runtime::PupVideoSize square = runtime::pupEncodeSize(1920, 1920, PupCodec::H264);
+    expect(square.width == square.height && square.width % 2 == 0 && square.width > 1400 &&
+               ((square.width + 15) / 16) * ((square.height + 15) / 16) <= 8160,
+           "a square one has no more macroblocks than 1080p");
+
+    runtime::PupMediaInfo h264 = runtime::parsePupProbe(
+        "codec_name=h264|profile=High|codec_type=video|width=1280|height=720|pix_fmt=yuv420p|"
+        "level=41|r_frame_rate=30/1|avg_frame_rate=30/1|disposition:attached_pic=0\n");
+    expect(h264.level == 41 && runtime::pupVideoConforms(h264, 1280, 720, PupCodec::H264) &&
+               !runtime::pupVideoConforms(h264, 1280, 720),
+           "H.264 High is copied for a Pi 3 and converted for a Pi 5");
+    h264.level = 51;
+    expect(!runtime::pupVideoConforms(h264, 1280, 720, PupCodec::H264),
+           "level 5.1 is more than the decoder takes");
+    h264.level = 41;
+    h264.profile = "High 10";
+    expect(!runtime::pupVideoConforms(h264, 1280, 720, PupCodec::H264), "so is 10 bit");
+}
+
 void testLayoutText()
 {
     PupLayout layout;
@@ -272,6 +320,15 @@ void testLayoutText()
                read->backglass.height == 1080 && !read->scoreView.shown && read->topper.shown &&
                read->topper.height == 390,
            "ppuc-screens.ini reads back as written");
+    expect(read->codec == runtime::PupCodec::Hevc, "HEVC, unless the machine says otherwise");
+    layout.codec = runtime::PupCodec::H264;
+    const std::optional<PupLayout> small =
+        runtime::parsePupScreensIni(runtime::writePupScreensIni(layout));
+    expect(small && small->codec == runtime::PupCodec::H264 && small->backglass.width == 1920,
+           "and so does the codec");
+    expect(runtime::parsePupScreensIni("[Backglass]\nShown=1\n")->codec ==
+               runtime::PupCodec::Hevc,
+           "a pack converted before the codec was written is HEVC");
     expect(!runtime::parsePupScreensIni("nothing"), "a file without windows is none");
     expect(runtime::parsePupMonitor("OFF") && !runtime::parsePupMonitor("off")->shown, "off");
     const std::optional<PupMonitor> size = runtime::parsePupMonitor(" 1280x720 ");
@@ -353,6 +410,12 @@ void testConvertsIntoAFolder()
     expect(encoded.empty() && again.converted == 0 && again.unchanged >= 3,
            "a second run converts nothing that did not change");
 
+    layout.codec = runtime::PupCodec::H264;
+    encoded.clear();
+    const runtime::PupConvertReport other =
+        runtime::convertPupPack(source, target, layout, fakeTools(&encoded));
+    expect(other.converted == 3, "for another Pi every video is converted again");
+
     layout.topper = PupMonitor{};
     const runtime::PupConvertReport smaller =
         runtime::convertPupPack(source, target, layout, fakeTools(&encoded));
@@ -367,13 +430,13 @@ void testConvertsIntoAFolder()
            "the pack is never converted into itself");
 }
 
-// With a real ffmpeg (libx265) in PATH: a test picture converted and probed.
-void testRealFfmpeg()
+// With a real ffmpeg (libx265, libx264) in PATH: a test picture converted and probed.
+void testRealFfmpeg(ppucconfig::runtime::PupCodec codec)
 {
     text::Message error;
-    const runtime::PupMediaTools tools = runtime::ffmpegPupTools({}, {}, &error);
+    const runtime::PupMediaTools tools = runtime::ffmpegPupTools({}, {}, &error, codec);
     if (!tools.encode) {
-        std::cout << "  (no ffmpeg with libx265 in PATH: " << text::render(error)
+        std::cout << "  (no ffmpeg with the encoder in PATH: " << text::render(error)
                   << " - real conversion skipped)\n";
         return;
     }
@@ -394,6 +457,7 @@ void testRealFfmpeg()
           "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n2,bg,,0,0,100,1\n");
 
     PupLayout layout;
+    layout.codec = codec;
     layout.backglass = monitor(256, 144);
     const fs::path target = folder.path() / "converted";
     const runtime::PupConvertReport report = runtime::convertPupPack(source, target, layout, tools);
@@ -402,9 +466,9 @@ void testRealFfmpeg()
                (report.failed.empty() ? std::string() : report.failed[0].second));
     const std::optional<runtime::PupMediaInfo> info =
         tools.probe(target / "bg" / "intro clip.mp4");
-    expect(info && info->codec == "hevc" && runtime::pupVideoConforms(*info, 256, 144) &&
-               info->audio,
-           "HEVC Main at 256x144, 30 frames a second, with its sound");
+    expect(info && info->codec == runtime::pupCodecName(codec) &&
+               runtime::pupVideoConforms(*info, 256, 144, codec) && info->audio,
+           "HEVC Main or H.264 High at 256x144, 30 frames a second, with its sound");
 }
 
 // The machine's monitors name the PUP windows; a window on a monitor without a size is off.
@@ -438,6 +502,10 @@ void testMachineLayout()
     game.game().fields.set("monitors", monitors);
     layout = runtime::machinePupLayout(game);
     expect(layout && !layout->topper.shown, "a topper on a monitor without a size is not shown");
+    expect(layout->codec == runtime::PupCodec::Hevc, "without a Pi named, HEVC");
+    game.game().fields.set("pupCodec", value::Value::string("h264"));
+    expect(runtime::machinePupLayout(game)->codec == runtime::PupCodec::H264,
+           "a Pi 3 or Zero 2 W gets H.264");
 }
 
 // The stick export leaves a game's PUP pack for converting, and the pack is converted from the
@@ -732,12 +800,14 @@ void runPupConvertTests()
     testPlansEveryFile();
     testReadsFfprobe();
     testEncodesForThePis();
+    testEncodesForThePi3();
     testLayoutText();
     testConvertsIntoAFolder();
     testMachineLayout();
     testExportLeavesPacksForConverting();
     testReadsADownloadedPack();
     testFullscreenWithoutTheFrame();
-    testRealFfmpeg();
+    testRealFfmpeg(ppucconfig::runtime::PupCodec::Hevc);
+    testRealFfmpeg(ppucconfig::runtime::PupCodec::H264);
     std::cout << "checked: PUP packs converted for a machine\n";
 }

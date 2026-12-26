@@ -169,8 +169,8 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     setObjectName(QStringLiteral("pupConvertDialog"));
 
     auto* intro = new QLabel(
-        tr("Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: "
-           "HEVC, at exactly the size it is shown at. The pack can be the zip as it is "
+        tr("Converts a PUP pack so that the machine's Raspberry Pi plays every video in "
+           "hardware, at exactly the size it is shown at. The pack can be the zip as it is "
            "downloaded: its layout options are offered here, its Windows batch files are read, "
            "never run. Choose which of PUP's windows the machine shows: what it does not show "
            "is left out and not converted."),
@@ -260,6 +260,18 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     targetLine->addWidget(m_target, 1);
     targetLine->addWidget(browseTarget);
     form->addRow(tr("Converted pack"), targetLine);
+
+    m_codec = new QComboBox(this);
+    m_codec->setObjectName(QStringLiteral("pupCodec"));
+    m_codec->addItem(tr("Raspberry Pi 4 or 5 (HEVC)"), static_cast<int>(runtime::PupCodec::Hevc));
+    m_codec->addItem(tr("Raspberry Pi 3 or Zero 2 W (H.264)"),
+                     static_cast<int>(runtime::PupCodec::H264));
+    m_codec->setToolTip(
+        tr("The Pi the pack will run on. Each decodes another codec in hardware: a Pi 5 only "
+           "HEVC, a Pi 3 and a Zero 2 W only H.264, there up to 1920 x 1080. A pack converted "
+           "for the other one plays in software, which stutters."));
+    form->addRow(tr("Machine's Pi"), m_codec);
+    connect(m_codec, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
 
     auto* windows = new QGroupBox(tr("Windows of the machine"), this);
     auto* grid = new QGridLayout(windows);
@@ -475,6 +487,7 @@ void PupConvertDialog::setTarget(const QString& folder)
 
 void PupConvertDialog::setPupLayout(const runtime::PupLayout& layout)
 {
+    m_codec->setCurrentIndex(std::max(0, m_codec->findData(static_cast<int>(layout.codec))));
     for (const runtime::PupWindow window : runtime::pupWindows()) {
         const runtime::PupMonitor& monitor = layout.monitor(window);
         WindowRow& line = row(window);
@@ -489,6 +502,7 @@ void PupConvertDialog::setPupLayout(const runtime::PupLayout& layout)
 runtime::PupLayout PupConvertDialog::windowsLayout() const
 {
     runtime::PupLayout layout;
+    layout.codec = static_cast<runtime::PupCodec>(m_codec->currentData().toInt());
     for (const runtime::PupWindow window : runtime::pupWindows()) {
         const WindowRow& line = m_rows[static_cast<int>(window)];
         runtime::PupMonitor& monitor = layout.monitor(window);
@@ -749,7 +763,8 @@ void PupConvertDialog::setBusy(bool busy)
     m_convert->setEnabled(!busy);
     m_close->setText(busy ? tr("Cancel") : tr("Close"));
     for (QWidget* widget : std::initializer_list<QWidget*>{
-             m_source, m_target, m_name, m_option, m_fullscreen, m_fit, m_triggers, m_sound}) {
+             m_source, m_target, m_name, m_option, m_codec, m_fullscreen, m_fit, m_triggers,
+             m_sound}) {
         widget->setEnabled(!busy);
     }
     for (WindowRow& line : m_rows) {
@@ -769,13 +784,13 @@ void PupConvertDialog::convert()
     text::Message error;
     const QString ffmpeg = findFfmpeg(loadRunSettings());
     runtime::PupMediaTools tools =
-        runtime::ffmpegPupTools(pathOf(ffmpeg), {}, &error);
+        runtime::ffmpegPupTools(pathOf(ffmpeg), {}, &error, windowsLayout().codec);
     m_log->setVisible(true);
     if (!tools.encode) {
         m_log->setPlainText(translated(error) + QLatin1Char('\n') +
                             tr("Set where ffmpeg is in Settings -> Run -> ffmpeg. It needs "
-                               "libx265 (Homebrew's and most Linux distributions' ffmpeg have "
-                               "it)."));
+                               "libx265 or libx264 (Homebrew's and most Linux distributions' "
+                               "ffmpeg have both)."));
         return;
     }
     m_log->clear();

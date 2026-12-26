@@ -25,11 +25,12 @@ class PupLayoutPreview;
 
 // Tools -> Convert PUP Pack for a Machine, with or without a project open: any PUP pack, a
 // downloaded one for a ROM machine (a PPUC/DMD machine that colorizes with Serum and shows the
-// pack on a monitor) as well as a PPUC game's, converted for the screens of one machine on a Raspberry Pi 4 or 5
-// (runtime/PupConvert.h). The pack is a folder or the zip as it is downloaded: the dialog finds
+// pack on a monitor) as well as a PPUC game's, converted for the screens of one
+// machine on a Raspberry Pi (runtime/PupConvert.h). The pack is a folder or the zip as it is downloaded: the dialog finds
 // the pack with the media in it, offers the layout options its batch files apply (read, never
 // run; runtime/PupPackSource.h) with a picture of each, and asks for the name ppuc-dmd finds the
-// pack by. The user says which of PUP's windows the machine shows and at what size, and whether
+// pack by and for the Pi, which decides the codec.
+// The user says which of PUP's windows the machine shows and at what size, and whether
 // the main videos fill their window without the frame the pack draws; the dialog shows what
 // that means before anything is converted, converts on a thread of its own with ffmpeg
 // (Settings -> Run -> ffmpeg), and ends with the lines ppuc-dmd.ini needs.
@@ -89,6 +90,7 @@ private:
     QLabel* m_optionLabel = nullptr;
     QLineEdit* m_name = nullptr;
     QLineEdit* m_target = nullptr;
+    QComboBox* m_codec = nullptr;
     WindowRow m_rows[3];
     QCheckBox* m_fullscreen = nullptr;
     QComboBox* m_fit = nullptr;

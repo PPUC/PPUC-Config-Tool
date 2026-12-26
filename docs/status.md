@@ -186,17 +186,19 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   pack's other files are kept byte for byte. A dialog from the Media page: one undo step per
   editing. G-Sound (`g-sound.csv`) and legacy AltSound packs, PUP's PlaySSF/CustomFunc
   parameters, labels and DMD capture are not edited (no PPUC game uses them).
-- PUP packs converted for a machine (`runtime/PupConvert`, `app/PupConvertDialog`,
-  `ppuc-config pup-convert`, 2026-12-21): for dmd-zedmdos on a Raspberry Pi 4 or 5, which both
-  decode only HEVC in hardware (the Pi 5 has no H.264 decoder). Every video a shown screen plays
-  is encoded at the pixel size it is shown at (HEVC Main 4:2:0, BT.709, at most 30 fps, a
-  keyframe a second, AAC at 48 kHz); screens the machine does not show are switched off and
-  their files left out. Screens are placed as VPX's PUP plugin places them. Runs an external
-  ffmpeg with libx265 (`io/Process`, no shell); the packages do not bring one yet. The USB
-  stick export converts a project's packs when the machine's monitors name PUP windows (the
-  monitor's `pup` key, Backglass/ScoreView/Topper); the zip, folder and table exports do not
-  (they are for other machines and for VPX on a PC). A stick exported raw before keeps the raw
-  files of windows the conversion leaves out.
+- PUP packs converted for a machine (`runtime/PupConvert`, `app/PupConvertDialog`, `ppuc-config
+  pup-convert`, 2026-12-21): for dmd-zedmdos on a Raspberry Pi 4 or 5, which both decode only HEVC
+  in hardware (the Pi 5 has no H.264 decoder). Every video a shown screen plays is encoded at the
+  pixel size it is shown at (HEVC Main 4:2:0, BT.709, at most 30 fps, a keyframe a second, AAC at
+  48 kHz); screens the machine does not show are switched off and their files left out. Since
+  2026-12-27 also for a Pi 3 or Zero 2 W (`PupCodec::H264`, the machine's field `pupCodec`): H.264
+  High, level 4.1, at most 1080p's macroblocks, two reference frames; not run on one of these Pis
+  yet. Screens are placed as VPX's PUP plugin places them. Runs an external ffmpeg with libx265
+  (`io/Process`, no shell); the packages do not bring one yet. The USB stick export converts a
+  project's packs when the machine's monitors name PUP windows (the monitor's `pup` key,
+  Backglass/ScoreView/Topper); the zip, folder and table exports do not (they are for other
+  machines and for VPX on a PC). A stick exported raw before keeps the raw files of windows the
+  conversion leaves out.
 - Downloaded PUP packs (`runtime/PupPackSource`, 2026-12-21): a zip or its folder as PinUP
   packs are distributed. The pack folder with the most media is taken, `PuPCapture` added from
   a sibling, and the layout options of `PuP-Pack_Options/` applied as their batch files would.

@@ -2295,8 +2295,8 @@ void ComponentEditor::addMonitors()
            "DMD choose from them by name; further monitors a PUP pack uses by itself. Not "
            "written to the game folder.\n"
            "PUP window: which of a PUP pack's windows the monitor shows. Exporting to a USB stick "
-           "converts the PUP packs for these monitors (HEVC at their sizes, for the Raspberry "
-           "Pi's hardware decoder); a window on no monitor is left out."),
+           "converts the PUP packs for these monitors: at their sizes, in the codec the Raspberry "
+           "Pi below decodes in hardware. A window on no monitor is left out."),
         m_content);
     note->setWordWrap(true);
     m_layout->addWidget(note);
@@ -2382,6 +2382,28 @@ void ComponentEditor::addMonitors()
                 [commit](int) { commit(); });
     }
     m_layout->addWidget(table, 1);
+
+    // The codec of the converted PUP packs (runtime::PupLayout::codec).
+    auto* pi = new QWidget(m_content);
+    auto* piRow = new QHBoxLayout(pi);
+    piRow->setContentsMargins(0, 0, 0, 0);
+    auto* codec = new QComboBox(pi);
+    codec->setObjectName(QStringLiteral("pupCodec"));
+    codec->addItem(tr("Raspberry Pi 4 or 5 (HEVC)"), QStringLiteral("hevc"));
+    codec->addItem(tr("Raspberry Pi 3 or Zero 2 W (H.264)"), QStringLiteral("h264"));
+    codec->setCurrentIndex(std::max(
+        0, codec->findData(fromUtf8(model::textField(m_game->game().fields, "pupCodec")))));
+    piRow->addWidget(new QLabel(tr("PUP videos for"), pi));
+    piRow->addWidget(codec);
+    piRow->addStretch(1);
+    connect(codec, &QComboBox::activated, this, [this, codec, id](int) {
+        const QString name = codec->currentData().toString();
+        emitEdit(edit::setField(*m_game, id, "pupCodec",
+                                name == QLatin1String("hevc")
+                                    ? std::nullopt
+                                    : std::optional<Value>(Value::string(toUtf8(name)))));
+    });
+    m_layout->addWidget(pi);
 
     auto* buttons = new QWidget(m_content);
     auto* row = new QHBoxLayout(buttons);

@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- PUP packs for a Raspberry Pi 3 or Zero 2 W: *Convert PUP Pack for a Machine* asks for the
+  machine's Pi and converts to H.264 (at most 1920x1080) for these two, to HEVC for a Pi 4 or 5 as
+  before. The page `Monitors` has the same choice for the USB stick export, `ppuc-config
+  pup-convert` takes `--codec h264`. Needs a zedmdos image for these Pis with PUP.
 - New Game From the Manual sets `Runs without game on` for every coil the ROM fires itself, not only
   for motors: the boards blocked a ball kicked out of a lock or the outhole after the game. Games
   made before need it set on these coils (not on flippers, slings and jets).

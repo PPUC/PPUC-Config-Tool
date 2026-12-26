@@ -161,10 +161,10 @@ Drei Reiter, einer je Datei des Packs:
 
 ### Ein PUP-Pack für eine Maschine umwandeln
 
-Ein Raspberry Pi 4 dekodiert H.264- und HEVC-Videos in Hardware, ein Pi 5 nur HEVC. `Werkzeuge >
-PUP-Pack für eine Maschine umwandeln...` wandelt jedes PUP-Pack um, ein heruntergeladenes für
-eine ROM-Maschine genauso wie das eines eigenen Spiels, sodass beide jedes Video in Hardware
-abspielen. Dafür muss kein Projekt geöffnet sein.
+Ein Raspberry Pi 5 dekodiert nur HEVC-Videos in Hardware, ein Pi 3 und ein Zero 2 W nur H.264,
+ein Pi 4 beides. `Werkzeuge > PUP-Pack für eine Maschine umwandeln...` wandelt jedes PUP-Pack um,
+ein heruntergeladenes für eine ROM-Maschine genauso wie das eines eigenen Spiels, sodass der Pi
+der Maschine jedes Video in Hardware abspielt. Dafür muss kein Projekt geöffnet sein.
 
 - **PUP-Pack:** der Ordner des Packs, der mit `screens.pup`, oder das Zip, wie es
   heruntergeladen wurde (`Zip...`), oder der Ordner, in den es entpackt wurde.
@@ -180,6 +180,12 @@ abspielen. Dafür muss kein Projekt geöffnet sein.
   Ghostbusters); der Dialog schlägt den Ordnernamen des Packs ohne die Endung `b2s` vor.
 - **Umgewandeltes Pack:** ein eigener Ordner, benannt wie das Pack; auf der Maschine kommt er
   nach `pupvideos/<name>`. Wählt man einen Ordner für Packs, bekommt er einen mit dem Namen.
+- **Pi der Maschine:** welchen Codec die Videos bekommen.
+  - `Raspberry Pi 4 oder 5 (HEVC)`: Dasselbe Pack läuft auf beiden.
+  - `Raspberry Pi 3 oder Zero 2 W (H.264)`: höchstens 1920x1080. Für einen größeren Monitor
+    werden die Videos kleiner codiert, in derselben Form, und der Pi vergrößert sie. Diese beiden
+    Pis sind viel schwächer: Wähle wenige Fenster, und auf einem Zero 2 W lieber 1280x720 als
+    1920x1080.
 - **Fenster der Maschine:** welche der Fenster von PUP die Maschine zeigt, und die Größe ihres
   Monitors. `Backglass` ist Screen 2 (oder 6) von PUP, `Score-Ansicht (FullDMD)` Screen 5 (oder
   1), `Topper` Screen 0, jeweils mit allen Screens, die darin liegen.
@@ -227,28 +233,31 @@ sich geändert hat). Der Dialog sagt, wohin der Ordner an einer PPUC/DMD-Maschin
 (`pup/pupvideos/<name>` auf der Boot-Partition der SD-Karte), und welche Zeilen `ppuc-dmd.ini`
 braucht.
 
-- **Jedes Video** wird nach HEVC umgewandelt, in genau der Größe, in der es zu sehen ist; ein
+- **Jedes Video** wird in genau der Größe umgewandelt, in der es zu sehen ist; ein
   Video, das die halbe Backglass füllt, bekommt die Hälfte ihrer Pixel.
 - **Was die Maschine nicht zeigt,** bleibt weg und wird nicht umgewandelt: die Videos eines
   Toppers, wenn es keinen gibt. Seine Screens stehen im umgewandelten `screens.pup` auf `Off`.
-- **Videos mit Transparenz** werden unverändert kopiert und aufgelistet: HEVC hat hier keine,
-  also dekodiert der Pi sie in Software.
+- **Videos mit Transparenz** werden unverändert kopiert und aufgelistet: Beide Codecs haben hier
+  keine, also dekodiert der Pi sie in Software.
 - **Erneut in denselben Ordner** wandelt nur um, was sich geändert hat, und entfernt, was ein
   abgeschaltetes Fenster nicht mehr braucht. Der Ordner merkt sich seine Fenster
-  (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück.
+  und seinen Pi (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück. Für einen anderen
+  Pi wird jedes Video neu umgewandelt.
 
-Ein Projekt macht das von selbst: Wenn die Monitore der Maschine sagen, welches PUP-Fenster
-jeder zeigt (`Monitore` unter `Anzeigen`, Spalte `PUP-Fenster`), wandelt `Auf USB-Stick
-exportieren...` die PUP-Packs des Spiels dafür um, mit einem Fortschrittsfenster und
-`Abbrechen`; ein erneuter Export auf denselben Stick wandelt nur um, was sich geändert hat. Ohne
-PUP-Fenster auf den Monitoren werden die Packs unverändert kopiert.
+Ein Projekt macht das von selbst: Wenn die Monitore der Maschine sagen, welches PUP-Fenster jeder
+zeigt (`Monitore` unter `Anzeigen`, Spalte `PUP-Fenster`), wandelt `Auf USB-Stick exportieren...`
+die PUP-Packs des Spiels dafür um, mit einem Fortschrittsfenster und `Abbrechen`; ein erneuter
+Export auf denselben Stick wandelt nur um, was sich geändert hat. `PUP-Videos für` unter den
+Monitoren sagt, welchen Pi die Maschine hat. Ohne PUP-Fenster auf den Monitoren werden die Packs
+unverändert kopiert.
 
-Die Umwandlung braucht `ffmpeg` mit libx265 (das von Homebrew hat es): `Einstellungen > Ausführen
-> ffmpeg`, sonst das im PATH. Das Umwandeln dauert eine Weile; `Abbrechen` hält nach dem
-laufenden Video an, und erneutes Umwandeln macht dort weiter. Auf der Kommandozeile: `ppuc-config
-pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`; ein heruntergeladenes Zip
-nimmt `--option N` (ein Lauf ohne listet die Optionen auf), und `--fullscreen fill` oder
-`--fullscreen fit` zeigt die Hauptvideos im Vollbild.
+Die Umwandlung braucht `ffmpeg` mit libx265 für HEVC und libx264 für H.264 (das von Homebrew hat
+beide): `Einstellungen > Ausführen > ffmpeg`, sonst das im PATH. Das Umwandeln dauert eine Weile;
+`Abbrechen` hält nach dem laufenden Video an, und erneutes Umwandeln macht dort weiter. Auf der
+Kommandozeile: `ppuc-config pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`,
+mit `--codec h264` für einen Pi 3 oder Zero 2 W; ein heruntergeladenes Zip nimmt `--option N` (ein
+Lauf ohne listet die Optionen auf), und `--fullscreen fill` oder `--fullscreen fit` zeigt die
+Hauptvideos im Vollbild.
 
 ### AltSound-Pack
 

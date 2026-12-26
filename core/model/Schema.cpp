@@ -304,6 +304,10 @@ std::vector<FieldSpec> build(ComponentKind kind)
             // [VirtualDMD] Screen); `pup` the PUP window a monitor shows (Backglass, ScoreView,
             // Topper), for converting PUP packs on the stick export (runtime/PupConvert.h).
             custom(authoring({"monitors", T::Text})),
+            // The codec PUP packs are converted to on the stick export, by what the machine's
+            // Raspberry Pi decodes in hardware: hevc (Pi 4 and 5, also without the field) or h264
+            // (Pi 3 and Zero 2 W). A box on the page "monitors".
+            custom(authoring(choice("pupCodec", {"hevc", "h264"}))),
             // The original manual, rule sheets, tips and strategies (model/Sources.h): on the
             // page "sources", never in the game folder.
             custom(authoring(on("sources", {"sources", T::Text}))),

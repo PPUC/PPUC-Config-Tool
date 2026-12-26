@@ -151,9 +151,10 @@ Three tabs, one per file of the pack:
 
 ### Converting a PUP pack for a machine
 
-A Raspberry Pi 4 decodes H.264 and HEVC videos in hardware, a Pi 5 only HEVC. `Tools > Convert
-PUP Pack for a Machine...` converts any PUP pack, a downloaded one for a ROM machine as well as a
-game's own, so that both play every video in hardware. It needs no project open.
+A Raspberry Pi 5 decodes only HEVC videos in hardware, a Pi 3 and a Zero 2 W only H.264, a Pi 4
+both. `Tools > Convert PUP Pack for a Machine...` converts any PUP pack, a downloaded one for a ROM
+machine as well as a game's own, so that the machine's Pi plays every video in hardware. It needs
+no project open.
 
 - **PUP pack:** the pack's folder, the one with `screens.pup`, or the zip as it is downloaded
   (`Zip...`), or the folder it was unpacked into.
@@ -169,6 +170,11 @@ game's own, so that both play every video in hardware. It needs no project open.
   suggests the pack's folder name without a `b2s` ending.
 - **Converted pack:** a folder of its own, named like the pack; on the machine it goes to
   `pupvideos/<name>`. A folder chosen to hold packs gets one with the name in it.
+- **Machine's Pi:** which codec the videos get.
+  - `Raspberry Pi 4 or 5 (HEVC)`: the same pack runs on both.
+  - `Raspberry Pi 3 or Zero 2 W (H.264)`: at most 1920x1080. For a larger monitor the videos
+    are encoded smaller, in the same shape, and the Pi scales them up. These two Pis are much
+    weaker: choose few windows, and rather 1280x720 than 1920x1080 on a Zero 2 W.
 - **Windows of the machine:** which of PUP's windows the machine shows, and the size of its
   monitor. `Backglass` is PUP's screen 2 (or 6), `Score view (FullDMD)` screen 5 (or 1),
   `Topper` screen 0, each with every screen placed in it.
@@ -211,28 +217,29 @@ After converting, the progress bar says `Done`, `Close` is the button Return pre
 where the folder goes on a PPUC/DMD machine
 (`pup/pupvideos/<name>` on the SD card's boot partition) and the lines `ppuc-dmd.ini` needs.
 
-- **Each video** is converted to HEVC at exactly the size it is shown at; a video placed in half
+- **Each video** is converted at exactly the size it is shown at; a video placed in half
   of the backglass gets half of its pixels.
 - **What the machine does not show** is left out and not converted: a topper's videos when there
   is no topper. Its screens are switched `Off` in the converted `screens.pup`.
-- **Videos with transparency** are copied as they are and listed: HEVC has none here, so the Pi
-  decodes them in software.
+- **Videos with transparency** are copied as they are and listed: neither codec has any here, so
+  the Pi decodes them in software.
 - **Again into the same folder** converts only what changed, and removes what a window switched
-  off no longer needs. The folder remembers its windows (`ppuc-screens.ini`): choosing it again
-  brings them back.
+  off no longer needs. The folder remembers its windows and its Pi (`ppuc-screens.ini`):
+  choosing it again brings them back. For another Pi every video is converted again.
 
 A project does this by itself: when the machine's monitors say which PUP window each shows
 (`Monitors` under `Displays`, column `PUP window`), `Export To USB Stick...` converts the game's
 PUP packs for them, with a progress window and `Cancel`; exporting to the same stick again
-converts only what changed. Without PUP windows on the monitors the packs are copied as they
+converts only what changed. `PUP videos for` below the monitors says which Pi the machine has.
+Without PUP windows on the monitors the packs are copied as they
 are.
 
-The conversion needs `ffmpeg` with libx265 (Homebrew's has it): `Settings > Run > ffmpeg`, else
-the one on the PATH. Converting takes a while; `Cancel` stops after the current video, and
-converting again goes on there. On the command line: `ppuc-config pup-convert <pack> <converted
-folder> --backglass 1920x1080 --topper off`; a downloaded zip takes `--option N` (a run without
-lists the options), and `--fullscreen fill` or `--fullscreen fit` shows the main videos full
-screen.
+The conversion needs `ffmpeg` with libx265 for HEVC and libx264 for H.264 (Homebrew's has both):
+`Settings > Run > ffmpeg`, else the one on the PATH. Converting takes a while; `Cancel` stops
+after the current video, and converting again goes on there. On the command line: `ppuc-config
+pup-convert <pack> <converted folder> --backglass 1920x1080 --topper off`, with `--codec h264` for
+a Pi 3 or Zero 2 W; a downloaded zip takes `--option N` (a run without lists the options), and
+`--fullscreen fill` or `--fullscreen fit` shows the main videos full screen.
 
 ### AltSound pack
 

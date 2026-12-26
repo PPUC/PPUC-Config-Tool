@@ -2409,6 +2409,11 @@ void testPupConvertDialog()
     expect(!dialog.pupLayout().topper.shown && dialog.pupLayout().backglass.width == 1280 &&
                dialog.pupLayout().backglass.height == 1024,
            "its windows come back with the folder");
+    expect(dialog.pupLayout().codec == runtime::PupCodec::Hevc, "HEVC, for a Pi 4 or 5");
+    auto* codec = dialog.findChild<QComboBox*>(QStringLiteral("pupCodec"));
+    expect(codec && codec->count() == 2, "the machine's Pi can be chosen");
+    codec->setCurrentIndex(1);
+    expect(dialog.pupLayout().codec == runtime::PupCodec::H264, "H.264 for a Pi 3 or Zero 2 W");
     expect(!dialog.converting(), "nothing is converted before Convert");
 
     // A tool of its own: in the Tools menu, there and enabled without a project.
@@ -4289,6 +4294,21 @@ void testMonitors()
     expect(pupLayout && pupLayout->backglass.shown && pupLayout->backglass.width == 1920 &&
                !pupLayout->topper.shown,
            "the stick export converts for a 1920 x 1080 backglass");
+    // A Pi 3 or Zero 2 W needs H.264; HEVC, the default, is not written.
+    auto* codec = window.editor()->findChild<QComboBox*>(QStringLiteral("pupCodec"));
+    expect(codec && codec->currentIndex() == 0, "the PUP videos are for a Pi 4 or 5 at first");
+    codec->setCurrentIndex(1);
+    codec->activated(1);
+    settle();
+    expect(runtime::machinePupLayout(*window.game())->codec == runtime::PupCodec::H264,
+           "H.264 for a Pi 3 or Zero 2 W");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    codec = window.editor()->findChild<QComboBox*>(QStringLiteral("pupCodec"));
+    expect(codec && codec->currentIndex() == 1, "the box shows it");
+    codec->setCurrentIndex(0);
+    codec->activated(0);
+    settle();
+    expect(!window.game()->game().fields.find("pupCodec"), "back to HEVC: no field");
     window.selectPage("display:Translite");
     settle();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);

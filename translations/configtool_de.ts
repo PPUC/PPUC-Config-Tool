@@ -2495,7 +2495,7 @@
     <message>
         <source>The monitors of the machine, by the screen number ppuc gives them (0 the first). Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD. The backbox screen and each game&apos;s virtual DMD choose from them by name; further monitors a PUP pack uses by itself. Not written to the game folder.
 PUP window: which of a PUP pack&apos;s windows the monitor shows. Exporting to a USB stick converts the PUP packs for these monitors (HEVC at their sizes, for the Raspberry Pi&apos;s hardware decoder); a window on no monitor is left out.</source>
-        <translation>Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.
+        <translation type="vanished">Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.
 PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf einen USB-Stick wandelt die PUP-Packs für diese Monitore um (HEVC in ihrer Größe, für den Hardware-Decoder des Raspberry Pi); ein Fenster auf keinem Monitor bleibt weg.</translation>
     </message>
     <message>
@@ -2777,6 +2777,18 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf e
     <message>
         <source>Height</source>
         <translation>Höhe</translation>
+    </message>
+    <message>
+        <source>Raspberry Pi 4 or 5 (HEVC)</source>
+        <translation>Raspberry Pi 4 oder 5 (HEVC)</translation>
+    </message>
+    <message>
+        <source>Raspberry Pi 3 or Zero 2 W (H.264)</source>
+        <translation>Raspberry Pi 3 oder Zero 2 W (H.264)</translation>
+    </message>
+    <message>
+        <source>PUP videos for</source>
+        <translation>PUP-Videos für</translation>
     </message>
     <message>
         <source>Add Monitor</source>
@@ -3363,6 +3375,12 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
             <numerusform>Alle Einstellungen zeigen (%n weitere)</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The monitors of the machine, by the screen number ppuc gives them (0 the first). Usually the large backbox monitor with the translite, a B2S backglass or a PUP pack, and often a second one for a virtual DMD. The backbox screen and each game&apos;s virtual DMD choose from them by name; further monitors a PUP pack uses by itself. Not written to the game folder.
+PUP window: which of a PUP pack&apos;s windows the monitor shows. Exporting to a USB stick converts the PUP packs for these monitors: at their sizes, in the codec the Raspberry Pi below decodes in hardware. A window on no monitor is left out.</source>
+        <translation>Die Monitore der Maschine, nach der Bildschirmnummer, die ppuc ihnen gibt (0 der erste). Meist der große Backbox-Monitor mit dem Translite, einem B2S-Backglass oder einem PUP-Pack, und oft ein zweiter für ein virtuelles DMD. Der Backbox-Bildschirm und das virtuelle DMD jedes Spiels wählen daraus nach Namen; weitere Monitore spricht ein PUP-Pack selbst an. Wird nicht in den Spielordner geschrieben.
+PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf einen USB-Stick werden die PUP-Packs für diese Monitore umgewandelt: in ihren Größen, in dem Codec, den der Raspberry Pi unten in Hardware dekodiert. Ein Fenster auf keinem Monitor bleibt weg.</translation>
     </message>
     <message>
         <source>The backglass of every variant without one of its own: beside its table under the table&apos;s name, as Visual Pinball X finds it.</source>
@@ -5503,6 +5521,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>PUP-Pack</translation>
     </message>
     <message>
+        <source>Converts a PUP pack so that the machine&apos;s Raspberry Pi plays every video in hardware, at exactly the size it is shown at. The pack can be the zip as it is downloaded: its layout options are offered here, its Windows batch files are read, never run. Choose which of PUP&apos;s windows the machine shows: what it does not show is left out and not converted.</source>
+        <translation>Wandelt ein PUP-Pack so um, dass der Raspberry Pi der Maschine jedes Video in Hardware abspielt, in genau der Größe, in der es zu sehen ist. Das Pack kann das Zip sein, wie es heruntergeladen wurde: Seine Layout-Optionen werden hier angeboten, seine Windows-Batchdateien werden gelesen, nie ausgeführt. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
+    </message>
+    <message>
         <source>Choose the PUP Pack</source>
         <translation>PUP-Pack auswählen</translation>
     </message>
@@ -5524,7 +5546,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Converts a PUP pack so that a Raspberry Pi 4 or 5 plays every video in hardware: HEVC, at exactly the size it is shown at. The pack can be the zip as it is downloaded: its layout options are offered here, its Windows batch files are read, never run. Choose which of PUP&apos;s windows the machine shows: what it does not show is left out and not converted.</source>
-        <translation>Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Das Pack kann das Zip sein, wie es heruntergeladen wurde: Seine Layout-Optionen werden hier angeboten, seine Windows-Batchdateien werden gelesen, nie ausgeführt. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
+        <translation type="vanished">Wandelt ein PUP-Pack so um, dass ein Raspberry Pi 4 oder 5 jedes Video in Hardware abspielt: HEVC, in genau der Größe, in der es zu sehen ist. Das Pack kann das Zip sein, wie es heruntergeladen wurde: Seine Layout-Optionen werden hier angeboten, seine Windows-Batchdateien werden gelesen, nie ausgeführt. Wähle, welche Fenster von PUP die Maschine zeigt: Was sie nicht zeigt, bleibt weg und wird nicht umgewandelt.</translation>
     </message>
     <message>
         <source>The pack&apos;s folder (with screens.pup, playlists.pup and triggers.pup), the folder a download was unpacked into, or the downloaded zip.</source>
@@ -5573,6 +5595,22 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     <message>
         <source>A folder of its own for the converted pack, named like the pack, for pupvideos/&lt;name&gt; on the machine. Converting into it again converts only what changed.</source>
         <translation>Ein eigener Ordner für das umgewandelte Pack, benannt wie das Pack, für pupvideos/&lt;name&gt; auf der Maschine. Erneutes Umwandeln in ihn wandelt nur um, was sich geändert hat.</translation>
+    </message>
+    <message>
+        <source>Raspberry Pi 4 or 5 (HEVC)</source>
+        <translation>Raspberry Pi 4 oder 5 (HEVC)</translation>
+    </message>
+    <message>
+        <source>Raspberry Pi 3 or Zero 2 W (H.264)</source>
+        <translation>Raspberry Pi 3 oder Zero 2 W (H.264)</translation>
+    </message>
+    <message>
+        <source>The Pi the pack will run on. Each decodes another codec in hardware: a Pi 5 only HEVC, a Pi 3 and a Zero 2 W only H.264, there up to 1920 x 1080. A pack converted for the other one plays in software, which stutters.</source>
+        <translation>Der Pi, auf dem das Pack läuft. Jeder dekodiert einen anderen Codec in Hardware: ein Pi 5 nur HEVC, ein Pi 3 und ein Zero 2 W nur H.264, dort bis 1920 x 1080. Ein für den anderen umgewandeltes Pack läuft in Software, und das ruckelt.</translation>
+    </message>
+    <message>
+        <source>Machine&apos;s Pi</source>
+        <translation>Pi der Maschine</translation>
     </message>
     <message>
         <source>Windows of the machine</source>
@@ -5699,6 +5737,10 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>Screen %1 – %2: %3 x %4, Vollbild</translation>
     </message>
     <message>
+        <source>Set where ffmpeg is in Settings -&gt; Run -&gt; ffmpeg. It needs libx265 or libx264 (Homebrew&apos;s and most Linux distributions&apos; ffmpeg have both).</source>
+        <translation>Gib in Einstellungen -&gt; Ausführen -&gt; ffmpeg an, wo ffmpeg liegt. Es braucht libx265 oder libx264 (das ffmpeg von Homebrew und der meisten Linux-Distributionen hat beide).</translation>
+    </message>
+    <message>
         <source>On a PPUC/DMD machine: copy the folder to pup/pupvideos/%1 on the SD card&apos;s boot partition. ppuc-dmd finds it when it runs the ROM %1 ([Game] Rom in ppuc-dmd.ini, or the folder of the Serum colorization). Its ppuc-dmd.ini needs:</source>
         <translation>An einer PPUC/DMD-Maschine: Kopiere den Ordner nach pup/pupvideos/%1 auf der Boot-Partition der SD-Karte. ppuc-dmd findet ihn, wenn es das ROM %1 ausführt ([Game] Rom in ppuc-dmd.ini oder der Ordner der Serum-Kolorierung). Seine ppuc-dmd.ini braucht:</translation>
     </message>
@@ -5752,7 +5794,7 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
     </message>
     <message>
         <source>Set where ffmpeg is in Settings -&gt; Run -&gt; ffmpeg. It needs libx265 (Homebrew&apos;s and most Linux distributions&apos; ffmpeg have it).</source>
-        <translation>Gib in Einstellungen -&gt; Ausführen -&gt; ffmpeg an, wo ffmpeg liegt. Es braucht libx265 (das ffmpeg von Homebrew und der meisten Linux-Distributionen hat es).</translation>
+        <translation type="vanished">Gib in Einstellungen -&gt; Ausführen -&gt; ffmpeg an, wo ffmpeg liegt. Es braucht libx265 (das ffmpeg von Homebrew und der meisten Linux-Distributionen hat es).</translation>
     </message>
     <message>
         <source>Cancelled. Converting into the same folder again goes on where it stopped.</source>
@@ -6390,8 +6432,12 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>ffmpeg</translation>
     </message>
     <message>
+        <source>ffmpeg with libx265 and libx264, for Tools -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
+        <translation>ffmpeg mit libx265 und libx264, für Werkzeuge -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
+    </message>
+    <message>
         <source>ffmpeg with libx265, for Tools -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
-        <translation>ffmpeg mit libx265, für Werkzeuge -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
+        <translation type="vanished">ffmpeg mit libx265, für Werkzeuge -&gt; PUP-Pack für eine Maschine umwandeln. Leer: das im PATH oder von Homebrew.</translation>
     </message>
     <message>
         <source>ffmpeg with libx265, for File -&gt; Convert PUP Pack for a Machine. Empty: the one on the PATH or from Homebrew.</source>
@@ -9759,12 +9805,20 @@ Eine Kopie reist mit dem Projektordner (in seinem Tisch-Ordner, den git ignorier
         <translation>ffmpeg (%1) startet nicht.</translation>
     </message>
     <message>
+        <source>This ffmpeg (%1) has no %2, the encoder the conversion needs.</source>
+        <translation>Dieses ffmpeg (%1) hat kein %2, den Encoder, den die Umwandlung braucht.</translation>
+    </message>
+    <message>
+        <source>There is no ffmpeg with %1: the PUP pack&apos;s videos are copied as they are, and the Pi decodes those it cannot in software.</source>
+        <translation>Es gibt kein ffmpeg mit %1: Die Videos des PUP-Packs werden unverändert kopiert, und der Pi dekodiert die, die er nicht in Hardware kann, in Software.</translation>
+    </message>
+    <message>
         <source>This ffmpeg (%1) has no libx265, the HEVC encoder the conversion needs.</source>
-        <translation>Dieses ffmpeg (%1) hat kein libx265, den HEVC-Encoder, den die Umwandlung braucht.</translation>
+        <translation type="vanished">Dieses ffmpeg (%1) hat kein libx265, den HEVC-Encoder, den die Umwandlung braucht.</translation>
     </message>
     <message>
         <source>There is no ffmpeg with libx265: the PUP pack&apos;s videos are copied as they are, and the Pi decodes those it cannot in software.</source>
-        <translation>Es gibt kein ffmpeg mit libx265: Die Videos des PUP-Packs werden unverändert kopiert, und der Pi dekodiert die, die er nicht in Hardware kann, in Software.</translation>
+        <translation type="vanished">Es gibt kein ffmpeg mit libx265: Die Videos des PUP-Packs werden unverändert kopiert, und der Pi dekodiert die, die er nicht in Hardware kann, in Software.</translation>
     </message>
     <message>
         <source>The PUP pack %1 is not a folder.</source>
