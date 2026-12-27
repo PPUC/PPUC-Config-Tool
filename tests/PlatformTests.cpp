@@ -145,6 +145,15 @@ void testCabinets()
     expect(named("SPINBALL", 34, "Start") && named("SPINBALL", 20, "Contact Test") &&
                model::platformOf("SPINBALL")->gameOnSolenoids == std::vector<int>({25, 5}),
            "a Spinball's cabinet, and Bushido's game-on solenoid beside the later games'");
+    expect(named("TAITO", 0, "Coin 1") && named("TAITO", 10, "Start") &&
+               named("TAITO", 30, "Tilt") &&
+               model::platformOf("TAITO")->gameOnSolenoids.front() == 18 &&
+               model::platformOf("TAITO")->flipperButtons.empty(),
+           "a Taito's cabinet, its flipper buttons are out of reach");
+    expect(named("PLAYMATIC1", 7, "Start") && named("PLAYMATIC1", 61, "Self Test") &&
+               !named("PLAYMATIC1", 59, "") &&
+               model::platformOf("PLAYMATIC1")->gameOnSolenoids.front() == 17,
+           "a Playmatic's cabinet, the self test as PinMAME offers it to ppuc");
 }
 
 void testNegativeSwitches()

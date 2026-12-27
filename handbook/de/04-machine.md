@@ -35,6 +35,8 @@ welches System es ist:
 | ATARI2 | Atari Generation 2 | 16 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
 | ALVING | Alvin G. | 27 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPINBALL | Spinball | 25 oder 5 | die Schalternummer der Anleitung, 30 bis 97 |
+| TAITO | Taito do Brasil | 18 | Zeile x 10 + Spalte - 1 |
+| PLAYMATIC1 | Playmatic, erste Generation | 17 | (Spalte - 1) x 10 + Zeile |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -70,11 +72,17 @@ welches System es ist:
 - **Spinball:** 25; Bushido hat 5.
 - **Atari:** `ATARI2` ist nur die zweite Generation (Superman, Hercules, Road Runner). Für die erste
   kennt PinMAME keine Game-On-Spule.
-- **Gottlieb System 80 und Spinball:** Manche Tasten neben der Matrix haben hier eine andere Nummer
+- **Taito do Brasil:** nicht für den Mr. Black mit Z80 (`mrblkz80`), der andere Nummern hat. Das ROM
+  braucht keine Flippertasten: Gib ihnen eine eigene Nummer von 200 bis 239.
+- **Playmatic:** `PLAYMATIC1` ist für die Spiele von Space Gambler bis Party (1978 und 1979) sowie
+  Third World und Night Fever von Sonic. Die späteren gehen noch nicht: Bei ihnen flackert die
+  Game-On-Spule in PinMAME, das würde die Flipper abschalten.
+- **Gottlieb System 80, Spinball und Playmatic:** Manche Tasten neben der Matrix haben hier eine andere Nummer
   als im VPX-Skript, zum Beispiel der Slam Tilt eines System 80 die 69 statt -1. ppuc erreicht sie
   nur unter der Nummer aus dem Hinweis.
 - **Lampen** zählen (Spalte - 1) x 8 + Zeile ab 1. WPC hat Spalte x 10 + Zeile, SPIKE 1 die Nummer
   der Anleitung. Gottlieb zählt ab 0: System 80 fortlaufend, System 3 Strobe x 10 + Return.
+  Taito do Brasil hat Strobe x 10 + Leitung, ab 0.
 - **Im Spielordner** sind die Cabinet-Schalter 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in
   den Regeln und im Log von ppuc. Ein Projekt darf beides enthalten; -3 und 243 sind derselbe
   Schalter.

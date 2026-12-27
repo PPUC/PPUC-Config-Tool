@@ -99,6 +99,20 @@ std::vector<Platform> makeList()
           {33, "Tilt"}, {34, "Start"}, {35, "Reset"}, {36, "Economic Test"},
           {37, "Technical Test"}},
          {131, 133, 132, 134}},
+        // No flipper buttons: PinMAME offers them above 1000 (TAITO_m2sw), out of the bus's reach, and
+        // they reach no ROM. The Z80 Mr. Black (mrblkz80) has other numbers and is not meant here.
+        {"TAITO", "Taito do Brasil", {18}, 0, "row x 10 + column - 1",
+         {{0, "Coin 1"}, {7, "Diagnostics"}, {10, "Start"}, {17, "Statistics"}, {20, "Slam Tilt"},
+          {27, "Adjustments"}, {30, "Tilt"}, {37, "Configurations"}, {40, "Test/Reset"},
+          {47, "Enter"}, {50, "Coin Door"}, {57, "Sound Test"}, {60, "Box Door"}, {70, "Coin 2"}},
+         {}},
+        // Only the first generation: PinMAME pulses the game-on of the later ones, see PLATFORMS.md.
+        // 61 is Play1.vbs's 59, see GTS80.
+        {"PLAYMATIC1", "Playmatic, first generation", {17}, 0, "(column - 1) x 10 + row",
+         {{5, "Tilt"}, {7, "Start"}, {56, "Coin 3"}, {57, "Coin 2"}, {58, "Coin 1"},
+          {61, "Self Test"}, {62, "Slam Tilt/Reset"}, {63, "Set Replay 1"}, {64, "Set Replay 2"},
+          {65, "Set Replay 3"}},
+         {102, 104, 103, 105}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
           {5, "Coin 1"}, {6, "Coin 2"}, {54, "Start"}, {55, "Slam Tilt"}, {56, "Tilt"},

@@ -34,6 +34,8 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | ATARI2 | Atari Generation 2 | 16 | (column - 1) x 8 + row - 1, 0 to 63 |
 | ALVING | Alvin G. | 27 | (column - 1) x 8 + row, 1 to 64 |
 | SPINBALL | Spinball | 25 or 5 | the manual's switch number, 30 to 97 |
+| TAITO | Taito do Brasil | 18 | row x 10 + column - 1 |
+| PLAYMATIC1 | Playmatic, first generation | 17 | (column - 1) x 10 + row |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -69,11 +71,17 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 - **Spinball:** 25; Bushido has 5.
 - **Atari** is `ATARI2` for the second generation only (Superman, Hercules, Road Runner). PinMAME
   knows no game-on solenoid for the first.
-- **Gottlieb System 80 and Spinball:** some buttons beside the matrix have another number here than
+- **Taito do Brasil:** not for the Mr. Black with a Z80 (`mrblkz80`), which has other numbers. The
+  ROM needs no flipper buttons: give them a number of your own from 200 to 239.
+- **Playmatic** is `PLAYMATIC1` for the games from Space Gambler to Party (1978 and 1979), and Sonic's
+  Third World and Night Fever. The later ones are not supported yet: PinMAME lets their game-on
+  solenoid flicker, which would cut the flippers.
+- **Gottlieb System 80, Spinball and Playmatic:** some buttons beside the matrix have another number here than
   in the VPX script, for example a System 80's slam tilt 69 instead of -1. ppuc reaches them by the
   number in the hint only.
 - **Lamps** are numbered (column - 1) x 8 + row from 1. WPC has column x 10 + row, SPIKE 1 the
   manual's number. Gottlieb counts from 0: System 80 straight on, System 3 strobe x 10 + return.
+  Taito do Brasil has strobe x 10 + line, from 0.
 - **In the game folder** the cabinet switches are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so
   in the rules and ppuc's logs. A project may hold either; -3 and 243 are the same switch.
 - **Switches of your own** the ROM never sees: 200 to 239. On a platform whose ROM reads no coin
