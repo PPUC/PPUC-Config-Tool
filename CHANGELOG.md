@@ -12,7 +12,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - The hint on a switch's number has more and corrected cabinet switches: a Stern MPU-100's coins and
   slam tilt, a Gottlieb System 3's start button, a Bally 6803's self test and keypad, and the ones
   of Apollo 13, GoldenEye and Breakshot, which differ from their platform's.
-- Two platforms more: Nuova Bell (`NUOVA`), with a Bally's numbers, and Hankin (`HANKIN`).
+- Six platforms more: Nuova Bell (`NUOVA`), with a Bally's numbers, Hankin (`HANKIN`), Game Plan
+  (`GAMEPLAN`), Atari's second generation (`ATARI2`), Alvin G. (`ALVING`) and Spinball (`SPINBALL`).
+- A Gottlieb System 80's slam tilt is 69 in the hint, its sound test 39. The -1 and -4 of the VPX
+  script never reached the ROM from ppuc: a game that has them needs the new numbers.
 - *File → Work on Rules Together* leads through what it takes to let others work on a custom game's
   rules without the machine: a private git repository, the invitation, a small table package, a
   try in VPX in the browser, and a text with links to pass on. The handbook has a chapter on it.

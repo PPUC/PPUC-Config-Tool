@@ -77,6 +77,28 @@ std::vector<Platform> makeList()
          {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {2, "Tilt"}, {3, "Start"},
           {9, "Slam Tilt"}, {16, "Coin 1"}},
          {82, 84, 81, 83}},
+        {"GAMEPLAN", "Game Plan", {16}, 0, kSequential,
+         {{-7, "Sound Diagnostic"}, {-6, "CPU Test"}, {1, "Accounting Reset"}, {2, "Start"},
+          {3, "Slam Tilt"}, {5, "Coin 2"}, {6, "Coin 3"}, {7, "Coin 1"}, {8, "Tilt"},
+          {26, "Self Test"}},
+         {82, 84, 81, 83}},
+        // Generation 1 has no game-on solenoid: its flippers are always live in PinMAME (atari.c).
+        {"ATARI2", "Atari Generation 2", {16}, 0, "(column - 1) x 8 + row - 1, 0 to 63",
+         {{0, "Self Test"}, {2, "Start"}, {3, "Left Coin"}, {4, "Right Coin"},
+          {7, "CPU Diagnostic"}, {48, "Tilt"}},
+         {81, 83}},
+        {"ALVING", "Alvin G.", {27}, 0, kSequential,
+         {{-7, "Test"}, {-6, "Enter"}, {-5, "Ticket"}, {1, "Coin 1"}, {2, "Coin 2"},
+          {3, "Coin 3"}, {4, "Coin 4"}, {5, "Slam Tilt"}, {9, "Start"}, {10, "Tilt"},
+          {15, "Volume Up"}, {16, "Volume Down"}},
+         {114, 116, 115, 117}},
+        // Bushido has its game-on at 5, the later games at 25 (spinb.c).
+        {"SPINBALL", "Spinball", {25, 5}, 0, "the manual's switch number, 30 to 97",
+         // Bushido has a trough switch at 31. 20 is spinball.vbs's -8, see GTS80.
+         {{20, "Contact Test"}, {30, "Coin 1"}, {31, "Coin 2 (not Bushido)"}, {32, "Coin 3"},
+          {33, "Tilt"}, {34, "Start"}, {35, "Reset"}, {36, "Economic Test"},
+          {37, "Technical Test"}},
+         {131, 133, 132, 134}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
           {5, "Coin 1"}, {6, "Coin 2"}, {54, "Start"}, {55, "Slam Tilt"}, {56, "Tilt"},
@@ -100,8 +122,10 @@ std::vector<Platform> makeList()
           {56, "Audit Reset"}, {76, "Slam Tilt"}},
          {82, 84, 81, 83}},
         {"GTS80", "Gottlieb System 80", {10}, 0, "row x 10 + column - 1",
-         {{-4, "Sound Test"}, {-1, "Slam Tilt"}, {7, "Self Test"}, {17, "Coin 1"}, {27, "Coin 2"},
-          {37, "Coin 3"}, {47, "Start"}, {57, "Tilt"}},
+         // The two beside the matrix are -1 and -4 in sys80.vbs. PinMAME offers them to ppuc by
+         // the matrix's rule, as column 0 (GTS80_m2sw), and does not know -1 and -4 there.
+         {{7, "Self Test"}, {17, "Coin 1"}, {27, "Coin 2"}, {37, "Coin 3"}, {39, "Sound Test"},
+          {47, "Start"}, {57, "Tilt"}, {69, "Slam Tilt"}},
          {112, 114, 113, 115}},
         {"GTS3", "Gottlieb System 3", {32}, 0, "strobe x 10 + return, both from 0",
          // Strobe 0 differs between the alphanumeric games and those with a DMD (gts3.h).

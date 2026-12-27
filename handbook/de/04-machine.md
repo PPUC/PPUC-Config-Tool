@@ -31,6 +31,10 @@ welches System es ist:
 | STERN | Stern MPU-100/200 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | NUOVA | Nuova Bell | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | HANKIN | Hankin | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| GAMEPLAN | Game Plan | 16 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| ATARI2 | Atari Generation 2 | 16 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
+| ALVING | Alvin G. | 27 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| SPINBALL | Spinball | 25 oder 5 | die Schalternummer der Anleitung, 30 bis 97 |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -63,6 +67,12 @@ welches System es ist:
   Spiel mit `BALLY35` kann so bleiben.
 - **Hankin** hat die Zeilen eines Bally in umgekehrter Reihenfolge, deshalb ist das Cabinet anders:
   Tilt 2, Start 3, Slam Tilt 9, Münze 16.
+- **Spinball:** 25; Bushido hat 5.
+- **Atari:** `ATARI2` ist nur die zweite Generation (Superman, Hercules, Road Runner). Für die erste
+  kennt PinMAME keine Game-On-Spule.
+- **Gottlieb System 80 und Spinball:** Manche Tasten neben der Matrix haben hier eine andere Nummer
+  als im VPX-Skript, zum Beispiel der Slam Tilt eines System 80 die 69 statt -1. ppuc erreicht sie
+  nur unter der Nummer aus dem Hinweis.
 - **Lampen** zählen (Spalte - 1) x 8 + Zeile ab 1. WPC hat Spalte x 10 + Zeile, SPIKE 1 die Nummer
   der Anleitung. Gottlieb zählt ab 0: System 80 fortlaufend, System 3 Strobe x 10 + Return.
 - **Im Spielordner** sind die Cabinet-Schalter 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in

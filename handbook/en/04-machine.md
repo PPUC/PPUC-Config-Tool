@@ -30,6 +30,10 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | STERN | Stern MPU-100/200 | 19 | (column - 1) x 8 + row, 1 to 64 |
 | NUOVA | Nuova Bell | 19 | (column - 1) x 8 + row, 1 to 64 |
 | HANKIN | Hankin | 19 | (column - 1) x 8 + row, 1 to 64 |
+| GAMEPLAN | Game Plan | 16 | (column - 1) x 8 + row, 1 to 64 |
+| ATARI2 | Atari Generation 2 | 16 | (column - 1) x 8 + row - 1, 0 to 63 |
+| ALVING | Alvin G. | 27 | (column - 1) x 8 + row, 1 to 64 |
+| SPINBALL | Spinball | 25 or 5 | the manual's switch number, 30 to 97 |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -62,6 +66,12 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
   set to `BALLY35` can stay so.
 - **Hankin** has a Bally's rows the other way round, so its cabinet differs: tilt 2, start 3, slam
   tilt 9, coin 16.
+- **Spinball:** 25; Bushido has 5.
+- **Atari** is `ATARI2` for the second generation only (Superman, Hercules, Road Runner). PinMAME
+  knows no game-on solenoid for the first.
+- **Gottlieb System 80 and Spinball:** some buttons beside the matrix have another number here than
+  in the VPX script, for example a System 80's slam tilt 69 instead of -1. ppuc reaches them by the
+  number in the hint only.
 - **Lamps** are numbered (column - 1) x 8 + row from 1. WPC has column x 10 + row, SPIKE 1 the
   manual's number. Gottlieb counts from 0: System 80 straight on, System 3 strobe x 10 + return.
 - **In the game folder** the cabinet switches are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so

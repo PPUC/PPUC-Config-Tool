@@ -128,8 +128,23 @@ void testCabinets()
     expect(model::platformOf("NUOVA")->gameOnSolenoids.front() == 19 &&
                model::platformOf("HANKIN")->gameOnSolenoids.front() == 19,
            "both have a Bally's game-on solenoid");
-    expect(named("GTS80", -4, "Sound Test") && named("GTS1", 56, "Audit Reset"),
-           "the Gottliebs' test buttons");
+    expect(named("GTS80", 39, "Sound Test") && named("GTS80", 69, "Slam Tilt") &&
+               !named("GTS80", -1, "") && named("GTS1", 56, "Audit Reset"),
+           "the Gottliebs' test buttons, a System 80's as PinMAME offers them to ppuc");
+    expect(named("GAMEPLAN", 2, "Start") && named("GAMEPLAN", 8, "Tilt") &&
+               named("GAMEPLAN", 26, "Self Test") && named("GAMEPLAN", -6, "CPU Test"),
+           "a Game Plan's cabinet");
+    expect(named("ATARI2", 0, "Self Test") && named("ATARI2", 2, "Start") &&
+               named("ATARI2", 48, "Tilt") &&
+               model::platformOf("ATARI2")->flipperButtons == std::vector<int>({81, 83}),
+           "an Atari counts its switches from 0, the flipper buttons too");
+    expect(named("ALVING", 9, "Start") && named("ALVING", 10, "Tilt") &&
+               named("ALVING", -7, "Test") &&
+               model::platformOf("ALVING")->flipperButtons.front() == 114,
+           "an Alvin G.'s cabinet");
+    expect(named("SPINBALL", 34, "Start") && named("SPINBALL", 20, "Contact Test") &&
+               model::platformOf("SPINBALL")->gameOnSolenoids == std::vector<int>({25, 5}),
+           "a Spinball's cabinet, and Bushido's game-on solenoid beside the later games'");
 }
 
 void testNegativeSwitches()
