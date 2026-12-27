@@ -52,6 +52,8 @@ add_library(ppuc_config_widgets STATIC
     SettingsDialog.h
     SlideEditor.cpp
     SlideEditor.h
+    RulesPlayfieldWindow.cpp
+    RulesPlayfieldWindow.h
     ScoreboardPage.cpp
     ScoreboardPage.h
     ProjectDocument.cpp

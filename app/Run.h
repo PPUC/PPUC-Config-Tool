@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 #include <QProcess>
 #include <QString>
 #include <QStringList>
@@ -42,6 +44,9 @@ void saveRunSettings(const RunSettings& settings);
 // A program that can be started: an executable file, or a macOS .app with one.
 [[nodiscard]] bool isRunnable(const QString& path);
 [[nodiscard]] QString findPpucPinmame(const RunSettings& settings);
+// PPUC's game kit beside that ppuc-pinmame (its lua/kit); empty without a ppuc-pinmame. The folder
+// need not be there.
+[[nodiscard]] std::filesystem::path kitFolderBesidePpuc(const RunSettings& settings);
 [[nodiscard]] QString findVpx(const RunSettings& settings);
 // ppuc's ppuc-scoreboard-preview, which draws a scoreboard into a PNG: the one chosen (QSettings
 // run/scoreboardPreview), else the one beside ppuc-pinmame, else one on the PATH.

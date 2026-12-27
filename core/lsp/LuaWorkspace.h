@@ -13,6 +13,9 @@ namespace ppucconfig::lsp {
 // file of ppuc's API, and the server's settings. ppuc runs a game's rules in one Lua state, so
 // they are one workspace: what one rule defines, the others may use.
 
+// Whether a game's rules (a resolved variant's) run on PPUC's game kit: game.yaml's kit: true.
+[[nodiscard]] bool usesKit(const model::Game& resolved);
+
 struct WorkspaceFile {
     // Relative to the workspace, with forward slashes: "rules/0600-mode-river.lua".
     std::string path;

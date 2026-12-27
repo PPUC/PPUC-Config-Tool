@@ -99,6 +99,11 @@ basis, without warranties or conditions of any kind. The PPUC blocks and toolbox
 (`libs/blockly/ppuc-blocks.js`, `ppuc-toolbox.js`) are config-tool's, under this project's
 GPL-3.0.
 
+## ppuc's rules simulator
+
+`libs/ppuc-lua/sim.lua`, from https://github.com/PPUC/ppuc (`lua/sim.lua`), under the GPL-3.0 as
+this project.
+
 ## The GCC runtime (Windows packages)
 
 libstdc++, libgcc and libwinpthread of MinGW-w64, under the GNU General Public License with the

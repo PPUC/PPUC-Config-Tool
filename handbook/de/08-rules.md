@@ -95,6 +95,39 @@ der Maschine tut, probierst du weiterhin an der Maschine aus, oder mit `ppuc-pin
 
 `ppuc-config info <game>` gibt dieselben Prüfungen aus.
 
+## Regeln auf dem Spielfeld
+
+`Ausführen -> Regeln auf dem Spielfeld...` zeigt, was die Regeln eines Custom Games tun, ohne
+Maschine und ohne Tisch.
+
+- **Links** stehen die Modes der Variante in ihren Gruppen und ihre Shots.
+- **In der Mitte** ist das Spielfeld. Wähle einen Mode, und er startet im Simulator von ppuc:
+  - die Lampen, die er einschaltet, in ihren Farben und blinkend wie an der Maschine;
+  - in Blau die Schalter der Shots, auf die er wartet;
+  - kleiner die Lampen, die andere Regeln währenddessen einschalten (`Nur die Lampen dieses Modes`
+    blendet sie aus).
+- **Rechts** stehen die Texte des Modes, seine Shots und Werte und sein Lua. `Regel bearbeiten`
+  öffnet die Regel im Hauptfenster.
+
+Das Fenster folgt dem Projekt: Lass es neben dem Regeleditor offen, und ein Mode startet kurz nach
+deiner Änderung neu. `Neu starten` tut das von Hand, `Pause` hält die Zeit an. Was Lua an den
+Regeln beanstandet, steht unten; ein Doppelklick öffnet die Regel.
+
+Was es braucht:
+
+- **Eine Variante mit Lua-Regeln** (`engine: script`). Die Lampen eines ROM-Spiels steuert das ROM.
+- **PPUCs Game-Kit** vom `ppuc-pinmame` aus Einstellungen -> Ausführen. Ohne das Kit gibt es keine
+  Liste der Modes, nur den Attract Mode und den Beginn eines Spiels.
+- **Plätze auf dem Spielfeld** für Schalter und Lampen und ein Bild: siehe
+  [Spielfeld](06-playfield.md).
+
+Manche Modes starten nicht zu Beginn eines Spiels, weil sie etwas brauchen, das das Spiel erst
+erreichen muss. Für sie zeigt das Fenster die Shots, auf die sie warten.
+
+Hier rollt keine Kugel, und die Shots eines Modes lassen sich nicht treffen. Zum Spielen der Regeln
+nimm `Ausführen -> In Visual Pinball X spielen...` mit dem PPUC-Plugin. GI-Strings werden nicht
+gezeichnet.
+
 ## Regeln aus Blöcken (Blockly)
 
 Eine Regel, die aus Blöcken gebaut ist (Blockly, wie in config-tool), behält ihre Blöcke im

@@ -1720,6 +1720,44 @@ void PlayfieldPage::fill()
     m_devices->setToolTip(tr("%1 of %2 placed").arg(placedCount).arg(devices));
 }
 
+PlayfieldPage::Picture PlayfieldPage::playfieldPicture(const model::Game& game)
+{
+    const model::Asset* found = nullptr;
+    for (const model::Asset& asset : game.assets()) {
+        if (asset.path == runtime::kPlayfieldPicture) {
+            found = &asset;
+            break;
+        }
+        if (!found && vpx::isPlayfieldPicture(asset.path)) {
+            found = &asset;
+        }
+    }
+    Picture picture;
+    if (!found) {
+        return picture;
+    }
+    if (const std::optional<std::string> bytes = project::readAsset(*found)) {
+        picture.pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
+                                    static_cast<uint>(bytes->size()));
+    }
+    picture.corners =
+        wizard::locationCorners(game, found->path).value_or(wizard::uprightCorners());
+    return picture;
+}
+
+std::optional<QPointF> PlayfieldPage::pointOf(const Component& component,
+                                              const wizard::Corners& corners)
+{
+    const value::Value* position = component.fields.find("playfield");
+    const value::Value* x = position && position->isMap() ? position->find("x") : nullptr;
+    const value::Value* y = position && position->isMap() ? position->find("y") : nullptr;
+    if (!x || !y || !x->toDouble() || !y->toDouble()) {
+        return std::nullopt;
+    }
+    const wizard::Point at = wizard::playfieldToImage(corners, {*x->toDouble(), *y->toDouble()});
+    return QPointF(at.x, at.y);
+}
+
 PlayfieldCanvas::Marker PlayfieldPage::markerOf(const model::Game& game, const Component& component)
 {
     using Marker = PlayfieldCanvas::Marker;

@@ -66,6 +66,8 @@
 #include "LuaEditor.h"
 #include "LuaLanguageServer.h"
 #include "SimulatorSession.h"
+#include "RulesPlayfieldWindow.h"
+#include "model/Lamps.h"
 #include "VirtualMachineWindow.h"
 #include "WiringDiagramWindow.h"
 #include "MainWindow.h"
@@ -5350,6 +5352,139 @@ void testGiImport()
            "the string chosen: its next bulb not placed is placed, the others stay");
 }
 
+// Run -> Rules on the Playfield: the modes of a variant's Lua and the lamps they light, with a
+// stand-in for PPUC's kit.
+void testRulesPlayfield()
+{
+    test::TemporaryFolder folder;
+    expect(io::writeTextFile(folder.path() / "0100-kit.lua", R"(
+kit = {modes = {}, shots = {define = function() end}}
+local all, on = {}, {}
+function kit.mode(def) all[def.name] = def; def.config = def.config or {}; return def end
+function kit.modes.start(name) on[name] = true; ppuc.setLamp(all[name].lamp, 1) end
+function kit.modes.running(name) return on[name] == true end
+function kit.modes.list() local o = {} for n in pairs(on) do o[#o + 1] = n end return o end
+function kit.modes.lampClaims(n)
+  for name in pairs(on) do if all[name].lamp == n then return {{mode = all[name]}} end end
+  return {}
+end
+)"),
+           "a kit");
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the window opens the minimal game");
+    settle();
+    std::string led;
+    int lamp = 0;
+    for (const model::Component* component : window.game()->ofKind(ComponentKind::Led)) {
+        if (led.empty() && !model::lampsOf(*component).empty()) {
+            led = component->id;
+            lamp = static_cast<int>(model::lampsOf(*component).front());
+        }
+    }
+    const std::vector<const model::Component*> rules =
+        window.game()->ofKind(ComponentKind::Rule);
+    expect(!led.empty() && !rules.empty(), "the minimal game has a lamp and a rule");
+    model::Game game = *window.game();
+    value::Value place = value::Value::map();
+    place.set("x", value::Value::plain("0.5"));
+    place.set("y", value::Value::plain("0.5"));
+    game.find(led)->fields.set("playfield", place);
+    const std::string ruleId = rules.front()->id;
+    const std::string lua = "kit.mode{name = 'river', group = 'shell', lamp = " +
+                            std::to_string(lamp) + ", config = {time = 30}}\n";
+    game.find(ruleId)->attachments["lua"] = lua;
+
+    for (const model::Component* variant : window.game()->ofKind(ComponentKind::Variant)) {
+        value::Value& fields = game.find(variant->id)->fields;
+        value::Value ini = fields.find("ini") ? *fields.find("ini") : value::Value::map();
+        value::Value section = ini.find("Game") ? *ini.find("Game") : value::Value::map();
+        section.set("Engine", value::Value::string("script"));
+        ini.set("Game", section);
+        fields.set("ini", ini);
+    }
+
+    app::RulesPlayfieldWindow view([&game]() -> const model::Game* { return &game; });
+    view.setKitFolder(folder.path());
+    view.refresh();
+    view.show();
+    settle();
+    auto* modes = view.findChild<QTreeWidget*>(QStringLiteral("modes"));
+    expect(modes && modes->topLevelItemCount() == 3 && modes->topLevelItem(2)->childCount() == 1 &&
+               modes->topLevelItem(2)->child(0)->text(0) == QLatin1String("River"),
+           "the attract mode, a game, and the mode in its group");
+    modes->setCurrentItem(modes->topLevelItem(2)->child(0));
+    settle();
+    expect(view.shownMode() == "river", "choosing a mode shows it");
+    auto* canvas = view.findChild<app::PlayfieldCanvas*>(QStringLiteral("rulesCanvas"));
+    const auto lit = [&] {
+        for (const app::PlayfieldCanvas::Dot& dot : canvas->dots()) {
+            if (dot.id == led) {
+                return !dot.faded;
+            }
+        }
+        return false;
+    };
+    expect(lit(), "its lamp is lit on the playfield");
+    auto* text = view.findChild<QPlainTextEdit*>(QStringLiteral("lua"));
+    expect(text && text->toPlainText() == QString::fromStdString(lua), "its rule's Lua");
+    expect(view.findChild<QTextBrowser*>(QStringLiteral("details"))
+               ->toPlainText().contains(QLatin1String("30")),
+           "its values");
+
+    // The rule edited: a second mode, and the one shown stays. Then an error.
+    game.find(ruleId)->attachments["lua"] = lua + "kit.mode{name = 'pier', lamp = 1}\n";
+    view.refresh();
+    expect(view.shownMode() == "river" && view.preview()->modes().size() == 2 &&
+               modes->topLevelItemCount() == 4,
+           "the window follows the rules");
+    game.find(ruleId)->attachments["lua"] = lua + "kit.mode{\n";
+    view.refresh();
+    auto* problems = view.findChild<QListWidget*>(QStringLiteral("problems"));
+    expect(problems && problems->count() == 1 && !problems->isHidden(), "a broken rule is listed");
+    std::string opened;
+    QObject::connect(&view, &app::RulesPlayfieldWindow::openRequested, &view,
+                     [&opened](const std::string& id, int) { opened = id; });
+    Q_EMIT problems->itemActivated(problems->item(0));
+    expect(opened == ruleId, "and opens");
+
+    // Without the kit it says so.
+    view.setKitFolder(folder.path() / "none");
+    view.refresh();
+    expect(!view.findChild<QLabel*>(QStringLiteral("notice"))->isHidden(), "no kit: a notice");
+
+    window.showRulesPlayfield();
+    settle();
+    expect(window.findChild<app::RulesPlayfieldWindow*>(QStringLiteral("rulesPlayfield")),
+           "Run -> Rules on the Playfield opens its window");
+}
+
+// A project's modes as pictures, for the eye: PPUC_CONFIG_RULES_PROJECT, _KIT, _MODES (names with
+// commas) and _OUT.
+void pictureRulesPlayfield()
+{
+    const QString project = qEnvironmentVariable("PPUC_CONFIG_RULES_PROJECT");
+    if (project.isEmpty()) {
+        return;
+    }
+    const project::OpenResult opened =
+        project::openProject(std::filesystem::path(project.toStdString()));
+    expect(opened.game.has_value(), "the project opens");
+    app::RulesPlayfieldWindow view([&]() -> const model::Game* { return &*opened.game; });
+    view.setKitFolder(qEnvironmentVariable("PPUC_CONFIG_RULES_KIT").toStdString());
+    view.refresh();
+    view.resize(1500, 950);
+    view.show();
+    for (const QString& mode :
+         qEnvironmentVariable("PPUC_CONFIG_RULES_MODES").split(QLatin1Char(','))) {
+        view.showMode(mode.toStdString());
+        view.advance(1000);
+        settle();
+        view.grab().save(qEnvironmentVariable("PPUC_CONFIG_RULES_OUT") + QStringLiteral("/rules-") +
+                         mode + QStringLiteral(".png"));
+    }
+}
+
 // The Virtual Machine: three views of one run of the board simulator, fed here with lines of
 // its state API as ppuc-io-sim writes them (no processes).
 void testVirtualMachine()
@@ -6361,6 +6496,8 @@ int main(int argc, char** argv)
     testWiring();
     testWiringDiagram();
     testVirtualMachine();
+    testRulesPlayfield();
+    pictureRulesPlayfield();
     testVirtualMachineVariants();
     testVirtualMachineTimeline();
     testVirtualMachineTimeTravel();

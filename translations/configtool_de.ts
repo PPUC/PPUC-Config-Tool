@@ -3901,6 +3901,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>Virtuelle &amp;Maschine...</translation>
     </message>
     <message>
+        <source>&amp;Rules on the Playfield...</source>
+        <translation>&amp;Regeln auf dem Spielfeld...</translation>
+    </message>
+    <message>
         <source>&amp;Boards...</source>
         <translation>&amp;Boards...</translation>
     </message>
@@ -6070,6 +6074,181 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>(none)</source>
         <translation>(keine)</translation>
+    </message>
+</context>
+<context>
+    <name>ppucconfig::app::RulesPlayfieldWindow</name>
+    <message>
+        <source>Rules on the Playfield</source>
+        <translation>Regeln auf dem Spielfeld</translation>
+    </message>
+    <message>
+        <source>Start &amp;Again</source>
+        <translation>&amp;Neu starten</translation>
+    </message>
+    <message>
+        <source>Starts the rules, and in them the chosen mode, from the beginning.</source>
+        <translation>Startet die Regeln und darin den gewählten Mode von vorn.</translation>
+    </message>
+    <message>
+        <source>&amp;Pause</source>
+        <translation>&amp;Pause</translation>
+    </message>
+    <message>
+        <source>&amp;Only this mode&apos;s lamps</source>
+        <translation>Nur die &amp;Lampen dieses Modes</translation>
+    </message>
+    <message>
+        <source>Without it, the lamps the rest of the rules light are shown too, smaller.</source>
+        <translation>Ohne den Haken werden auch die Lampen gezeigt, die die übrigen Regeln einschalten, nur kleiner.</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>No playfield picture: take one on the Playfield page (From VPX Table).</source>
+        <translation>Kein Spielfeldbild: eines auf der Seite Spielfeld übernehmen (Aus VPX-Tisch).</translation>
+    </message>
+    <message>
+        <source>&amp;Edit Rule</source>
+        <translation>Regel &amp;bearbeiten</translation>
+    </message>
+    <message>
+        <source>Variant:</source>
+        <translation>Variante:</translation>
+    </message>
+    <message>
+        <source>%1 (shot: %2)</source>
+        <translation>%1 (Shot: %2)</translation>
+    </message>
+    <message>
+        <source>This project has no variant with Lua rules.</source>
+        <translation>Dieses Projekt hat keine Variante mit Lua-Regeln.</translation>
+    </message>
+    <message>
+        <source>The rules need PPUC&apos;s game kit, and there is none beside ppuc-pinmame (lua/kit): choose the ppuc-pinmame of a ppuc release in the settings.</source>
+        <translation>Die Regeln brauchen PPUCs Game-Kit, und neben ppuc-pinmame ist keines (lua/kit): In den Einstellungen das ppuc-pinmame eines ppuc-Release wählen.</translation>
+    </message>
+    <message>
+        <source>These rules do not use PPUC&apos;s game kit, so there is no list of modes: only the lamps of the attract mode and of a started game are shown.</source>
+        <translation>Diese Regeln nutzen PPUCs Game-Kit nicht, daher gibt es keine Liste der Modes: Gezeigt werden nur die Lampen des Attract Modes und eines gestarteten Spiels.</translation>
+    </message>
+    <message>
+        <source>No switch or lamp has a place on the playfield yet: place them on the Playfield page.</source>
+        <translation>Noch hat kein Schalter und keine Lampe einen Platz auf dem Spielfeld: Auf der Seite Spielfeld platzieren.</translation>
+    </message>
+    <message>
+        <source>Attract mode</source>
+        <translation>Attract Mode</translation>
+    </message>
+    <message>
+        <source>Start of a game</source>
+        <translation>Beginn eines Spiels</translation>
+    </message>
+    <message>
+        <source>Modes without a group</source>
+        <translation>Modes ohne Gruppe</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Shots</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>The switches of the shot and its lamps.</source>
+        <translation>Die Schalter des Shots und seine Lampen.</translation>
+    </message>
+    <message>
+        <source>A game has started, %1</source>
+        <translation>Ein Spiel hat begonnen, %1</translation>
+    </message>
+    <message>
+        <source>Attract mode, %1</source>
+        <translation>Attract Mode, %1</translation>
+    </message>
+    <message>
+        <source>The mode does not start at the beginning of a game: it needs something the game has to reach first. Shown are the shots it waits for.</source>
+        <translation>Der Mode startet nicht zu Beginn eines Spiels: Er braucht etwas, das das Spiel erst erreichen muss. Gezeigt werden die Shots, auf die er wartet.</translation>
+    </message>
+    <message>
+        <source>The mode ended after %1 s without a shot.</source>
+        <translation>Der Mode endete nach %1 s ohne einen Shot.</translation>
+    </message>
+    <message>
+        <source>The mode runs, %1</source>
+        <translation>Der Mode läuft, %1</translation>
+    </message>
+    <message>
+        <source>Also running: %1</source>
+        <translation>Außerdem läuft: %1</translation>
+    </message>
+    <message>
+        <source>What Lua says against the rules. A double-click opens the rule.</source>
+        <translation>Was Lua an den Regeln beanstandet. Ein Doppelklick öffnet die Regel.</translation>
+    </message>
+    <message>
+        <source>switch %1</source>
+        <translation>Schalter %1</translation>
+    </message>
+    <message>
+        <source>lamp %1</source>
+        <translation>Lampe %1</translation>
+    </message>
+    <message>
+        <source>(after %1)</source>
+        <translation>(nach %1)</translation>
+    </message>
+    <message>
+        <source>Lamps: %1</source>
+        <translation>Lampen: %1</translation>
+    </message>
+    <message>
+        <source>Name in the rules: %1</source>
+        <translation>Name in den Regeln: %1</translation>
+    </message>
+    <message>
+        <source>Group: %1</source>
+        <translation>Gruppe: %1</translation>
+    </message>
+    <message>
+        <source>Priority: %1</source>
+        <translation>Priorität: %1</translation>
+    </message>
+    <message>
+        <source>Color: %1</source>
+        <translation>Farbe: %1</translation>
+    </message>
+    <message>
+        <source>Runs from the start of a game to its end</source>
+        <translation>Läuft vom Beginn eines Spiels bis zu seinem Ende</translation>
+    </message>
+    <message>
+        <source>Shots it waits for</source>
+        <translation>Shots, auf die er wartet</translation>
+    </message>
+    <message>
+        <source>Switches it listens to</source>
+        <translation>Schalter, auf die er hört</translation>
+    </message>
+    <message>
+        <source>Values</source>
+        <translation>Werte</translation>
+    </message>
+    <message>
+        <source>Modes that wait for it</source>
+        <translation>Modes, die auf ihn warten</translation>
+    </message>
+    <message>
+        <source>Choose a mode on the left: it starts in ppuc&apos;s simulator, and the playfield shows the lamps it lights and, in blue, the switches it waits for.</source>
+        <translation>Links einen Mode wählen: Er startet im Simulator von ppuc, und das Spielfeld zeigt die Lampen, die er einschaltet, und in Blau die Schalter, auf die er wartet.</translation>
+    </message>
+    <message>
+        <source>%1, line %2</source>
+        <translation>%1, Zeile %2</translation>
     </message>
 </context>
 <context>

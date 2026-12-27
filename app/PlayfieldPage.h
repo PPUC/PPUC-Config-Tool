@@ -223,6 +223,17 @@ class PlayfieldPage : public QWidget {
     Q_OBJECT
 
 public:
+    // The playfield picture the live views draw on, null without one, and the playfield's corners
+    // on it.
+    struct Picture {
+        QPixmap pixmap;
+        wizard::Corners corners = wizard::uprightCorners();
+    };
+    [[nodiscard]] static Picture playfieldPicture(const model::Game& game);
+    // Where a placed device is on that picture, as fractions from its top left.
+    [[nodiscard]] static std::optional<QPointF> pointOf(const model::Component& component,
+                                                        const wizard::Corners& corners);
+
     // Boards: the boards under the playfield, seen from below, with the RS485 bus.
     enum class Show { Switches, Lamps, Coils, All, Boards, Gi };
 

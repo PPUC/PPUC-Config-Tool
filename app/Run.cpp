@@ -1,5 +1,7 @@
 #include "Run.h"
 
+#include "io/Utf8Path.h"
+
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
@@ -98,6 +100,17 @@ bool isRunnable(const QString& path)
     }
     const QFileInfo program(appExecutable(path));
     return program.isFile() && program.isExecutable();
+}
+
+std::filesystem::path kitFolderBesidePpuc(const RunSettings& settings)
+{
+    const QString ppuc = findPpucPinmame(settings);
+    if (ppuc.isEmpty()) {
+        return {};
+    }
+    const QByteArray folder = QFileInfo(ppuc).absolutePath().toUtf8();
+    return io::pathFromUtf8(std::string(folder.constData(), static_cast<std::size_t>(folder.size()))) /
+           "lua" / "kit";
 }
 
 QString findPpucPinmame(const RunSettings& settings)

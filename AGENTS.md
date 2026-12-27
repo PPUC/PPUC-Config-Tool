@@ -21,7 +21,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
     built from the parser's constants; keep them together.
   - `sim/`: the Virtual Machine's live state (`MachineState`), read from io-boards' board
     simulator's state API (JSON lines; io-boards `docs/SIMULATOR.md`), and where it meets the
-    project (`LiveMap`); `runIssues()` turns what a run finds into issues.
+    project (`LiveMap`); `runIssues()` turns what a run finds into issues. `RulesPreview` runs a
+    game's Lua rules in ppuc's offline simulator (`libs/ppuc-lua/sim.lua`, a copy: see its README),
+    driven by `rules_preview.lua`; the rules are untrusted there (time and memory limits).
   - `bus/`: the boards on the bus (docs/BOARDS.md): ppuc-bus's JSON lines read and written
     (`BusProtocol`), and the boards found against the project's (`compareBoards()`).
   - `runtime/`: the runtime part (the game folder ppuc runs) generated from the components, and

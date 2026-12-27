@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Run -> Rules on the Playfield...` shows a custom game's modes on the playfield: a mode chosen in
+  the list runs in ppuc's simulator, and the playfield shows the lamps it lights, in their colors,
+  and the switches of the shots it waits for. Beside it are its texts, values and Lua. It follows
+  every change of the rules. Needs PPUC's game kit beside ppuc-pinmame.
 - PUP packs for a Raspberry Pi 3 or Zero 2 W: *Convert PUP Pack for a Machine* asks for the
   machine's Pi and converts to H.264 (at most 1920x1080) for these two, to HEVC for a Pi 4 or 5 as
   before. The page `Monitors` has the same choice for the USB stick export, `ppuc-config

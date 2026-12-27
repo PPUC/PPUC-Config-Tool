@@ -65,6 +65,7 @@
 #include "edit/Clipboard.h"
 #include "edit/VariantImport.h"
 #include "HandbookWindow.h"
+#include "RulesPlayfieldWindow.h"
 #include "Run.h"
 #include "PupConvertDialog.h"
 #include "runtime/PupConvert.h"
@@ -503,6 +504,7 @@ void MainWindow::createMenus()
                                 this, &MainWindow::playWithPpuc);
     m_playVpx = run->addAction(tr("Play In &Visual Pinball X..."), this, &MainWindow::playInVpx);
     run->addAction(tr("Virtual &Machine..."), this, &MainWindow::showVirtualMachine);
+    run->addAction(tr("&Rules on the Playfield..."), this, &MainWindow::showRulesPlayfield);
     run->addAction(tr("&Boards..."), this, &MainWindow::showBoards);
     run->addSeparator();
     run->addAction(tr("&Install PPUC Plugin Into Visual Pinball X..."), this,
@@ -916,6 +918,9 @@ void MainWindow::afterEdit(const std::string& changedKey)
     }
     if (m_virtualMachine) {
         m_virtualMachine->refresh();
+    }
+    if (m_rulesPlayfield) {
+        m_rulesPlayfield->refreshLater();
     }
     if (m_boards) {
         m_boards->refresh();
@@ -2201,6 +2206,28 @@ void MainWindow::showVirtualMachine()
     m_virtualMachine->activateWindow();
 }
 
+void MainWindow::showRulesPlayfield()
+{
+    if (!m_game) {
+        return;
+    }
+    if (!m_rulesPlayfield) {
+        m_rulesPlayfield = new RulesPlayfieldWindow(
+            [this]() -> const model::Game* { return m_game ? &*m_game : nullptr; }, this);
+        connect(m_rulesPlayfield, &RulesPlayfieldWindow::openRequested, this,
+                [this](const std::string& id, int line) {
+                    selectComponent(id);
+                    m_editor->showLuaLine(line);
+                    raise();
+                    activateWindow();
+                });
+    }
+    m_rulesPlayfield->refresh();
+    m_rulesPlayfield->show();
+    m_rulesPlayfield->raise();
+    m_rulesPlayfield->activateWindow();
+}
+
 void MainWindow::showBoards()
 {
     if (!m_boards) {
@@ -3104,6 +3131,9 @@ void MainWindow::parkActive()
     if (m_virtualMachine) {
         m_virtualMachine->close();
     }
+    if (m_rulesPlayfield) {
+        m_rulesPlayfield->close();
+    }
     // The Boards window stays connected; what it compares is the next project.
     if (m_boards) {
         m_boards->refresh();
@@ -3207,6 +3237,9 @@ bool MainWindow::closeProject(int index, bool ask)
         }
         if (m_virtualMachine) {
             m_virtualMachine->close();
+        }
+        if (m_rulesPlayfield) {
+            m_rulesPlayfield->close();
         }
         m_game.reset();
         m_path.reset();

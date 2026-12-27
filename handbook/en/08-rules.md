@@ -87,6 +87,37 @@ still tried at the machine, or with `ppuc-pinmame --bench-play`.
 
 `ppuc-config info <game>` prints the same checks.
 
+## Rules on the Playfield
+
+`Run -> Rules on the Playfield...` shows what a custom game's rules do, without a machine and
+without a table.
+
+- **On the left** are the modes of the variant in their groups, and its shots.
+- **In the middle** is the playfield. Choose a mode, and it starts in ppuc's simulator:
+  - the lamps it lights, in their colors, blinking as on the machine;
+  - in blue, the switches of the shots it waits for;
+  - smaller, the lamps other rules light meanwhile (`Only this mode's lamps` hides them).
+- **On the right** are the mode's texts, its shots and values, and its Lua. `Edit Rule` opens the
+  rule in the main window.
+
+The window follows the project: keep it open beside the rules editor, and a mode starts again a
+moment after you changed it. `Start Again` does the same by hand, `Pause` stops the time. What Lua
+says against the rules is listed at the bottom; a double-click opens the rule.
+
+What it needs:
+
+- **A variant with Lua rules** (`engine: script`). A ROM game's lamps are the ROM's.
+- **PPUC's game kit**, from the `ppuc-pinmame` of Settings -> Run. Without the kit there is no list
+  of modes, only the attract mode and the start of a game.
+- **Places on the playfield** for switches and lamps, and a picture: see
+  [Playfield](06-playfield.md).
+
+Some modes do not start at the beginning of a game, because they need something the game has to
+reach first. For these the window shows the shots they wait for.
+
+No ball rolls here, and a mode's shots cannot be made. To play the rules, use
+`Run -> Play In Visual Pinball X...` with the PPUC plugin. GI strings are not drawn.
+
 ## Rules built with blocks (Blockly)
 
 A rule built with blocks (Blockly, as in config-tool) keeps its blocks in the project, and its Lua

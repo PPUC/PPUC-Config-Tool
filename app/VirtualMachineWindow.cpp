@@ -92,20 +92,6 @@ const QColor kDark(0x5a, 0x5e, 0x66);
 const QColor kFinding(0xc0, 0x26, 0x26);
 const QColor kGame(0x7c, 0x3a, 0xed);
 
-std::optional<QPointF> positionOf(const Component& component)
-{
-    const value::Value* position = component.fields.find("playfield");
-    if (!position || !position->isMap()) {
-        return std::nullopt;
-    }
-    const value::Value* x = position->find("x");
-    const value::Value* y = position->find("y");
-    if (!x || !y || !x->toDouble() || !y->toDouble()) {
-        return std::nullopt;
-    }
-    return QPointF(*x->toDouble(), *y->toDouble());
-}
-
 bool isSwitch(ComponentKind kind)
 {
     return kind == ComponentKind::Switch || kind == ComponentKind::MatrixSwitch;
@@ -272,43 +258,19 @@ public:
             m_canvas->setDots({ });
             return;
         }
-        std::string picture;
-        for (const model::Asset& asset : game->assets()) {
-            if (asset.path == runtime::kPlayfieldPicture) {
-                picture = asset.path;
-            }
-        }
-        for (const model::Asset& asset : game->assets()) {
-            if (picture.empty() && vpx::isPlayfieldPicture(asset.path)) {
-                picture = asset.path;
-            }
-        }
-        QPixmap pixmap;
-        for (const model::Asset& asset : game->assets()) {
-            if (asset.path == picture) {
-                if (const std::optional<std::string> bytes = project::readAsset(asset)) {
-                    pixmap.loadFromData(reinterpret_cast<const uchar*>(bytes->data()),
-                        static_cast<uint>(bytes->size()));
-                }
-            }
-        }
-        m_canvas->setPicture(pixmap, true);
-        const wizard::Corners corners
-            = (picture.empty() ? std::nullopt : wizard::locationCorners(*game, picture))
-                  .value_or(wizard::uprightCorners());
+        const PlayfieldPage::Picture picture = PlayfieldPage::playfieldPicture(*game);
+        m_canvas->setPicture(picture.pixmap, true);
         for (const Component& component : game->components()) {
             const bool live = isSwitch(component.kind) || component.kind == ComponentKind::Output
                 || component.kind == ComponentKind::Led;
             if (!live || !game->isActive(component)) {
                 continue;
             }
-            const std::optional<QPointF> position = positionOf(component);
-            if (!position) {
+            const std::optional<QPointF> at = PlayfieldPage::pointOf(component, picture.corners);
+            if (!at) {
                 continue;
             }
-            const wizard::Point at
-                = wizard::playfieldToImage(corners, { position->x(), position->y() });
-            m_base.push_back({ component.id, at.x, at.y, PlayfieldPage::markerOf(*game, component),
+            m_base.push_back({ component.id, at->x(), at->y(), PlayfieldPage::markerOf(*game, component),
                 fromUtf8(model::lampText(component.fields)), component.kind });
         }
         update();

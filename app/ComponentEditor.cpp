@@ -2083,10 +2083,7 @@ void ComponentEditor::connectLanguageServer()
         return;
     }
     // PPUC's game kit beside the ppuc-pinmame Run starts (ppuc/lua/kit when it is staged).
-    const QString ppuc = findPpucPinmame(settings);
-    const std::filesystem::path kit =
-        ppuc.isEmpty() ? std::filesystem::path()
-                       : std::filesystem::path(toUtf8(QFileInfo(ppuc).absolutePath())) / "lua" / "kit";
+    const std::filesystem::path kit = kitFolderBesidePpuc(settings);
     const lsp::Workspace workspace = lsp::luaWorkspace(*m_game, m_id, kit);
     const std::string key = m_game->projectId() + "-" + workspace.variantId;
     const QString folder =
@@ -2797,10 +2794,8 @@ namespace {
 // add-ons, 0 when it is not found.
 int64_t kitLevelBesidePpuc()
 {
-    const QString ppuc = findPpucPinmame(loadRunSettings());
-    return ppuc.isEmpty() ? 0
-                          : project::kitVersion(std::filesystem::path(toUtf8(QFileInfo(ppuc).absolutePath())) /
-                                                "lua" / "kit");
+    const std::filesystem::path kit = kitFolderBesidePpuc(loadRunSettings());
+    return kit.empty() ? 0 : project::kitVersion(kit);
 }
 
 // The step from `before` to `after` for a kit add-on: its project media and the variant's

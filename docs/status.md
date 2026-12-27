@@ -233,10 +233,16 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   `duplicateComponents`, several deletes as one step); the form's field widgets shared with
   them (`app/FieldWidgets`); a color picker (`app/ColorEdit`).
 - The rules editor (`app/LuaEditor`): highlighting, completion, handler skeletons, hints, and the
-  rule checks (`core/validate/LuaCheck`): compiled with Lua 5.5.1 (ppuc's `LUA_VERSION`, never
+  rule checks (`core/validate/LuaCheck`): compiled with Lua 5.5.1 (ppuc's `LUA_VERSION`, not
   run), unknown `ppuc.*` functions and handlers, literal device numbers the game lacks. ppuc's
   Lua API is a table in `core/model/LuaApi.cpp`; a test compares its names with ppuc's
   registrations.
+- Rules on the Playfield (`app/RulesPlayfieldWindow`, `Run -> Rules on the Playfield...`,
+  2026-12-27): a script variant's modes and shots, the chosen mode run in ppuc's offline simulator
+  (`core/sim/RulesPreview`, `libs/ppuc-lua/sim.lua` a copy the tests compare with ppuc's), its
+  lamps on the playfield, its Lua beside it. The rules run with ppuc's four libraries only, with a
+  limit on time and memory. Checked with Dirty Harry's two script variants. Not there: making
+  shots, GI strings, balls (Visual Pinball X with the PPUC plugin plays the rules).
 - The Virtual Machine (`app/VirtualMachineWindow`, `Run -> Virtual Machine...`, 2026-12-20):
   the machine on io-boards' board simulator with ppuc-pinmame on it, bench test, Lua game or ROM;
   three tabs of one state (`core/sim/MachineState`): playfield, wiring diagram, timeline. The

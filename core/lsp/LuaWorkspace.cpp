@@ -126,14 +126,15 @@ std::string variantOf(const Game& game, const std::string& ruleId)
     return fallback ? fallback->id : std::string();
 }
 
+
+} // namespace
+
 bool usesKit(const Game& resolved)
 {
     const Value* gameYaml = resolved.game().fields.find(runtime::kGameGameYaml);
     const Value* kit = gameYaml ? gameYaml->find("kit") : nullptr;
     return kit && kit->isScalar() && (kit->text() == "true" || kit->text() == "1");
 }
-
-} // namespace
 
 std::string ppucDefinitions()
 {
