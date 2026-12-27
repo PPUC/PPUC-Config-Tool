@@ -39,6 +39,8 @@ welches System es ist:
 | PLAYMATIC1 | Playmatic, erste Generation | 17 | (Spalte - 1) x 10 + Zeile |
 | PLAYMATIC2 | Playmatic, zweite Generation | 8 | (Spalte - 1) x 10 + Zeile |
 | PLAYMATIC4 | Playmatic, vierte Generation | 1 | (Spalte - 1) x 10 + Zeile |
+| ZAC1 | Zaccaria, erste Generation | 33 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
+| ZAC2 | Zaccaria, zweite Generation | 33 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -83,6 +85,11 @@ welches System es ist:
   - Spain 82 und Meg-Aaton sind die dritte Generation, deren Game-On-Spule nicht bekannt ist.
   - Mit `PLAYMATIC2` und `PLAYMATIC4` bleiben die Flipper nach Spielende oder Tilt 0,2 Sekunden
     länger aktiv. PinMAME meldet die Game-On-Spule mit Lücken, die ppuc überbrücken muss.
+- **Zaccaria** hat zwei Plattformen:
+  - `ZAC1`: Winter Sports bis Locomotion (1978 bis 1981).
+  - `ZAC2`: Soccer Kings und später (ab 1982).
+  - Die Maschinen haben keine Game-On-Spule. ppuc bildet die Nummer 33 aus dem, was das ROM tut.
+    Die 33 ist deshalb für eine eigene Spule nicht frei.
 - **Gottlieb System 80, Spinball und Playmatic:** Manche Tasten neben der Matrix haben hier eine andere Nummer
   als im VPX-Skript, zum Beispiel der Slam Tilt eines System 80 die 69 statt -1. ppuc erreicht sie
   nur unter der Nummer aus dem Hinweis.

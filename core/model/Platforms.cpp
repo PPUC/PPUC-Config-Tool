@@ -121,6 +121,18 @@ std::vector<Platform> makeList()
          {{-7, "Reset"}, {-4, "Diagnostics"}, {1, "Coin 1"}, {2, "Coin 2"}, {3, "Coin 3"},
           {4, "Tilt"}, {5, "Advance Step/Coin Door"}, {7, "Start"}, {8, "Advance Digit/Self Test"}},
          {102, 104, 103, 105}},
+        // A Zaccaria has no game-on solenoid. ppuc makes 33 up (its MadeGameOn.h): generation 1 from
+        // solenoid 26, on while no game runs, generation 2 from lamp 20.
+        {"ZAC1", "Zaccaria, first generation", {33}, 0, "(column - 1) x 8 + row - 1, 0 to 63",
+         {{-2, "Programming"}, {-1, "Sound Diagnostic"}, {0, "Diagnostics"}, {1, "Tilt"},
+          {2, "Slam Tilt"}, {3, "Start"}, {4, "Coin 1"}, {5, "Coin 2"}, {6, "Coin 3"},
+          {7, "Printer Log"}, {14, "High Score Adjust"}, {15, "Test Mode/High Score Reset"}},
+         {81, 83, 82, 84}},
+        {"ZAC2", "Zaccaria, second generation", {33}, 0, "(column - 1) x 8 + row - 1, 0 to 63",
+         {{-1, "Sound Diagnostic"}, {0, "Advance Test"}, {1, "Return Test"}, {2, "Slam Tilt"},
+          {3, "Service Credit"}, {4, "Coin 1"}, {5, "Coin 2"}, {6, "Coin 3"}, {9, "Start"},
+          {10, "Tilt"}, {15, "Printer Log"}},
+         {81, 83, 82, 84}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
           {5, "Coin 1"}, {6, "Coin 2"}, {54, "Start"}, {55, "Slam Tilt"}, {56, "Tilt"},

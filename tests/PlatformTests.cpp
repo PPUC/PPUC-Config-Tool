@@ -159,6 +159,11 @@ void testCabinets()
                model::platformOf("PLAYMATIC2")->gameOnSolenoids.front() == 8 &&
                model::platformOf("PLAYMATIC4")->gameOnSolenoids.front() == 1,
            "the later Playmatics have start and tilt the other way round");
+    expect(named("ZAC1", 3, "Start") && named("ZAC1", 1, "Tilt") && named("ZAC2", 9, "Start") &&
+               named("ZAC2", 10, "Tilt") && named("ZAC2", 2, "Slam Tilt") &&
+               model::platformOf("ZAC1")->gameOnSolenoids == std::vector<int>({33}) &&
+               model::platformOf("ZAC2")->gameOnSolenoids == std::vector<int>({33}),
+           "the Zaccarias' cabinets, with the game-on solenoid ppuc makes up");
 }
 
 void testNegativeSwitches()

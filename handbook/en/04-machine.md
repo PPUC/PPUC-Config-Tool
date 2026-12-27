@@ -38,6 +38,8 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | PLAYMATIC1 | Playmatic, first generation | 17 | (column - 1) x 10 + row |
 | PLAYMATIC2 | Playmatic, second generation | 8 | (column - 1) x 10 + row |
 | PLAYMATIC4 | Playmatic, fourth generation | 1 | (column - 1) x 10 + row |
+| ZAC1 | Zaccaria, first generation | 33 | (column - 1) x 8 + row - 1, 0 to 63 |
+| ZAC2 | Zaccaria, second generation | 33 | (column - 1) x 8 + row - 1, 0 to 63 |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -82,6 +84,11 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
   - Spain 82 and Meg-Aaton are the third generation, whose game-on solenoid is not known.
   - With `PLAYMATIC2` and `PLAYMATIC4` the flippers stay live 0.2 seconds longer after a game or a
     tilt. PinMAME reports the game-on solenoid with gaps, and ppuc has to bridge them.
+- **Zaccaria** has two platforms:
+  - `ZAC1`: Winter Sports to Locomotion (1978 to 1981).
+  - `ZAC2`: Soccer Kings and later (from 1982).
+  - The machines have no game-on solenoid. ppuc makes up number 33 from what the ROM does, so 33 is
+    not free for a coil of your own.
 - **Gottlieb System 80, Spinball and Playmatic:** some buttons beside the matrix have another number here than
   in the VPX script, for example a System 80's slam tilt 69 instead of -1. ppuc reaches them by the
   number in the hint only.
