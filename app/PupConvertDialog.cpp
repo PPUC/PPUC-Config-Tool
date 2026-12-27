@@ -30,6 +30,8 @@
 #include "Run.h"
 #include "Translations.h"
 #include "io/Utf8Path.h"
+#include "project/ProjectFile.h"
+#include "runtime/PupOverlay.h"
 
 namespace ppucconfig::app {
 
@@ -73,6 +75,51 @@ QString windowList(const std::vector<runtime::PupWindow>& windows)
                            : names.join(QStringLiteral(", "));
 }
 
+// What an entry of an overlay box stands for.
+enum class OverlayEntry { Pack, None, File, Choose };
+constexpr int kOverlayEntry = Qt::UserRole;
+constexpr int kOverlayFile = Qt::UserRole + 1;
+// The width an overlay is kept at for the preview.
+constexpr int kOverlayPreviewWidth = 640;
+
+// A PNG's bytes, nothing when the file cannot be read.
+std::optional<std::string> readBytes(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    return file.readAll().toStdString();
+}
+
+// How much of the rectangle (in pixels of a window of that size) the overlay hides, in percent:
+// it is stretched over the whole window.
+int hiddenPercent(const QImage& overlay, const runtime::PupScreenPlacement& placement,
+                  const runtime::PupMonitor& monitor)
+{
+    if (overlay.isNull() || monitor.width <= 0 || monitor.height <= 0) {
+        return 0;
+    }
+    const double scaleX = static_cast<double>(overlay.width()) / monitor.width;
+    const double scaleY = static_cast<double>(overlay.height()) / monitor.height;
+    const QRect box = QRect(QPoint(static_cast<int>(placement.x * scaleX),
+                                   static_cast<int>(placement.y * scaleY)),
+                            QSize(static_cast<int>(placement.width * scaleX),
+                                  static_cast<int>(placement.height * scaleY)))
+                          .intersected(overlay.rect());
+    if (box.isEmpty()) {
+        return 0;
+    }
+    qint64 alpha = 0;
+    for (int y = box.top(); y <= box.bottom(); ++y) {
+        const auto* line = reinterpret_cast<const QRgb*>(overlay.constScanLine(y));
+        for (int x = box.left(); x <= box.right(); ++x) {
+            alpha += qAlpha(line[x]);
+        }
+    }
+    return static_cast<int>(alpha * 100 / (255LL * box.width() * box.height()));
+}
+
 } // namespace
 
 // The windows the machine shows side by side, each with the screens the pack places in it: what
@@ -89,8 +136,10 @@ public:
     [[nodiscard]] QSize minimumSizeHint() const override { return {240, 220}; }
 
     void show(const runtime::PupLayout& layout,
-              std::vector<runtime::PupScreenPlacement> placements)
+              std::vector<runtime::PupScreenPlacement> placements,
+              std::map<runtime::PupWindow, QImage> overlays = {})
     {
+        m_overlays = std::move(overlays);
         m_layout = layout;
         m_placements = std::move(placements);
         update();
@@ -127,18 +176,34 @@ protected:
             painter.drawText(QRectF(left, 0, frame.width(), labelHeight),
                              Qt::AlignLeft | Qt::AlignVCenter, windowLabel(window));
             painter.fillRect(frame, QColor(20, 20, 20));
+            const auto boxOf = [&](const runtime::PupScreenPlacement& placement) {
+                return QRectF(frame.left() + placement.x * scale,
+                              frame.top() + placement.y * scale, placement.width * scale,
+                              placement.height * scale);
+            };
             bool root = true;
             for (const runtime::PupScreenPlacement& placement : m_placements) {
                 if (placement.window != window) {
                     continue;
                 }
-                const QRectF box(frame.left() + placement.x * scale,
-                                 frame.top() + placement.y * scale, placement.width * scale,
-                                 placement.height * scale);
                 QColor fill = root ? QColor(70, 70, 70)
                                    : (placement.fullscreen ? QColor(40, 120, 200, 170)
                                                            : QColor(220, 140, 40, 170));
-                painter.fillRect(box, fill);
+                painter.fillRect(boxOf(placement), fill);
+                root = false;
+            }
+            // PUP lays the overlay over everything in the window; only the names stay readable.
+            if (const auto overlay = m_overlays.find(window);
+                overlay != m_overlays.end() && !overlay->second.isNull()) {
+                painter.setRenderHint(QPainter::SmoothPixmapTransform);
+                painter.drawImage(frame, overlay->second);
+            }
+            std::vector<std::pair<QRectF, QString>> labels;
+            for (const runtime::PupScreenPlacement& placement : m_placements) {
+                if (placement.window != window) {
+                    continue;
+                }
+                const QRectF box = boxOf(placement);
                 painter.setPen(QColor(230, 230, 230));
                 painter.drawRect(box.adjusted(0.5, 0.5, -0.5, -0.5));
                 // The number and the pack's name for the screen: a box at the bottom of a
@@ -147,11 +212,24 @@ protected:
                 if (!placement.description.empty()) {
                     label += QLatin1Char(' ') + QString::fromStdString(placement.description);
                 }
+                // Screens at the same place share a line. The window's own screen has none where
+                // another one starts in its corner.
+                const auto there = std::find_if(labels.begin(), labels.end(), [&](const auto& at) {
+                    return (at.first.topLeft() - box.topLeft()).manhattanLength() < labelHeight;
+                });
+                if (there == labels.end()) {
+                    labels.emplace_back(box, label);
+                } else if (there == labels.begin()) {
+                    *there = {box, label};
+                } else {
+                    there->second += QStringLiteral(", ") + label;
+                }
+            }
+            for (const auto& [box, label] : labels) {
                 painter.save();
                 painter.setClipRect(box);
                 painter.drawText(box.adjusted(3, 1, -2, -1), Qt::AlignLeft | Qt::AlignTop, label);
                 painter.restore();
-                root = false;
             }
             left += frame.width() + gap;
         }
@@ -160,6 +238,7 @@ protected:
 private:
     runtime::PupLayout m_layout;
     std::vector<runtime::PupScreenPlacement> m_placements;
+    std::map<runtime::PupWindow, QImage> m_overlays;
 };
 
 PupConvertDialog::PupConvertDialog(QWidget* parent)
@@ -300,6 +379,25 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
         grid->addWidget(line.width, index, 2);
         grid->addWidget(new QLabel(QStringLiteral("x"), windows), index, 3);
         grid->addWidget(line.height, index, 4);
+        line.overlay = new QComboBox(windows);
+        line.overlay->setObjectName(QStringLiteral("pupOverlay%1").arg(index));
+        line.overlay->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        line.overlay->setMinimumContentsLength(16);
+        line.overlay->setToolTip(
+            tr("The picture PUP lays over the whole window, with holes where the videos show. "
+               "Packs often bring several: the picture below shows the one chosen. A picture of "
+               "your own is a PNG with transparent places, best in the window's size."));
+        grid->addWidget(line.overlay, index, 5);
+        connect(line.overlay, &QComboBox::activated, this, [this, &line, window](int entry) {
+            if (static_cast<OverlayEntry>(line.overlay->itemData(entry, kOverlayEntry).toInt()) ==
+                OverlayEntry::Choose) {
+                line.overlay->setCurrentIndex(line.overlayBefore);
+                chooseOwnOverlay(window);
+                return;
+            }
+            line.overlayBefore = entry;
+            updatePlan();
+        });
 
         connect(line.preset, &QComboBox::activated, this, [&line] {
             const QSize size = line.preset->currentData().toSize();
@@ -320,6 +418,7 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
             line.preset->setEnabled(on);
             line.width->setEnabled(on);
             line.height->setEnabled(on);
+            line.overlay->setEnabled(on);
             updatePlan();
         });
         line.shown->setChecked(window == runtime::PupWindow::Backglass);
@@ -332,6 +431,7 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     m_rows[static_cast<int>(runtime::PupWindow::Topper)].shown->setToolTip(
         tr("PUP's screen 0, with every screen placed in it"));
 
+    grid->setColumnStretch(5, 1);
     const int below = static_cast<int>(runtime::pupWindows().size());
     m_fullscreen = new QCheckBox(tr("Main videos full screen, without the pack's frame"), windows);
     m_fullscreen->setToolTip(
@@ -382,7 +482,7 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
            "screen lies on it, an option \"DMD on BG\" leaves room for the DMD a PC shows there; "
            "on a machine with a real DMD it stays background. Orange: a screen the pack places "
            "in the window, with its number and name from screens.pup. Blue: a main video full "
-           "screen."),
+           "screen. Over them lies the overlay, the frame of the pack or your own."),
         this);
     legend->setWordWrap(true);
     legend->setObjectName(QStringLiteral("pupPreviewLegend"));
@@ -405,7 +505,10 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
         readSource();
         updatePlan();
     });
-    connect(m_option, &QComboBox::currentIndexChanged, this, [this] { updatePlan(); });
+    connect(m_option, &QComboBox::currentIndexChanged, this, [this] {
+        fillOverlays();
+        updatePlan();
+    });
     connect(m_name, &QLineEdit::textChanged, this, [this](const QString& name) {
         // A target named after the pack follows its name.
         const QString target = m_target->text().trimmed();
@@ -423,6 +526,7 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
             if (const std::optional<runtime::PupLayout> layout =
                     runtime::parsePupScreensIni(ini.readAll().toStdString())) {
                 setPupLayout(*layout);
+                restoreOverlays();
             }
         }
         updatePlan();
@@ -496,6 +600,7 @@ void PupConvertDialog::setPupLayout(const runtime::PupLayout& layout)
             line.height->setValue(monitor.height);
         }
         line.shown->setChecked(monitor.shown);
+        setOverlay(window, monitor.overlay);
     }
 }
 
@@ -509,6 +614,17 @@ runtime::PupLayout PupConvertDialog::windowsLayout() const
         monitor.shown = line.shown->isChecked();
         monitor.width = line.width->value();
         monitor.height = line.height->value();
+        switch (static_cast<OverlayEntry>(line.overlay->currentData(kOverlayEntry).toInt())) {
+        case OverlayEntry::None:
+            monitor.overlay = std::string();
+            break;
+        case OverlayEntry::File:
+            monitor.overlay = line.overlay->currentData(kOverlayFile).toString().toStdString();
+            break;
+        case OverlayEntry::Pack:
+        case OverlayEntry::Choose:
+            break;
+        }
     }
     return layout;
 }
@@ -577,12 +693,192 @@ const runtime::PupPackOption* PupConvertDialog::option() const
                : nullptr;
 }
 
-std::vector<model::Asset> PupConvertDialog::packAssets() const
+std::vector<model::Asset> PupConvertDialog::sourceAssets() const
 {
     if (!m_pack || !m_pack->usable()) {
         return {};
     }
     return runtime::pupPackAssets(*m_pack, option(), "pack");
+}
+
+std::vector<model::Asset> PupConvertDialog::packAssets() const
+{
+    std::vector<model::Asset> assets = sourceAssets();
+    // Of the user's own pictures only those chosen.
+    const runtime::PupLayout layout = windowsLayout();
+    for (const OwnOverlay& own : m_ownOverlays) {
+        const bool chosen = std::any_of(
+            runtime::pupWindows().begin(), runtime::pupWindows().end(),
+            [&](runtime::PupWindow window) {
+                return layout.monitor(window).shown && layout.monitor(window).overlay == own.file;
+            });
+        if (chosen) {
+            model::Asset asset;
+            asset.path = "pack/" + own.file;
+            asset.bytes = own.bytes;
+            assets.push_back(std::move(asset));
+        }
+    }
+    return assets;
+}
+
+void PupConvertDialog::fillOverlays()
+{
+    const runtime::PupPack pack = runtime::readPupPack(sourceAssets(), "pack/");
+    const std::vector<std::string> images = runtime::pupOverlayImages(pack);
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        WindowRow& line = row(window);
+        const std::optional<std::string> before = windowsLayout().monitor(window).overlay;
+        line.overlay->clear();
+        const auto add = [&](const QString& text, OverlayEntry entry, const std::string& file) {
+            line.overlay->addItem(text);
+            const int at = line.overlay->count() - 1;
+            line.overlay->setItemData(at, static_cast<int>(entry), kOverlayEntry);
+            line.overlay->setItemData(at, QString::fromStdString(file), kOverlayFile);
+        };
+        // The text of the first one says what the pack does; updatePlan() sets it.
+        add(QString(), OverlayEntry::Pack, {});
+        add(tr("No overlay"), OverlayEntry::None, {});
+        for (const std::string& file : images) {
+            add(QFileInfo(QString::fromStdString(file)).fileName(), OverlayEntry::File, file);
+        }
+        for (const OwnOverlay& own : m_ownOverlays) {
+            add(tr("%1 (own)").arg(QFileInfo(QString::fromStdString(own.file)).fileName()),
+                OverlayEntry::File, own.file);
+        }
+        add(tr("Own picture..."), OverlayEntry::Choose, {});
+        setOverlay(window, before);
+    }
+}
+
+QStringList PupConvertDialog::overlayNames(runtime::PupWindow window) const
+{
+    const QComboBox* box = m_rows[static_cast<int>(window)].overlay;
+    QStringList names;
+    for (int i = 0; i < box->count(); ++i) {
+        names << box->itemText(i);
+    }
+    return names;
+}
+
+void PupConvertDialog::setOverlay(runtime::PupWindow window,
+                                  const std::optional<std::string>& file)
+{
+    WindowRow& line = row(window);
+    int entry = 0;
+    for (int i = 0; file && i < line.overlay->count(); ++i) {
+        const auto kind =
+            static_cast<OverlayEntry>(line.overlay->itemData(i, kOverlayEntry).toInt());
+        if ((file->empty() && kind == OverlayEntry::None) ||
+            (!file->empty() && kind == OverlayEntry::File &&
+             runtime::sameNameIgnoringCase(
+                 line.overlay->itemData(i, kOverlayFile).toString().toStdString(), *file))) {
+            entry = i;
+            break;
+        }
+    }
+    line.overlay->setCurrentIndex(entry);
+    line.overlayBefore = entry;
+    updatePlan();
+}
+
+std::string PupConvertDialog::keepOwnOverlay(const std::string& name, const std::string& bytes)
+{
+    // The name it gets among the pack's overlays and the own ones chosen before.
+    std::vector<model::Asset> assets = sourceAssets();
+    for (const OwnOverlay& own : m_ownOverlays) {
+        model::Asset asset;
+        asset.path = "pack/" + own.file;
+        asset.bytes = own.bytes;
+        assets.push_back(std::move(asset));
+    }
+    const std::size_t before = assets.size();
+    const std::string file = runtime::addPupOverlay(assets, "pack/", name, bytes);
+    if (assets.size() > before) {
+        m_ownOverlays.push_back({name, assets.back().bytes, file});
+        fillOverlays();
+    }
+    return file;
+}
+
+bool PupConvertDialog::addOwnOverlay(runtime::PupWindow window, const QString& path)
+{
+    const std::optional<std::string> bytes = readBytes(path);
+    if (!bytes || !runtime::readPupOverlayInfo(*bytes) ||
+        QImage::fromData(QByteArray::fromStdString(*bytes), "PNG").isNull()) {
+        return false;
+    }
+    setOverlay(window, keepOwnOverlay(QFileInfo(path).fileName().toStdString(), *bytes));
+    return true;
+}
+
+void PupConvertDialog::chooseOwnOverlay(runtime::PupWindow window)
+{
+    const QString path = QFileDialog::getOpenFileName(this, tr("Choose an Overlay"), QString(),
+                                                      tr("PNG pictures (*.png)"));
+    if (!path.isEmpty() && !addOwnOverlay(window, path)) {
+        QMessageBox::warning(this, tr("Choose an Overlay"),
+                             tr("%1 is no PNG picture. An overlay is a PNG with transparent "
+                                "places where the videos show.")
+                                 .arg(QFileInfo(path).fileName()));
+    }
+}
+
+void PupConvertDialog::restoreOverlays()
+{
+    // A pack converted before names its overlays; one of the user's own is in the converted pack.
+    const QDir target(m_target->text().trimmed());
+    QFile ini(target.filePath(QString::fromUtf8(runtime::kPupScreensIni)));
+    if (!m_pack || !m_pack->usable() || m_target->text().trimmed().isEmpty() ||
+        !ini.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const std::optional<runtime::PupLayout> layout =
+        runtime::parsePupScreensIni(ini.readAll().toStdString());
+    if (!layout) {
+        return;
+    }
+    const runtime::PupPack pack = runtime::readPupPack(sourceAssets(), "pack/");
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const std::optional<std::string>& overlay = layout->monitor(window).overlay;
+        if (!overlay) {
+            continue;
+        }
+        const QString file = QString::fromStdString(*overlay);
+        if (overlay->empty() || std::count(pack.files.begin(), pack.files.end(), *overlay) > 0) {
+            setOverlay(window, overlay);
+        } else if (!QDir::isAbsolutePath(file) && !file.contains(QLatin1String(".."))) {
+            addOwnOverlay(window, target.filePath(file));
+        }
+    }
+}
+
+QImage PupConvertDialog::overlayImage(const std::vector<model::Asset>& assets,
+                                      const std::string& file)
+{
+    if (file.empty()) {
+        return {};
+    }
+    if (const auto known = m_overlayImages.find(file); known != m_overlayImages.end()) {
+        return known->second;
+    }
+    QImage image;
+    for (const model::Asset& asset : assets) {
+        if (asset.path == "pack/" + file) {
+            if (const std::optional<std::string> bytes = project::readAsset(asset)) {
+                image = QImage::fromData(QByteArray::fromStdString(*bytes));
+            }
+            break;
+        }
+    }
+    if (image.width() > kOverlayPreviewWidth) {
+        image = image.scaledToWidth(kOverlayPreviewWidth, Qt::SmoothTransformation);
+    }
+    if (!image.isNull()) {
+        image = image.convertToFormat(QImage::Format_ARGB32);
+    }
+    m_overlayImages[file] = image;
+    return image;
 }
 
 void PupConvertDialog::readSource()
@@ -593,6 +889,8 @@ void PupConvertDialog::readSource()
     }
     m_readSource = text;
     m_pack.reset();
+    m_ownOverlays.clear();
+    m_overlayImages.clear();
     // Another pack: converting is the next step again.
     m_convert->setText(tr("Convert"));
     m_convert->setDefault(true);
@@ -646,6 +944,11 @@ void PupConvertDialog::readSource()
     const bool options = usable && !m_pack->options.empty();
     m_option->setVisible(options);
     m_optionLabel->setVisible(options);
+    for (WindowRow& line : m_rows) {
+        line.overlay->setVisible(usable);
+    }
+    fillOverlays();
+    restoreOverlays();
 }
 
 void PupConvertDialog::showReadme()
@@ -696,9 +999,55 @@ void PupConvertDialog::updatePlan()
         return;
     }
     const runtime::PupLayout layout = pupLayout();
-    const runtime::PupPack pack = runtime::readPupPack(packAssets(), "pack/");
+    const std::vector<model::Asset> assets =
+        runtime::applyPupOverlays(packAssets(), "pack/", layout);
+    const runtime::PupPack pack = runtime::readPupPack(assets, "pack/");
+    const runtime::PupPack untouched = runtime::readPupPack(sourceAssets(), "pack/");
     const runtime::PupConversionPlan plan = runtime::planPupConversion(pack, layout);
-    m_preview->show(layout, plan.placements);
+    std::map<runtime::PupWindow, QImage> overlays;
+    QStringList overlayLines;
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        const std::string packs = runtime::pupWindowOverlay(untouched, layout, window);
+        QString packText = tr("The pack has no overlay here");
+        if (runtime::pupOverlayGoes(untouched, layout, window) && !packs.empty()) {
+            packText = tr("None: full screen");
+        } else if (!packs.empty()) {
+            packText = tr("The pack's: %1")
+                           .arg(QFileInfo(QString::fromStdString(packs)).fileName());
+        }
+        row(window).overlay->setItemText(0, packText);
+
+        const std::string file = runtime::pupWindowOverlay(pack, layout, window);
+        if (file.empty()) {
+            continue;
+        }
+        const QImage image = overlayImage(assets, file);
+        overlays[window] = image;
+        overlayLines << tr("Overlay of the %1: %2")
+                            .arg(windowLabel(window),
+                                 QFileInfo(QString::fromStdString(file)).fileName());
+        bool root = true;
+        for (const runtime::PupScreenPlacement& placement : plan.placements) {
+            if (placement.window != window) {
+                continue;
+            }
+            const int hidden = hiddenPercent(image, placement, layout.monitor(window));
+            if (root && hidden >= 99) {
+                overlayLines << tr("It has no transparent places: it covers the whole window.");
+                break;
+            }
+            if (!root && hidden >= 2) {
+                QString screen = QString::fromStdString(placement.screen);
+                if (!placement.description.empty()) {
+                    screen += QStringLiteral(" (%1)")
+                                  .arg(QString::fromStdString(placement.description));
+                }
+                overlayLines << tr("It hides %1 % of screen %2.").arg(hidden).arg(screen);
+            }
+            root = false;
+        }
+    }
+    m_preview->show(layout, plan.placements, std::move(overlays));
     int convert = 0;
     int copy = 0;
     int leaveOut = 0;
@@ -727,6 +1076,7 @@ void PupConvertDialog::updatePlan()
                      .arg(placement.width)
                      .arg(placement.height);
     }
+    lines << overlayLines;
     if (plan.placements.empty()) {
         lines << tr("The pack shows nothing in the windows chosen.");
     }
@@ -769,6 +1119,7 @@ void PupConvertDialog::setBusy(bool busy)
     }
     for (WindowRow& line : m_rows) {
         line.shown->setEnabled(!busy);
+        line.overlay->setEnabled(!busy && line.shown->isChecked());
     }
     if (!busy) {
         m_fit->setEnabled(m_fullscreen->isChecked());

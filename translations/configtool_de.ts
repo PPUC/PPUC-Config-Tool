@@ -5818,6 +5818,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>Höhe des Monitors in Pixeln</translation>
     </message>
     <message>
+        <source>The picture PUP lays over the whole window, with holes where the videos show. Packs often bring several: the picture below shows the one chosen. A picture of your own is a PNG with transparent places, best in the window&apos;s size.</source>
+        <translation>Das Bild, das PUP über das ganze Fenster legt, mit Löchern, wo die Videos zu sehen sind. Packs bringen oft mehrere mit: Das Bild unten zeigt das gewählte. Ein eigenes Bild ist ein PNG mit durchsichtigen Stellen, am besten in der Größe des Fensters.</translation>
+    </message>
+    <message>
         <source>PUP&apos;s screen 2 (or 6), with every screen placed in it</source>
         <translation>Screen 2 (oder 6) von PUP, mit allen Screens, die darin liegen</translation>
     </message>
@@ -5882,12 +5886,36 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>Ton</translation>
     </message>
     <message>
-        <source>Grey: the window&apos;s own screen, the pack&apos;s background or frame. Where no other screen lies on it, an option &quot;DMD on BG&quot; leaves room for the DMD a PC shows there; on a machine with a real DMD it stays background. Orange: a screen the pack places in the window, with its number and name from screens.pup. Blue: a main video full screen.</source>
-        <translation>Grau: der eigene Screen des Fensters, Hintergrund oder Rahmen des Packs. Wo kein anderer Screen darauf liegt, lässt eine Option „DMD on BG“ Platz für das DMD, das ein PC dort zeigt; an einer Maschine mit echtem DMD bleibt es Hintergrund. Orange: ein Screen, den das Pack ins Fenster legt, mit Nummer und Namen aus screens.pup. Blau: ein Hauptvideo im Vollbild.</translation>
+        <source>Grey: the window&apos;s own screen, the pack&apos;s background or frame. Where no other screen lies on it, an option &quot;DMD on BG&quot; leaves room for the DMD a PC shows there; on a machine with a real DMD it stays background. Orange: a screen the pack places in the window, with its number and name from screens.pup. Blue: a main video full screen. Over them lies the overlay, the frame of the pack or your own.</source>
+        <translation>Grau: der eigene Screen des Fensters, Hintergrund oder Rahmen des Packs. Wo kein anderer Screen darauf liegt, lässt eine Option „DMD on BG“ Platz für das DMD, das ein PC dort zeigt; an einer Maschine mit echtem DMD bleibt es Hintergrund. Orange: ein Screen, den das Pack ins Fenster legt, mit Nummer und Namen aus screens.pup. Blau: ein Hauptvideo im Vollbild. Darüber liegt das Overlay, der Rahmen des Packs oder ein eigenes.</translation>
     </message>
     <message>
         <source>Convert</source>
         <translation>Umwandeln</translation>
+    </message>
+    <message>
+        <source>No overlay</source>
+        <translation>Kein Overlay</translation>
+    </message>
+    <message>
+        <source>%1 (own)</source>
+        <translation>%1 (eigenes)</translation>
+    </message>
+    <message>
+        <source>Own picture...</source>
+        <translation>Eigenes Bild...</translation>
+    </message>
+    <message>
+        <source>Choose an Overlay</source>
+        <translation>Overlay wählen</translation>
+    </message>
+    <message>
+        <source>PNG pictures (*.png)</source>
+        <translation>PNG-Bilder (*.png)</translation>
+    </message>
+    <message>
+        <source>%1 is no PNG picture. An overlay is a PNG with transparent places where the videos show.</source>
+        <translation>%1 ist kein PNG-Bild. Ein Overlay ist ein PNG mit durchsichtigen Stellen, wo die Videos zu sehen sind.</translation>
     </message>
     <message>
         <source>The pack: %1 (%2 media files)</source>
@@ -5920,6 +5948,30 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>This is no PUP pack: no folder in it has a screens.pup.</source>
         <translation>Das ist kein PUP-Pack: Kein Ordner darin hat eine screens.pup.</translation>
+    </message>
+    <message>
+        <source>The pack has no overlay here</source>
+        <translation>Das Pack hat hier kein Overlay</translation>
+    </message>
+    <message>
+        <source>None: full screen</source>
+        <translation>Keins: Vollbild</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s: %1</source>
+        <translation>Das des Packs: %1</translation>
+    </message>
+    <message>
+        <source>Overlay of the %1: %2</source>
+        <translation>Overlay (%1): %2</translation>
+    </message>
+    <message>
+        <source>It has no transparent places: it covers the whole window.</source>
+        <translation>Es hat keine durchsichtigen Stellen: Es verdeckt das ganze Fenster.</translation>
+    </message>
+    <message>
+        <source>It hides %1 % of screen %2.</source>
+        <translation>Es verdeckt %1 % von Screen %2.</translation>
     </message>
     <message>
         <source>Screen %1 in the %2: %3 x %4, full screen</source>

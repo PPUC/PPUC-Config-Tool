@@ -2507,6 +2507,41 @@ void testPupConvertDialogDownload()
                dialog.pupLayout().fullscreenFit == runtime::PupFit::Fit,
            "the layout carries the main screen and the fit");
 
+    // The overlay: none in this pack, one of the user's own over the backglass.
+    dialog.setFullscreen(false);
+    const auto backglass = runtime::PupWindow::Backglass;
+    expect(dialog.overlayNames(backglass) ==
+               QStringList({QStringLiteral("The pack has no overlay here"),
+                            QStringLiteral("No overlay"), QStringLiteral("Own picture...")}),
+           "a pack without overlays offers none and a picture of one's own");
+    expect(!dialog.addOwnOverlay(backglass, QString::fromStdString(io::utf8FromPath(zipFile))) &&
+               !dialog.pupLayout().backglass.overlay,
+           "a file that is no PNG is refused");
+    QImage frame(192, 108, QImage::Format_ARGB32);
+    frame.fill(Qt::black);
+    for (int y = 11; y < 60; ++y) {
+        for (int x = 20; x < 172; ++x) {
+            frame.setPixelColor(x, y, Qt::transparent);
+        }
+    }
+    const QString png =
+        QString::fromStdString(io::utf8FromPath(folder.path() / "my frame.png"));
+    expect(frame.save(png) && dialog.addOwnOverlay(backglass, png) &&
+               dialog.pupLayout().backglass.overlay == std::string("PuPOverlays/my frame.png"),
+           "a PNG of one's own is chosen");
+    expect(dialog.overlayNames(backglass).contains(QStringLiteral("my frame.png (own)")) &&
+               dialog.overlayNames(runtime::PupWindow::Topper)
+                   .contains(QStringLiteral("my frame.png (own)")),
+           "and offered for every window");
+    expect(dialog.planText().contains(QLatin1String("Overlay of the Backglass: my frame.png")) &&
+               dialog.planText().contains(QLatin1String("% of screen 11 (Main)")),
+           "the plan says how much of the main video it hides");
+    dialog.setOption(0);
+    expect(dialog.pupLayout().backglass.overlay == std::string("PuPOverlays/my frame.png"),
+           "it stays chosen with another layout option");
+    dialog.setOverlay(backglass, std::string());
+    expect(!dialog.planText().contains(QLatin1String("Overlay of the")), "none again");
+
     expect(dialog.dmdIniText().contains(QLatin1String("Triggers = auto")),
            "ppuc-dmd.ini's lines, the triggers automatic by default");
     expect(!dialog.dmdIniText().contains(QLatin1String("[Sound]")),

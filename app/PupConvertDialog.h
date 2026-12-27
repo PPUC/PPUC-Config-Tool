@@ -1,10 +1,15 @@
 #pragma once
 
 #include <QDialog>
+#include <QImage>
 #include <QString>
 
 #include <atomic>
+#include <map>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "runtime/PupConvert.h"
 #include "runtime/PupPackSource.h"
@@ -59,6 +64,13 @@ public:
     // The lines of ppuc-dmd.ini for the converted pack.
     [[nodiscard]] QString dmdIniText() const;
     void setSound(bool on);
+    // The overlays offered for a window, and the one chosen: a picture of the pack by its path in
+    // it, empty for none, nothing for the pack's own choice.
+    [[nodiscard]] QStringList overlayNames(runtime::PupWindow window) const;
+    void setOverlay(runtime::PupWindow window, const std::optional<std::string>& file);
+    // A picture of the user's own, offered for every window and chosen for this one; false with
+    // the reason in the plan's place when it is no PNG.
+    bool addOwnOverlay(runtime::PupWindow window, const QString& file);
     [[nodiscard]] bool converting() const { return m_thread != nullptr; }
 
 protected:
@@ -70,9 +82,26 @@ private:
         QComboBox* preset = nullptr;
         QSpinBox* width = nullptr;
         QSpinBox* height = nullptr;
+        QComboBox* overlay = nullptr;
+        // The entry before "Own picture..." was chosen, to go back to.
+        int overlayBefore = 0;
+    };
+
+    // A picture of the user's own, held in memory: its file may be the converted pack's.
+    struct OwnOverlay {
+        std::string name;
+        std::shared_ptr<const std::string> bytes;
+        // Relative to the pack's folder, as the converted pack has it.
+        std::string file;
     };
 
     void readSource();
+    void fillOverlays();
+    void restoreOverlays();
+    std::string keepOwnOverlay(const std::string& name, const std::string& bytes);
+    void chooseOwnOverlay(runtime::PupWindow window);
+    [[nodiscard]] QImage overlayImage(const std::vector<model::Asset>& assets,
+                                      const std::string& file);
     void updatePlan();
     void convert();
     void conversionFinished();
@@ -81,6 +110,7 @@ private:
     [[nodiscard]] WindowRow& row(runtime::PupWindow window);
     [[nodiscard]] const runtime::PupPackOption* option() const;
     [[nodiscard]] std::vector<model::Asset> packAssets() const;
+    [[nodiscard]] std::vector<model::Asset> sourceAssets() const;
     [[nodiscard]] runtime::PupLayout windowsLayout() const;
 
     QLineEdit* m_source = nullptr;
@@ -106,6 +136,9 @@ private:
     std::shared_ptr<runtime::PupPackSource> m_pack;
     QString m_readSource;
     QString m_nameShown;
+    std::vector<OwnOverlay> m_ownOverlays;
+    // The overlays' pictures at the preview's size, by their file.
+    std::map<std::string, QImage> m_overlayImages;
 
     QThread* m_thread = nullptr;
     std::atomic<bool> m_cancel{false};

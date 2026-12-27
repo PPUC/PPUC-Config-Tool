@@ -199,7 +199,11 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   48 kHz); screens the machine does not show are switched off and their files left out. Since
   2026-12-27 also for a Pi 3 or Zero 2 W (`PupCodec::H264`, the machine's field `pupCodec`): H.264
   High, level 4.1, at most 1080p's macroblocks, two reference frames; not run on one of these Pis
-  yet. Screens are placed as VPX's PUP plugin places them. Runs an external ffmpeg with libx265
+  yet. The overlay of each window can be chosen (`runtime/PupOverlay`, 2026-12-27): the `D0`
+  trigger that plays from `PuPOverlays` or `PuPAlphas` on the window's own screen is changed in the
+  converted pack; overlays a pack changes by other triggers during the game, and the stick export
+  of a project, keep the pack's.
+  Screens are placed as VPX's PUP plugin places them. Runs an external ffmpeg with libx265
   (`io/Process`, no shell); the packages do not bring one yet. The USB stick export converts a
   project's packs when the machine's monitors name PUP windows (the monitor's `pup` key,
   Backglass/ScoreView/Topper); the zip, folder and table exports do not (they are for other

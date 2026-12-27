@@ -193,11 +193,23 @@ der Maschine jedes Video in Hardware abspielt. Dafür muss kein Projekt geöffne
   Bei einer Option `Topper on BG` ist der Kasten unten im Backglass der Topper (`0 Topper`).
   Eine Option `DMD on BG` lässt dort einen grauen Platz für das DMD, das ein PC auf dem
   Backglass zeigt; an einer Maschine mit echtem DMD bleibt er Hintergrund.
+- **Overlay,** das letzte Feld in der Zeile eines Fensters: das Bild, das PUP über das ganze
+  Fenster legt, mit Löchern, wo die Videos zu sehen sind. Packs bringen oft mehrere mit, und
+  eines ist von Anfang an da.
+  - `Das des Packs: ...` lässt es, wie das Pack es hat.
+  - Ein anderes Bild des Packs ersetzt es, `Kein Overlay` schaltet es ab.
+  - `Eigenes Bild...` nimmt ein PNG von dir mit durchsichtigen Stellen. Es wird über das Fenster
+    gestreckt, also mach es in der Größe des Fensters, 1920x1080 für einen solchen Monitor. Das
+    umgewandelte Pack bekommt eine Kopie; das Ausgangspack bleibt, wie es ist.
+
+  Das Bild darunter zeigt das Overlay an seinem Platz, und der Text, wie viel es von jedem
+  Screen verdeckt. Dunkle Overlays wirken auf einem Monitor hinter Glas besser als helle.
 - **Hauptvideos im Vollbild, ohne den Rahmen des Packs:** Viele Packs zeichnen einen Rahmen um
   ihre Videos, mit kleinen Screens darin. Eine Backbox hat oft einen eigenen Rahmen um einen
   Monitor, der kleiner als das Backglass ist. Dann füllen die Hauptvideos (der größte Screen im
   Fenster und die an derselben Stelle) das ganze Fenster, die kleinen Screens des Rahmens werden
-  abgeschaltet, und der eigene Screen des Fensters bleibt dahinter. `Füllen, an den Rändern
+  abgeschaltet, und der eigene Screen des Fensters bleibt dahinter. Auch das Overlay des Packs
+  fällt weg, außer du wählst eines. `Füllen, an den Rändern
   beschnitten` füllt das Fenster und schneidet ab, was übersteht; `Einpassen, schwarze Ränder`
   zeigt das ganze Video. Ein Topper, den eine Option ins Backglass legt, gehört zum Rahmen und
   fällt ebenfalls weg: Wähle dann eine Option ohne ihn.
@@ -240,8 +252,8 @@ braucht.
 - **Videos mit Transparenz** werden unverändert kopiert und aufgelistet: Beide Codecs haben hier
   keine, also dekodiert der Pi sie in Software.
 - **Erneut in denselben Ordner** wandelt nur um, was sich geändert hat, und entfernt, was ein
-  abgeschaltetes Fenster nicht mehr braucht. Der Ordner merkt sich seine Fenster
-  und seinen Pi (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück. Für einen anderen
+  abgeschaltetes Fenster nicht mehr braucht. Der Ordner merkt sich seine Fenster,
+  Overlays und seinen Pi (`ppuc-screens.ini`): Wählt man ihn wieder, kommen sie zurück. Für einen anderen
   Pi wird jedes Video neu umgewandelt.
 
 Ein Projekt macht das von selbst: Wenn die Monitore der Maschine sagen, welches PUP-Fenster jeder
@@ -257,7 +269,8 @@ beide): `Einstellungen > Ausführen > ffmpeg`, sonst das im PATH. Das Umwandeln 
 Kommandozeile: `ppuc-config pup-convert <Pack> <Zielordner> --backglass 1920x1080 --topper off`,
 mit `--codec h264` für einen Pi 3 oder Zero 2 W; ein heruntergeladenes Zip nimmt `--option N` (ein
 Lauf ohne listet die Optionen auf), und `--fullscreen fill` oder `--fullscreen fit` zeigt die
-Hauptvideos im Vollbild.
+Hauptvideos im Vollbild. `--overlay` nimmt eines der Overlays des Packs (ein Lauf mit `--dry-run`
+listet sie auf), ein eigenes PNG oder `none`.
 
 ### AltSound-Pack
 

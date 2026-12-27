@@ -30,6 +30,9 @@ struct PupMonitor {
     bool shown = false;
     int width = 0;
     int height = 0;
+    // The picture laid over the window from the start (runtime/PupOverlay.h), relative to the
+    // pack's folder: nothing for the pack's own choice, empty for none.
+    std::optional<std::string> overlay = std::nullopt;
 };
 
 // How a video goes into a rectangle of another shape: stretched as PUP does (the pack's own
@@ -246,7 +249,8 @@ struct PupConvertReport {
 // "pupCodec".
 [[nodiscard]] std::optional<PupLayout> machinePupLayout(const model::Game& game);
 
-// ppuc-screens.ini for the layout and back.
+// ppuc-screens.ini for the layout and back; ppuc-dmd reads the windows and their sizes, the rest
+// is for converting into the folder again.
 inline constexpr const char* kPupScreensIni = "ppuc-screens.ini";
 [[nodiscard]] std::string writePupScreensIni(const PupLayout& layout);
 [[nodiscard]] std::optional<PupLayout> parsePupScreensIni(const std::string& text);

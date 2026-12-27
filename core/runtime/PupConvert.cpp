@@ -13,6 +13,7 @@
 #include "io/Process.h"
 #include "io/Utf8Path.h"
 #include "project/ProjectFile.h"
+#include "runtime/PupOverlay.h"
 
 namespace ppucconfig::runtime {
 
@@ -881,6 +882,9 @@ std::string writePupScreensIni(const PupLayout& layout)
         if (monitor.shown) {
             out << "Width=" << monitor.width << "\nHeight=" << monitor.height << '\n';
         }
+        if (monitor.overlay) {
+            out << "Overlay=" << (monitor.overlay->empty() ? "none" : *monitor.overlay) << '\n';
+        }
     }
     return out.str();
 }
@@ -928,6 +932,9 @@ std::optional<PupLayout> parsePupScreensIni(const std::string& text)
             section->width = static_cast<int>(value);
         } else if (key == "height") {
             section->height = static_cast<int>(value);
+        } else if (key == "overlay") {
+            const std::string file = trim(line.substr(equals + 1));
+            section->overlay = lower(file) == "none" ? std::string() : file;
         }
     }
     if (!any) {
@@ -1204,12 +1211,13 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
                            cancel);
 }
 
-PupConvertReport convertPupPackAssets(const std::vector<model::Asset>& assets,
+PupConvertReport convertPupPackAssets(const std::vector<model::Asset>& packAssets,
                                       const std::string& folder, const fs::path& target,
                                       const PupLayout& layout, const PupMediaTools& tools,
                                       const std::function<void(const PupConvertProgress&)>& progress,
                                       const std::atomic<bool>* cancel)
 {
+    const std::vector<model::Asset> assets = applyPupOverlays(packAssets, folder, layout);
     std::map<std::string, const model::Asset*> byFile;
     for (const model::Asset& asset : assets) {
         if (asset.path.size() > folder.size() && asset.path.rfind(folder, 0) == 0) {

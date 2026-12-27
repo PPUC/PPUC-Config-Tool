@@ -18,6 +18,7 @@
 #include "project/ProjectFile.h"
 #include "project/VariantExport.h"
 #include "runtime/PupConvert.h"
+#include "runtime/PupOverlay.h"
 #include "runtime/PupPackSource.h"
 #include "io/Zip.h"
 
@@ -705,6 +706,137 @@ void testReadsADownloadedPack()
            "a folder without screens.pup is no pack");
 }
 
+// A PNG's header of that size, enough for what the core reads; colour type 6 has an alpha channel.
+std::string pngHeader(int width, int height, char colour)
+{
+    std::string bytes("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", 16);
+    for (const int number : {width, height}) {
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            bytes += static_cast<char>((number >> shift) & 0xff);
+        }
+    }
+    bytes += std::string("\x08", 1) + colour + std::string(3, '\0');
+    bytes += std::string(4, '\0') + std::string(4, '\0') + "IDAT" + std::string(8, '\0');
+    return bytes;
+}
+
+// The overlays of a pack: one chosen by its D0 trigger, others beside it, one of the user's own.
+void testOverlays()
+{
+    const auto info = runtime::readPupOverlayInfo(pngHeader(1920, 1080, 6));
+    expect(info && info->width == 1920 && info->height == 1080 && info->transparency,
+           "a PNG's size and transparency");
+    expect(!runtime::readPupOverlayInfo(pngHeader(1920, 1080, 2))->transparency,
+           "a PNG without transparency");
+    expect(!runtime::readPupOverlayInfo("GIF89a") && !runtime::readPupOverlayInfo(""), "no PNG");
+
+    TemporaryFolder folder;
+    const std::string triggerHeader =
+        "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,Priority,Length,Counter,"
+        "RestSeconds,Loop,Defaults\r\n";
+    write(folder.path() / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\r\n"
+          "2,Backglass,,,0,ForceBack,100,\r\n"
+          "11,Main,main,,0,Show,100,\"2,10,10,80,60\"\r\n");
+    write(folder.path() / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\r\n"
+          "11,main,,0,0,100,1\r\n0,PuPOverlays,,0,30,100,0\r\n");
+    write(folder.path() / "triggers.pup",
+          triggerHeader + "1,1,Startupoverlay,D0,2,PuPOverlays,guys.png,,,,,,,0\r\n"
+                          "2,1,scene,D1,11,main,m.mp4,,1,,,,,0\r\n");
+    write(folder.path() / "main" / "m.mp4", "main");
+    write(folder.path() / "PuPOverlays" / "guys.png", "guys");
+    write(folder.path() / "PuPOverlays" / "slim.png", "slim");
+    std::vector<model::Asset> assets;
+    for (const auto& entry : fs::recursive_directory_iterator(folder.path())) {
+        if (entry.is_regular_file()) {
+            model::Asset asset;
+            asset.path = "pack/" + io::utf8FromPath(fs::relative(entry.path(), folder.path()));
+            asset.sourceFile = entry.path();
+            assets.push_back(asset);
+        }
+    }
+    const auto window = runtime::PupWindow::Backglass;
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const auto packOf = [](const std::vector<model::Asset>& from) {
+        return runtime::readPupPack(from, "pack/");
+    };
+    const auto triggers = [&](const PupLayout& with, const std::vector<model::Asset>& from) {
+        return io::writeCsv(packOf(runtime::applyPupOverlays(from, "pack/", with)).triggers.csv);
+    };
+    expect(runtime::pupOverlayImages(packOf(assets)) ==
+               std::vector<std::string>{"PuPOverlays/guys.png", "PuPOverlays/slim.png"},
+           "the pack's overlays");
+    expect(runtime::pupWindowOverlay(packOf(assets), layout, window) == "PuPOverlays/guys.png",
+           "the one its D0 trigger chooses");
+    expect(triggers(layout, assets) == read(folder.path() / "triggers.pup"),
+           "without a choice the triggers stay byte for byte");
+
+    layout.backglass.overlay = "pupoverlays/SLIM.png";
+    expect(triggers(layout, assets).find(
+               "1,1,Startupoverlay,D0,2,PuPOverlays,slim.png,,,,,,,0\r\n2,1,scene") !=
+               std::string::npos,
+           "another one of the pack in its place, nothing else changed");
+    layout.backglass.overlay = "";
+    expect(triggers(layout, assets).find("1,0,Startupoverlay,D0") != std::string::npos,
+           "none: the trigger is switched off");
+    layout.backglass.overlay = "PuPOverlays/missing.png";
+    expect(triggers(layout, assets) == read(folder.path() / "triggers.pup"),
+           "one the pack does not have changes nothing");
+
+    // Full screen is without the frame, unless an overlay is named.
+    layout.backglass.overlay.reset();
+    layout.fullscreen = {"11"};
+    expect(runtime::pupOverlayGoes(packOf(assets), layout, window) &&
+               triggers(layout, assets).find("1,0,Startupoverlay") != std::string::npos,
+           "full screen takes the pack's overlay away");
+    layout.backglass.overlay = "PuPOverlays/slim.png";
+    expect(!runtime::pupOverlayGoes(packOf(assets), layout, window) &&
+               triggers(layout, assets).find("D0,2,PuPOverlays,slim.png") != std::string::npos,
+           "a named one stays");
+    layout.fullscreen.clear();
+
+    // The user's own.
+    std::vector<model::Asset> own = assets;
+    expect(runtime::addPupOverlay(own, "pack/", "slim.png", "slim") == "PuPOverlays/slim.png" &&
+               own.size() == assets.size(),
+           "the same picture is not added again");
+    const std::string added = runtime::addPupOverlay(own, "pack/", "slim.png", "mine");
+    expect(added == "PuPOverlays/slim-2.png" && own.size() == assets.size() + 1,
+           "another picture of that name gets one of its own");
+    layout.backglass.overlay = added;
+    std::vector<std::string> encoded;
+    const fs::path target = folder.path() / "out";
+    const runtime::PupConvertReport report =
+        runtime::convertPupPackAssets(own, "pack/", target, layout, fakeTools(&encoded));
+    expect(report.failed.empty() && read(target / "PuPOverlays" / "slim-2.png") == "mine" &&
+               read(target / "triggers.pup").find("PuPOverlays,slim-2.png") != std::string::npos,
+           "the converted pack has the picture and shows it");
+    const std::optional<PupLayout> back =
+        runtime::parsePupScreensIni(read(target / runtime::kPupScreensIni));
+    expect(back && back->backglass.overlay == added && !back->topper.overlay,
+           "the folder remembers the overlay");
+    layout.backglass.overlay = "";
+    expect(runtime::parsePupScreensIni(runtime::writePupScreensIni(layout))->backglass.overlay ==
+               std::string(),
+           "and that there is none");
+
+    // A pack without any overlay: the trigger and the playlist are made.
+    std::vector<model::Asset> bare;
+    for (const model::Asset& asset : assets) {
+        if (asset.path == "pack/screens.pup" || asset.path == "pack/main/m.mp4") {
+            bare.push_back(asset);
+        }
+    }
+    layout.backglass.overlay = runtime::addPupOverlay(bare, "pack/", "../a\\b,c.PNG", "mine");
+    expect(layout.backglass.overlay == "PuPOverlays/b,c.png", "a name without its folders");
+    const runtime::PupPack made = packOf(runtime::applyPupOverlays(bare, "pack/", layout));
+    expect(runtime::pupWindowOverlay(made, layout, window) == "PuPOverlays/b,c.png" &&
+               runtime::pupPlaylistFolders(made) == std::vector<std::string>{"PuPOverlays"},
+           "a pack without an overlay gets the trigger and the playlist for it");
+}
+
 void testFullscreenWithoutTheFrame()
 {
     // A backglass whose own screen is the frame, the main video in it at 80% and two small
@@ -807,6 +939,7 @@ void runPupConvertTests()
     testExportLeavesPacksForConverting();
     testReadsADownloadedPack();
     testFullscreenWithoutTheFrame();
+    testOverlays();
     testRealFfmpeg(ppucconfig::runtime::PupCodec::Hevc);
     testRealFfmpeg(ppucconfig::runtime::PupCodec::H264);
     std::cout << "checked: PUP packs converted for a machine\n";

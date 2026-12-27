@@ -182,11 +182,21 @@ no project open.
   In an option `Topper on BG` the box at the bottom of the backglass is the topper (`0
   Topper`). An option `DMD on BG` leaves a grey place there for the DMD a PC shows on the
   backglass; on a machine with a real DMD it stays background.
+- **Overlay**, the last box in a window's row: the picture PUP lays over the whole window, with
+  holes where the videos show. Packs often bring several, and one is on from the start.
+  - `The pack's: ...` leaves it as the pack has it.
+  - Another picture of the pack takes its place, `No overlay` switches it off.
+  - `Own picture...` takes a PNG of yours with transparent places. It is stretched over the
+    window, so make it in the window's size, 1920x1080 for a monitor of that size. The converted
+    pack gets a copy; the pack you converted from stays as it is.
+
+  The picture below shows the overlay in its place, and the text how much of each screen it
+  hides. Dark overlays look better on a monitor behind glass than bright ones.
 - **Main videos full screen, without the pack's frame:** many packs draw a frame around their
   videos, with small screens in it. A backbox often has a frame of its own around a monitor
   smaller than the backglass. Then the main videos (the largest screen in the window, and those
   at the same place) fill the whole window, the frame's small screens are switched off, and the
-  window's own screen stays behind. `Fill, cut at the edges` fills the window and cuts what
+  window's own screen stays behind. The pack's overlay goes too, unless you choose one. `Fill, cut at the edges` fills the window and cuts what
   sticks out; `Fit, black bars` shows the whole video. A topper an option places inside the
   backglass is one of the frame's screens and goes as well: choose an option without it.
 - **DMD triggers:** who fires the pack's `D` triggers on a PPUC/DMD machine (`[PUP] Triggers` in
@@ -224,7 +234,7 @@ where the folder goes on a PPUC/DMD machine
 - **Videos with transparency** are copied as they are and listed: neither codec has any here, so
   the Pi decodes them in software.
 - **Again into the same folder** converts only what changed, and removes what a window switched
-  off no longer needs. The folder remembers its windows and its Pi (`ppuc-screens.ini`):
+  off no longer needs. The folder remembers its windows, overlays and its Pi (`ppuc-screens.ini`):
   choosing it again brings them back. For another Pi every video is converted again.
 
 A project does this by itself: when the machine's monitors say which PUP window each shows
@@ -239,7 +249,8 @@ The conversion needs `ffmpeg` with libx265 for HEVC and libx264 for H.264 (Homeb
 after the current video, and converting again goes on there. On the command line: `ppuc-config
 pup-convert <pack> <converted folder> --backglass 1920x1080 --topper off`, with `--codec h264` for
 a Pi 3 or Zero 2 W; a downloaded zip takes `--option N` (a run without lists the options), and
-`--fullscreen fill` or `--fullscreen fit` shows the main videos full screen.
+`--fullscreen fill` or `--fullscreen fit` shows the main videos full screen, and `--overlay` takes
+one of the pack's overlays (a run with `--dry-run` lists them), a PNG of yours or `none`.
 
 ### AltSound pack
 

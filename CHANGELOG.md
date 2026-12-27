@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- *Convert PUP Pack for a Machine* chooses the overlay of each window, the picture with holes a pack
+  lays over its videos: the pack's own, another one it brings, none, or a PNG of your own. The
+  preview shows it, and how much of each screen it hides. Full screen leaves the pack's overlay
+  out. `ppuc-config pup-convert` takes `--overlay`, `--scoreview-overlay` and `--topper-overlay`.
 - `Run -> Rules on the Playfield...` shows a custom game's modes on the playfield: a mode chosen in
   the list runs in ppuc's simulator, and the playfield shows the lamps it lights, in their colors,
   and the switches of the shots it waits for. Beside it are its texts, values and Lua. It follows

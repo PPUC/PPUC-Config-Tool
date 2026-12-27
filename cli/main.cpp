@@ -58,6 +58,7 @@
 #include "project/TableFolder.h"
 #include "project/VariantExport.h"
 #include "runtime/PupConvert.h"
+#include "runtime/PupOverlay.h"
 #include "runtime/PupPackSource.h"
 #include "runtime/RuntimePart.h"
 #include "runtime/Variants.h"
@@ -116,11 +117,15 @@ int usage()
                  "                          [--option N|NAME] [--backglass WxH|off]\n"
                  "                          [--scoreview WxH|off] [--topper WxH|off]\n"
                  "                          [--codec hevc|h264] [--fullscreen [fill|fit]]\n"
+                 "                          [--overlay FILE|none] [--scoreview-overlay FILE|none]\n"
+                 "                          [--topper-overlay FILE|none]\n"
                  "                          [--ffmpeg PATH] [--dry-run]\n"
                  "    (--codec: hevc for a Raspberry Pi 4 or 5, the default; h264 for a Pi 3 or\n"
                  "    Zero 2 W, at most 1920x1080)\n"
                  "    (--fullscreen: the main videos on the whole window, without the pack's\n"
                  "    frame; fill cuts their edges (the default), fit adds black bars)\n"
+                 "    (--overlay: the picture over the backglass, one of the pack's, which a run\n"
+                 "    lists, or a PNG of your own with holes for the videos)\n"
                  "    (default: --backglass 1920x1080, the score view and topper off; a pack\n"
                  "    with layout options needs --option, which a run without lists)\n"
                  "--author defaults to the login name ($USER, %USERNAME%).\n";
@@ -904,9 +909,41 @@ int pupConvert(const std::filesystem::path& from, const std::filesystem::path& t
         std::cerr << "error: the pack has no layout options\n";
         return 2;
     }
-    const std::vector<model::Asset> assets = runtime::pupPackAssets(source, option, "pack");
-    const runtime::PupPack pupPack = runtime::readPupPack(assets, "pack/");
+    std::vector<model::Asset> assets = runtime::pupPackAssets(source, option, "pack");
+    runtime::PupPack pupPack = runtime::readPupPack(assets, "pack/");
     runtime::PupLayout layout = windows;
+    // An overlay is one of the pack's by its name, else a picture of the user's own.
+    const std::vector<std::string> overlays = runtime::pupOverlayImages(pupPack);
+    for (const runtime::PupWindow window : runtime::pupWindows()) {
+        std::optional<std::string>& overlay = layout.monitor(window).overlay;
+        if (!overlay || overlay->empty()) {
+            continue;
+        }
+        const auto own = std::find_if(overlays.begin(), overlays.end(), [&](const auto& file) {
+            return runtime::sameNameIgnoringCase(file, *overlay) ||
+                   runtime::sameNameIgnoringCase(file.substr(file.find('/') + 1), *overlay);
+        });
+        if (own != overlays.end()) {
+            overlay = *own;
+            continue;
+        }
+        const std::filesystem::path file = io::pathFromUtf8(*overlay);
+        const std::optional<std::string> bytes = io::readTextFile(file);
+        const std::optional<runtime::PupOverlayInfo> info =
+            bytes ? runtime::readPupOverlayInfo(*bytes) : std::nullopt;
+        if (!info) {
+            std::cerr << "error: " << *overlay
+                      << (bytes ? " is no PNG\n"
+                                : " is neither an overlay of the pack nor a file\n");
+            return 2;
+        }
+        if (!info->transparency) {
+            std::cerr << "warning: " << *overlay
+                      << " has no transparent places: it covers the whole window\n";
+        }
+        overlay = runtime::addPupOverlay(assets, "pack/", io::utf8FromPath(file.filename()),
+                                         *bytes);
+    }
     if (!fullscreen.empty()) {
         layout.fullscreenFit = fullscreen == "fit" ? runtime::PupFit::Fit : runtime::PupFit::Fill;
         for (const runtime::PupWindow window : runtime::pupWindows()) {
@@ -924,13 +961,22 @@ int pupConvert(const std::filesystem::path& from, const std::filesystem::path& t
                                                 : "\n");
     }
 
+    assets = runtime::applyPupOverlays(std::move(assets), "pack/", layout);
+    pupPack = runtime::readPupPack(assets, "pack/");
     for (const runtime::PupWindow window : runtime::pupWindows()) {
         const runtime::PupMonitor& monitor = layout.monitor(window);
         std::cout << runtime::pupWindowName(window) << ": "
                   << (monitor.shown ? std::to_string(monitor.width) + "x" +
                                           std::to_string(monitor.height)
-                                    : std::string("off"))
-                  << '\n';
+                                    : std::string("off"));
+        const std::string overlay = runtime::pupWindowOverlay(pupPack, layout, window);
+        if (!overlay.empty()) {
+            std::cout << ", overlay " << overlay;
+        }
+        std::cout << '\n';
+    }
+    for (const std::string& file : overlays) {
+        std::cout << "  overlay of the pack: " << file << '\n';
     }
     if (dryRun) {
         const runtime::PupConversionPlan plan = runtime::planPupConversion(pupPack, layout);
@@ -1080,6 +1126,15 @@ int main(int argc, char** argv)
             if (i + 1 < args.size() && (args[i + 1] == "fill" || args[i + 1] == "fit")) {
                 pupFullscreen = args[++i];
             }
+        } else if ((args[i] == "--overlay" || args[i] == "--scoreview-overlay" ||
+                    args[i] == "--topper-overlay") &&
+                   i + 1 < args.size()) {
+            const std::string file = args[i + 1] == "none" ? std::string() : args[i + 1];
+            (args[i] == "--overlay"             ? pupLayout.backglass
+             : args[i] == "--scoreview-overlay" ? pupLayout.scoreView
+                                                : pupLayout.topper)
+                .overlay = file;
+            ++i;
         } else if (args[i] == "--option" && i + 1 < args.size()) {
             pupOption = args[++i];
         } else if (args[i] == "--dry-run") {
