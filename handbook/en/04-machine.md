@@ -28,6 +28,8 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | BALLY35 | Bally AS-2518 | 19 | (column - 1) x 8 + row, 1 to 64 |
 | BALLY6803 | Bally 6803 | 19 | (column - 1) x 8 + row, 1 to 64 |
 | STERN | Stern MPU-100/200 | 19 | (column - 1) x 8 + row, 1 to 64 |
+| NUOVA | Nuova Bell | 19 | (column - 1) x 8 + row, 1 to 64 |
+| HANKIN | Hankin | 19 | (column - 1) x 8 + row, 1 to 64 |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -56,6 +58,10 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 - **Flipper buttons** get the numbers of the hint (82 and 84 on most platforms), not those of the
   manual's switch matrix. PinMAME copies them to the switches the ROM reads, and overwrites what
   comes in there.
+- **Nuova Bell** games run on Bally's hardware: `NUOVA` has the same numbers as `BALLY35`. A game
+  set to `BALLY35` can stay so.
+- **Hankin** has a Bally's rows the other way round, so its cabinet differs: tilt 2, start 3, slam
+  tilt 9, coin 16.
 - **Lamps** are numbered (column - 1) x 8 + row from 1. WPC has column x 10 + row, SPIKE 1 the
   manual's number. Gottlieb counts from 0: System 80 straight on, System 3 strobe x 10 + return.
 - **In the game folder** the cabinet switches are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so

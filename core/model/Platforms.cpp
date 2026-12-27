@@ -23,6 +23,14 @@ std::vector<CabinetSwitch> williamsCabinet()
             {6, "Left Coin"},    {7, "Slam Tilt"},      {8, "High Score Reset"}};
 }
 
+// Nuova Bell built its games with Bally's MPU, and PinMAME runs them with Bally's driver.
+std::vector<CabinetSwitch> ballyCabinet()
+{
+    return {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {-5, "Sound Diagnostic"}, {6, "Start"},
+            {7, "Tilt"},       {9, "Coin 1"},          {10, "Coin 2"},           {11, "Coin 3"},
+            {16, "Slam Tilt"}};
+}
+
 std::vector<Platform> makeList()
 {
     std::vector<CabinetSwitch> system3 = williamsCabinet();
@@ -43,10 +51,7 @@ std::vector<Platform> makeList()
         {"SYS7", "Williams System 7", {25}, 0, kSequential, williamsCabinet(), {82, 84, 83, 81}},
         {"SYS11", "Williams System 11", {23}, 0, kSequential, williamsCabinet(),
          {82, 84, 81, 83}},
-        {"BALLY35", "Bally AS-2518", {19}, 0, kSequential,
-         {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {-5, "Sound Diagnostic"}, {6, "Start"},
-          {7, "Tilt"}, {9, "Coin 1"}, {10, "Coin 2"}, {11, "Coin 3"}, {16, "Slam Tilt"}},
-         {82, 84, 81, 83}},
+        {"BALLY35", "Bally AS-2518", {19}, 0, kSequential, ballyCabinet(), {82, 84, 81, 83}},
         {"BALLY6803", "Bally 6803", {19}, 0, kSequential,
          // The keypad behind the coin door, without which nobody gets into the settings. The first
          // games (6803A in PinMAME) have none; its 1 to 3 share the coin switches.
@@ -64,6 +69,13 @@ std::vector<Platform> makeList()
           {7, "Tilt"}, {1, "Coin 1 (MPU-200)"}, {2, "Coin 2 (MPU-200)"},
           {3, "Coin 3 (MPU-200)"}, {8, "Slam Tilt (MPU-200)"}, {9, "Coin 1 (MPU-100)"},
           {10, "Coin 2 (MPU-100)"}, {11, "Coin 3 (MPU-100)"}, {16, "Slam Tilt (MPU-100)"}},
+         {82, 84, 81, 83}},
+        {"NUOVA", "Nuova Bell", {19}, 0, kSequential, ballyCabinet(), {82, 84, 81, 83}},
+        {"HANKIN", "Hankin", {19}, 0, kSequential,
+         // A Bally MPU with the rows the other way round. PinMAME's by35.c reads the CPU diagnostic
+         // button at -6; Hankin.vbs has it at -4, where nothing reads it.
+         {{-7, "Self Test"}, {-6, "CPU Diagnostic"}, {2, "Tilt"}, {3, "Start"},
+          {9, "Slam Tilt"}, {16, "Coin 1"}},
          {82, 84, 81, 83}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},

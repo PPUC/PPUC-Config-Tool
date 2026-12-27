@@ -29,6 +29,8 @@ welches System es ist:
 | BALLY35 | Bally AS-2518 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | BALLY6803 | Bally 6803 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | STERN | Stern MPU-100/200 | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| NUOVA | Nuova Bell | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| HANKIN | Hankin | 19 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -57,6 +59,10 @@ welches System es ist:
 - **Flippertasten** bekommen die Nummern aus dem Hinweis (82 und 84 bei den meisten Plattformen),
   nicht die der Schaltermatrix in der Anleitung. PinMAME kopiert sie auf die Schalter, die das ROM
   liest, und überschreibt, was dort ankommt.
+- **Nuova Bell** baute auf der Hardware von Bally: `NUOVA` hat dieselben Nummern wie `BALLY35`. Ein
+  Spiel mit `BALLY35` kann so bleiben.
+- **Hankin** hat die Zeilen eines Bally in umgekehrter Reihenfolge, deshalb ist das Cabinet anders:
+  Tilt 2, Start 3, Slam Tilt 9, Münze 16.
 - **Lampen** zählen (Spalte - 1) x 8 + Zeile ab 1. WPC hat Spalte x 10 + Zeile, SPIKE 1 die Nummer
   der Anleitung. Gottlieb zählt ab 0: System 80 fortlaufend, System 3 Strobe x 10 + Return.
 - **Im Spielordner** sind die Cabinet-Schalter 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in

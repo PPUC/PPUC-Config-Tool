@@ -118,6 +118,16 @@ void testCabinets()
     expect(named("CAPCOM", 9, "Slam Tilt") && named("CAPCOM", 29, "Slam Tilt (Breakshot)") &&
                named("CAPCOM", 30, "Tilt (Breakshot)"),
            "Breakshot has no switch board");
+    expect(named("NUOVA", 6, "Start") && named("NUOVA", 9, "Coin 1") &&
+               named("NUOVA", 16, "Slam Tilt") && named("NUOVA", -5, "Sound Diagnostic"),
+           "a Nuova Bell has a Bally's cabinet");
+    expect(named("HANKIN", 2, "Tilt") && named("HANKIN", 3, "Start") &&
+               named("HANKIN", 9, "Slam Tilt") && named("HANKIN", 16, "Coin 1") &&
+               named("HANKIN", -6, "CPU Diagnostic"),
+           "a Hankin's cabinet is a Bally's with the rows the other way round");
+    expect(model::platformOf("NUOVA")->gameOnSolenoids.front() == 19 &&
+               model::platformOf("HANKIN")->gameOnSolenoids.front() == 19,
+           "both have a Bally's game-on solenoid");
     expect(named("GTS80", -4, "Sound Test") && named("GTS1", 56, "Audit Reset"),
            "the Gottliebs' test buttons");
 }
