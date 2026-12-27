@@ -17,6 +17,8 @@ add_library(ppuc_config_widgets STATIC
     AssetBrowser.h
     BlocklyEditor.cpp
     BlocklyEditor.h
+    CollaborationWindow.cpp
+    CollaborationWindow.h
     ColorEdit.cpp
     ColorEdit.h
     ComponentEditor.cpp

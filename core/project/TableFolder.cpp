@@ -479,7 +479,8 @@ ExportResult writeTable(const Game& game, const std::string& variantId,
 ExportResult exportTablePackage(const Game& game, const std::string& variantId,
                                 const std::filesystem::path& folder,
                                 const std::filesystem::path& zip,
-                                const std::optional<std::filesystem::path>& project)
+                                const std::optional<std::filesystem::path>& project,
+                                TablePacks packs)
 {
     // What the table needs, as the project writes it: not what else lies in the folder (a copy
     // kept by hand, VPX's statistics in <Table>.info), nor what playing wrote, nor the ROM (a
@@ -502,6 +503,10 @@ ExportResult exportTablePackage(const Game& game, const std::string& variantId,
                 break;
             }
             if (isRunFile(path) || startsWith(path, "pinmame/roms/")) {
+                continue;
+            }
+            if (packs == TablePacks::LeftOut &&
+                (startsWith(path, "pupvideos/") || startsWith(path, "pinmame/altsound/"))) {
                 continue;
             }
             // Media is stored as it is: it does not compress, and the zip is made sooner.

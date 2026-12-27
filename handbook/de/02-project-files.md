@@ -124,7 +124,8 @@ Auf der Kommandozeile schreibt `ppuc-config export <Projekt> <Ordner> --variant 
 Spielordner einer Variante, `ppuc-config stick <Projekt> <Spieleordner>` das, was `Auf USB-Stick
 exportieren` schreibt, `ppuc-config vpx <Projekt> <Tisch.vpx> --variant <Titel>` ein Custom
 Game neben einen Tisch von Visual Pinball X, und `ppuc-config table <Projekt> [<Paket.zip>]
---variant <Titel>` den Tischordner einer Variante, oder mit einem `.zip` ihr Tischpaket.
+--variant <Titel>` den Tischordner einer Variante, oder mit einem `.zip` ihr Tischpaket
+(`--without-packs` für das kleine).
 `ppuc-config save <Projekt>` öffnet und speichert eine Projektdatei oder einen Projektordner wie
 `Datei -> Speichern`, damit von Hand in einen Tischordner gelegte Dateien zum Projekt gehören;
 `ppuc-config add-variant <Projekt> <Spiel> [--title <Titel>]` fügt ein weiteres Spiel der
@@ -329,9 +330,18 @@ fragt, was exportiert werden soll:
   - was VPX oder eine Maschine beim Spielen geschrieben hat (`cache/`, `user/`, NVRAM, `state/`,
     Logs, `<Tisch>.info`);
   - Dateien, die das Projekt nicht kennt, etwa eine Sicherungskopie des Tischs;
-  - das ROM, es gehört dem Hersteller: ein Spieler bringt es mit, wie bei jedem Tisch. Neben anderen Tischen entpackt, spielt es in Visual Pinball X mit dem Plugin von ppuc;
-  eine Maschine lässt es mit ppuc-pinmame laufen. Das Projekt muss vorher gespeichert sein, weil
-  die Tischordner neben ihm liegen.
+  - das ROM, es gehört dem Hersteller: ein Spieler bringt es mit, wie bei jedem Tisch.
+
+  Neben anderen Tischen entpackt, spielt es in Visual Pinball X mit dem Plugin von ppuc; eine
+  Maschine lässt es mit ppuc-pinmame laufen. Das Projekt muss vorher gespeichert sein, weil die
+  Tischordner neben ihm liegen.
+
+  `Ohne Packs` lässt auch die PUP- und AltSound-Packs weg. Das Paket ist viel kleiner und reicht
+  für jemanden, der an den Regeln arbeitet: Er öffnet das Zip in
+  [VPX im Browser](https://ppuc.github.io/vpinball-web/) oder entpackt es für sein eigenes VPX. Das
+  Spiel läuft dann ohne seine Videos und ohne AltSound.
+
+  Tische, Backglasses und Medien stammen oft von anderen: Frag nach, bevor du sie weitergibst.
 
 Exportierst du in einen Ordner, der das Spiel schon enthält, werden die erzeugten Dateien und die
 Regeln ersetzt und alles andere, etwa das `state/` der Maschine, bleibt unberührt.

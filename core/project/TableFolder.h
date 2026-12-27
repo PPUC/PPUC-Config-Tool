@@ -65,11 +65,14 @@ inline constexpr const char* kSharedTable = "shared";
 // Writes the table folder, then zips it for others: one folder of the table folder's name in the
 // zip, holding what writeTable() wrote there and nothing else -- not what a machine or VPX writes
 // while playing (state/, NVRAM, logs, <Table>.info), not a file the project does not know (a
-// backup copy of the table), and not the ROM.
-[[nodiscard]] ExportResult exportTablePackage(const model::Game& game, const std::string& variantId,
-                                              const std::filesystem::path& folder,
-                                              const std::filesystem::path& zip,
-                                              const std::optional<std::filesystem::path>& project = {});
+// backup copy of the table), and not the ROM. Without the packs (PUP and AltSound), it is small:
+// enough for someone who works on the rules.
+enum class TablePacks { Included, LeftOut };
+[[nodiscard]] ExportResult
+exportTablePackage(const model::Game& game, const std::string& variantId,
+                   const std::filesystem::path& folder, const std::filesystem::path& zip,
+                   const std::optional<std::filesystem::path>& project = {},
+                   TablePacks packs = TablePacks::Included);
 
 // For a project folder's save and open (project/ProjectFile.cpp).
 // The local files of a project folder found in its tables/, added to the game's assets.

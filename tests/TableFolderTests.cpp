@@ -217,6 +217,26 @@ void testSaveOpenAndPackage()
                "nothing a machine or VPX wrote, nothing the project does not know: " + name);
     }
 
+    // Without the packs: the table and its game only.
+    io::writeTextFile(trinity / "pinmame/altsound/ppuc_trinity/altsound.csv", "csv");
+    const project::OpenResult withSound = project::openProject(folder);
+    const fs::path smallZip = temporary.path() / "Small.zip";
+    expect(withSound.game && project::exportTablePackage(*withSound.game, custom, trinity, smallZip, {},
+                                                    project::TablePacks::LeftOut)
+                            .ok,
+           "the package without packs is written");
+    io::ZipReader smallReader(smallZip);
+    expect(smallReader.isOpen() && smallReader.contains("minimal-trinity/ppuc_trinity.vpx") &&
+               smallReader.contains("minimal-trinity/ppuc_trinity.ppuc.yaml") &&
+               smallReader.contains("minimal-trinity/ppuc/trinity/io-boards.yaml") &&
+               smallReader.contains("minimal-trinity/ppuc/trinity/music/machine.ogg"),
+           "it holds the table and its game");
+    for (const std::string& name : smallReader.entryNames()) {
+        expect(name.find("/pupvideos/") == std::string::npos &&
+                   name.find("/altsound/") == std::string::npos,
+               "but no pack: " + name);
+    }
+
     // A ROM game's package: its table folder without the ROM, a manufacturer's.
     const fs::path romZip = temporary.path() / "Minimal.zip";
     const project::ExportResult romPackage =

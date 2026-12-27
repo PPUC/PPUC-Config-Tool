@@ -1154,6 +1154,179 @@
     </message>
 </context>
 <context>
+    <name>ppucconfig::app::CollaborationWindow</name>
+    <message>
+        <source>Work on Rules Together</source>
+        <translation>Zusammen an Regeln arbeiten</translation>
+    </message>
+    <message>
+        <source>Someone else can work on the rules and play them in the browser, without the machine and without installing Visual Pinball X. They need two things from you: the rules, from a private git repository, and the table, as a file.</source>
+        <translation>Jemand anderes kann an den Regeln arbeiten und sie im Browser spielen, ohne die Maschine und ohne Visual Pinball X zu installieren. Dafür braucht er zwei Dinge von dir: die Regeln aus einem privaten Git-Repository und den Tisch als Datei.</translation>
+    </message>
+    <message>
+        <source>1. The Project Folder</source>
+        <translation>1. Der Projektordner</translation>
+    </message>
+    <message>
+        <source>Save As Project Folder...</source>
+        <translation>Als Projektordner speichern...</translation>
+    </message>
+    <message>
+        <source>2. The Private Git Repository</source>
+        <translation>2. Das private Git-Repository</translation>
+    </message>
+    <message>
+        <source>New Repository on GitHub...</source>
+        <translation>Neues Repository auf GitHub...</translation>
+    </message>
+    <message>
+        <source>Opens GitHub in your browser. Choose Private there.</source>
+        <translation>Öffnet GitHub in deinem Browser. Wähle dort Private.</translation>
+    </message>
+    <message>
+        <source>Open the Repository</source>
+        <translation>Repository öffnen</translation>
+    </message>
+    <message>
+        <source>3. Invite</source>
+        <translation>3. Einladen</translation>
+    </message>
+    <message>
+        <source>Invite the others on the repository&apos;s page, with your own account: Add people, by their GitHub name. They can read and change the whole project.</source>
+        <translation>Lade die anderen auf der Seite des Repositorys mit deinem eigenen Konto ein: Add people, über ihren GitHub-Namen. Sie können das ganze Projekt lesen und ändern.</translation>
+    </message>
+    <message>
+        <source>Invite on GitHub...</source>
+        <translation>Auf GitHub einladen...</translation>
+    </message>
+    <message>
+        <source>4. The Table</source>
+        <translation>4. Der Tisch</translation>
+    </message>
+    <message>
+        <source>The table is not in the repository, so pass it on yourself, as a link to your cloud storage say. Make the package again when the table, the wiring or the scoreboard changed; the rules come from the repository. Tables and media are often the work of others: ask before you pass them on.</source>
+        <translation>Der Tisch liegt nicht im Repository, gib ihn also selbst weiter, etwa als Link zu deinem Cloud-Speicher. Erstelle das Paket neu, wenn sich Tisch, Verdrahtung oder Scoreboard geändert haben; die Regeln kommen aus dem Repository. Tische und Medien stammen oft von anderen: Frag nach, bevor du sie weitergibst.</translation>
+    </message>
+    <message>
+        <source>Without packs</source>
+        <translation>Ohne Packs</translation>
+    </message>
+    <message>
+        <source>Leaves out the PUP and AltSound packs: a small package, for someone who works on the rules.</source>
+        <translation>Lässt die PUP- und AltSound-Packs weg: ein kleines Paket für jemanden, der an den Regeln arbeitet.</translation>
+    </message>
+    <message>
+        <source>Make the Table Package...</source>
+        <translation>Tischpaket erstellen...</translation>
+    </message>
+    <message>
+        <source>5. Try It in the Browser</source>
+        <translation>5. Im Browser ausprobieren</translation>
+    </message>
+    <message>
+        <source>Do once what the others will do. In Chrome or Edge, choose the project folder with &quot;PPUC rules from a project&quot;, then open the package with &quot;Open table file&quot;. Nothing is uploaded: the page plays the files of your computer.</source>
+        <translation>Mach einmal, was die anderen tun werden. Wähle in Chrome oder Edge mit &quot;PPUC rules from a project&quot; den Projektordner und öffne dann mit &quot;Open table file&quot; das Paket. Nichts wird hochgeladen: Die Seite spielt die Dateien deines Computers.</translation>
+    </message>
+    <message>
+        <source>Open VPX in the Browser</source>
+        <translation>VPX im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>6. Pass It On</source>
+        <translation>6. Weitergeben</translation>
+    </message>
+    <message>
+        <source>A text for the others. Put the link to the table package in, and change what you like.</source>
+        <translation>Ein Text für die anderen. Setze den Link zum Tischpaket ein und ändere, was du möchtest.</translation>
+    </message>
+    <message>
+        <source>Copy the Text</source>
+        <translation>Text kopieren</translation>
+    </message>
+    <message>
+        <source>Handbook</source>
+        <translation>Handbuch</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>%1: the rules are files of their own in it, as git needs them.</source>
+        <translation>%1: Die Regeln sind darin eigene Dateien, wie Git sie braucht.</translation>
+    </message>
+    <message>
+        <source>The project is not a project folder yet. Save it as one: each rule is a file of its own then, and changes of several people can be put together.</source>
+        <translation>Das Projekt ist noch kein Projektordner. Speichere es als einen: Dann ist jede Regel eine eigene Datei, und Änderungen mehrerer Personen lassen sich zusammenführen.</translation>
+    </message>
+    <message>
+        <source>The project is in this repository. It has to be private: GitHub shows that beside its name.</source>
+        <translation>Das Projekt liegt in diesem Repository. Es muss privat sein: GitHub zeigt das neben seinem Namen.</translation>
+    </message>
+    <message>
+        <source>The project is in a git repository on this computer only. Make a private one on GitHub, put its address here, and run these commands.</source>
+        <translation>Das Projekt liegt in einem Git-Repository nur auf diesem Computer. Lege auf GitHub ein privates an, trage seine Adresse hier ein und führe diese Befehle aus.</translation>
+    </message>
+    <message>
+        <source>The project is in no git repository yet. Make a private one on GitHub, put its address here, and run these commands. GitHub Desktop does the same without commands.</source>
+        <translation>Das Projekt liegt noch in keinem Git-Repository. Lege auf GitHub ein privates an, trage seine Adresse hier ein und führe diese Befehle aus. GitHub Desktop macht dasselbe ohne Befehle.</translation>
+    </message>
+    <message>
+        <source>The project has no custom game (a variant with the engine script): its rules are in the ROM.</source>
+        <translation>Das Projekt hat kein Custom Game (eine Variante mit der Engine script): Seine Regeln stecken im ROM.</translation>
+    </message>
+    <message>
+        <source>Work with me on the rules of %1. You need no pinball machine for it.
+
+Once:
+1. Accept the invitation GitHub sent you, and clone the repository, with GitHub Desktop say: %2
+2. Download the table package, and leave it zipped: %3
+
+To play, in Chrome or Edge:
+1. Open %4
+2. &quot;PPUC rules from a project&quot;: choose the folder of the repository.
+3. &quot;Open table file&quot;: choose the table package. 5 is a coin, 1 starts a game.
+
+To change a rule:
+1. Get the newest rules first (Pull).
+2. The rules are the .lua files in project/rules. Change one in a text editor and save it.
+3. Leave the table. Click &quot;PPUC rules again&quot;, then open the table package again: it plays the new rule.
+4. Commit and push the change.
+
+The table package is only for you, please do not pass it on.</source>
+        <translation>Arbeite mit mir an den Regeln von %1. Einen Flipper brauchst du dafür nicht.
+
+Einmalig:
+1. Nimm die Einladung an, die GitHub dir geschickt hat, und klone das Repository, etwa mit GitHub Desktop: %2
+2. Lade das Tischpaket herunter und lass es gezippt: %3
+
+Zum Spielen, in Chrome oder Edge:
+1. Öffne %4
+2. &quot;PPUC rules from a project&quot;: Wähle den Ordner des Repositorys.
+3. &quot;Open table file&quot;: Wähle das Tischpaket. 5 ist eine Münze, 1 startet ein Spiel.
+
+So änderst du eine Regel:
+1. Hol erst die neuesten Regeln (Pull).
+2. Die Regeln sind die .lua-Dateien in project/rules. Ändere eine in einem Texteditor und speichere sie.
+3. Verlasse den Tisch. Klicke auf &quot;PPUC rules again&quot; und öffne das Tischpaket wieder: Es spielt die neue Regel.
+4. Committe und pushe die Änderung.
+
+Das Tischpaket ist nur für dich, bitte gib es nicht weiter.</translation>
+    </message>
+    <message>
+        <source>&lt;address of the repository&gt;</source>
+        <translation>&lt;Adresse des Repositorys&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;link to the table package&gt;</source>
+        <translation>&lt;Link zum Tischpaket&gt;</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+</context>
+<context>
     <name>ppucconfig::app::ColorEdit</name>
     <message>
         <source>Pick a color</source>
@@ -3881,6 +4054,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>A&amp;gent-Dateien schreiben (AGENTS.md, Skills)...</translation>
     </message>
     <message>
+        <source>Work on Rules To&amp;gether...</source>
+        <translation>Zusammen an Re&amp;geln arbeiten...</translation>
+    </message>
+    <message>
         <source>Writes AGENTS.md and the skills for coding agents into the project&apos;s repository. The skills are written again; an AGENTS.md there is kept.</source>
         <translation>Schreibt AGENTS.md und die Skills für Coding-Agenten in das Repository des Projekts. Die Skills werden neu geschrieben; eine vorhandene AGENTS.md bleibt.</translation>
     </message>
@@ -4623,6 +4800,14 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>A table package: the variant&apos;s table folder with its table, packs and game, as a zip to pass on</source>
         <translation>Ein Tischpaket: der Tischordner der Variante mit Tisch, Packs und Spiel, als Zip zum Weitergeben</translation>
+    </message>
+    <message>
+        <source>Without packs</source>
+        <translation>Ohne Packs</translation>
+    </message>
+    <message>
+        <source>Leaves out the PUP and AltSound packs: a small package, for someone who works on the rules.</source>
+        <translation>Lässt die PUP- und AltSound-Packs weg: ein kleines Paket für jemanden, der an den Regeln arbeitet.</translation>
     </message>
     <message>
         <source>Save the project first: the table folders are beside it.</source>

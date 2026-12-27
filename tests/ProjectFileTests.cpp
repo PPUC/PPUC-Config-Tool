@@ -4,6 +4,7 @@
 #include "io/Yaml.h"
 #include "io/Zip.h"
 #include "project/AgentFiles.h"
+#include "project/GitRemote.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 
@@ -455,8 +456,45 @@ void testAgentFiles()
     }
 }
 
+// Where a project's git repository is pushed to, from its .git/config.
+void testGitRemote()
+{
+    using project::webAddress;
+    const std::string page = "https://github.com/owner/game";
+    expect(webAddress("git@github.com:owner/game.git") == page &&
+               webAddress("ssh://git@github.com:22/owner/game.git") == page &&
+               webAddress("https://github.com/owner/game.git") == page &&
+               webAddress(" https://github.com/owner/game/ ") == page,
+           "git's addresses are the repository's page");
+    expect(webAddress("https://name:token@github.com/owner/game.git") == page,
+           "a token in the address is left out");
+    expect(webAddress("").empty() && webAddress("/srv/git/game.git").empty() &&
+               webAddress("C:\\git\\game").empty() && webAddress("file:///srv/game.git").empty() &&
+               webAddress("https://github.com").empty(),
+           "a folder has no page");
+
+    test::TemporaryFolder temporary;
+    const std::filesystem::path folder = temporary.path() / "repo" / "Game";
+    std::filesystem::create_directories(folder);
+    std::filesystem::create_directories(temporary.path() / "repo" / ".git" / "worktrees" / "two");
+    io::writeTextFile(temporary.path() / "repo/.git/config",
+                      "[core]\n\tbare = false\n[remote \"other\"]\n\turl = https://x.org/a/b\n"
+                      "[remote \"origin\"]\n\turl = git@github.com:owner/game.git\n");
+    project::ProjectRepository found = project::projectRepository(folder);
+    expect(found.webAddress == page && found.folder.filename() == "repo",
+           "the repository a project folder is in, and its origin");
+
+    // A linked worktree: .git is a file that names its folder in the repository's .git.
+    const std::filesystem::path second = temporary.path() / "second";
+    std::filesystem::create_directories(second);
+    io::writeTextFile(second / ".git", "gitdir: ../repo/.git/worktrees/two\n");
+    io::writeTextFile(temporary.path() / "repo/.git/worktrees/two/commondir", "../..\n");
+    expect(project::projectRepository(second).webAddress == page, "a linked worktree's origin");
+}
+
 void runProjectFileTests()
 {
+    testGitRemote();
     testAgentFiles();
     testSaveAndOpen();
     testRuntimePartIsAGameFolder();

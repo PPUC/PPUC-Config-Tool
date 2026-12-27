@@ -33,6 +33,12 @@ changed when, and why, is in the git history.
   music are not kept in git: a project folder keeps them in its git-ignored `tables/`, one table
   folder per variant, written on every save (`core/project/TableFolder`). ppuc-pinmame runs a
   table folder and its zip since ppuc `a7ce9ff`/`166f2df` (`--game <table folder>`).
+- **Others work on the rules in the browser** (maintainer, 2026-12-27): rules from a private git
+  repository, the table passed on by the author as a small package (`--without-packs`), both
+  played by PPUC/vpinball-web, whose page takes the rules from the checkout
+  (`web/ppuc-rules.js`). `File -> Work on Rules Together` (`app/CollaborationWindow`) leads
+  through it; the tool runs no git and signs in nowhere. Table files never go into the
+  repository or onto the public page.
 
 - **The user interface is reworked for newcomers** (maintainer, 2026-12-04): fields in tiers
   (important, optional, expert; derived from the project; for one run), pages by task instead of

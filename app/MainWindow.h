@@ -36,6 +36,7 @@ class TableEditor;
 class HandbookWindow;
 class WiringDiagramWindow;
 class BoardsWindow;
+class CollaborationWindow;
 class RulesPlayfieldWindow;
 class VirtualMachineWindow;
 
@@ -189,6 +190,8 @@ public:
     void showVirtualMachine();
     // Run -> Rules on the Playfield: a variant's Lua modes and the lamps they light.
     void showRulesPlayfield();
+    // The steps to let others work on the rules (app/CollaborationWindow.h).
+    void showCollaboration();
     // Run -> Boards: the IO boards on the bus (BoardsWindow), with or without a project.
     void showBoards();
     // The overview's count of a step's errors (or warnings), clicked: the Issues list shows just
@@ -242,8 +245,11 @@ private:
     void offerAgentFiles();
     // The wiring as an exploded drawing, to print (app/WiringDiagramWindow.h).
     void showWiringDiagram();
+    // Asks where a variant's table package goes and writes it: its file, or nothing.
+    std::optional<std::filesystem::path> makeTablePackage(const std::string& variantId,
+                                                          bool withoutPacks);
     // Runs an export after asking about errors, and says how it went.
-    void runExport(const std::function<project::ExportResult()>& exporter,
+    bool runExport(const std::function<project::ExportResult()>& exporter,
                    const std::filesystem::path& target);
     void showAbout();
     void showTreeMenu(const QPoint& position);
@@ -348,6 +354,8 @@ private:
     QPointer<WiringDiagramWindow> m_wiringDiagram;
     QPointer<VirtualMachineWindow> m_virtualMachine;
     QPointer<RulesPlayfieldWindow> m_rulesPlayfield;
+    QPointer<CollaborationWindow> m_collaboration;
+    QAction* m_collaborate = nullptr;
     QPointer<BoardsWindow> m_boards;
     QListWidget* m_issueList = nullptr;
     QDockWidget* m_issuesDock = nullptr;

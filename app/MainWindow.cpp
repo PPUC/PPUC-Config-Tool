@@ -65,6 +65,7 @@
 #include "edit/Clipboard.h"
 #include "edit/VariantImport.h"
 #include "HandbookWindow.h"
+#include "CollaborationWindow.h"
 #include "RulesPlayfieldWindow.h"
 #include "Run.h"
 #include "PupConvertDialog.h"
@@ -460,6 +461,8 @@ void MainWindow::createMenus()
                     &MainWindow::showExportDialog);
     m_exportStick =
         file->addAction(tr("Export To USB &Stick..."), this, &MainWindow::exportToStick);
+    m_collaborate = file->addAction(tr("Work on Rules To&gether..."), this,
+                                    &MainWindow::showCollaboration);
     file->addAction(tr("&Wiring (wiring.md)..."), this, &MainWindow::showWiring);
     file->addAction(tr("Wiring &Diagram..."), this, &MainWindow::showWiringDiagram);
     m_writeAgents = file->addAction(tr("Write A&gent Files (AGENTS.md, Skills)..."), this,
@@ -2228,6 +2231,33 @@ void MainWindow::showRulesPlayfield()
     m_rulesPlayfield->activateWindow();
 }
 
+void MainWindow::showCollaboration()
+{
+    if (!m_game) {
+        return;
+    }
+    if (!m_collaboration) {
+        m_collaboration = new CollaborationWindow(
+            [this] {
+                return CollaborationWindow::Project{m_game ? &*m_game : nullptr, projectFolder()};
+            },
+            [this](const std::string& id, bool withoutPacks) {
+                return makeTablePackage(id, withoutPacks);
+            },
+            this);
+        connect(m_collaboration, &CollaborationWindow::saveAsFolderRequested, this, [this] {
+            saveAsFolder();
+            m_collaboration->refresh();
+        });
+        connect(m_collaboration, &CollaborationWindow::handbookRequested, this,
+                [this] { showHandbook(QStringLiteral("16-collaboration.md")); });
+    }
+    m_collaboration->refresh();
+    m_collaboration->show();
+    m_collaboration->raise();
+    m_collaboration->activateWindow();
+}
+
 void MainWindow::showBoards()
 {
     if (!m_boards) {
@@ -2854,6 +2884,9 @@ void MainWindow::showExportDialog()
                                         "table, packs and game, as a zip to pass on"),
                                      &dialog);
     auto* packaged = new QComboBox(&dialog);
+    auto* small = new QCheckBox(tr("Without packs"), &dialog);
+    small->setToolTip(tr("Leaves out the PUP and AltSound packs: a small package, for someone who "
+                         "works on the rules."));
     for (const Component* candidate : runtime::variants(*m_game)) {
         variant->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
         packaged->addItem(ComponentEditor::componentLabel(*candidate), fromUtf8(candidate->id));
@@ -2891,6 +2924,7 @@ void MainWindow::showExportDialog()
     auto* packageRow = new QHBoxLayout;
     packageRow->addSpacing(24);
     packageRow->addWidget(packaged, 1);
+    packageRow->addWidget(small);
     layout->addWidget(package);
     layout->addLayout(packageRow);
     auto update = [&] {
@@ -2898,6 +2932,7 @@ void MainWindow::showExportDialog()
         zip->setEnabled(one->isChecked());
         custom->setEnabled(vpx->isChecked());
         packaged->setEnabled(package->isChecked());
+        small->setEnabled(package->isChecked());
     };
     for (QRadioButton* button : {one, all, vpx, package}) {
         connect(button, &QRadioButton::toggled, &dialog, update);
@@ -2936,22 +2971,7 @@ void MainWindow::showExportDialog()
             runExport([&] { return project::exportVariant(game, id, target, m_path); }, target);
         }
     } else if (package->isChecked()) {
-        const std::string id = toUtf8(packaged->currentData().toString());
-        const std::filesystem::path folder = tableFolderOf(id);
-        if (folder.empty()) {
-            return;
-        }
-        QString path = QFileDialog::getSaveFileName(
-            this, tr("Export Table Package"),
-            fromPath(folder.filename()) + QLatin1String(".zip"), tr("Zip archives (*.zip)"));
-        if (!path.isEmpty() && !path.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)) {
-            path += QLatin1String(".zip");
-        }
-        if (!path.isEmpty()) {
-            const std::filesystem::path target = toPath(path);
-            runExport([&] { return project::exportTablePackage(game, id, folder, target, m_path); },
-                      target);
-        }
+        makeTablePackage(toUtf8(packaged->currentData().toString()), small->isChecked());
     } else if (all->isChecked()) {
         const QString path = QFileDialog::getExistingDirectory(
             this, tr("Export To Games Folder (the folder ppuc-menu lists)"));
@@ -2972,7 +2992,34 @@ void MainWindow::showExportDialog()
     }
 }
 
-void MainWindow::runExport(const std::function<project::ExportResult()>& exporter,
+std::optional<std::filesystem::path> MainWindow::makeTablePackage(const std::string& variantId,
+                                                                  bool withoutPacks)
+{
+    const std::filesystem::path folder = tableFolderOf(variantId);
+    if (folder.empty()) {
+        return std::nullopt;
+    }
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export Table Package"), fromPath(folder.filename()) + QLatin1String(".zip"),
+        tr("Zip archives (*.zip)"));
+    if (path.isEmpty()) {
+        return std::nullopt;
+    }
+    if (!path.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)) {
+        path += QLatin1String(".zip");
+    }
+    const std::filesystem::path target = toPath(path);
+    const project::TablePacks packs =
+        withoutPacks ? project::TablePacks::LeftOut : project::TablePacks::Included;
+    const bool done = runExport(
+        [&] {
+            return project::exportTablePackage(*m_game, variantId, folder, target, m_path, packs);
+        },
+        target);
+    return done ? std::optional<std::filesystem::path>(target) : std::nullopt;
+}
+
+bool MainWindow::runExport(const std::function<project::ExportResult()>& exporter,
                            const std::filesystem::path& target)
 {
     int errors = 0;
@@ -2986,7 +3033,7 @@ void MainWindow::runExport(const std::function<project::ExportResult()>& exporte
                                 nullptr, errors),
                              QMessageBox::Yes | QMessageBox::Cancel,
                              QMessageBox::Cancel) != QMessageBox::Yes) {
-        return;
+        return false;
     }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const project::ExportResult exported = exporter();
@@ -2994,12 +3041,13 @@ void MainWindow::runExport(const std::function<project::ExportResult()>& exporte
     if (!exported.ok) {
         QMessageBox::critical(this, tr("Cannot Export"),
                               translated(exported.errorText, exported.error));
-        return;
+        return false;
     }
     if (!exported.issueTexts.empty()) {
         showMessages(tr("Exported"), exported.issueTexts);
     }
     statusBar()->showMessage(tr("Exported to %1").arg(fromUtf8(io::utf8FromPath(target))), 5000);
+    return true;
 }
 
 QString MainWindow::contextChapter() const
@@ -3965,6 +4013,7 @@ void MainWindow::updateActions()
         m_playVpx->setEnabled(m_game.has_value());
         m_exportStick->setEnabled(m_game.has_value());
         m_writeAgents->setEnabled(m_game.has_value());
+        m_collaborate->setEnabled(m_game.has_value());
     }
     if (m_back) {
         m_back->setEnabled(m_navigation.canGoBack());

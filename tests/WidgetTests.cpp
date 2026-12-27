@@ -66,6 +66,7 @@
 #include "LuaEditor.h"
 #include "LuaLanguageServer.h"
 #include "SimulatorSession.h"
+#include "CollaborationWindow.h"
 #include "RulesPlayfieldWindow.h"
 #include "model/Lamps.h"
 #include "VirtualMachineWindow.h"
@@ -5354,6 +5355,86 @@ void testGiImport()
 
 // Run -> Rules on the Playfield: the modes of a variant's Lua and the lamps they light, with a
 // stand-in for PPUC's kit.
+// File -> Work on Rules Together: what each step says for a project in no repository, then in one.
+void testCollaboration()
+{
+    test::TemporaryFolder folder;
+    app::MainWindow window;
+    expect(window.openPath(QString::fromStdString(test::fixture("minimal-game").string())),
+           "the minimal game opens");
+    model::Game game = *window.game();
+    app::CollaborationWindow::Project shown{&game, std::nullopt};
+    std::string made;
+    bool withoutPacks = false;
+    const std::filesystem::path zip = folder.path() / "small.zip";
+    io::writeTextFile(zip, "zip");
+    app::CollaborationWindow view(
+        [&shown] { return shown; },
+        [&](const std::string& id, bool small) -> std::optional<std::filesystem::path> {
+            made = id;
+            withoutPacks = small;
+            return zip;
+        });
+    auto* package = view.findChild<QPushButton*>(QStringLiteral("package"));
+    auto* invite = view.findChild<QPushButton*>(QStringLiteral("invite"));
+    auto* address = view.findChild<QLineEdit*>(QStringLiteral("address"));
+    auto* commands = view.findChild<QPlainTextEdit*>(QStringLiteral("commands"));
+    auto* invitation = view.findChild<QPlainTextEdit*>(QStringLiteral("invitation"));
+    expect(package && invite && address && commands && invitation, "the window's parts");
+    expect(!package->isEnabled() && !invite->isEnabled(), "nothing to share before it is saved");
+
+    std::string variantId;
+    for (const model::Component* variant : window.game()->ofKind(ComponentKind::Variant)) {
+        value::Value& fields = game.find(variant->id)->fields;
+        value::Value ini = fields.find("ini") ? *fields.find("ini") : value::Value::map();
+        value::Value section = ini.find("Game") ? *ini.find("Game") : value::Value::map();
+        section.set("Engine", value::Value::string("script"));
+        ini.set("Game", section);
+        fields.set("ini", ini);
+        variantId = variant->id;
+    }
+    const std::filesystem::path project = folder.path() / "Game";
+    std::filesystem::create_directories(project);
+    shown.folder = project;
+    view.refresh();
+    expect(package->isEnabled() && !invite->isEnabled() &&
+               commands->toPlainText().contains(QStringLiteral("git init")),
+           "a project in no repository: the commands to make one");
+    address->setText(QStringLiteral("https://github.com/owner/game.git"));
+    expect(invite->isEnabled() &&
+               commands->toPlainText().contains(
+                   QStringLiteral("git remote add origin https://github.com/owner/game.git")) &&
+               invitation->toPlainText().contains(QStringLiteral("https://github.com/owner/game")),
+           "the address typed is in the commands and in the text for the others");
+
+    std::filesystem::create_directories(project / ".git");
+    io::writeTextFile(project / ".git/config",
+                      "[remote \"origin\"]\n\turl = git@github.com:owner/other.git\n");
+    view.refresh();
+    expect(address->text() == QStringLiteral("https://github.com/owner/other") &&
+               address->isReadOnly() && commands->isHidden(),
+           "a repository with an origin: its page, and no commands");
+    package->click();
+    expect(made == variantId && withoutPacks &&
+               view.findChild<QLabel*>(QStringLiteral("packageFile"))
+                   ->text()
+                   .contains(QStringLiteral("small.zip")),
+           "the package of the custom game, the small one, and where it is");
+    // For the eye: PPUC_CONFIG_COLLABORATION_OUT names the picture.
+    const QString out = qEnvironmentVariable("PPUC_CONFIG_COLLABORATION_OUT");
+    if (!out.isEmpty()) {
+        view.resize(760, 1750);
+        view.show();
+        settle();
+        view.grab().save(out);
+        view.hide();
+    }
+    invitation->selectAll();
+    invitation->insertPlainText(QStringLiteral("My own text"));
+    view.refresh();
+    expect(invitation->toPlainText() == QStringLiteral("My own text"), "the user's text stays");
+}
+
 void testRulesPlayfield()
 {
     test::TemporaryFolder folder;
@@ -6496,6 +6577,7 @@ int main(int argc, char** argv)
     testWiring();
     testWiringDiagram();
     testVirtualMachine();
+    testCollaboration();
     testRulesPlayfield();
     pictureRulesPlayfield();
     testVirtualMachineVariants();

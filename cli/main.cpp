@@ -8,6 +8,7 @@
 //   ppuc-config stick <project> <games folder> [--ffmpeg PATH]
 //   ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]
 //   ppuc-config table <project> [<package.zip | table folder>] [--variant TITLE|ID]
+//                     [--without-packs]
 //   ppuc-config check <project> [--libppuc-check PATH]
 //   ppuc-config wiring <project> [wiring.md]
 //   ppuc-config wiring-diagram <project> <wiring.svg> [--variant TITLE|ID]
@@ -88,6 +89,7 @@ int usage()
                  "  ppuc-config vpx <project> <table.vpx> [--variant TITLE|ID]\n"
                  "  ppuc-config table <project> [<package.zip | table folder>] "
                  "[--variant TITLE|ID]\n"
+                 "    [--without-packs] (a small package, without the PUP and AltSound packs)\n"
                  "  ppuc-config check <project> [--libppuc-check PATH]\n"
                  "  ppuc-config wiring <project> [wiring.md]\n"
                  "  ppuc-config wiring-diagram <project> <wiring.svg> [--variant TITLE|ID]\n"
@@ -685,7 +687,7 @@ int exportVpx(const std::filesystem::path& source, const std::filesystem::path& 
 // A variant's table folder (project/TableFolder.h): the project's own in its tables folder, or
 // the folder named; with a .zip, the project's own zipped for others.
 int exportTable(const std::filesystem::path& source, const std::filesystem::path& target,
-                const std::string& variant)
+                const std::string& variant, project::TablePacks packs)
 {
     const std::optional<model::Game> game = open(source);
     if (!game) {
@@ -707,7 +709,11 @@ int exportTable(const std::filesystem::path& source, const std::filesystem::path
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     if (extension == ".zip") {
-        return finished(project::exportTablePackage(*game, id, own, target, source), target);
+        return finished(project::exportTablePackage(*game, id, own, target, source, packs), target);
+    }
+    if (packs == project::TablePacks::LeftOut) {
+        std::cerr << "error: --without-packs needs a <package.zip>\n";
+        return 2;
     }
     const std::filesystem::path folder = target.empty() ? own : target;
     return finished(project::writeTable(*game, id, folder, nullptr, source), folder);
@@ -1014,6 +1020,7 @@ int main(int argc, char** argv)
     std::string pupOption;
     std::string pupFullscreen;
     std::vector<std::string> positional;
+    project::TablePacks packs = project::TablePacks::Included;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--author" && i + 1 < args.size()) {
             author = args[++i];
@@ -1033,6 +1040,8 @@ int main(int argc, char** argv)
             }
         } else if (args[i] == "--update") {
             update = true;
+        } else if (args[i] == "--without-packs") {
+            packs = project::TablePacks::LeftOut;
         } else if (args[i] == "--write") {
             write = true;
         } else if (args[i] == "--variant" && i + 1 < args.size()) {
@@ -1111,7 +1120,7 @@ int main(int argc, char** argv)
     }
     if (command == "table" && (positional.size() == 2 || positional.size() == 3)) {
         return exportTable(path(1), positional.size() == 3 ? path(2) : std::filesystem::path(),
-                           variant);
+                           variant, packs);
     }
     if (command == "wiring" && (positional.size() == 2 || positional.size() == 3)) {
         const std::optional<model::Game> game = open(path(1));

@@ -19,3 +19,4 @@ Aktualisiere es in derselben Änderung, sobald sich eine Funktion ändert, die d
 - [Neues Spiel aus der Anleitung](13-wizard.md)
 - [Virtuelle Maschine](14-virtual-machine.md)
 - [Boards](15-boards.md)
+- [Zusammen arbeiten](16-collaboration.md)

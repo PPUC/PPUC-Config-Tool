@@ -121,7 +121,8 @@ On the command line, `ppuc-config export <project> <folder> --variant <title>` w
 variant's game folder, `ppuc-config stick <project> <games folder>` what `Export To USB Stick`
 writes, `ppuc-config vpx <project> <table.vpx> --variant <title>` a custom game beside a
 Visual Pinball X table, and `ppuc-config table <project> [<package.zip>] --variant <title>` a
-variant's table folder, or with a `.zip` its table package. `ppuc-config save <project>` opens
+variant's table folder, or with a `.zip` its table package (`--without-packs` for the small one).
+`ppuc-config save <project>` opens
 and saves a project file or folder as `File -> Save` does, so that files put into a table folder
 by hand become the project's; `ppuc-config add-variant <project> <game> [--title <title>]` adds
 another game of the machine as a variant, as `File -> Add Variant From...` does.
@@ -309,9 +310,17 @@ to export:
   - what VPX or a machine wrote while playing (`cache/`, `user/`, NVRAM, `state/`, logs,
     `<Table>.info`);
   - files the project does not know, a backup copy of the table say;
-  - the ROM, which is the manufacturer's: a player brings it, as for any table. Unzipped beside other
-  tables, it plays in Visual Pinball X with ppuc's plugin; a machine runs it with ppuc-pinmame.
-  The project has to be saved first, since the table folders are beside it.
+  - the ROM, which is the manufacturer's: a player brings it, as for any table.
+
+  Unzipped beside other tables, it plays in Visual Pinball X with ppuc's plugin; a machine runs it
+  with ppuc-pinmame. The project has to be saved first, since the table folders are beside it.
+
+  `Without packs` leaves out the PUP and AltSound packs too. The package is much smaller, and
+  enough for someone who works on the rules: they open the zip in
+  [VPX in the browser](https://ppuc.github.io/vpinball-web/) or unzip it for their own VPX. The
+  game plays without its videos and AltSound.
+
+  Tables, backglasses and media are often the work of others: ask before you pass them on.
 
 Exporting into a folder that already holds the game replaces the generated files and the rules and
 leaves everything else, such as the machine's `state/`, alone.
