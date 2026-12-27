@@ -133,6 +133,35 @@ std::vector<Platform> makeList()
           {3, "Service Credit"}, {4, "Coin 1"}, {5, "Coin 2"}, {6, "Coin 3"}, {9, "Start"},
           {10, "Tilt"}, {15, "Printer Log"}},
          {81, 83, 82, 84}},
+        // The flipper buttons are 151 and 153 in inder_centaur.vbs, which INDERP_m2sw does not know.
+        {"INDER1", "Inder, 1979 and 1980", {9}, 0, "(column + 2) x 10 + row - 1",
+         {{50, "Coin 1"}, {51, "Coin 2"}, {52, "Coin 3"}, {53, "Start"}, {56, "Tilt"}},
+         {131, 133}},
+        // ppuc bridges the gaps PinMAME may make in the game-on (its GameOnHold.h).
+        {"INDER2", "Inder, from 1985", {5}, 0, "(column + 4) x 10 + row - 1",
+         {{50, "Coin 1"}, {51, "Coin 2"}, {53, "Tilt"}, {54, "Start"}, {55, "Reset"},
+          {56, "Economic Adjusts"}, {57, "Self Test"}},
+         {151, 153}},
+        // peyper.vbs has the game-on 17 and the flipper buttons 81 and 83. PinMAME releases the
+        // flippers with 30 and offers the buttons as 101 and 103 (peyper.c).
+        {"PEYPER", "Peyper, Sonic, Video Dens", {30}, 0, "(column - 1) x 10 + row - 1, from 0",
+         {{-6, "Reset"}, {-5, "Tilt"}, {-4, "Start"}, {-3, "Coin 1"}, {-2, "Coin 3"},
+          {-1, "Coin 2"}},
+         {101, 103}},
+        // A MAC has a game while solenoids 9 and 15 are both on. ppuc makes 33 of them (its
+        // MadeGameOn.h). mac.vbs has 10.
+        {"MAC", "MAC", {33}, 0, kSequential,
+         {{-1, "SW1"}, {0, "40V Line"}, {1, "Start"}, {2, "Coin 1"}, {3, "Coin 2"}, {4, "Tilt"},
+          {5, "Slam Tilt"}, {6, "Coin 3"}, {7, "Reset RAM"}},
+         {82, 84}},
+        {"CICPLAY", "CICPlay", {9}, 0, kSequential,
+         {{-1, "SW1"}, {0, "40V Line"}, {1, "Start"}, {2, "Coin 1"}, {3, "Coin 2"},
+          {4, "Slam Tilt"}, {5, "Tilt"}},
+         {82, 84}},
+        // System 4 has no game-on: its ROM drives the flippers itself (ltd.c).
+        {"LTD3", "LTD System III", {17}, 0, kSequential,
+         {{-7, "Coin"}, {1, "Tilt"}, {30, "Start"}},
+         {82, 84}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
           {5, "Coin 1"}, {6, "Coin 2"}, {54, "Start"}, {55, "Slam Tilt"}, {56, "Tilt"},

@@ -164,6 +164,26 @@ void testCabinets()
                model::platformOf("ZAC1")->gameOnSolenoids == std::vector<int>({33}) &&
                model::platformOf("ZAC2")->gameOnSolenoids == std::vector<int>({33}),
            "the Zaccarias' cabinets, with the game-on solenoid ppuc makes up");
+    expect(named("INDER1", 53, "Start") && named("INDER1", 56, "Tilt") &&
+               named("INDER2", 54, "Start") && named("INDER2", 53, "Tilt") &&
+               model::platformOf("INDER1")->gameOnSolenoids == std::vector<int>({9}) &&
+               model::platformOf("INDER2")->gameOnSolenoids == std::vector<int>({5}) &&
+               model::platformOf("INDER1")->flipperButtons.front() == 131 &&
+               model::platformOf("INDER2")->flipperButtons.front() == 151,
+           "the two generations of Inder");
+    expect(named("PEYPER", -4, "Start") && named("PEYPER", -5, "Tilt") &&
+               model::platformOf("PEYPER")->gameOnSolenoids == std::vector<int>({30}) &&
+               model::platformOf("PEYPER")->flipperButtons == std::vector<int>({101, 103}),
+           "a Peyper has PinMAME's game-on solenoid and flipper buttons, not the script's");
+    expect(named("MAC", 4, "Tilt") && named("MAC", 5, "Slam Tilt") &&
+               named("CICPLAY", 4, "Slam Tilt") && named("CICPLAY", 5, "Tilt") &&
+               model::platformOf("MAC")->gameOnSolenoids == std::vector<int>({33}) &&
+               model::platformOf("CICPLAY")->gameOnSolenoids == std::vector<int>({9}),
+           "MAC and CICPlay have the tilts the other way round and a game-on each");
+    expect(named("LTD3", 30, "Start") && named("LTD3", -7, "Coin") &&
+               model::platformOf("LTD3")->gameOnSolenoids == std::vector<int>({17}) &&
+               !model::platformOf("LTD4"),
+           "an LTD System III's cabinet, and no System 4");
 }
 
 void testNegativeSwitches()

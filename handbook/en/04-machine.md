@@ -40,6 +40,12 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | PLAYMATIC4 | Playmatic, fourth generation | 1 | (column - 1) x 10 + row |
 | ZAC1 | Zaccaria, first generation | 33 | (column - 1) x 8 + row - 1, 0 to 63 |
 | ZAC2 | Zaccaria, second generation | 33 | (column - 1) x 8 + row - 1, 0 to 63 |
+| INDER1 | Inder, 1979 and 1980 | 9 | (column + 2) x 10 + row - 1, from 30 |
+| INDER2 | Inder, from 1985 | 5 | (column + 4) x 10 + row - 1, from 50 |
+| PEYPER | Peyper, Sonic, Video Dens | 30 | (column - 1) x 10 + row - 1, from 0 |
+| MAC | MAC | 33 | (column - 1) x 8 + row, 1 to 64 |
+| CICPLAY | CICPlay | 9 | (column - 1) x 8 + row, 1 to 64 |
+| LTD3 | LTD System III | 17 | (column - 1) x 8 + row, 1 to 64 |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -89,9 +95,22 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
   - `ZAC2`: Soccer Kings and later (from 1982).
   - The machines have no game-on solenoid. ppuc makes up number 33 from what the ROM does, so 33 is
     not free for a coil of your own.
+- **Inder** has two platforms:
+  - `INDER1`: Centaur, Topaz and Skate Board (1979 and 1980).
+  - `INDER2`: Brave Team and later (from 1985). The flippers stay live 0.2 seconds longer after a
+    game or a tilt, as on the later Playmatics.
+- **Peyper:** `PEYPER` is also for the Sonic games from 1985 on (Odin De Luxe, Gamatron,
+  Solar Wars, Pole Position, Star Wars, Hang-On) and Ator by Video Dens. It is not for Sir
+  Lancelot, which has other hardware.
+- **MAC and CICPlay** are two platforms, with tilt and slam tilt the other way round. A MAC has a
+  game while its solenoids 9 and 15 are both on. ppuc makes up number 33 from them, so 33 is not
+  free for a coil of your own.
+- **LTD:** `LTD3` is System III only (up to the three player Cowboy Eight Ball, and Zephy). On
+  System 4 the ROM drives the flippers itself and PinMAME knows no game-on solenoid.
 - **Gottlieb System 80, Spinball and Playmatic:** some buttons beside the matrix have another number here than
   in the VPX script, for example a System 80's slam tilt 69 instead of -1. ppuc reaches them by the
-  number in the hint only.
+  number in the hint only. The same holds for the flipper buttons of `INDER1` (131 and 133) and
+  `PEYPER` (101 and 103).
 - **Lamps** are numbered (column - 1) x 8 + row from 1. WPC has column x 10 + row, SPIKE 1 the
   manual's number. Gottlieb counts from 0: System 80 straight on, System 3 strobe x 10 + return.
   Taito do Brasil has strobe x 10 + line, from 0.

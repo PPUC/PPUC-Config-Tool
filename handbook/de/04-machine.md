@@ -41,6 +41,12 @@ welches System es ist:
 | PLAYMATIC4 | Playmatic, vierte Generation | 1 | (Spalte - 1) x 10 + Zeile |
 | ZAC1 | Zaccaria, erste Generation | 33 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
 | ZAC2 | Zaccaria, zweite Generation | 33 | (Spalte - 1) x 8 + Zeile - 1, 0 bis 63 |
+| INDER1 | Inder, 1979 und 1980 | 9 | (Spalte + 2) x 10 + Zeile - 1, ab 30 |
+| INDER2 | Inder, ab 1985 | 5 | (Spalte + 4) x 10 + Zeile - 1, ab 50 |
+| PEYPER | Peyper, Sonic, Video Dens | 30 | (Spalte - 1) x 10 + Zeile - 1, ab 0 |
+| MAC | MAC | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| CICPLAY | CICPlay | 9 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
+| LTD3 | LTD System III | 17 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -90,9 +96,22 @@ welches System es ist:
   - `ZAC2`: Soccer Kings und später (ab 1982).
   - Die Maschinen haben keine Game-On-Spule. ppuc bildet die Nummer 33 aus dem, was das ROM tut.
     Die 33 ist deshalb für eine eigene Spule nicht frei.
+- **Inder** hat zwei Plattformen:
+  - `INDER1`: Centaur, Topaz und Skate Board (1979 und 1980).
+  - `INDER2`: Brave Team und später (ab 1985). Die Flipper bleiben nach Spielende oder Tilt 0,2
+    Sekunden länger aktiv, wie bei den späteren Playmatics.
+- **Peyper:** `PEYPER` gilt auch für die Spiele von Sonic ab 1985 (Odin De Luxe, Gamatron,
+  Solar Wars, Pole Position, Star Wars, Hang-On) und für Ator von Video Dens. Nicht für Sir
+  Lancelot, der andere Hardware hat.
+- **MAC und CICPlay** sind zwei Plattformen, Tilt und Slam Tilt liegen umgekehrt. Bei einem MAC läuft
+  ein Spiel, solange seine Spulen 9 und 15 beide an sind. ppuc bildet daraus die Nummer 33. Die 33
+  ist deshalb für eine eigene Spule nicht frei.
+- **LTD:** `LTD3` ist nur das System III (bis zu Cowboy Eight Ball für drei Spieler und Zephy). Beim
+  System 4 steuert das ROM die Flipper selbst, und PinMAME kennt keine Game-On-Spule.
 - **Gottlieb System 80, Spinball und Playmatic:** Manche Tasten neben der Matrix haben hier eine andere Nummer
   als im VPX-Skript, zum Beispiel der Slam Tilt eines System 80 die 69 statt -1. ppuc erreicht sie
-  nur unter der Nummer aus dem Hinweis.
+  nur unter der Nummer aus dem Hinweis. Das gilt auch für die Flippertasten von `INDER1` (131 und
+  133) und `PEYPER` (101 und 103).
 - **Lampen** zählen (Spalte - 1) x 8 + Zeile ab 1. WPC hat Spalte x 10 + Zeile, SPIKE 1 die Nummer
   der Anleitung. Gottlieb zählt ab 0: System 80 fortlaufend, System 3 Strobe x 10 + Return.
   Taito do Brasil hat Strobe x 10 + Leitung, ab 0.
