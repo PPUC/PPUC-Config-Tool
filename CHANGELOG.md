@@ -9,6 +9,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   the list runs in ppuc's simulator, and the playfield shows the lamps it lights, in their colors,
   and the switches of the shots it waits for. Beside it are its texts, values and Lua. It follows
   every change of the rules. Needs PPUC's game kit beside ppuc-pinmame.
+- The hint on a switch's number has more and corrected cabinet switches: a Stern MPU-100's coins and
+  slam tilt, a Gottlieb System 3's start button, a Bally 6803's self test and keypad, and the ones
+  of Apollo 13, GoldenEye and Breakshot, which differ from their platform's.
 - PUP packs for a Raspberry Pi 3 or Zero 2 W: *Convert PUP Pack for a Machine* asks for the
   machine's Pi and converts to H.264 (at most 1920x1080) for these two, to HEVC for a Pi 4 or 5 as
   before. The page `Monitors` has the same choice for the USB stick export, `ppuc-config

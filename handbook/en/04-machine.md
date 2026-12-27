@@ -45,13 +45,21 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
   jets do not get it. The open coin door cuts all of them.
 - **A SAM's game-on solenoid** exists only for ROM versions PinMAME knows. Star Trek needs
   `st_161h`, `st_162` or `st_162h`.
+- **Whitestar and Capcom** have the same limit: PinMAME knows the game-on solenoid for some ROM
+  versions only. Capcom's are `pmv112`, `pmv112r`, `abv106`, `bsv103`, `ffv104`, `bbb109` and
+  `kpb105`.
 - **Whitestar:** 15; 48 on the few games with flippers of their own kind (`sega2.vbs`: Apollo 13,
   GoldenEye).
 - **Cabinet switches** beside the matrix are 0 and below in PinMAME: a SAM's Back is -3, Minus
   -2, Plus -1, Select 0, slam tilt -6, tilt -7. Enter them so. Hover over a switch's `Number` for
   the platform's list, its flipper buttons included.
-- **In the game folder** they are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so in the rules
-  and ppuc's logs. A project may hold either; -3 and 243 are the same switch.
+- **Flipper buttons** get the numbers of the hint (82 and 84 on most platforms), not those of the
+  manual's switch matrix. PinMAME copies them to the switches the ROM reads, and overwrites what
+  comes in there.
+- **Lamps** are numbered (column - 1) x 8 + row from 1. WPC has column x 10 + row, SPIKE 1 the
+  manual's number. Gottlieb counts from 0: System 80 straight on, System 3 strobe x 10 + return.
+- **In the game folder** the cabinet switches are 240 (0), 241 (-1), 242 (-2) ... 255 (-15), and so
+  in the rules and ppuc's logs. A project may hold either; -3 and 243 are the same switch.
 - **Switches of your own** the ROM never sees: 200 to 239. On a platform whose ROM reads no coin
   door switch, a door switch wired to a board is one of these.
 

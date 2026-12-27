@@ -90,6 +90,38 @@ void testTable()
            "a SAM's game-on solenoid is 33");
 }
 
+// The cabinet switches the VPX scripts lack or have for some of the games only, as PinMAME's
+// drivers read them.
+void testCabinets()
+{
+    const auto named = [](std::string_view platform, int number, std::string_view part) {
+        for (const model::CabinetSwitch& known : model::platformOf(platform)->cabinet) {
+            if (known.number == number) {
+                return known.name.find(part) != std::string_view::npos;
+            }
+        }
+        return false;
+    };
+    expect(named("STERN", 1, "Coin 1 (MPU-200)") && named("STERN", 9, "Coin 1 (MPU-100)") &&
+               named("STERN", 8, "Slam Tilt (MPU-200)") &&
+               named("STERN", 16, "Slam Tilt (MPU-100)"),
+           "a Stern MPU-100 has its coins and slam tilt where a Bally has them");
+    expect(named("GTS3", 3, "Start (alphanumeric)") && named("GTS3", 4, "Start (DMD)") &&
+               named("GTS3", 6, "Coin Door"),
+           "a System 3's start button is 3 without and 4 with a DMD");
+    expect(named("BALLY6803", -7, "Self Test") && named("BALLY6803", 1, "Keypad Enter") &&
+               named("BALLY6803", 28, "Keypad C"),
+           "a 6803's self test and keypad");
+    expect(named("WHITESTAR", 54, "Start") && named("WHITESTAR", 3, "Start (Apollo 13") &&
+               named("WHITESTAR", 63, "Left Flipper") && named("WHITESTAR", 64, "Right Flipper"),
+           "Apollo 13 and GoldenEye have their cabinet elsewhere");
+    expect(named("CAPCOM", 9, "Slam Tilt") && named("CAPCOM", 29, "Slam Tilt (Breakshot)") &&
+               named("CAPCOM", 30, "Tilt (Breakshot)"),
+           "Breakshot has no switch board");
+    expect(named("GTS80", -4, "Sound Test") && named("GTS1", 56, "Audit Reset"),
+           "the Gottliebs' test buttons");
+}
+
 void testNegativeSwitches()
 {
     expect(model::busSwitchNumber(0) == 240 && model::busSwitchNumber(-3) == 243 &&
@@ -175,6 +207,7 @@ void testPlatformChange()
 void runPlatformTests()
 {
     testTable();
+    testCabinets();
     testNegativeSwitches();
     testPlatformChange();
 }

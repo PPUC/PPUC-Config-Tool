@@ -46,13 +46,22 @@ welches System es ist:
   Flipper, Slings und Bumper bekommen es nicht. Die offene Münztür schaltet alle ab.
 - **Die Game-On-Spule einer SAM** gibt es nur bei ROM-Versionen, die PinMAME kennt. Star Trek
   braucht `st_161h`, `st_162` oder `st_162h`.
+- **Whitestar und Capcom** haben dieselbe Grenze: PinMAME kennt die Game-On-Spule nur bei einigen
+  ROM-Versionen. Bei Capcom sind das `pmv112`, `pmv112r`, `abv106`, `bsv103`, `ffv104`, `bbb109`
+  und `kpb105`.
 - **Whitestar:** 15; 48 bei den wenigen Spielen mit eigener Flipper-Technik (`sega2.vbs`:
   Apollo 13, GoldenEye).
 - **Cabinet-Schalter** neben der Matrix sind in PinMAME 0 und kleiner: Back einer SAM ist -3,
   Minus -2, Plus -1, Select 0, Slam Tilt -6, Tilt -7. Trage sie so ein. Der Hinweis über der
   `Nummer` eines Schalters zeigt die Liste der Plattform, auch die Flippertasten.
-- **Im Spielordner** sind sie 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in den Regeln und
-  im Log von ppuc. Ein Projekt darf beides enthalten; -3 und 243 sind derselbe Schalter.
+- **Flippertasten** bekommen die Nummern aus dem Hinweis (82 und 84 bei den meisten Plattformen),
+  nicht die der Schaltermatrix in der Anleitung. PinMAME kopiert sie auf die Schalter, die das ROM
+  liest, und überschreibt, was dort ankommt.
+- **Lampen** zählen (Spalte - 1) x 8 + Zeile ab 1. WPC hat Spalte x 10 + Zeile, SPIKE 1 die Nummer
+  der Anleitung. Gottlieb zählt ab 0: System 80 fortlaufend, System 3 Strobe x 10 + Return.
+- **Im Spielordner** sind die Cabinet-Schalter 240 (0), 241 (-1), 242 (-2) … 255 (-15), so auch in
+  den Regeln und im Log von ppuc. Ein Projekt darf beides enthalten; -3 und 243 sind derselbe
+  Schalter.
 - **Eigene Schalter**, die das ROM nie sieht: 200 bis 239. Liest das ROM einer Plattform keinen
   Münztürschalter, bekommt ein an ein Board angeschlossener Türschalter eine dieser Nummern.
 
