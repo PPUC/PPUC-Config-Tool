@@ -1,7 +1,9 @@
 #include "model/Schema.h"
 
 #include <algorithm>
+#include <set>
 
+#include "model/LampMatrix.h"
 #include "model/Lamps.h"
 #include "model/Platforms.h"
 
@@ -921,18 +923,38 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
     case K::LampMatrix:
         fields.set("description", Value::string("Lamp Matrix"));
         parent();
-        fields.set("rows", Value::integer(8));
+        fields.set("rows", Value::integer(lampMatrixRows(lampMatrixPlatform(game)).value_or(8)));
         fields.set("lamps", Value());
         break;
     case K::MatrixLamp: {
         parent();
         fields.set("description", Value::string("Lamp"));
-        fields.set("number", Value::integer(nextNumber(game, K::MatrixLamp, 11)));
+        // The next lamp the machine's matrix has, where its number says; else the next number and
+        // position there are.
+        const std::string platform = lampMatrixPlatform(game);
+        const bool fromOne = lampMatrixRows(platform) && platform != "WPC";
+        const int64_t number = nextNumber(game, K::MatrixLamp, fromOne ? 1 : 11);
+        fields.set("number", Value::integer(number));
+        std::set<int64_t> taken;
         int64_t position = 0;
         for (const Component* sibling : game.childrenOf(parentId, K::MatrixLamp)) {
+            taken.insert(intField(sibling->fields, "port", -1));
             position = std::max(position, intField(sibling->fields, "port", -1) + 1);
         }
         fields.set("port", Value::integer(position));
+        // WPC has no lamps 19 and 20 between 18 and 21.
+        Component lamp;
+        lamp.kind = kind;
+        for (int64_t candidate = number; candidate < number + 3; ++candidate) {
+            lamp.fields = fields;
+            lamp.fields.set("number", Value::integer(candidate));
+            const std::optional<int64_t> place = lampMatrixPosition(game, lamp);
+            if (place && !taken.count(*place)) {
+                fields.set("number", Value::integer(candidate));
+                fields.set("port", Value::integer(*place));
+                break;
+            }
+        }
         break;
     }
     case K::DipSwitch:

@@ -735,7 +735,9 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
                            "The lamp's number, as the game uses it.")},
         {"matrixLamp.port",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
-                           "The position in the matrix, from 0: column x rows + row.")},
+                           "The position in the matrix, from 0: column x rows + row, the columns "
+                           "being the supply side (Hi). It follows the number on the platforms "
+                           "whose matrix is known, unless you set another.")},
         {"output.number",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "The coil's number in the manual's solenoid table. WPC Fliptronic lower "
@@ -1562,6 +1564,9 @@ void ComponentEditor::rebuild()
     if (component->kind == ComponentKind::Variant && m_page.empty() &&
         runtime::variantEngine(*component) == "script") {
         addKitAddons(*component);
+    }
+    if (component->kind == ComponentKind::LampMatrix) {
+        addLampPlaces(*component);
     }
     if (component->kind == ComponentKind::Rule) {
         addRuleEditor();
@@ -2616,6 +2621,19 @@ void ComponentEditor::addCoilGiMappings()
         }
     });
     m_layout->addWidget(buttons);
+}
+
+void ComponentEditor::addLampPlaces(const Component& matrix)
+{
+    auto* place = new QPushButton(tr("Positions From the Numbers"), m_content);
+    place->setObjectName(QStringLiteral("placeLamps"));
+    place->setToolTip(tr("Puts every lamp where its number is in the platform's lamp matrix, as "
+                         "the machine was wired. For WPC, Williams System 3 to 11, Data East, "
+                         "Whitestar and SAM."));
+    place->setEnabled(!edit::placeMatrixLamps(*m_game, matrix.id).isEmpty());
+    connect(place, &QPushButton::clicked, this,
+            [this, id = matrix.id] { emitEdit(edit::placeMatrixLamps(*m_game, id)); });
+    m_layout->addWidget(place, 0, Qt::AlignLeft);
 }
 
 void ComponentEditor::addWiring()

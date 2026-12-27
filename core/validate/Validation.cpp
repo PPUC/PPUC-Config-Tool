@@ -10,6 +10,7 @@
 #include "model/BoardTypes.h"
 #include "model/Coils.h"
 #include "model/IniTiers.h"
+#include "model/LampMatrix.h"
 #include "model/Lamps.h"
 #include "model/LuaApi.h"
 #include "model/Platforms.h"
@@ -492,6 +493,14 @@ private:
                 }
                 if (!lamp) {
                     checkMatrixTiming(*matrix, type);
+                }
+                if (const int count = lamp ? model::misplacedLamps(m_game, *matrix) : 0) {
+                    warning(*matrix, {},
+                            message(QT_TRANSLATE_NOOP(
+                                        "ppucconfig::core",
+                                        "lamps not at the position their number has in the lamp "
+                                        "matrix of %2: %1"),
+                                    count, model::lampMatrixPlatform(m_game)));
                 }
                 const int positions = model::matrixPositions(type, lamp, rows);
                 std::map<int64_t, const Component*> taken;

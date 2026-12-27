@@ -2788,6 +2788,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf e
         <translation>Die Nummer des Schalters, wie PinMAME und die VPX-Skripte sie haben. 200 bis 239: eigene Schalter, die das ROM nie sieht.</translation>
     </message>
     <message>
+        <source>The position in the matrix, from 0: column x rows + row, the columns being the supply side (Hi). It follows the number on the platforms whose matrix is known, unless you set another.</source>
+        <translation>Die Position in der Matrix, ab 0: Spalte x Zeilen + Zeile, wobei die Spalten die Versorgungsseite (Hi) sind. Auf den Plattformen, deren Matrix bekannt ist, folgt sie der Nummer, solange du keine andere setzt.</translation>
+    </message>
+    <message>
         <source>The board&apos;s LED connector the string is wired to. The PPUC/CPU has four, 1 to 4.</source>
         <translation>Der LED-Anschluss des Boards, an dem der String hängt. Die PPUC/CPU hat vier, 1 bis 4.</translation>
     </message>
@@ -3010,6 +3014,14 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Der Export auf e
     <message>
         <source>GI string</source>
         <translation>GI-String</translation>
+    </message>
+    <message>
+        <source>Positions From the Numbers</source>
+        <translation>Positionen aus den Nummern</translation>
+    </message>
+    <message>
+        <source>Puts every lamp where its number is in the platform&apos;s lamp matrix, as the machine was wired. For WPC, Williams System 3 to 11, Data East, Whitestar and SAM.</source>
+        <translation>Setzt jede Lampe dorthin, wo ihre Nummer in der Lampenmatrix der Plattform liegt, wie die Maschine verdrahtet wurde. Für WPC, Williams System 3 bis 11, Data East, Whitestar und SAM.</translation>
     </message>
     <message>
         <source>RS485 bus</source>
@@ -8629,6 +8641,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>%1 neu nummerieren</translation>
     </message>
     <message>
+        <source>Place the lamps by their numbers</source>
+        <translation>Lampen nach ihren Nummern platzieren</translation>
+    </message>
+    <message>
         <source>Duplicate %1</source>
         <translation>%1 duplizieren</translation>
     </message>
@@ -9203,6 +9219,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>a game has one switch matrix; only the first is written</source>
         <translation>ein Spiel hat eine Schaltermatrix; nur die erste wird geschrieben</translation>
+    </message>
+    <message>
+        <source>lamps not at the position their number has in the lamp matrix of %2: %1</source>
+        <translation>Lampen nicht an der Position, die ihre Nummer in der Lampenmatrix von %2 hat: %1</translation>
     </message>
     <message>
         <source>position %1 is outside the matrix: with %2 rows on %3 the positions are 0 to %4</source>

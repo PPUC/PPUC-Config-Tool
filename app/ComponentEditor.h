@@ -177,6 +177,8 @@ private:
     // The box that switches `Show all settings`, naming how many settings it hides.
     QCheckBox* makeShowAllToggle(int hidden);
     void addWiring();
+    // A button on a lamp matrix that puts its lamps where their numbers say.
+    void addLampPlaces(const model::Component& matrix);
     void addCableColors(const model::Component& component, const value::Value* value);
     void emitEdit(edit::Command command);
 

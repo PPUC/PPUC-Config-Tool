@@ -81,6 +81,7 @@
 #include "model/IniTiers.h"
 #include "ZoomPicture.h"
 #include "model/Sources.h"
+#include "runtime/GameFolderImport.h"
 #include "runtime/Handbooks.h"
 #include "runtime/Library.h"
 #include "MediaPage.h"
@@ -1172,6 +1173,37 @@ void testAgentFiles()
         expect(window.findChild<QMessageBox*>(QStringLiteral("agentFilesOffer")) == nullptr,
                "a repository with AGENTS.md is not asked");
     }
+}
+
+void testLampPlaces()
+{
+    runtime::ImportResult imported = runtime::importGameFolder(test::fixture("minimal-game"));
+    expect(imported.game.has_value(), "the minimal game imports");
+    model::Game game = std::move(*imported.game);
+    edit::History history;
+    const std::string id = game.game().id;
+    std::string board;
+    std::string matrix;
+    std::string lamp;
+    history.apply(game, edit::addComponent(game, ComponentKind::Board, id, &board));
+    history.apply(game, edit::setField(game, board, "type", value::Value::string("Out_8x10")));
+    history.apply(game, edit::addComponent(game, ComponentKind::LampMatrix, board, &matrix));
+    history.apply(game, edit::addComponent(game, ComponentKind::MatrixLamp, matrix, &lamp));
+    history.apply(game, edit::setField(game, lamp, "port", value::Value::integer(7)));
+
+    app::ComponentEditor editor;
+    editor.setEditHandler([&](edit::Command command) { history.apply(game, std::move(command)); });
+    editor.show(&game, matrix);
+    auto* place = editor.findChild<QPushButton*>(QStringLiteral("placeLamps"));
+    expect(place && place->isEnabled(), "a lamp matrix offers to place its lamps");
+    place->click();
+    settle();
+    expect(model::intField(game.find(lamp)->fields, "port") == 0, "WPC's lamp 11 is the first");
+    // The form as it is after the edit; the one before may still wait for its deletion.
+    app::ComponentEditor after;
+    after.show(&game, matrix);
+    place = after.findChild<QPushButton*>(QStringLiteral("placeLamps"));
+    expect(place && !place->isEnabled(), "nothing left to place");
 }
 
 void testWiringDiagram()
@@ -6610,6 +6642,7 @@ int main(int argc, char** argv)
     testMedia();
     testSlides();
     testWiring();
+    testLampPlaces();
     testWiringDiagram();
     testVirtualMachine();
     testCollaboration();

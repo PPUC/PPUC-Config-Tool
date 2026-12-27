@@ -124,6 +124,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   virtual machine's frames show (not translated back: a known gap). With `mixColors`
   (`model::mixesColors()`) the LED is one lamp on the bus and libppuc sends its color (ppuc
   `docs/PLATFORMS.md`), so the lamp count and the firmware check treat it differently.
+- A matrix lamp's position follows its number where a board runs the matrix
+  (`core/model/LampMatrix`): WPC, System 3 to 11, Data East, Whitestar, SAM, by the manuals' charts.
+  The other platforms' matrices are still to be looked up. Not tried on a machine yet.
 - The platforms PinMAME emulates and their fixed numbers are in `core/model/Platforms.cpp`, from the
   VPX scripts. The new game wizard still builds WPC machines only: its solenoid classes, flipper
   windings and opto harness are WPC's.

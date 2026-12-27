@@ -121,6 +121,25 @@ welches System es ist:
 - **Eigene Schalter**, die das ROM nie sieht: 200 bis 239. Liest das ROM einer Plattform keinen
   Münztürschalter, bekommt ein an ein Board angeschlossener Türschalter eine dieser Nummern.
 
+## Originale Lampenmatrix
+
+Ein Board vom Typ Out_8x10 treibt die eigene Lampenmatrix der Maschine. Seine 8 Ausgänge `Hi` sind
+die Spalten mit der Versorgung, seine 10 Ausgänge `Lo` die Zeilen gegen Masse.
+
+- **Position:** Spalte x Zeilen + Zeile, ab 0. Das Tool trägt sie aus der Lampennummer ein, auch
+  wenn sich die Nummer oder die Zeilenzahl der Matrix ändert.
+- **Stern SAM und Whitestar** haben 10 Zeilen und zählen an ihnen entlang: Die Lampen 1 bis 8 sind
+  die erste Zeile. Lampe 2 ist an Position 10, Lampe 9 an 1.
+- **WPC, Williams System 3 bis 11 und Data East** haben 8 Zeilen und zählen an den Spalten entlang.
+- **Andere Plattformen:** Trag die Position selbst ein, nach der Lampenmatrix im Handbuch.
+- **Eine eigene Position** bleibt, wenn sich die Nummer ändert, für eine anders verdrahtete Matrix.
+  Eine Warnung sagt, wie viele Lampen nicht dort sind, wo ihre Nummer sie hinsetzt.
+- **`Positionen aus den Nummern`** unter den Einstellungen der Matrix setzt alle ihre Lampen auf
+  einmal an ihren Platz, für ein Projekt von vorher.
+
+Das gilt nur für die Kabel der originalen Matrix. Eine LED an einem Strang hat ihren Platz am
+Strang, eine Lampe an einem eigenen Ausgang ihren Anschluss.
+
 ## RGB-Inserts und Lampen über 255
 
 Neuere Maschinen beleuchten manche Inserts mit einer RGB-LED: Das ROM steuert sie mit drei Lampen,

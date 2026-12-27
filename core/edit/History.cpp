@@ -6,6 +6,7 @@
 
 #include "edit/Clipboard.h"
 #include "model/Coils.h"
+#include "model/LampMatrix.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -62,6 +63,36 @@ Command replaceWith(const Game& game, const std::string& id, text::Message label
     }
     command.changes.push_back({Change::Type::Replace, index, before, std::move(after)});
     return command;
+}
+
+// A lamp of the matrix whose number changes moves to the place the new one says.
+void followNumber(const Game& game, Component& after)
+{
+    const Component* before =
+        after.kind == ComponentKind::MatrixLamp ? game.find(after.id) : nullptr;
+    if (before && model::intField(before->fields, "number") !=
+                      model::intField(after.fields, "number")) {
+        model::followLampNumber(game, *before, game, after);
+    }
+}
+
+// The lamps of a matrix whose rows change, where their numbers put them with the new ones: a
+// position counts the rows.
+void addFollowingLamps(const Game& game, const std::string& matrixId, Command& command)
+{
+    if (command.isEmpty()) {
+        return;
+    }
+    Game now = game;
+    applyChanges(now, command, false);
+    for (const Component* lamp : game.childrenOf(matrixId, ComponentKind::MatrixLamp)) {
+        Command moved = replaceWith(game, lamp->id, {}, {}, [&](Component& component) {
+            model::followLampNumber(game, *lamp, now, component);
+        });
+        for (Change& change : moved.changes) {
+            command.changes.push_back(std::move(change));
+        }
+    }
 }
 
 } // namespace
@@ -214,7 +245,7 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                  std::optional<Value> value)
 {
     const std::string key(path);
-    return replaceWith(
+    Command command = replaceWith(
         game, id, text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Change %1"), key),
         id + "/" + key,
         [&](Component& component) {
@@ -234,6 +265,9 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                                                             ? before->text()
                                                             : std::string());
             }
+            if (key == "number") {
+                followNumber(game, component);
+            }
             // Onto the PPUC/CPU or off it: the port of the one is never one of the other.
             if (key == "board" && component.kind == ComponentKind::LedString) {
                 const Component* before = game.find(id);
@@ -248,6 +282,10 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                 }
             }
         });
+    if (key == "rows") {
+        addFollowingLamps(game, id, command);
+    }
+    return command;
 }
 
 Command setFields(const Game& game, const std::string& id,
@@ -262,6 +300,7 @@ Command setFields(const Game& game, const std::string& id,
                            for (const auto& [key, value] : values) {
                                model::setFieldAt(component.fields, key, value);
                            }
+                           followNumber(game, component);
                        });
 }
 
@@ -460,6 +499,7 @@ Command renumber(const Game& game, const std::vector<std::string>& ids, int64_t 
     for (const std::string& id : ids) {
         Command one = replaceWith(game, id, {}, {}, [&](Component& component) {
             component.fields.set("number", Value::integer(number));
+            followNumber(game, component);
         });
         number += step;
         for (Change& change : one.changes) {
@@ -469,6 +509,39 @@ Command renumber(const Game& game, const std::vector<std::string>& ids, int64_t 
     command.setLabel(
         text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Renumber %1"), ids.size()));
     return command;
+}
+
+Command placeMatrixLamps(const Game& game, const std::string& matrixId)
+{
+    const Component* matrix = game.find(matrixId);
+    if (!matrix || matrix->kind != ComponentKind::LampMatrix) {
+        return {};
+    }
+    Game scratch = game;
+    std::vector<Command> commands;
+    const auto add = [&](Command command) {
+        applyChanges(scratch, command, false);
+        commands.push_back(std::move(command));
+    };
+    // All the rows the machine has, so that every lamp finds its place.
+    const std::optional<int> rows = model::lampMatrixRows(model::lampMatrixPlatform(game));
+    if (rows && model::intField(matrix->fields, "rows") < *rows) {
+        add(replaceWith(game, matrixId, {}, {}, [&](Component& component) {
+            component.fields.set("rows", Value::integer(*rows));
+        }));
+    }
+    for (const Component* lamp : game.childrenOf(matrixId, ComponentKind::MatrixLamp)) {
+        const std::optional<int64_t> position = model::lampMatrixPosition(scratch, *lamp);
+        if (!position) {
+            continue;
+        }
+        add(replaceWith(game, lamp->id, {}, {}, [&](Component& component) {
+            component.fields.set("port", Value::integer(*position));
+        }));
+    }
+    return combine(
+        text::message(QT_TRANSLATE_NOOP("ppucconfig::core", "Place the lamps by their numbers")),
+        std::move(commands));
 }
 
 bool canDuplicate(ComponentKind kind)

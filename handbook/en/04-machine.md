@@ -119,6 +119,25 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 - **Switches of your own** the ROM never sees: 200 to 239. On a platform whose ROM reads no coin
   door switch, a door switch wired to a board is one of these.
 
+## Original lamp matrix
+
+A board of the type Out_8x10 runs the machine's own lamp matrix. Its 8 `Hi` outputs are the supply
+columns, its 10 `Lo` outputs the ground rows.
+
+- **Position:** column x rows + row, from 0. The tool fills it in from the lamp's number, also when
+  the number or the matrix's rows change.
+- **A Stern SAM and a Whitestar** have 10 rows and count along them: lamps 1 to 8 are the first row.
+  Lamp 2 is at position 10, lamp 9 at 1.
+- **WPC, Williams System 3 to 11 and Data East** have 8 rows and count along the columns.
+- **Other platforms:** enter the position yourself, from the manual's lamp matrix chart.
+- **A position of your own** stays when the number changes, for a matrix wired another way. A
+  warning tells how many lamps are not where their number says.
+- **`Positions From the Numbers`** below the matrix's settings puts all its lamps in place at once,
+  for a project from before.
+
+This is for the wires of the original matrix only. An LED on a string has its place on the string,
+and a lamp on an output of its own has its connector.
+
 ## RGB inserts and lamps above 255
 
 Later machines light some inserts with an RGB LED: the ROM drives it with three lamps, one each

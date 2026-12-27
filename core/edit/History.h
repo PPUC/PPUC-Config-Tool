@@ -130,6 +130,9 @@ void applyChanges(model::Game& game, const Command& command, bool undo);
 // The components numbered from `first` on in steps of `step`, in the order given.
 [[nodiscard]] Command renumber(const model::Game& game, const std::vector<std::string>& ids,
                                int64_t first, int64_t step = 1);
+// The lamps of a lamp matrix where their numbers say on the machine's platform, with the rows its
+// matrix has (model/LampMatrix.h). Empty when nothing changes or the platform is not known.
+[[nodiscard]] Command placeMatrixLamps(const model::Game& game, const std::string& matrixId);
 // Copies of the components with what belongs to them (a board's devices, an output's effects),
 // where the originals are, with the next free numbers and, on a board, the next free
 // connectors (edit/Clipboard.h). `newIds` receives the copies' IDs in the order given.

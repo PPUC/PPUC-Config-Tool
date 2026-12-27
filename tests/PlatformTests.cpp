@@ -9,6 +9,8 @@
 
 #include "edit/History.h"
 #include "io/Yaml.h"
+#include "model/BoardTypes.h"
+#include "model/LampMatrix.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
@@ -266,6 +268,86 @@ void testPlatformChange()
     expect(gameOnWarnings(game) == 0, "System 7's is 25");
 }
 
+// The manuals' charts: a SAM's lamp 2 is beside lamp 1 on the next supply column, a System 11's
+// below it on the next ground row.
+void testLampMatrixPositions()
+{
+    const auto at = [](const char* platform, int64_t number, int rows) {
+        return model::lampMatrixPosition(platform, number, rows).value_or(-1);
+    };
+    expect(at("SAM", 1, 10) == 0 && at("SAM", 2, 10) == 10 && at("SAM", 9, 10) == 1 &&
+               at("SAM", 64, 10) == 77 && at("SAM", 80, 10) == 79,
+           "a SAM counts along the rows");
+    expect(at("SAM", 81, 10) == -1 && at("SAM", 0, 10) == -1 && at("SAM", 65, 8) == -1,
+           "an LED board's lamp, none, and a row the matrix has not");
+    expect(at("WPC", 11, 8) == 0 && at("WPC", 12, 8) == 1 && at("WPC", 21, 8) == 8 &&
+               at("WPC", 88, 8) == 63 && at("WPC", 19, 8) == -1 && at("WPC", 20, 8) == -1 &&
+               at("WPC", 91, 8) == -1,
+           "WPC has the column in the tens");
+    expect(at("SYS11", 1, 8) == 0 && at("SYS11", 9, 8) == 8 && at("SYS11", 64, 8) == 63 &&
+               at("DE", 2, 8) == 1 && at("SYS11", 9, 10) == 10,
+           "the others count along the columns");
+    expect(at("GTS80", 5, 10) == -1 && at("", 5, 10) == -1, "no guess for an unknown matrix");
+
+    model::Game game = minimal();
+    const std::string id = game.game().id;
+    edit::History history;
+    const auto set = [&](const std::string& component, const char* key, int64_t value) {
+        history.apply(game, edit::setField(game, component, key, Value::integer(value)));
+    };
+    const auto field = [&](const std::string& component, const char* key) {
+        return model::intField(game.find(component)->fields, key, -1);
+    };
+    const auto warnings = [&](const std::string& component) {
+        const std::vector<validate::Issue> issues = validate::validate(game);
+        return std::count_if(issues.begin(), issues.end(), [&](const auto& issue) {
+            return issue.componentId == component &&
+                   issue.message.find("lamp matrix of") != std::string::npos;
+        });
+    };
+    history.apply(game, edit::setField(game, id, "ioBoards.platform", Value::plain("SAM")));
+    std::string board;
+    history.apply(game, edit::addComponent(game, ComponentKind::Board, id, &board));
+    history.apply(game, edit::setField(game, board, "type", Value::string("Out_8x10")));
+    std::string matrix;
+    history.apply(game, edit::addComponent(game, ComponentKind::LampMatrix, board, &matrix));
+    expect(field(matrix, "rows") == 10, "a SAM's matrix has ten rows");
+    std::string first;
+    std::string second;
+    history.apply(game, edit::addComponent(game, ComponentKind::MatrixLamp, matrix, &first));
+    history.apply(game, edit::addComponent(game, ComponentKind::MatrixLamp, matrix, &second));
+    expect(field(first, "number") == 1 && field(first, "port") == 0 &&
+               field(second, "number") == 2 && field(second, "port") == 10,
+           "a new lamp is where its number says");
+    set(second, "number", 9);
+    expect(field(second, "port") == 1, "it follows the number");
+    history.undo(game);
+    expect(field(second, "number") == 2 && field(second, "port") == 10, "in one step");
+    set(matrix, "rows", 8);
+    expect(field(second, "port") == 8, "it follows the matrix's rows");
+    history.undo(game);
+    expect(field(matrix, "rows") == 10 && field(second, "port") == 10, "in one step too");
+    history.apply(game, edit::renumber(game, {first, second}, 17));
+    expect(field(first, "port") == 2 && field(second, "port") == 12, "and when renumbered");
+    expect(warnings(matrix) == 0, "nothing to say about lamps in their places");
+
+    set(second, "port", 5);
+    expect(warnings(matrix) == 1, "a lamp elsewhere is pointed out");
+    set(second, "number", 20);
+    expect(field(second, "port") == 5, "a position of the author's own stays");
+    set(matrix, "rows", 8);
+    history.apply(game, edit::placeMatrixLamps(game, matrix));
+    expect(field(matrix, "rows") == 10 && field(second, "port") == 32 && warnings(matrix) == 0,
+           "the button puts all of them in place, with the machine's rows");
+    expect(edit::placeMatrixLamps(game, matrix).isEmpty(), "and has nothing left to do");
+
+    // Only where a board runs the matrix.
+    history.apply(game, edit::setField(game, board, "type", Value::string("IO_16_8_1")));
+    set(second, "number", 33);
+    expect(field(second, "port") == 32 && warnings(matrix) == 0,
+           "no position without a board that runs the matrix");
+}
+
 } // namespace
 
 void runPlatformTests()
@@ -274,4 +356,5 @@ void runPlatformTests()
     testCabinets();
     testNegativeSwitches();
     testPlatformChange();
+    testLampMatrixPositions();
 }
