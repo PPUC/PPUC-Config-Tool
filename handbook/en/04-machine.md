@@ -36,6 +36,8 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
 | SPINBALL | Spinball | 25 or 5 | the manual's switch number, 30 to 97 |
 | TAITO | Taito do Brasil | 18 | row x 10 + column - 1 |
 | PLAYMATIC1 | Playmatic, first generation | 17 | (column - 1) x 10 + row |
+| PLAYMATIC2 | Playmatic, second generation | 8 | (column - 1) x 10 + row |
+| PLAYMATIC4 | Playmatic, fourth generation | 1 | (column - 1) x 10 + row |
 | WHITESTAR | Sega/Stern Whitestar | 15 or 48 | (column - 1) x 8 + row, 1 to 64 |
 | SAM | Stern SAM | 33 | (column - 1) x 8 + row, 1 to 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | the manual's switch number, nothing converted |
@@ -73,9 +75,13 @@ A switch, coil or lamp has the number PinMAME and the VPX scripts (`WPC.vbs`, `s
   knows no game-on solenoid for the first.
 - **Taito do Brasil:** not for the Mr. Black with a Z80 (`mrblkz80`), which has other numbers. The
   ROM needs no flipper buttons: give them a number of your own from 200 to 239.
-- **Playmatic** is `PLAYMATIC1` for the games from Space Gambler to Party (1978 and 1979), and Sonic's
-  Third World and Night Fever. The later ones are not supported yet: PinMAME lets their game-on
-  solenoid flicker, which would cut the flippers.
+- **Playmatic** has a platform per generation:
+  - `PLAYMATIC1`: Space Gambler to Party (1978 and 1979), Sonic's Third World and Night Fever.
+  - `PLAYMATIC2`: Antar to Mad Race, Sonic's Storm.
+  - `PLAYMATIC4`: Nautilus and later, Flashman, Terrific Lake, Rider's Surf, Iron Balls.
+  - Spain 82 and Meg-Aaton are the third generation, whose game-on solenoid is not known.
+  - With `PLAYMATIC2` and `PLAYMATIC4` the flippers stay live 0.2 seconds longer after a game or a
+    tilt. PinMAME reports the game-on solenoid with gaps, and ppuc has to bridge them.
 - **Gottlieb System 80, Spinball and Playmatic:** some buttons beside the matrix have another number here than
   in the VPX script, for example a System 80's slam tilt 69 instead of -1. ppuc reaches them by the
   number in the hint only.

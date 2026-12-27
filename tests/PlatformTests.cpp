@@ -154,6 +154,11 @@ void testCabinets()
                !named("PLAYMATIC1", 59, "") &&
                model::platformOf("PLAYMATIC1")->gameOnSolenoids.front() == 17,
            "a Playmatic's cabinet, the self test as PinMAME offers it to ppuc");
+    expect(named("PLAYMATIC2", 4, "Start") && named("PLAYMATIC2", 7, "Tilt") &&
+               named("PLAYMATIC4", 7, "Start") && named("PLAYMATIC4", 4, "Tilt") &&
+               model::platformOf("PLAYMATIC2")->gameOnSolenoids.front() == 8 &&
+               model::platformOf("PLAYMATIC4")->gameOnSolenoids.front() == 1,
+           "the later Playmatics have start and tilt the other way round");
 }
 
 void testNegativeSwitches()

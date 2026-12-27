@@ -37,6 +37,8 @@ welches System es ist:
 | SPINBALL | Spinball | 25 oder 5 | die Schalternummer der Anleitung, 30 bis 97 |
 | TAITO | Taito do Brasil | 18 | Zeile x 10 + Spalte - 1 |
 | PLAYMATIC1 | Playmatic, erste Generation | 17 | (Spalte - 1) x 10 + Zeile |
+| PLAYMATIC2 | Playmatic, zweite Generation | 8 | (Spalte - 1) x 10 + Zeile |
+| PLAYMATIC4 | Playmatic, vierte Generation | 1 | (Spalte - 1) x 10 + Zeile |
 | WHITESTAR | Sega/Stern Whitestar | 15 oder 48 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SAM | Stern SAM | 33 | (Spalte - 1) x 8 + Zeile, 1 bis 64 |
 | SPIKE1 | Stern SPIKE 1 | 33 | die Schalternummer der Anleitung, nichts umgerechnet |
@@ -74,9 +76,13 @@ welches System es ist:
   kennt PinMAME keine Game-On-Spule.
 - **Taito do Brasil:** nicht für den Mr. Black mit Z80 (`mrblkz80`), der andere Nummern hat. Das ROM
   braucht keine Flippertasten: Gib ihnen eine eigene Nummer von 200 bis 239.
-- **Playmatic:** `PLAYMATIC1` ist für die Spiele von Space Gambler bis Party (1978 und 1979) sowie
-  Third World und Night Fever von Sonic. Die späteren gehen noch nicht: Bei ihnen flackert die
-  Game-On-Spule in PinMAME, das würde die Flipper abschalten.
+- **Playmatic** hat je Generation eine Plattform:
+  - `PLAYMATIC1`: Space Gambler bis Party (1978 und 1979), Third World und Night Fever von Sonic.
+  - `PLAYMATIC2`: Antar bis Mad Race, Storm von Sonic.
+  - `PLAYMATIC4`: Nautilus und später, Flashman, Terrific Lake, Rider's Surf, Iron Balls.
+  - Spain 82 und Meg-Aaton sind die dritte Generation, deren Game-On-Spule nicht bekannt ist.
+  - Mit `PLAYMATIC2` und `PLAYMATIC4` bleiben die Flipper nach Spielende oder Tilt 0,2 Sekunden
+    länger aktiv. PinMAME meldet die Game-On-Spule mit Lücken, die ppuc überbrücken muss.
 - **Gottlieb System 80, Spinball und Playmatic:** Manche Tasten neben der Matrix haben hier eine andere Nummer
   als im VPX-Skript, zum Beispiel der Slam Tilt eines System 80 die 69 statt -1. ppuc erreicht sie
   nur unter der Nummer aus dem Hinweis.

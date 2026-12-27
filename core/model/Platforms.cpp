@@ -106,12 +106,20 @@ std::vector<Platform> makeList()
           {27, "Adjustments"}, {30, "Tilt"}, {37, "Configurations"}, {40, "Test/Reset"},
           {47, "Enter"}, {50, "Coin Door"}, {57, "Sound Test"}, {60, "Box Door"}, {70, "Coin 2"}},
          {}},
-        // Only the first generation: PinMAME pulses the game-on of the later ones, see PLATFORMS.md.
         // 61 is Play1.vbs's 59, see GTS80.
         {"PLAYMATIC1", "Playmatic, first generation", {17}, 0, "(column - 1) x 10 + row",
          {{5, "Tilt"}, {7, "Start"}, {56, "Coin 3"}, {57, "Coin 2"}, {58, "Coin 1"},
           {61, "Self Test"}, {62, "Slam Tilt/Reset"}, {63, "Set Replay 1"}, {64, "Set Replay 2"},
           {65, "Set Replay 3"}},
+         {102, 104, 103, 105}},
+        // ppuc bridges the gaps PinMAME makes in the game-on of these two (its GameOnHold.h).
+        {"PLAYMATIC2", "Playmatic, second generation", {8}, 0, "(column - 1) x 10 + row",
+         {{1, "Coin 1"}, {2, "Coin 2"}, {3, "Coin 3"}, {4, "Start"}, {6, "Self Test"},
+          {7, "Tilt"}, {8, "Reset"}},
+         {102, 104, 103, 105}},
+        {"PLAYMATIC4", "Playmatic, fourth generation", {1}, 0, "(column - 1) x 10 + row",
+         {{-7, "Reset"}, {-4, "Diagnostics"}, {1, "Coin 1"}, {2, "Coin 2"}, {3, "Coin 3"},
+          {4, "Tilt"}, {5, "Advance Step/Coin Door"}, {7, "Start"}, {8, "Advance Digit/Self Test"}},
          {102, 104, 103, 105}},
         {"WHITESTAR", "Sega/Stern Whitestar", {15, 48}, 0, kSequential,
          {{0, "Black"}, {-1, "Green"}, {-2, "Red"}, {-3, "Memory Protect"}, {4, "Coin 3"},
