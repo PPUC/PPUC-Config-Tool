@@ -16,10 +16,17 @@ namespace ppucconfig::model {
 // know (Gottlieb, Capcom ...).
 [[nodiscard]] std::optional<int> lampMatrixRows(std::string_view platform);
 
+// Which end of the board the machine's first column is at, a matrix's field `columns`: "hi1" (the
+// columns run from Hi_1 to Hi_8) or "hi8" (from Hi_8 to Hi_1). The board's sockets for the
+// original connectors of a Stern SAM and a WPC have the first column on Hi_8.
+[[nodiscard]] std::string_view lampMatrixColumns(std::string_view platform);
+// The matrix's own choice, or its platform's.
+[[nodiscard]] std::string lampMatrixColumns(const Game& game, const Component& matrix);
+
 // The position of the lamp with the number, as the machine was wired; nothing when the platform
 // has no such lamp or its row is beyond `rows`.
 [[nodiscard]] std::optional<int64_t> lampMatrixPosition(std::string_view platform, int64_t number,
-                                                        int rows);
+                                                        int rows, std::string_view columns);
 
 // The platform of the game's boards (ioBoards.platform), or empty.
 [[nodiscard]] std::string lampMatrixPlatform(const Game& game);
@@ -31,8 +38,9 @@ namespace ppucconfig::model {
 // How many of the matrix's enabled lamps are somewhere else than their number says.
 [[nodiscard]] int misplacedLamps(const Game& game, const Component& matrix);
 
-// After the number of a matrix lamp or the rows of its matrix changed: `after` gets the position
-// its number says in `now`, unless the author had put `before` somewhere else in `game`.
+// After the number of a matrix lamp or the rows or columns of its matrix changed: `after` gets
+// the position its number says in `now`, unless the author had put `before` somewhere else in
+// `game`.
 void followLampNumber(const Game& game, const Component& before, const Game& now,
                       Component& after);
 

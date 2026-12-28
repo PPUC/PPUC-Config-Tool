@@ -57,7 +57,7 @@ const std::vector<KindInfo>& kinds()
         // by its board, an Opto_16); for the playfield's marker, never written.
         {K::MatrixSwitch, "matrixSwitch", "matrixswitches", "matrix",
          {{"matrix", K::SwitchMatrix}}, {"opto"}},
-        {K::LampMatrix, "lampMatrix", "lampmatrices", "board", {{"board", K::Board}}, {}},
+        {K::LampMatrix, "lampMatrix", "lampmatrices", "board", {{"board", K::Board}}, {"columns"}},
         {K::MatrixLamp, "matrixLamp", "matrixlamps", "matrix", {{"matrix", K::LampMatrix}}, {}},
         // A DIP switch is a ROM's setting: it belongs to a variant.
         {K::DipSwitch, "dipSwitch", "dipswitches", "variant", {{"variant", K::Variant}}, {}},

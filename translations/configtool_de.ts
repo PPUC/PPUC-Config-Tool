@@ -1784,6 +1784,10 @@ Das Tischpaket ist nur für dich, bitte gib es nicht weiter.</translation>
         <translation>Zeilen</translation>
     </message>
     <message>
+        <source>Columns</source>
+        <translation>Spalten</translation>
+    </message>
+    <message>
         <source>Strobe time (µs)</source>
         <translation>Strobe-Zeit (µs)</translation>
     </message>
@@ -2148,6 +2152,10 @@ Das Tischpaket ist nur für dich, bitte gib es nicht weiter.</translation>
     <message>
         <source>How many rows of the matrix are in use.</source>
         <translation>Wie viele Zeilen der Matrix belegt sind.</translation>
+    </message>
+    <message>
+        <source>Where the machine&apos;s first lamp column is on the Out_8x10. In the board&apos;s socket for a Stern SAM&apos;s or a WPC&apos;s connector it is on Hi_8. Empty: as the platform&apos;s connector.</source>
+        <translation>Wo die erste Lampenspalte der Maschine am Out_8x10 ist. In der Buchse des Boards für den Stecker einer Stern SAM oder WPC ist sie an Hi_8. Leer: wie der Stecker der Plattform.</translation>
     </message>
     <message>
         <source>Whether the DIP switch is on.</source>
@@ -3674,6 +3682,14 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>None</source>
         <translation>Keine</translation>
+    </message>
+    <message>
+        <source>From Hi_1 (connector 11) to Hi_8</source>
+        <translation>Von Hi_1 (Anschluss 11) bis Hi_8</translation>
+    </message>
+    <message>
+        <source>From Hi_8 (connector 18) to Hi_1</source>
+        <translation>Von Hi_8 (Anschluss 18) bis Hi_1</translation>
     </message>
     <message>
         <source>Termination (120 Ohm)</source>

@@ -126,12 +126,19 @@ columns, its 10 `Lo` outputs the ground rows.
 
 - **Position:** column x rows + row, from 0. The tool fills it in from the lamp's number, also when
   the number or the matrix's rows change.
+- **`Columns`** says at which end of the board the machine's first column is, the yellow-brown wire:
+  - `From Hi_8 (connector 18) to Hi_1`: the machine's own connector in the board's socket, for a
+    Stern SAM or a WPC. The tool proposes it for these two.
+  - `From Hi_1 (connector 11) to Hi_8`: the columns wired one by one in that order.
+  - The lamps follow when you change it.
 - **A Stern SAM and a Whitestar** have 10 rows and count along them: lamps 1 to 8 are the first row.
-  Lamp 2 is at position 10, lamp 9 at 1.
+  With the columns from Hi_8, lamp 1 is at position 70, lamp 8 at 0, lamp 9 at 71.
 - **WPC, Williams System 3 to 11 and Data East** have 8 rows and count along the columns.
 - **Other platforms:** enter the position yourself, from the manual's lamp matrix chart.
 - **A position of your own** stays when the number changes, for a matrix wired another way. A
   warning tells how many lamps are not where their number says.
+- **Mirrored lamps:** if lamp 24 lights instead of 17, and 23 instead of 18, `Columns` has the wrong
+  end.
 - **`Positions From the Numbers`** below the matrix's settings puts all its lamps in place at once,
   for a project from before.
 

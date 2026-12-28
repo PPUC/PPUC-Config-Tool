@@ -389,6 +389,11 @@ QString fieldHelp(ComponentKind kind, const std::string& key)
         {"rows",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "How many rows of the matrix are in use.")},
+        {"columns",
+         QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
+                           "Where the machine's first lamp column is on the Out_8x10. In the "
+                           "board's socket for a Stern SAM's or a WPC's connector it is on Hi_8. "
+                           "Empty: as the platform's connector.")},
         {"strobeTime",
          QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor",
                            "IO_16_8_1: how many microseconds each column is strobed, 20 to 5000. "
@@ -1241,6 +1246,7 @@ QString ComponentEditor::fieldLabel(ComponentKind kind, const std::string& key)
         {"reverse", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Reverse")},
         {"activeLow", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Active low")},
         {"rows", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Rows")},
+        {"columns", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Columns")},
         {"strobeTime", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Strobe time (µs)")},
         {"readDelay", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Read delay (µs)")},
         {"on", QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "On")},

@@ -1198,7 +1198,8 @@ void testLampPlaces()
     expect(place && place->isEnabled(), "a lamp matrix offers to place its lamps");
     place->click();
     settle();
-    expect(model::intField(game.find(lamp)->fields, "port") == 0, "WPC's lamp 11 is the first");
+    expect(model::intField(game.find(lamp)->fields, "port") == 56,
+           "WPC's lamp 11 is the first of the column on Hi_8");
     // The form as it is after the edit; the one before may still wait for its deletion.
     app::ComponentEditor after;
     after.show(&game, matrix);

@@ -7,9 +7,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 - **A lamp of a lamp matrix takes its position from its number** where an Out_8x10 runs the matrix:
   a new lamp, a changed number or row count, `Renumber`. A Stern SAM and a Whitestar count along the
-  rows (lamp 2 is at position 10), Williams, Bally WPC and Data East along the columns. A position
-  of your own stays. A lamp matrix has a button `Positions From the Numbers` for the lamps it holds
-  already, and a warning says when some are elsewhere.
+  rows, Williams, Bally WPC and Data East along the columns. The matrix's new field `Columns` says
+  whether the first column is on Hi_1 or Hi_8, where the board's sockets for a Stern SAM's and a
+  WPC's connector have it; the lamps follow. A position of your own stays. A lamp matrix has a
+  button `Positions From the Numbers` for the lamps it holds already, and a warning says when some
+  are elsewhere.
 - *Convert PUP Pack for a Machine* chooses the overlay of each window, the picture with holes a pack
   lays over its videos: the pack's own, another one it brings, none, or a PNG of your own. The
   preview shows it, and how much of each screen it hides. Full screen leaves the pack's overlay

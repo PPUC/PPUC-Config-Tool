@@ -17,12 +17,14 @@ struct Counting {
     std::string_view platform;
     int rows;
     enum { WpcTens, ByColumn, ByRow } order;
+    // The board has a socket for the machine's column connector, and it ends at the first column.
+    bool fromHi8 = false;
 };
 
 // The manuals' lamp matrix charts: 18 V columns by ground rows. A Whitestar and a SAM count along
 // the rows (1 to 8 are the first row), the others along the columns.
 constexpr std::array<Counting, 9> kCountings = {{
-    {"WPC", 8, Counting::WpcTens},
+    {"WPC", 8, Counting::WpcTens, true},
     {"SYS3", 8, Counting::ByColumn},
     {"SYS4", 8, Counting::ByColumn},
     {"SYS6", 8, Counting::ByColumn},
@@ -30,7 +32,7 @@ constexpr std::array<Counting, 9> kCountings = {{
     {"SYS11", 8, Counting::ByColumn},
     {"DE", 8, Counting::ByColumn},
     {"WHITESTAR", 10, Counting::ByRow},
-    {"SAM", 10, Counting::ByRow},
+    {"SAM", 10, Counting::ByRow, true},
 }};
 
 const Counting* countingOf(std::string_view platform)
@@ -48,7 +50,20 @@ std::optional<int> lampMatrixRows(std::string_view platform)
     return counting ? std::optional<int>(counting->rows) : std::nullopt;
 }
 
-std::optional<int64_t> lampMatrixPosition(std::string_view platform, int64_t number, int rows)
+std::string_view lampMatrixColumns(std::string_view platform)
+{
+    const Counting* counting = countingOf(platform);
+    return counting && counting->fromHi8 ? "hi8" : "hi1";
+}
+
+std::string lampMatrixColumns(const Game& game, const Component& matrix)
+{
+    const std::string own = textField(matrix.fields, "columns");
+    return own.empty() ? std::string(lampMatrixColumns(lampMatrixPlatform(game))) : own;
+}
+
+std::optional<int64_t> lampMatrixPosition(std::string_view platform, int64_t number, int rows,
+                                          std::string_view columns)
 {
     const Counting* counting = countingOf(platform);
     if (!counting || number < 1) {
@@ -73,6 +88,9 @@ std::optional<int64_t> lampMatrixPosition(std::string_view platform, int64_t num
     if (column < 0 || column >= kColumns || row < 0 || row >= counting->rows || row >= rows) {
         return std::nullopt;
     }
+    if (columns == "hi8") {
+        column = kColumns - 1 - column;
+    }
     return column * rows + row;
 }
 
@@ -95,7 +113,8 @@ std::optional<int64_t> lampMatrixPosition(const Game& game, const Component& lam
     if (matrixPositions(textField(board->fields, "type"), true, rows) == 0) {
         return std::nullopt;
     }
-    return lampMatrixPosition(lampMatrixPlatform(game), intField(lamp.fields, "number"), rows);
+    return lampMatrixPosition(lampMatrixPlatform(game), intField(lamp.fields, "number"), rows,
+                              lampMatrixColumns(game, *matrix));
 }
 
 int misplacedLamps(const Game& game, const Component& matrix)

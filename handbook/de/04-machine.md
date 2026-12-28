@@ -128,12 +128,20 @@ die Spalten mit der Versorgung, seine 10 Ausgänge `Lo` die Zeilen gegen Masse.
 
 - **Position:** Spalte x Zeilen + Zeile, ab 0. Das Tool trägt sie aus der Lampennummer ein, auch
   wenn sich die Nummer oder die Zeilenzahl der Matrix ändert.
+- **`Spalten`** sagt, an welchem Ende des Boards die erste Spalte der Maschine ist, das gelb-braune
+  Kabel:
+  - `Von Hi_8 (Anschluss 18) bis Hi_1`: der eigene Stecker der Maschine in der Buchse des Boards,
+    bei einer Stern SAM oder WPC. Für diese beiden schlägt das Tool es vor.
+  - `Von Hi_1 (Anschluss 11) bis Hi_8`: die Spalten einzeln in dieser Reihenfolge angeschlossen.
+  - Die Lampen folgen, wenn du es änderst.
 - **Stern SAM und Whitestar** haben 10 Zeilen und zählen an ihnen entlang: Die Lampen 1 bis 8 sind
-  die erste Zeile. Lampe 2 ist an Position 10, Lampe 9 an 1.
+  die erste Zeile. Mit den Spalten ab Hi_8 ist Lampe 1 an Position 70, Lampe 8 an 0, Lampe 9 an 71.
 - **WPC, Williams System 3 bis 11 und Data East** haben 8 Zeilen und zählen an den Spalten entlang.
 - **Andere Plattformen:** Trag die Position selbst ein, nach der Lampenmatrix im Handbuch.
 - **Eine eigene Position** bleibt, wenn sich die Nummer ändert, für eine anders verdrahtete Matrix.
   Eine Warnung sagt, wie viele Lampen nicht dort sind, wo ihre Nummer sie hinsetzt.
+- **Gespiegelte Lampen:** Leuchtet Lampe 24 statt 17 und 23 statt 18, ist bei `Spalten` das falsche
+  Ende gewählt.
 - **`Positionen aus den Nummern`** unter den Einstellungen der Matrix setzt alle ihre Lampen auf
   einmal an ihren Platz, für ein Projekt von vorher.
 

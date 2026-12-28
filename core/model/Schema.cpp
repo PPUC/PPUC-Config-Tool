@@ -470,7 +470,8 @@ std::vector<FieldSpec> build(ComponentKind kind)
         };
         break;
     case K::LampMatrix:
-        fields = {text("description"), reference("board", K::Board), integer("rows", 1, 10)};
+        fields = {text("description"), reference("board", K::Board), integer("rows", 1, 10),
+                  authoring(choice("columns", {"hi1", "hi8"}, true))};
         break;
     case K::MatrixLamp:
         fields = {text("description"), integer("number", 0, number), integer("port", 0, 255),
@@ -924,6 +925,8 @@ Value newFields(const Game& game, ComponentKind kind, const std::string& parentI
         fields.set("description", Value::string("Lamp Matrix"));
         parent();
         fields.set("rows", Value::integer(lampMatrixRows(lampMatrixPlatform(game)).value_or(8)));
+        fields.set("columns",
+                   Value::string(std::string(lampMatrixColumns(lampMatrixPlatform(game)))));
         fields.set("lamps", Value());
         break;
     case K::MatrixLamp: {

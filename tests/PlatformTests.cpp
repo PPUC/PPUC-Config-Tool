@@ -272,8 +272,9 @@ void testPlatformChange()
 // below it on the next ground row.
 void testLampMatrixPositions()
 {
-    const auto at = [](const char* platform, int64_t number, int rows) {
-        return model::lampMatrixPosition(platform, number, rows).value_or(-1);
+    const auto at = [](const char* platform, int64_t number, int rows,
+                       const char* columns = "hi1") {
+        return model::lampMatrixPosition(platform, number, rows, columns).value_or(-1);
     };
     expect(at("SAM", 1, 10) == 0 && at("SAM", 2, 10) == 10 && at("SAM", 9, 10) == 1 &&
                at("SAM", 64, 10) == 77 && at("SAM", 80, 10) == 79,
@@ -287,6 +288,14 @@ void testLampMatrixPositions()
     expect(at("SYS11", 1, 8) == 0 && at("SYS11", 9, 8) == 8 && at("SYS11", 64, 8) == 63 &&
                at("DE", 2, 8) == 1 && at("SYS11", 9, 10) == 10,
            "the others count along the columns");
+    // The first column on Hi_8, as in the board's sockets for a SAM's and a WPC's connector.
+    expect(at("SAM", 1, 10, "hi8") == 70 && at("SAM", 8, 10, "hi8") == 0 &&
+               at("SAM", 17, 10, "hi8") == 72 && at("SAM", 24, 10, "hi8") == 2 &&
+               at("WPC", 11, 8, "hi8") == 56 && at("WPC", 88, 8, "hi8") == 7,
+           "the columns from the other end");
+    expect(model::lampMatrixColumns("SAM") == "hi8" && model::lampMatrixColumns("WPC") == "hi8" &&
+               model::lampMatrixColumns("SYS11") == "hi1" && model::lampMatrixColumns("") == "hi1",
+           "as the platform's connector fits the board");
     expect(at("GTS80", 5, 10) == -1 && at("", 5, 10) == -1, "no guess for an unknown matrix");
 
     model::Game game = minimal();
@@ -311,14 +320,27 @@ void testLampMatrixPositions()
     history.apply(game, edit::setField(game, board, "type", Value::string("Out_8x10")));
     std::string matrix;
     history.apply(game, edit::addComponent(game, ComponentKind::LampMatrix, board, &matrix));
-    expect(field(matrix, "rows") == 10, "a SAM's matrix has ten rows");
+    expect(field(matrix, "rows") == 10 &&
+               model::textField(game.find(matrix)->fields, "columns") == "hi8",
+           "a SAM's matrix has ten rows, and its first column on Hi_8");
     std::string first;
     std::string second;
     history.apply(game, edit::addComponent(game, ComponentKind::MatrixLamp, matrix, &first));
     history.apply(game, edit::addComponent(game, ComponentKind::MatrixLamp, matrix, &second));
-    expect(field(first, "number") == 1 && field(first, "port") == 0 &&
-               field(second, "number") == 2 && field(second, "port") == 10,
+    expect(field(first, "number") == 1 && field(first, "port") == 70 &&
+               field(second, "number") == 2 && field(second, "port") == 60,
            "a new lamp is where its number says");
+    const auto columns = [&](std::optional<Value> value) {
+        history.apply(game, edit::setField(game, matrix, "columns", std::move(value)));
+    };
+    columns(std::nullopt);
+    expect(field(first, "port") == 70, "without a choice as the platform's connector");
+    columns(Value::string("hi1"));
+    expect(field(first, "port") == 0 && field(second, "port") == 10 && warnings(matrix) == 0,
+           "the lamps follow the end the columns start at");
+    history.undo(game);
+    expect(field(first, "port") == 70 && field(second, "port") == 60, "in one step as well");
+    history.redo(game);
     set(second, "number", 9);
     expect(field(second, "port") == 1, "it follows the number");
     history.undo(game);

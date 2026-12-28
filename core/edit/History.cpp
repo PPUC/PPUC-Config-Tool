@@ -76,8 +76,8 @@ void followNumber(const Game& game, Component& after)
     }
 }
 
-// The lamps of a matrix whose rows change, where their numbers put them with the new ones: a
-// position counts the rows.
+// The lamps of a matrix whose rows or columns change, where their numbers put them then: a position
+// counts both.
 void addFollowingLamps(const Game& game, const std::string& matrixId, Command& command)
 {
     if (command.isEmpty()) {
@@ -282,7 +282,7 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
                 }
             }
         });
-    if (key == "rows") {
+    if (key == "rows" || key == "columns") {
         addFollowingLamps(game, id, command);
     }
     return command;

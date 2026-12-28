@@ -43,6 +43,8 @@ QString choiceLabel(const std::string& key, std::string_view choice)
         {{"rs485.masterMount", "cabinet"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Cabinet bottom")},
         {{"rs485.masterMount", "backbox"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Backbox")},
         {{"rs485.masterMount", "outside"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Outside the machine (at a PC)")},
+        {{"columns", "hi1"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "From Hi_1 (connector 11) to Hi_8")},
+        {{"columns", "hi8"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "From Hi_8 (connector 18) to Hi_1")},
         {{"rs485.adapterResistors", "none"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "None")},
         {{"rs485.adapterResistors", "termination"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Termination (120 Ohm)")},
         {{"rs485.adapterResistors", "bias"}, QT_TRANSLATE_NOOP("ppucconfig::app::ComponentEditor", "Bias")},
