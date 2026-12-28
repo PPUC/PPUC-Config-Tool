@@ -624,6 +624,9 @@ void linkReferences(Game& game)
         }
     }
     for (const Component* output : game.ofKind(ComponentKind::Output)) {
+        if (model::isGiOutput(*output)) {
+            continue;
+        }
         if (const Value* number = output->fields.find("number"); number && number->toInteger()) {
             outputs[*number->toInteger()].push_back(output->id);
         }

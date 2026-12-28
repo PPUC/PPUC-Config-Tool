@@ -148,6 +148,22 @@ die Spalten mit der Versorgung, seine 10 Ausgänge `Lo` die Zeilen gegen Masse.
 Das gilt nur für die Kabel der originalen Matrix. Eine LED an einem Strang hat ihren Platz am
 Strang, eine Lampe an einem eigenen Ausgang ihren Anschluss.
 
+## GI an Ausgängen
+
+Eine GI aus Glühlampen oder einem einfachen LED-Streifen hängt an einem gewöhnlichen Ausgang, nicht
+an einem LED-String. So ein Ausgang hat den Typ `gi`:
+
+- **Nummer:** der GI-String, dem er folgt, 1 bis 5.
+  - Stern SAM und Whitestar haben ein Relais für die ganze GI: String 1.
+  - Eine WPC hat fünf Strings.
+  - Überall sonst ist String 1 immer an.
+- **Mehrere Stromkreise:** Gib jedem einen eigenen Ausgang mit derselben Nummer. Sie schalten
+  gemeinsam.
+- **Leistung:** wie hell die GI ist. Ein Ausgang ist an oder aus; das Dimmen einer WPC braucht
+  LED-Strings.
+- **Gleichstrom:** Ein Board kann den Wechselstrom nicht schalten, mit dem der Trafo einer Maschine
+  ihre GI versorgt. Nimm eine Gleichspannungsquelle.
+
 ## RGB-Inserts und Lampen über 255
 
 Neuere Maschinen beleuchten manche Inserts mit einer RGB-LED: Das ROM steuert sie mit drei Lampen,

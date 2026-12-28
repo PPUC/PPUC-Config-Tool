@@ -194,6 +194,8 @@ private:
     std::size_t m_benchIndex = 0;
     int m_benchLamp = -1;
     std::vector<int> m_lampsOn;
+    // The GI strings the bench has switched off; they are on when it starts.
+    std::set<int> m_giOff;
     QString m_host = QStringLiteral("ppuc-pinmame");
     bool m_paused = false;
     // Breakpoints: changes after this time of the run pause it.

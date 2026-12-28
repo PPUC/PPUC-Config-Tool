@@ -168,7 +168,9 @@ private:
                 if (kind == ComponentKind::LedString) {
                     use = model::DeviceUse::LedString;
                 } else if (kind == ComponentKind::Output) {
-                    use = model::textField(device->fields, "type") == "lamp"
+                    // To its board an output of a GI string is a lamp too.
+                    use = model::textField(device->fields, "type") == "lamp" ||
+                                  model::isGiOutput(*device)
                               ? model::DeviceUse::Lamp
                               : model::DeviceUse::Output;
                 }
@@ -265,6 +267,16 @@ private:
         for (const Component* output : active(ComponentKind::Output)) {
             const Value& fields = output->fields;
             const std::string type = model::textField(fields, "type");
+            if (model::isGiOutput(*output)) {
+                const int64_t string = model::intField(fields, "number");
+                if (string < 1 || string > model::kGiStrings) {
+                    error(*output, "number",
+                          message(QT_TRANSLATE_NOOP("ppucconfig::core",
+                                                    "an output of the type gi has the number of "
+                                                    "its GI string, 1 to %1"),
+                                  model::kGiStrings));
+                }
+            }
             if (model::intField(fields, "coolDownTime") > 0) {
                 if (type != "coil" && type != "motor") {
                     error(*output, "coolDownTime",
@@ -886,6 +898,9 @@ private:
             lamps.insert(own.begin(), own.end());
         }
         for (const Component* output : active(ComponentKind::Output)) {
+            if (model::isGiOutput(*output)) {
+                continue;
+            }
             const int64_t number = model::intField(output->fields, "number", -1);
             (model::textField(output->fields, "type") == "lamp" ? lamps : coils).insert(number);
         }

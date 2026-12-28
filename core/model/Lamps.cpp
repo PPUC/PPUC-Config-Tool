@@ -97,4 +97,9 @@ std::vector<int64_t> lampsOf(const Component& component)
     return lamps;
 }
 
+bool isGiOutput(const Component& component)
+{
+    return component.kind == ComponentKind::Output && textField(component.fields, "type") == "gi";
+}
+
 } // namespace ppucconfig::model

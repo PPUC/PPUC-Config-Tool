@@ -7,6 +7,7 @@
 #include "edit/Clipboard.h"
 #include "model/Coils.h"
 #include "model/LampMatrix.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 #include "model/Schema.h"
 #include "runtime/RuntimePart.h"
@@ -267,6 +268,16 @@ Command setField(const Game& game, const std::string& id, std::string_view path,
             }
             if (key == "number") {
                 followNumber(game, component);
+            }
+            // The number was a coil's or a lamp's. The first GI string is the one every machine
+            // has.
+            if (key == "type" && model::isGiOutput(component)) {
+                const int64_t string = model::intField(component.fields, "number");
+                const Component* before = game.find(id);
+                if ((before && !model::isGiOutput(*before)) || string < 1 ||
+                    string > model::kGiStrings) {
+                    component.fields.set("number", Value::integer(1));
+                }
             }
             // Onto the PPUC/CPU or off it: the port of the one is never one of the other.
             if (key == "board" && component.kind == ComponentKind::LedString) {

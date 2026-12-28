@@ -89,6 +89,8 @@ dich sie von Hand bedienen:
 - eine Spule wird nur gepulst, nie gehalten;
 - der Puls ist ihre maximale Pulszeit, höchstens 100 ms; 30 ms ohne eine;
 - immer nur eine Spule, und eine halbe Sekunde zwischen zwei Pulsen einer Spule;
+- ein Flipper, den sein Board fährt (`boardFlippers`), wird gepulst wie jede Spule, sein Knopf wird
+  nur angezeigt;
 - `Alles aus`, `Prüfstand beenden`, Trennen und Schließen des Fensters schalten alles aus.
 
 Das Gate der Boards entscheidet weiterhin: bei offener Münztür bleibt die Hochspannung aus, und

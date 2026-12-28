@@ -709,6 +709,9 @@ void LuaEditor::setGame(const model::Game& game)
         }
     }
     for (const Component* component : game.ofKind(ComponentKind::Output)) {
+        if (model::isGiOutput(*component)) {
+            continue;
+        }
         const std::string type = model::textField(component->fields, "type");
         add(type.empty() ? tr("output") : fromUtf8(type), *component);
     }

@@ -842,6 +842,9 @@ std::optional<DeviceKind> deviceKind(const model::Component& component)
         if (type == "flasher") {
             return DeviceKind::Flasher;
         }
+        if (type == "gi") {
+            return std::nullopt;
+        }
         return DeviceKind::Coil;
     default:
         return std::nullopt;

@@ -88,6 +88,7 @@ by hand:
 - a coil is only pulsed, never held;
 - the pulse is its maximum pulse time, at most 100 ms; 30 ms without one;
 - one coil at a time, and half a second between two pulses of one coil;
+- a flipper its board drives (`boardFlippers`) is pulsed like any coil, its button is only shown;
 - `All Off`, `Stop Bench`, disconnecting and closing the window switch everything off.
 
 The boards' own gate still decides: with the coin door open, high power stays off and coils do

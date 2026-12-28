@@ -9,6 +9,7 @@
 #include "model/IniKeys.h"
 #include "model/IniPages.h"
 #include "model/IniTiers.h"
+#include "model/Lamps.h"
 #include "model/Schema.h"
 #include "runtime/GameFolderImport.h"
 #include "runtime/RuntimePart.h"
@@ -419,6 +420,36 @@ void testKickSafeguards()
     expect(bulb.size() == 1 && bulb.front().severity == validate::Severity::Warning &&
                bulb.front().message.find("1000 ms") != std::string::npos,
            "a flasher bulb without a bound is a warning naming the board's fallback");
+}
+
+void testGiOutputs()
+{
+    model::Game game = minimal();
+    edit::History history;
+    const std::string knocker = game.ofKind(ComponentKind::Output).front()->id;
+    const auto number = [&] {
+        return model::intField(game.find(knocker)->fields, "number", -1);
+    };
+    const int64_t coil = number();
+    history.apply(game, edit::setField(game, knocker, "number", Value::integer(4)));
+    history.apply(game, edit::setField(game, knocker, "type", Value::plain("gi")));
+    expect(model::isGiOutput(*game.find(knocker)) && number() == 1,
+           "an output that becomes GI follows the first string, not its coil's number");
+    expect(issuesOf(game, knocker, "number").empty(), "a GI string that exists");
+    history.undo(game);
+    expect(number() == 4, "one step with the type");
+    history.redo(game);
+    history.apply(game, edit::setField(game, knocker, "number", Value::integer(5)));
+    expect(issuesOf(game, knocker, "number").empty(), "the fifth string");
+    for (const int64_t none : {0, 6}) {
+        history.apply(game, edit::setField(game, knocker, "number", Value::integer(none)));
+        const std::vector<validate::Issue> issues = issuesOf(game, knocker, "number");
+        expect(issues.size() == 1 && issues.front().severity == validate::Severity::Error,
+               "a GI string that does not exist is an error");
+    }
+    history.apply(game, edit::setField(game, knocker, "type", Value::plain("coil")));
+    history.apply(game, edit::setField(game, knocker, "number", Value::integer(coil)));
+    expect(!model::isGiOutput(*game.find(knocker)), "and back");
 }
 
 void testMatrixChecks()
@@ -947,6 +978,7 @@ void runEditTests()
     testKickSafeguards();
     testIniTiers();
     testChecklist();
+    testGiOutputs();
     testMatrixChecks();
     testBulkEdits();
     testAssets();

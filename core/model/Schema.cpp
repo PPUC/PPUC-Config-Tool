@@ -371,7 +371,7 @@ std::vector<FieldSpec> build(ComponentKind kind)
     case K::Output:
         fields = {
             important(text("description")),
-            important(choice("type", {"coil", "flasher", "lamp", "motor", "shaker"})),
+            important(choice("type", {"coil", "flasher", "gi", "lamp", "motor", "shaker"})),
             important(integer("number", 0, number)),
             important(reference("board", K::Board)),
             important(port(DeviceUse::Output)),

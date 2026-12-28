@@ -10,6 +10,7 @@
 #include "io/Utf8Path.h"
 #include "io/Yaml.h"
 #include "lsp/LuaWorkspace.h"
+#include "model/Lamps.h"
 #include "project/ProjectFile.h"
 #include "runtime/RuntimePart.h"
 #include "value/Value.h"
@@ -302,6 +303,9 @@ RulesPreview::RulesPreview(std::vector<RulesFile> files, const model::Game& reso
     lua_newtable(L);
     lua_Integer coils = 0;
     for (const Component* output : resolved.ofKind(ComponentKind::Output)) {
+        if (model::isGiOutput(*output)) {
+            continue;
+        }
         lua_pushinteger(L, model::intField(output->fields, "number"));
         lua_rawseti(L, -2, ++coils);
     }

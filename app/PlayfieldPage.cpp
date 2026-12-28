@@ -1426,7 +1426,8 @@ bool PlayfieldPage::shows(const Component& component) const
                         (component.kind == ComponentKind::Led && role != "gi" && role != "segment") ||
                         (component.kind == ComponentKind::Output &&
                          (type == "lamp" || type == "flasher"));
-    const bool isCoil = component.kind == ComponentKind::Output && !isLamp;
+    const bool isGi = model::isGiOutput(component);
+    const bool isCoil = component.kind == ComponentKind::Output && !isLamp && !isGi;
     switch (m_show) {
     case Show::Switches:
         return isSwitch;
@@ -1437,7 +1438,7 @@ bool PlayfieldPage::shows(const Component& component) const
     case Show::All:
         return isSwitch || isLamp || isCoil;
     case Show::Gi:
-        return component.kind == ComponentKind::Led && role == "gi";
+        return isGi || (component.kind == ComponentKind::Led && role == "gi");
     case Show::Boards:
         return false;
     }

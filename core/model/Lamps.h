@@ -38,4 +38,11 @@ inline constexpr std::size_t kMaxLamps = 256;
 // output of the type lamp. Empty for everything else.
 [[nodiscard]] std::vector<int64_t> lampsOf(const Component& component);
 
+// The GI strings of a machine, 1 to 5 as ppuc counts them.
+inline constexpr int64_t kGiStrings = 5;
+
+// Whether an output follows a GI string (type `gi`): bulbs or a strip on an ordinary output. Its
+// number is the string's, never a coil's or a lamp's.
+[[nodiscard]] bool isGiOutput(const Component& component);
+
 } // namespace ppucconfig::model

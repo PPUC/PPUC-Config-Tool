@@ -145,6 +145,21 @@ columns, its 10 `Lo` outputs the ground rows.
 This is for the wires of the original matrix only. An LED on a string has its place on the string,
 and a lamp on an output of its own has its connector.
 
+## GI on Outputs
+
+GI made of bulbs or a plain LED strip hangs on an ordinary output, not on an LED string. Such an
+output has the type `gi`:
+
+- **Number:** the GI string it follows, 1 to 5.
+  - A Stern SAM and a Whitestar have one relay for all of the GI: string 1.
+  - A WPC has five strings.
+  - Everywhere else string 1 is always on.
+- **Several circuits:** give each of them an output of its own, with the same number. They switch
+  together.
+- **Power:** how bright the GI is. An output is on or off; a WPC's dimming needs LED strings.
+- **Direct current:** a board cannot switch the alternating current a machine's transformer
+  supplies its GI with. Use a DC supply.
+
 ## RGB inserts and lamps above 255
 
 Later machines light some inserts with an RGB LED: the ROM drives it with three lamps, one each

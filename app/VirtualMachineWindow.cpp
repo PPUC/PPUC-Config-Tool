@@ -108,6 +108,9 @@ QString roleName(const std::string& role)
     if (role == "lamp") {
         return VirtualMachineWindow::tr("Lamp");
     }
+    if (role == "gi") {
+        return VirtualMachineWindow::tr("GI");
+    }
     if (role == "motor") {
         return VirtualMachineWindow::tr("Motor");
     }
@@ -420,7 +423,8 @@ public:
             }
             if (component->kind == ComponentKind::Led
                 || component->kind == ComponentKind::LedString
-                || model::textField(component->fields, "type") == "lamp") {
+                || model::textField(component->fields, "type") == "lamp"
+                || model::isGiOutput(*component)) {
                 return kLampOn;
             }
         }
@@ -1548,8 +1552,9 @@ private:
             case Key::Kind::Output: {
                 const bool coil = role.empty() || role == "coil" || role == "solenoid";
                 row.order = coil ? 1 : role == "flasher" ? 2 : role == "lamp" ? 3 : 4;
-                row.category
-                    = role == "flasher" || role == "lamp" ? Category::Lights : Category::Coils;
+                row.category = role == "flasher" || role == "lamp" || role == "gi"
+                    ? Category::Lights
+                    : Category::Coils;
                 row.colour = coil                         ? kOutputOn
                     : role == "motor" || role == "shaker" ? kGame
                                                           : kLampOn;
@@ -3205,6 +3210,7 @@ void VirtualMachineWindow::startBench(const QString& gameFolder)
     m_benchIndex = 0;
     m_benchLamp = -1;
     m_lampsOn.clear();
+    m_giOff.clear();
     m_busWait->start();
 }
 
@@ -3514,6 +3520,17 @@ void VirtualMachineWindow::press(const std::string& componentId, bool hold)
     const model::Component* component = game() ? game()->find(componentId) : nullptr;
     if (m_benchReady && component) {
         const int output = static_cast<int>(model::intField(component->fields, "number", -1));
+        if (model::isGiOutput(*component)) {
+            // The whole string, as the machine switches it.
+            const bool now = m_giOff.count(output) != 0;
+            if (now) {
+                m_giOff.erase(output);
+            } else {
+                m_giOff.insert(output);
+            }
+            m_bus->send("gi", { bus::arg("string", output), bus::arg("level", now ? 8 : 0) });
+            return;
+        }
         const bool lamp = component->kind == model::ComponentKind::MatrixLamp
             || component->kind == model::ComponentKind::Led
             || (component->kind == model::ComponentKind::Output

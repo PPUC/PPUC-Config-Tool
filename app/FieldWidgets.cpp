@@ -17,6 +17,7 @@
 #include "ComponentEditor.h"
 #include "model/BoardHardware.h"
 #include "model/BoardTypes.h"
+#include "model/Lamps.h"
 #include "model/Platforms.h"
 
 namespace ppucconfig::app {
@@ -78,7 +79,8 @@ const Component* boardOf(const model::Game& game, const Component& component)
 
 model::DeviceUse useOf(const FieldSpec& spec, const Component& component)
 {
-    if (spec.use == model::DeviceUse::Output && model::textField(component.fields, "type") == "lamp") {
+    if (spec.use == model::DeviceUse::Output &&
+        (model::textField(component.fields, "type") == "lamp" || model::isGiOutput(component))) {
         return model::DeviceUse::Lamp;
     }
     return spec.use;

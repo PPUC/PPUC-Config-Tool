@@ -110,7 +110,8 @@ public:
     // (flasher 14) beside lamp 14 "Magnum Jets".
     [[nodiscard]] std::string coil(int number) const
     {
-        const Component* c = numbered({ ComponentKind::Output }, number);
+        const Component* c = numbered({ ComponentKind::Output }, number,
+            [](const Component& c) { return !model::isGiOutput(c); });
         if (!c) {
             c = numbered({ ComponentKind::Led }, number, [](const Component& c) {
                 return model::textField(c.fields, "ledRole") == "flasher";

@@ -7375,6 +7375,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>Lampe</translation>
     </message>
     <message>
+        <source>GI</source>
+        <translation>GI</translation>
+    </message>
+    <message>
         <source>Motor</source>
         <translation>Motor</translation>
     </message>
@@ -9175,6 +9179,10 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>the game-on solenoid is %1; on %2 PinMAME turns on %3 while a game runs</source>
         <translation>die Game-On-Spule ist %1; auf %2 schaltet PinMAME %3 ein, solange ein Spiel läuft</translation>
+    </message>
+    <message>
+        <source>an output of the type gi has the number of its GI string, 1 to %1</source>
+        <translation>ein Ausgang vom Typ gi hat die Nummer seines GI-Strings, 1 bis %1</translation>
     </message>
     <message>
         <source>only a coil or a motor has a cool-down</source>
