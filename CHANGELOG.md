@@ -8,6 +8,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - **GI on ordinary outputs:** an output of the new type `gi` follows a GI string, its number. For GI
   made of bulbs or a plain strip, as behind a Stern SAM's one relay; several outputs may follow one
   string. Needs a ppuc from the same day or later: an older one takes the output for a coil.
+- **A flipper with one winding and hold power** (Stern SAM) no longer needs a maximum pulse of 1 to
+  40 ms. With that or with an end-of-stroke switch as its stop switch it drops with the button
+  held, and a warning says so now. A power winding with a hold winding beside it is checked as
+  before.
 - **A lamp of a lamp matrix takes its position from its number** where an Out_8x10 runs the matrix:
   a new lamp, a changed number or row count, `Renumber`. A Stern SAM and a Whitestar count along the
   rows, Williams, Bally WPC and Data East along the columns. The matrix's new field `Columns` says

@@ -40,5 +40,8 @@ struct Issue {
 
 // The flipper power winding's limit: WPC's 30 to 40 ms (config-tool's DeviceDefaults).
 inline constexpr int64_t kFlipperPowerMaxPulseMs = 40;
+// A flipper with hold power whose maximum pulse time is shorter than this drops while a player
+// still holds the button; a longer one is taken for a bound somebody wants.
+inline constexpr int64_t kShortestFlipperHoldMs = 1000;
 
 } // namespace ppucconfig::validate

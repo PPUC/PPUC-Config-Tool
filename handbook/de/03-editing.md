@@ -68,6 +68,15 @@ Teil des Spiels nennt, bietet die Liste diese nach Nummer und Name an:
 - `Fast-Flip-Schalter` und `Stopp-Schalter`: der Schalter, der einen Ausgang direkt auf dem Board
   auslöst, und die Schalter, die ihn abschalten.
 
+Ein Flipper richtet sich nach seinen Wicklungen:
+
+- **Zwei Ausgänge, Kraft- und Haltewicklung** (Williams, Bally): Die Kraftwicklung hat den
+  Endschalter (EOS) als Stopp-Schalter und einen maximalen Puls von 1 bis 40 ms. Die Haltewicklung
+  hat beides nicht.
+- **Eine Wicklung mit Haltestrom** (Stern SAM): `Haltestrom` und die Zeit, nach der er einsetzt, ein
+  maximaler Puls von 0 und kein Stopp-Schalter. Ein Stopp-Schalter oder ein kurzer Puls ließe den
+  Flipper bei gehaltenem Knopf fallen.
+
 Stufen sind Prozente: `Leistung` und `Haltestrom` eines Ausgangs, die minimale und maximale
 Intensität eines Effekts und die `Helligkeit` eines LED-Strings gibst du als 0 bis 100 % ein; in
 den Spielordner werden sie so geschrieben, wie ppuc sie liest, als 0 bis 255 (50 % ist 128). Eine

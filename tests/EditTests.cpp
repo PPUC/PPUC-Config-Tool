@@ -185,6 +185,37 @@ void testChecks()
     history.undo(game);
     history.undo(game);
 
+    // A flipper with a single winding, a Stern SAM's: hold power instead of a second winding.
+    const auto change = [&](const std::string& id, const char* field, Value value) {
+        history.apply(game, edit::setField(game, id, field, std::move(value)));
+    };
+    change(flipper, "holdPower", Value::integer(51));
+    change(flipper, "holdPowerActivationTime", Value::integer(30));
+    for (const char* field : {"stopSwitches", "maxPulseTime"}) {
+        const std::vector<validate::Issue> issues = issuesOf(game, flipper, field);
+        expect(issues.size() == 1 && issues.front().severity == validate::Severity::Warning,
+               "a stop switch or a short pulse drops a single winding");
+    }
+    // With a hold winding on its button it is a power winding, whatever its hold power.
+    change(knocker, "holdWinding", Value::boolean(true));
+    change(knocker, "fastFlipSwitch", *game.find(flipper)->fields.find("fastFlipSwitch"));
+    expect(issuesOf(game, flipper).empty(), "a power winding may have a hold power as well");
+    change(flipper, "maxPulseTime", Value::integer(0));
+    expect(issuesOf(game, flipper, "maxPulseTime").front().severity == validate::Severity::Error,
+           "and needs its 40 ms");
+    history.undo(game);
+    history.undo(game);
+    history.undo(game);
+    change(flipper, "maxPulseTime", Value::integer(0));
+    expect(issuesOf(game, flipper, "maxPulseTime").empty(), "a single winding needs none");
+    change(flipper, "stopSwitches", Value::list());
+    expect(issuesOf(game, flipper).empty(), "a single winding as it should be");
+    change(flipper, "maxPulseTime", Value::integer(5000));
+    expect(issuesOf(game, flipper).empty(), "a long bound is somebody's choice");
+    for (int step = 0; step < 5; ++step) {
+        history.undo(game);
+    }
+
     // A cool-down: for a coil the game fires again and again, never for a flipper winding.
     history.apply(game, edit::setField(game, knocker, "coolDownTime", Value::integer(1000)));
     expect(issuesOf(game, knocker, "coolDownTime").empty(), "a coil takes a cool-down");

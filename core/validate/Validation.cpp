@@ -365,6 +365,21 @@ private:
         }
     }
 
+    // Whether a hold winding is on the same button as the coil: the other half of its flipper.
+    bool hasHoldWinding(const Component& coil)
+    {
+        const Value* button = coil.fields.find("fastFlipSwitch");
+        for (const Component* other : active(ComponentKind::Output)) {
+            const Value* winding = other->fields.find("holdWinding");
+            const Value* otherButton = other->fields.find("fastFlipSwitch");
+            if (other != &coil && winding && winding->toBool().value_or(false) && button &&
+                otherButton && otherButton->text() == button->text()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // config-tool's CoilProtection: a coil something stops, and a flipper power winding with a
     // bound for when its end-of-stroke contact fails.
     void checkCoils()
@@ -405,6 +420,30 @@ private:
             const Value* fastFlip = fields.find("fastFlipSwitch");
             const bool hasFastFlip =
                 fastFlip && (fastFlip->isString() || fastFlip->toInteger().value_or(0) != 0);
+            const bool holds = model::intField(fields, "holdPower") > 0 &&
+                               model::intField(fields, "holdPowerActivationTime") > 0;
+            // A flipper with a single winding (Stern SAM and later): its hold power keeps the
+            // finger up. With a hold winding beside it, it is a power winding all the same.
+            if (hasFastFlip && holds && !hasHoldWinding(*output)) {
+                if (hasStops) {
+                    warning(*output, "stopSwitches",
+                            message(QT_TRANSLATE_NOOP(
+                                "ppucconfig::core",
+                                "this flipper holds with its hold power; a stop switch cuts its "
+                                "only winding, and it drops with the button held: remove the "
+                                "stop switch")));
+                }
+                if (maxPulse > 0 && maxPulse < kShortestFlipperHoldMs) {
+                    warning(*output, "maxPulseTime",
+                            message(QT_TRANSLATE_NOOP(
+                                        "ppucconfig::core",
+                                        "this flipper holds with its hold power, but drops after "
+                                        "%1 ms with the button held: set the maximum pulse time "
+                                        "to 0"),
+                                    maxPulse));
+                }
+                continue;
+            }
             if (hasFastFlip && hasStops) {
                 if (maxPulse < 1 || maxPulse > kFlipperPowerMaxPulseMs) {
                     error(*output, "maxPulseTime",
@@ -417,8 +456,6 @@ private:
                 }
                 continue;
             }
-            const bool holds = model::intField(fields, "holdPower") > 0 &&
-                               model::intField(fields, "holdPowerActivationTime") > 0;
             if (maxPulse < 1 && !holds) {
                 error(*output, "maxPulseTime",
                       message(QT_TRANSLATE_NOOP(

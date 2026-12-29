@@ -9221,6 +9221,14 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>eine Spule mit zwei Wicklungen übergibt selbst an ihre Haltewicklung; ihren einen Ausgang am End-of-Stroke-Schalter abzuschalten, ließe den Flipper fallen</translation>
     </message>
     <message>
+        <source>this flipper holds with its hold power; a stop switch cuts its only winding, and it drops with the button held: remove the stop switch</source>
+        <translation>dieser Flipper hält mit seinem Haltestrom; ein Stopp-Schalter schaltet seine einzige Wicklung ab, und er fällt bei gehaltenem Knopf: entferne den Stopp-Schalter</translation>
+    </message>
+    <message>
+        <source>this flipper holds with its hold power, but drops after %1 ms with the button held: set the maximum pulse time to 0</source>
+        <translation>dieser Flipper hält mit seinem Haltestrom, fällt aber nach %1 ms bei gehaltenem Knopf: setze den maximalen Puls auf 0</translation>
+    </message>
+    <message>
         <source>a flipper power winding needs a maximum pulse time of 1 to %1 ms for when its end-of-stroke contact fails; WPC used 30 to 40</source>
         <translation>eine Flipper-Leistungswicklung braucht eine maximale Pulszeit von 1 bis %1 ms für den Fall, dass ihr End-of-Stroke-Kontakt versagt; WPC nahm 30 bis 40</translation>
     </message>

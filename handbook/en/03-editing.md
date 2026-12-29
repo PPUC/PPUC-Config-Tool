@@ -62,6 +62,15 @@ the list offers them by number and name:
 - `Fast-flip switch` and `Stop switches`: the switch that fires an output on the board itself,
   and the switches that cut it.
 
+A flipper is set up by its windings:
+
+- **Two outputs, power and hold winding** (Williams, Bally): the power winding has the
+  end-of-stroke switch as its stop switch and a maximum pulse of 1 to 40 ms. The hold winding has
+  neither.
+- **One winding with hold power** (Stern SAM): a `Hold power` and the time it starts after, a
+  maximum pulse of 0 and no stop switch. A stop switch or a short pulse would drop the flipper
+  with the button still held.
+
 Levels are percentages: an output's `Power` and `Hold power`, an effect's minimum and maximum
 intensity and an LED string's `Brightness` are entered as 0 to 100 % and written to the game
 folder as ppuc reads them, 0 to 255 (50 % is 128). A level that is not changed keeps its value.
