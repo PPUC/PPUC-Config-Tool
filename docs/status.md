@@ -295,6 +295,10 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 
 - **ppuc.ini** is stored as read, or as config-tool's exporter wrote it (every key, its defaults);
   the importer keeps its own copy of the exporter's keys and defaults.
+- **The tutorial's part on the real board** (`handbook/en/17-hello-world.md`) is written from the
+  IO_16_8_1's KiCad files and README and checked on the board simulator only; nobody has followed
+  it on hardware yet. Its trough that is not connected is there because ppuc refuses an `emGame`
+  block without a start switch, a trough and its coil.
 - **Editing gaps.** Keys ppuc may add later are shown under Other fields or kept unseen. The labels of
   `game.yaml` keys and the `ppuc.ini` descriptions are English.
 - **ppuc.ini keys** come from ppuc's reference (`examples/ppuc-pinmame.ini`) through

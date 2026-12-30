@@ -2856,6 +2856,94 @@ void testOldFeatures()
            "the new rule first");
 }
 
+// The handbook's "Hello World With One Board": its steps in the window make examples/hello-world,
+// and its Lua is that example's rule, in every language.
+void testHelloWorldTutorial()
+{
+    const std::filesystem::path root =
+        std::filesystem::path(PPUC_CONFIG_FIXTURES_DIR) / ".." / "..";
+    const std::filesystem::path example = root / "examples" / "hello-world";
+    const std::optional<std::string> rule =
+        io::readTextFile(example / "rules" / "0000-hello-world.lua");
+    expect(rule.has_value(), "the example has its rule");
+    for (const char* language : {"en", "de"}) {
+        const std::optional<std::string> chapter =
+            io::readTextFile(root / "handbook" / language / "17-hello-world.md");
+        expect(chapter && rule && chapter->find("```lua\n" + *rule + "```") != std::string::npos,
+               std::string("the chapter has the example's rule: ") + language);
+    }
+
+    app::MainWindow window;
+    window.newProjectOf(app::MainWindow::NewPath::CustomGame);
+    settle();
+    const auto set = [&window](const std::string& id, const char* key, value::Value value) {
+        window.applyEdit(edit::setField(*window.game(), id, key, std::move(value)));
+    };
+    const auto text = [](const char* words) { return value::Value::string(words); };
+
+    const std::string board = window.addComponent(ComponentKind::Board, window.game()->game().id);
+    set(board, "description", text("My first board"));
+    const std::string button = window.addComponent(ComponentKind::Switch, board);
+    set(button, "description", text("Button"));
+    set(button, "button", value::Value::boolean(true));
+    const std::string string = window.addComponent(ComponentKind::LedString, board);
+    set(string, "description", text("LEDs"));
+    set(string, "amount", value::Value::integer(8));
+    const std::string led = window.addComponent(ComponentKind::Led, string);
+    set(led, "description", text("Hello"));
+    set(led, "color", text("00FF00"));
+    const std::string trough = window.addComponent(ComponentKind::Switch, board);
+    set(trough, "description", text("Trough (not connected)"));
+    const std::string kicker = window.addComponent(ComponentKind::Output, board);
+    set(kicker, "description", text("Trough kicker (not connected)"));
+
+    const std::string variant = runtime::variants(*window.game()).front()->id;
+    set(variant, "gameYaml.emGame.startSwitch", value::Value::string(button));
+    value::Value places = value::Value::list();
+    places.push(value::Value::string(trough));
+    set(variant, "gameYaml.emGame.trough.switches", std::move(places));
+    set(variant, "gameYaml.emGame.trough.kickCoil", value::Value::string(kicker));
+
+    const std::string lua = window.addRule(variant, runtime::kRuleGame);
+    set(lua, "title", text("Hello World"));
+    window.applyEdit(edit::setAttachment(*window.game(), lua, "lua", rule.value_or("")));
+    settle();
+    QStringList issues;
+    for (int i = 0; i < window.issueList()->count(); ++i) {
+        issues << window.issueList()->item(i)->text();
+    }
+    expect(issues.isEmpty(), "the finished project has no issues: " +
+                                 issues.join(QStringLiteral("; ")).toStdString());
+
+    const runtime::ImportResult imported = runtime::importGameFolder(example);
+    expect(imported.game && imported.messages.empty(), "the example imports");
+    if (!imported.game) {
+        return;
+    }
+    const auto files = [](const model::Game& game) {
+        std::map<std::string, std::string> result;
+        for (const runtime::GeneratedFile& file : runtime::generateRuntimePart(game).files) {
+            // Without the YAML's comments: they name the project.
+            std::istringstream lines(file.bytes);
+            for (std::string line; std::getline(lines, line);) {
+                if (line.rfind("# ", 0) != 0) {
+                    result[file.path] += line + "\n";
+                }
+            }
+        }
+        return result;
+    };
+    const auto made = files(*window.game());
+    const auto expected = files(*imported.game);
+    expect(made.size() == expected.size(), "the same files as the example");
+    for (const auto& [path, content] : expected) {
+        const auto found = made.find(path);
+        expect(found != made.end() && found->second == content,
+               "the steps make the example's " + path + ":\n" +
+                   (found == made.end() ? std::string("(missing)") : found->second));
+    }
+}
+
 void testWizard()
 {
     app::WizardDialog wizard;
@@ -6665,6 +6753,7 @@ int main(int argc, char** argv)
     testHandbook();
     testOldFeatures();
     testWizard();
+    testHelloWorldTutorial();
     testGerman();
     testGermanCoreTexts();
     testClipboard();

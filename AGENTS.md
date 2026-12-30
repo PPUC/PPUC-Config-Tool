@@ -58,6 +58,9 @@ read `docs/DESIGN.md` for why, and `docs/status.md` for where things stand.
   chapters are relative (`08-rules.md`). `MainWindow::contextChapter()` says which chapter F1
   opens for what is shown. Menu and field names in the German chapters are the German UI's
   (translations/configtool_de.ts).
+- `examples/hello-world/`: the game folder the handbook's tutorial (`17-hello-world.md`) ends
+  with. The widget tests make it by the tutorial's steps and compare the chapter's Lua with its
+  rule: change the three together.
 - `packaging/`: `package-<macos|linux|windows>.sh`, the bundle and desktop metadata, the icon
   (`packaging/icon/configtool-1024.png`, the PPUC logo `packaging/icon/ppuc-logo.png` as a
   rounded square on macOS's grid, 824 px on 1024; `app/icons/`, the `.icns` and `.ico` are made

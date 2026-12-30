@@ -1,0 +1,33 @@
+# One IO_16_8_1 with a push button and a WS2812 string: the game of the handbook's chapter
+# "Hello World With One Board" (handbook/en/17-hello-world.md). Nothing here needs 48 V.
+ppucVersion: 1
+rom: dummy
+serialPort: dummy
+platform: WPC
+coinDoorClosedSwitch: 0
+gameOnSolenoid: 0
+debug: false
+boards:
+  - { description: 'My first board', number: 1, pollEvents: true, type: IO_16_8_1 }
+dipSwitches: {  }
+switches:
+  - { description: 'Button', number: 1, board: 1, port: 3, debounce: 10, debounceMode: standard, button: true }
+  # ppuc plays a game without a ROM only with a trough and its kicker. Nothing is connected here.
+  - { description: 'Trough (not connected)', number: 2, board: 1, port: 4, debounce: 10, debounceMode: standard }
+ledStripes:
+  - description: 'LEDs'
+    board: 1
+    port: 29
+    ledType: GRB
+    brightness: 128
+    amount: 8
+    lightUp: 0
+    afterGlow: 0
+    segments: []
+    lamps:
+      - { description: 'Hello', number: 1, ledNumber: 0, color: 00FF00 }
+    flashers: []
+    gi: []
+    effects: []
+pwmOutput:
+  - { description: 'Trough kicker (not connected)', type: coil, number: 1, board: 1, port: 19, power: 255, holdPower: 0, holdPowerActivationTime: 0, minPulseTime: 0, maxPulseTime: 150, fastFlipSwitch: 0, effects: [] }

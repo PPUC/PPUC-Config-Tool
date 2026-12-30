@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The handbook has a tutorial, *Hello World With One Board*: from an empty project to a push button
+  that lights an LED by a rule in Lua, first on the simulated board, then on a real IO_16_8_1 with
+  its firmware, jumpers and wiring. The finished project is in `examples/hello-world`.
 - **GI on ordinary outputs:** an output of the new type `gi` follows a GI string, its number. For GI
   made of bulbs or a plain strip, as behind a Stern SAM's one relay; several outputs may follow one
   string. Needs a ppuc from the same day or later: an older one takes the output for a coil.

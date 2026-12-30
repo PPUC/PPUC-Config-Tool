@@ -4,6 +4,9 @@ The PPUC config tool makes the game a PPUC machine runs: the boards and everythi
 the settings of `ppuc-pinmame`, the games with their rules and media. A project is one machine;
 the games it runs are its variants.
 
+**New to PPUC's boards?** [Hello World With One Board](17-hello-world.md) goes from an empty project
+to a button that lights an LED, first without hardware, then on a real board.
+
 ## A new project
 
 `File -> New Project` asks what you want to make, and the project starts as that:

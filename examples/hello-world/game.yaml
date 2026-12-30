@@ -1,0 +1,7 @@
+# A game without a ROM. No ball ever lies in the trough, so no game starts: only the rule plays.
+emGame:
+  enabled: true
+  startSwitch: 1
+  trough:
+    switches: [2]
+    kickCoil: 1

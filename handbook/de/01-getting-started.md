@@ -4,6 +4,10 @@ Das PPUC-Config-Tool erstellt das Spiel, das eine PPUC-Maschine spielt: die Boar
 an ihnen angeschlossen ist, die Einstellungen von `ppuc-pinmame`, die Spiele mit ihren Regeln und
 Medien. Ein Projekt ist eine Maschine; die Spiele, die sie spielt, sind ihre Varianten.
 
+**Neu mit den Boards von PPUC?** [Hello World mit einem Board](17-hello-world.md) geht vom leeren
+Projekt bis zu einem Taster, der eine LED einschaltet, erst ohne Hardware, dann auf einem echten
+Board.
+
 ## Ein neues Projekt
 
 `Datei -> Neues Projekt` fragt, was du anlegen möchtest, und das Projekt beginnt als das:

@@ -111,6 +111,9 @@ if(TARGET libppuc-check)
     add_test(NAME libppuc_accepts_minimal_game
         COMMAND ppuc-config check "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/minimal-game"
             --libppuc-check $<TARGET_FILE:libppuc-check>)
+    add_test(NAME libppuc_accepts_hello_world
+        COMMAND ppuc-config check "${PROJECT_SOURCE_DIR}/examples/hello-world"
+            --libppuc-check $<TARGET_FILE:libppuc-check>)
     foreach(game emdemo tmwrp)
         set(folder "${PROJECT_SOURCE_DIR}/../ppuc_games/${game}")
         if(EXISTS "${folder}/io-boards.yaml")
