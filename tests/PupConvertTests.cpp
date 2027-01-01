@@ -190,6 +190,44 @@ void testPlansEveryFile()
            "a shown screen's line is kept byte for byte");
 }
 
+// The Ghostbusters pack: playlists.pup names screen 0, the topper, for every folder. PUP does not
+// look at it, so a video has the size of the screens the triggers play it on.
+void testIgnoresThePlaylistsScreenOfAPlayedFile()
+{
+    TemporaryFolder folder;
+    write(folder.path() / "screens.pup",
+          "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+          "2,Backglass,,,,ForceBack,,\n"
+          "16,screen1,screen1,loop.mp4,,ForceBack,1,\"2,1.042,78.241,14.792,14.815\"\n"
+          "0,Topper,toppermain,main.mp4,,ForceBack,1,\"2,32.083,75.556,35.833,20.185\"\n");
+    write(folder.path() / "playlists.pup",
+          "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n"
+          "0,screen1,,0,30,100,0\n0,toppermain,,0,30,100,0\n0,spare,,0,30,100,0\n");
+    write(folder.path() / "triggers.pup",
+          "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,Priority,Length,"
+          "Counter,RestSeconds,Loop,Defaults\n"
+          "1,1,,D1,16,screen1,scene.mp4,,1,0,0,0,Normal,\n");
+    write(folder.path() / "screen1" / "loop.mp4", "video");
+    write(folder.path() / "screen1" / "scene.mp4", "video");
+    write(folder.path() / "screen1" / "unused.mp4", "video");
+    write(folder.path() / "toppermain" / "main.mp4", "video");
+    write(folder.path() / "spare" / "spare.mp4", "video");
+    PupLayout layout;
+    layout.backglass = monitor(1920, 1080);
+    const runtime::PupConversionPlan plan =
+        runtime::planPupConversion(runtime::readPupPackFolder(folder.path()), layout);
+    for (const char* file : {"screen1/loop.mp4", "screen1/scene.mp4", "screen1/unused.mp4"}) {
+        const runtime::PupFilePlan& item = planOf(plan, file);
+        expect(item.screens == std::vector<std::string>({"16"}) && item.width == 284 &&
+                   item.height == 160,
+               "the small screen's video has the small screen's size, not the topper's");
+    }
+    const runtime::PupFilePlan& topper = planOf(plan, "toppermain/main.mp4");
+    expect(topper.width == 688 && topper.height == 218, "the topper's video has the topper's");
+    expect(planOf(plan, "spare/spare.mp4").screens == std::vector<std::string>({"0"}),
+           "a playlist nothing plays from keeps its own screen");
+}
+
 void testReadsFfprobe()
 {
     const runtime::PupMediaInfo h264 = runtime::parsePupProbe(
@@ -381,9 +419,28 @@ void testConvertsIntoAFolder()
     layout.topper = monitor(1280, 390);
     std::vector<std::string> encoded;
     std::vector<std::string> seen;
+    std::map<std::string, runtime::PupConvertProgress> outcomes;
     const runtime::PupConvertReport first = runtime::convertPupPack(
         source, target, layout, fakeTools(&encoded),
-        [&](const runtime::PupConvertProgress& progress) { seen.push_back(progress.file); });
+        [&](const runtime::PupConvertProgress& progress) {
+            if (progress.file.empty()) {
+                expect(progress.done == progress.total, "the last step says all is done");
+            } else if (progress.state == runtime::PupFileState::Running) {
+                seen.push_back(progress.file);
+            } else {
+                outcomes[progress.file] = progress;
+            }
+        });
+    const runtime::PupConvertProgress& intro = outcomes["bg/intro.mp4"];
+    expect(intro.state == runtime::PupFileState::Converted && intro.source &&
+               runtime::describePupVideo(*intro.source) == "H.264 1280x720" &&
+               intro.sourceBytes == 15 && intro.resultBytes > 0,
+           "a converted video's outcome says what the source was, and both sizes");
+    expect(outcomes["scenes/broken.mp4"].state == runtime::PupFileState::Failed &&
+               outcomes["scenes/broken.mp4"].message.find("Invalid data") != std::string::npos,
+           "a failed one says why");
+    expect(outcomes["bg/still.png"].state == runtime::PupFileState::Copied,
+           "a copied file is done as well");
     expect(first.converted == 3, "the backglass, the scene and the topper video are encoded");
     expect(first.alpha == std::vector<std::string>({"scenes/glass.webm"}),
            "a video with alpha is listed");
@@ -930,6 +987,7 @@ void runPupConvertTests()
     testPlacesTheScreensTheLayoutShows();
     testBackglassFallsBackToScreenSix();
     testPlansEveryFile();
+    testIgnoresThePlaylistsScreenOfAPlayedFile();
     testReadsFfprobe();
     testEncodesForThePis();
     testEncodesForThePi3();

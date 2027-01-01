@@ -132,6 +132,23 @@ int usage()
     return 2;
 }
 
+// A file when its turn comes, and a converted video's source beside it once it is done.
+void printPupProgress(const runtime::PupConvertProgress& progress, const char* indent)
+{
+    if (progress.file.empty()) {
+        return;
+    }
+    if (progress.state == runtime::PupFileState::Running) {
+        std::cout << indent << '[' << progress.done + 1 << '/' << progress.total << "] "
+                  << progress.file << '\n'
+                  << std::flush;
+    } else if (progress.state == runtime::PupFileState::Converted && progress.source) {
+        std::cout << indent << "  converted from " << runtime::describePupVideo(*progress.source)
+                  << ", " << progress.sourceBytes / 1024 << " KB, to "
+                  << progress.resultBytes / 1024 << " KB\n";
+    }
+}
+
 void printAll(const char* label, const std::vector<std::string>& lines)
 {
     for (const std::string& line : lines) {
@@ -649,11 +666,7 @@ int exportStick(const std::filesystem::path& source, const std::filesystem::path
         const runtime::PupConvertReport report = runtime::convertPupPackAssets(
             pack.assets, pack.folder, pack.target, *pup, tools,
             [](const runtime::PupConvertProgress& progress) {
-                if (progress.done < progress.total) {
-                    std::cout << "  [" << progress.done + 1 << '/' << progress.total << "] "
-                              << progress.file << '\n'
-                              << std::flush;
-                }
+                printPupProgress(progress, "  ");
             });
         for (const text::Message& note : report.notes) {
             std::cerr << "issue: " << text::render(note) << '\n';
@@ -1017,13 +1030,8 @@ int pupConvert(const std::filesystem::path& from, const std::filesystem::path& t
         return 1;
     }
     const runtime::PupConvertReport report = runtime::convertPupPackAssets(
-        assets, "pack/", target, layout, tools, [](const runtime::PupConvertProgress& progress) {
-            if (progress.done < progress.total) {
-                std::cout << '[' << progress.done + 1 << '/' << progress.total << "] "
-                          << progress.file << '\n'
-                          << std::flush;
-            }
-        });
+        assets, "pack/", target, layout, tools,
+        [](const runtime::PupConvertProgress& progress) { printPupProgress(progress, ""); });
     for (const text::Message& note : report.notes) {
         std::cerr << "error: " << text::render(note) << '\n';
     }

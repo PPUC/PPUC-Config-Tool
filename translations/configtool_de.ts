@@ -5918,8 +5918,36 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
         <translation>Grau: der eigene Screen des Fensters, Hintergrund oder Rahmen des Packs. Wo kein anderer Screen darauf liegt, lässt eine Option „DMD on BG“ Platz für das DMD, das ein PC dort zeigt; an einer Maschine mit echtem DMD bleibt es Hintergrund. Orange: ein Screen, den das Pack ins Fenster legt, mit Nummer und Namen aus screens.pup. Blau: ein Hauptvideo im Vollbild. Darüber liegt das Overlay, der Rahmen des Packs oder ein eigenes.</translation>
     </message>
     <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Converted</source>
+        <translation>Umgewandelt</translation>
+    </message>
+    <message>
+        <source>Screens</source>
+        <translation>Screens</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
         <source>Convert</source>
         <translation>Umwandeln</translation>
+    </message>
+    <message>
+        <source>Pack and Machine</source>
+        <translation>Pack und Maschine</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Videos</translation>
     </message>
     <message>
         <source>No overlay</source>
@@ -6004,6 +6032,42 @@ PUP-Fenster: welches Fenster eines PUP-Packs der Monitor zeigt. Beim Export auf 
     <message>
         <source>Screen %1 in the %2: %3 x %4, full screen</source>
         <translation>Screen %1 – %2: %3 x %4, Vollbild</translation>
+    </message>
+    <message>
+        <source>as it is</source>
+        <translation>wie es ist</translation>
+    </message>
+    <message>
+        <source>Videos (%1)</source>
+        <translation>Videos (%1)</translation>
+    </message>
+    <message>
+        <source>to do</source>
+        <translation>offen</translation>
+    </message>
+    <message>
+        <source>running...</source>
+        <translation>läuft...</translation>
+    </message>
+    <message>
+        <source>failed: %1</source>
+        <translation>fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+        <source>converted</source>
+        <translation>umgewandelt</translation>
+    </message>
+    <message>
+        <source>copied, has transparency</source>
+        <translation>kopiert, hat Transparenz</translation>
+    </message>
+    <message>
+        <source>copied</source>
+        <translation>kopiert</translation>
+    </message>
+    <message>
+        <source>unchanged</source>
+        <translation>unverändert</translation>
     </message>
     <message>
         <source>Set where ffmpeg is in Settings -&gt; Run -&gt; ffmpeg. It needs libx265 or libx264 (Homebrew&apos;s and most Linux distributions&apos; ffmpeg have both).</source>

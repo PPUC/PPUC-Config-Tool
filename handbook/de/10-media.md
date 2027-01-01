@@ -218,9 +218,9 @@ der Maschine jedes Video in Hardware abspielt. Dafür muss kein Projekt geöffne
   sie welche hat, sonst die eigenen DMD-Bilder des Packs (`PuPCapture`). Eine Kolorierung mit
   PUP-Triggern wurde für ein bestimmtes Pack gemacht: Für ein anderes Pack wähle `Die DMD-Bilder
   des Packs`, und Serum koloriert nur.
-- **Ton:** Ist `Ton des Packs abspielen` aus, laufen die Videos stumm (`[Sound] Enabled = 0` in
-  `ppuc-dmd.ini`), für Packs, deren Ton die Maschine nicht braucht. Die Maschine dekodiert den
-  Ton dann gar nicht erst. Das umgewandelte Pack behält ihn, ändern muss man nur die Zeile.
+- **Ton:** Ist `Ton des Packs abspielen` aus, laufen die Videos stumm (`Sound = 0` unter
+  `[PUP]` in `ppuc-dmd.ini`), für Packs, deren Ton die Maschine nicht braucht. Die Maschine
+  dekodiert den Ton dann gar nicht erst; ein AltSound-Pack bleibt zu hören. Das umgewandelte Pack behält ihn, ändern muss man nur die Zeile.
 
 Unter den Fenstern zeigt der Dialog, was das für das Pack bedeutet, bevor etwas passiert: ein
 Bild der Fenster mit jedem Screen darin, mit Nummer und Namen aus `screens.pup` (grau der eigene
@@ -239,6 +239,16 @@ Was der Download außerdem braucht, geschieht nebenbei:
 - **Batchdateien, die Optionsordner und das Readme** bleiben aus dem umgewandelten Pack.
   `Readme...` zeigt das Readme; seine Windows-Schritte sind nicht nötig.
 
+Der Reiter `Videos` führt die Videos einzeln auf:
+
+- **Vor dem Umwandeln:** Codec und Größe, die jedes Video bekommt, und die PUP-Screens, die es
+  abspielen.
+- **Beim Umwandeln:** Der Dialog wechselt auf diesen Reiter und hakt jedes fertige Video ab, mit
+  Codec, Bildgröße und Dateigröße des Originals und des umgewandelten Videos.
+- **`Status`** sagt, was geschah: `umgewandelt`, `kopiert` (es passte schon oder hat
+  Transparenz), `unverändert` seit dem letzten Lauf oder `fehlgeschlagen` mit dem Grund von
+  ffmpeg.
+
 Nach dem Umwandeln steht im Fortschrittsbalken `Fertig`, `Schließen` ist der Knopf, den die
 Eingabetaste drückt, und `Erneut umwandeln` wandelt noch einmal in denselben Ordner um (nur, was
 sich geändert hat). Der Dialog sagt, wohin der Ordner an einer PPUC/DMD-Maschine kommt
@@ -247,6 +257,7 @@ braucht.
 
 - **Jedes Video** wird in genau der Größe umgewandelt, in der es zu sehen ist; ein
   Video, das die halbe Backglass füllt, bekommt die Hälfte ihrer Pixel.
+  Läuft es auf mehreren Screens, bekommt es die Größe des größten.
 - **Was die Maschine nicht zeigt,** bleibt weg und wird nicht umgewandelt: die Videos eines
   Toppers, wenn es keinen gibt. Seine Screens stehen im umgewandelten `screens.pup` auf `Off`.
 - **Videos mit Transparenz** werden unverändert kopiert und aufgelistet: Beide Codecs haben hier

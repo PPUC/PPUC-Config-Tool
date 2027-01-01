@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -203,11 +204,27 @@ struct PupMediaTools {
 // The pack in a folder on disk (paths relative to it).
 [[nodiscard]] PupPack readPupPackFolder(const std::filesystem::path& folder);
 
+enum class PupFileState { Running, Converted, Copied, Unchanged, Failed };
+
+// A step of a conversion: a file begun (Running), then the same file with its outcome. A last
+// one without a file says everything is done.
 struct PupConvertProgress {
     std::size_t done = 0;
     std::size_t total = 0;
     std::string file;
+    PupFileState state = PupFileState::Running;
+    // With an outcome: what ffprobe said of the source, where it was looked at (not for a file
+    // that was only copied, or kept unchanged from a zip), and the sizes on disk, 0 when unknown.
+    std::optional<PupMediaInfo> source;
+    std::uintmax_t sourceBytes = 0;
+    std::uintmax_t resultBytes = 0;
+    // Why it failed.
+    std::string message;
 };
+
+// "H.264 1280x720" for people, empty without a video.
+[[nodiscard]] std::string describePupVideo(const PupMediaInfo& info);
+[[nodiscard]] std::string describePupVideo(PupCodec codec, int width, int height);
 
 struct PupConvertReport {
     std::size_t converted = 0;

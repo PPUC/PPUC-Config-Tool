@@ -5,6 +5,15 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- *Convert PUP Pack for a Machine* gives a video the size of the screens that play it. In a pack
+  whose `playlists.pup` names the topper for every playlist, videos of other screens got the
+  topper's size. A new run into the same folder encodes only the videos whose size changes.
+- *Convert PUP Pack for a Machine* lists the videos: codec and size each gets, and the screens that
+  play it. Converting checks them off one by one, with the original beside the result.
+  `ppuc-config pup-convert` prints each video's original.
+- The lines the converter gives for a pack without its sound are now `Sound = 0` under `[PUP]` in
+  `ppuc-dmd.ini`. It needs a ppuc-dmd from the same day or later; an older one takes
+  `[Sound] Enabled = 0`, which a newer one reads as no sound at all, AltSound included.
 - The handbook has a tutorial, *Hello World With One Board*: from an empty project to a push button
   that lights an LED by a rule in Lua, first on the simulated board, then on a real IO_16_8_1 with
   its firmware, jumpers and wiring. The finished project is in `examples/hello-world`.

@@ -2435,6 +2435,50 @@ void testPupConvertDialog()
                dialog.planText().contains(QLatin1String("2 videos to convert")),
            "with the topper both are converted");
 
+    // The list of videos: what each becomes before anything runs, then its outcome, checked off.
+    expect(dialog.videoRows() ==
+               QStringList({QStringLiteral("[ ] bg/a.mp4 |  | HEVC 1920 x 1080 | 2 | to do"),
+                            QStringLiteral("[ ] top/t.mp4 |  | HEVC 1920 x 480 | 0 | to do")}),
+           "each video with the size it gets and the screen that plays it: " +
+               dialog.videoRows().join(QLatin1Char('\n')).toStdString());
+    runtime::PupConvertProgress step;
+    step.total = 2;
+    step.file = "bg/a.mp4";
+    dialog.showProgress(step);
+    expect(dialog.videoRows()[0].endsWith(QLatin1String("running...")), "the video being encoded");
+    step.state = runtime::PupFileState::Converted;
+    step.source = runtime::PupMediaInfo{};
+    step.source->video = true;
+    step.source->codec = "h264";
+    step.source->width = 1280;
+    step.source->height = 720;
+    step.sourceBytes = 3 * 1024 * 1024;
+    step.resultBytes = 1024 * 1024;
+    dialog.showProgress(step);
+    const QString row = dialog.videoRows()[0];
+    expect(row.startsWith(QLatin1String("[x] bg/a.mp4 | H.264 1280 x 720, 3")) &&
+               row.contains(QLatin1String("| HEVC 1920 x 1080, 1")) &&
+               row.endsWith(QLatin1String("| converted")),
+           "checked off with codec, picture size and file size of both: " + row.toStdString());
+    step.file = "top/t.mp4";
+    step.state = runtime::PupFileState::Failed;
+    step.message = "Invalid data";
+    dialog.showProgress(step);
+    expect(dialog.videoRows()[1].startsWith(QLatin1String("[ ]")) &&
+               dialog.videoRows()[1].endsWith(QLatin1String("failed: Invalid data")),
+           "a failed one stays unchecked and says why");
+    dialog.findChild<QTabWidget*>()->setCurrentIndex(1);
+    dialog.show();
+    settle();
+    dialog.grab().save(QString::fromStdString(
+        (std::filesystem::temp_directory_path() / "ppuc-config-pup-videos.png").string()));
+    dialog.setFullscreen(false);
+    expect(dialog.videoRows()[0] == row, "the same plan keeps the check marks");
+    dialog.setSound(false);
+    expect(dialog.dmdIniText().contains(QLatin1String("Sound = 0")) &&
+               !dialog.dmdIniText().contains(QLatin1String("[Sound]")),
+           "without the pack's sound only PUP is silent");
+
     const std::filesystem::path before = folder.path() / "before";
     runtime::PupLayout converted;
     converted.backglass = {true, 1280, 1024};
@@ -2577,10 +2621,10 @@ void testPupConvertDialogDownload()
 
     expect(dialog.dmdIniText().contains(QLatin1String("Triggers = auto")),
            "ppuc-dmd.ini's lines, the triggers automatic by default");
-    expect(!dialog.dmdIniText().contains(QLatin1String("[Sound]")),
+    expect(!dialog.dmdIniText().contains(QLatin1String("Sound")),
            "the pack plays its sound by default");
     dialog.setSound(false);
-    expect(dialog.dmdIniText().contains(QLatin1String("[Sound]\nEnabled = 0")),
+    expect(dialog.dmdIniText().contains(QLatin1String("Triggers = auto\nSound = 0")),
            "without sound ppuc-dmd.ini switches it off");
 }
 

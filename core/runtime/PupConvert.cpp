@@ -8,6 +8,7 @@
 #include <set>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 #include "io/Csv.h"
 #include "io/Process.h"
@@ -476,9 +477,6 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
             }
         }
     };
-    for (const auto& [index, line] : rowsOf(pack.playlists)) {
-        play(line->field(kPlaylistScreen), line->field(kPlaylistFolder), {});
-    }
     for (const auto& [index, line] : rowsOf(pack.screens)) {
         play(line->field(kScreenNumber), line->field(kScreenPlaylist), line->field(kScreenFile));
     }
@@ -493,6 +491,30 @@ PupConversionPlan planPupConversion(const PupPack& pack, const PupLayout& layout
         }
         play(line->field(kTriggerScreen), line->field(kTriggerPlaylist),
              line->field(kTriggerFile));
+    }
+    // PUP ignores the screen a playlist names: what a trigger or a screen plays, it plays on that
+    // one's screen, and many packs name 0, the topper, for every playlist. A file nothing plays
+    // belongs where the others of its playlist are played; the playlist's own screen only says
+    // something when nothing plays any of them.
+    const std::map<std::string, std::set<std::string>> played = std::exchange(playedOn, {});
+    const auto folderOf = [](const std::string& file) {
+        return file.substr(0, file.find_last_of('/') + 1);
+    };
+    std::map<std::string, std::set<std::string>> folderPlayedOn;
+    for (const auto& [file, screens] : played) {
+        folderPlayedOn[folderOf(file)].insert(screens.begin(), screens.end());
+    }
+    for (const auto& [index, line] : rowsOf(pack.playlists)) {
+        play(line->field(kPlaylistScreen), line->field(kPlaylistFolder), {});
+    }
+    for (auto& [file, screens] : playedOn) {
+        if (const auto others = folderPlayedOn.find(folderOf(file));
+            others != folderPlayedOn.end()) {
+            screens = others->second;
+        }
+    }
+    for (const auto& [file, screens] : played) {
+        playedOn[file] = screens;
     }
 
     for (const std::string& file : pack.files) {
@@ -943,6 +965,31 @@ std::optional<PupLayout> parsePupScreensIni(const std::string& text)
     return layout;
 }
 
+std::string describePupVideo(const PupMediaInfo& info)
+{
+    if (!info.video) {
+        return {};
+    }
+    std::string codec = info.codec;
+    if (codec == "h264") {
+        codec = "H.264";
+    } else {
+        std::transform(codec.begin(), codec.end(), codec.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    }
+    return codec + ' ' + std::to_string(info.width) + 'x' + std::to_string(info.height);
+}
+
+std::string describePupVideo(PupCodec codec, int width, int height)
+{
+    PupMediaInfo info;
+    info.video = true;
+    info.codec = codec == PupCodec::H264 ? "h264" : "hevc";
+    info.width = width;
+    info.height = height;
+    return describePupVideo(info);
+}
+
 std::optional<PupMonitor> parsePupMonitor(const std::string& text)
 {
     const std::string value = lower(trim(text));
@@ -974,6 +1021,8 @@ struct PupSource {
     std::function<bool(const fs::path&)> copyTo;
     // A readable file; `temporary` when it was made for this and goes again after use.
     std::function<std::optional<fs::path>(bool* temporary)> path;
+    // The source itself when it is a file on disk, readable without unpacking it.
+    fs::path file;
 };
 
 std::string fileStamp(const fs::path& file)
@@ -984,6 +1033,13 @@ std::string fileStamp(const fs::path& file)
     const auto time =
         static_cast<long long>(fs::last_write_time(file, error).time_since_epoch().count());
     return std::to_string(size) + ' ' + std::to_string(time);
+}
+
+std::uintmax_t sizeOnDisk(const fs::path& file)
+{
+    std::error_code error;
+    const std::uintmax_t size = fs::file_size(file, error);
+    return error ? 0 : size;
 }
 
 std::string planStamp(const PupFilePlan& plan, PupCodec codec)
@@ -1040,6 +1096,20 @@ PupConvertReport convertPupFiles(const PupPack& pack,
             progress(state);
         }
         const fs::path out = to / io::pathFromUtf8(item.file);
+        const auto finished = [&](PupFileState result, const std::optional<PupMediaInfo>& source,
+                                  std::uintmax_t sourceBytes, const std::string& message = {}) {
+            ++state.done;
+            if (!progress) {
+                return;
+            }
+            PupConvertProgress outcome = state;
+            outcome.state = result;
+            outcome.source = source;
+            outcome.sourceBytes = sourceBytes;
+            outcome.message = message;
+            outcome.resultBytes = result == PupFileState::Failed ? 0 : sizeOnDisk(out);
+            progress(outcome);
+        };
 
         // screens.pup with the screens the machine does not show switched off.
         if (lower(item.file) == screensFile) {
@@ -1064,17 +1134,26 @@ PupConvertReport convertPupFiles(const PupPack& pack,
             found != previous.end() && found->second == key && fs::exists(out, error)) {
             manifest[item.file] = key;
             ++report.unchanged;
-            ++state.done;
+            // Only where it costs a look at a file, not unpacking one.
+            const bool look = progress && canConvert && isPupVideo(item.file) &&
+                              !source.file.empty();
+            finished(PupFileState::Unchanged,
+                     look ? tools.probe(source.file) : std::optional<PupMediaInfo>(),
+                     look ? sizeOnDisk(source.file) : 0);
             continue;
         }
         fs::create_directories(out.parent_path(), error);
 
         bool copy = done.action == PupFileAction::Copy;
+        std::optional<PupMediaInfo> info;
+        std::uintmax_t sourceBytes = 0;
         if (done.action == PupFileAction::Convert) {
             bool temporary = false;
             const std::optional<fs::path> in = source.path(&temporary);
-            const std::optional<PupMediaInfo> info =
-                in ? tools.probe(*in) : std::optional<PupMediaInfo>();
+            if (in) {
+                info = tools.probe(*in);
+                sourceBytes = sizeOnDisk(*in);
+            }
             const auto release = [&] {
                 if (temporary && in) {
                     std::error_code removed;
@@ -1085,7 +1164,7 @@ PupConvertReport convertPupFiles(const PupPack& pack,
                 release();
                 report.failed.emplace_back(item.file, in ? "no video stream found"
                                                          : "cannot read the source");
-                ++state.done;
+                finished(PupFileState::Failed, info, sourceBytes, report.failed.back().second);
                 continue;
             }
             if (info->alpha) {
@@ -1115,12 +1194,14 @@ PupConvertReport convertPupFiles(const PupPack& pack,
                 if (encoded && !moved) {
                     manifest[item.file] = key;
                     ++report.converted;
+                    finished(PupFileState::Converted, info, sourceBytes);
                 } else {
                     fs::remove(part, moved);
                     report.failed.emplace_back(item.file, message.empty() ? "ffmpeg failed"
                                                                           : message);
+                    finished(PupFileState::Failed, info, sourceBytes,
+                             report.failed.back().second);
                 }
-                ++state.done;
                 continue;
             }
             release();
@@ -1129,11 +1210,12 @@ PupConvertReport convertPupFiles(const PupPack& pack,
             if (source.copyTo(out)) {
                 manifest[item.file] = key;
                 ++report.copied;
+                finished(PupFileState::Copied, info, sourceBytes);
             } else {
                 report.failed.emplace_back(item.file, "cannot copy");
+                finished(PupFileState::Failed, info, sourceBytes, report.failed.back().second);
             }
         }
-        ++state.done;
     }
 
     // What an earlier run wrote and this layout no longer has.
@@ -1157,6 +1239,7 @@ PupConvertReport convertPupFiles(const PupPack& pack,
     }
     writeManifest(to, manifest);
     writeFile(to / kPupScreensIni, writePupScreensIni(layout));
+    state.file.clear();
     if (progress) {
         progress(state);
     }
@@ -1196,6 +1279,7 @@ PupConvertReport convertPupPack(const fs::path& source, const fs::path& target,
         const fs::path path = from / io::pathFromUtf8(file);
         PupSource result;
         result.stamp = fileStamp(path);
+        result.file = path;
         result.copyTo = [path](const fs::path& out) {
             std::error_code copied;
             fs::copy_file(path, out, fs::copy_options::overwrite_existing, copied);
@@ -1240,6 +1324,7 @@ PupConvertReport convertPupPackAssets(const std::vector<model::Asset>& packAsset
             result.stamp = fileStamp(asset.sourceZip) + ' ' + asset.sourceEntry;
         } else {
             result.stamp = fileStamp(asset.sourceFile);
+            result.file = asset.sourceFile;
         }
         result.copyTo = [&asset](const fs::path& out) {
             return project::copyAssetFile(asset, out);

@@ -200,7 +200,7 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
 - PUP packs converted for a machine (`runtime/PupConvert`, `app/PupConvertDialog`, `ppuc-config
   pup-convert`, 2026-12-21): for dmd-zedmdos on a Raspberry Pi 4 or 5, which both decode only HEVC
   in hardware (the Pi 5 has no H.264 decoder). Every video a shown screen plays is encoded at the
-  pixel size it is shown at (HEVC Main 4:2:0, BT.709, at most 30 fps, a keyframe a second, AAC at
+  pixel size it is shown at, on several screens the largest one's (HEVC Main 4:2:0, BT.709, at most 30 fps, a keyframe a second, AAC at
   48 kHz); screens the machine does not show are switched off and their files left out. Since
   2026-12-27 also for a Pi 3 or Zero 2 W (`PupCodec::H264`, the machine's field `pupCodec`): H.264
   High, level 4.1, at most 1080p's macroblocks, two reference frames; not run on one of these Pis
@@ -208,6 +208,9 @@ Everything else in `docs/DESIGN.md` waits for review, its open questions in part
   trigger that plays from `PuPOverlays` or `PuPAlphas` on the window's own screen is changed in the
   converted pack; overlays a pack changes by other triggers during the game, and the stick export
   of a project, keep the pack's.
+  Which screen plays a file is what the triggers and `screens.pup` say; PUP ignores the screen
+  `playlists.pup` names, so it only counts for a playlist nothing plays. The dialog lists every
+  video with codec and size before and after, and checks it off (2027-01-01).
   Screens are placed as VPX's PUP plugin places them. Runs an external ffmpeg with libx265
   (`io/Process`, no shell); the packages do not bring one yet. The USB stick export converts a
   project's packs when the machine's monitors name PUP windows (the monitor's `pup` key,

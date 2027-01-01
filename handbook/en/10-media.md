@@ -203,9 +203,9 @@ no project open.
   `ppuc-dmd.ini`). `Automatic` takes the Serum colorization's PUP triggers when it has any,
   else the pack's own DMD images (`PuPCapture`). A colorization with PUP triggers was made for
   one pack: for another pack choose `The pack's DMD images`, and Serum only colorizes.
-- **Sound:** `Play the pack's sound` switched off shows the videos silent (`[Sound] Enabled = 0`
+- **Sound:** `Play the pack's sound` switched off shows the videos silent (`Sound = 0` under `[PUP]`
   in `ppuc-dmd.ini`), for packs whose sound the machine does not need. The machine then does not
-  decode the sound at all. The converted pack keeps it, so the line is all there is to change.
+  decode the sound at all; an AltSound pack is still heard. The converted pack keeps it, so the line is all there is to change.
 
 Below the windows the dialog shows what that means for the pack before anything happens: a
 picture of the windows with each screen in it by its number and its name from `screens.pup`
@@ -222,13 +222,22 @@ What the download needs besides is done on the way:
 - **Batch files, the option folders and the readme** stay out of the converted pack. `Readme...`
   shows the readme; its Windows steps are not needed.
 
+The tab `Videos` lists the videos one by one:
+
+- **Before converting:** the codec and size each video gets, and the PUP screens that play it.
+- **While converting:** the dialog changes to this tab and checks off each video as it is done,
+  with the codec, picture size and file size of the original and of the converted one.
+- **`State`** says what happened: `converted`, `copied` (it was right already, or has
+  transparency), `unchanged` since the last run, or `failed` with ffmpeg's reason.
+
 After converting, the progress bar says `Done`, `Close` is the button Return presses, and
 `Convert Again` converts into the same folder once more (only what changed). The dialog says
 where the folder goes on a PPUC/DMD machine
 (`pup/pupvideos/<name>` on the SD card's boot partition) and the lines `ppuc-dmd.ini` needs.
 
 - **Each video** is converted at exactly the size it is shown at; a video placed in half
-  of the backglass gets half of its pixels.
+  of the backglass gets half of its pixels. One that plays on several screens gets the largest
+  one's size.
 - **What the machine does not show** is left out and not converted: a topper's videos when there
   is no topper. Its screens are switched `Off` in the converted `screens.pup`.
 - **Videos with transparency** are copied as they are and listed: neither codec has any here, so

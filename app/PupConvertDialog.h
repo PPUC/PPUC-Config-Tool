@@ -22,7 +22,10 @@ class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
 class QSpinBox;
+class QTabWidget;
 class QThread;
+class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace ppucconfig::app {
 
@@ -71,6 +74,10 @@ public:
     // A picture of the user's own, offered for every window and chosen for this one; false with
     // the reason in the plan's place when it is no PNG.
     bool addOwnOverlay(runtime::PupWindow window, const QString& file);
+    // The videos as the list shows them: file, original, result, screens and state, by " | ".
+    [[nodiscard]] QStringList videoRows() const;
+    // A step of the conversion, shown in the list.
+    void showProgress(const runtime::PupConvertProgress& progress);
     [[nodiscard]] bool converting() const { return m_thread != nullptr; }
 
 protected:
@@ -103,6 +110,8 @@ private:
     [[nodiscard]] QImage overlayImage(const std::vector<model::Asset>& assets,
                                       const std::string& file);
     void updatePlan();
+    void fillVideos(const runtime::PupConversionPlan& plan, runtime::PupCodec codec);
+    void resetVideos();
     void convert();
     void conversionFinished();
     void setBusy(bool busy);
@@ -128,6 +137,11 @@ private:
     QCheckBox* m_sound = nullptr;
     PupLayoutPreview* m_preview = nullptr;
     QLabel* m_plan = nullptr;
+    QTabWidget* m_tabs = nullptr;
+    QTreeWidget* m_videos = nullptr;
+    std::map<std::string, QTreeWidgetItem*> m_videoRows;
+    // What the list was made for: the same plan keeps its check marks.
+    QString m_videosFor;
     QProgressBar* m_progress = nullptr;
     QPlainTextEdit* m_log = nullptr;
     QPushButton* m_convert = nullptr;

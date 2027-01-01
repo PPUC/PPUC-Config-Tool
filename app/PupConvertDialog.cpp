@@ -10,9 +10,11 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -21,7 +23,9 @@
 #include <QScrollArea>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QThread>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -73,6 +77,21 @@ QString windowList(const std::vector<runtime::PupWindow>& windows)
     }
     return names.isEmpty() ? PupConvertDialog::tr("no window")
                            : names.join(QStringLiteral(", "));
+}
+
+// The columns of the list of videos.
+enum VideoColumn { VideoFile, VideoSource, VideoResult, VideoScreens, VideoState, VideoColumns };
+constexpr int kVideoPlanned = Qt::UserRole;
+
+QString videoText(const std::string& format, std::uintmax_t bytes)
+{
+    QString text = QString::fromStdString(format).replace(QLatin1Char('x'), QStringLiteral(" x "));
+    if (bytes > 0) {
+        text += text.isEmpty() ? QString() : QStringLiteral(", ");
+        text += QLocale().formattedDataSize(static_cast<qint64>(bytes), 1,
+                                            QLocale::DataSizeTraditionalFormat);
+    }
+    return text;
 }
 
 // What an entry of an overlay box stands for.
@@ -489,6 +508,19 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     m_plan = new QLabel(this);
     m_plan->setWordWrap(true);
     m_plan->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_videos = new QTreeWidget(this);
+    m_videos->setObjectName(QStringLiteral("pupVideos"));
+    m_videos->setColumnCount(VideoColumns);
+    m_videos->setHeaderLabels({tr("Video"), tr("Original"), tr("Converted"), tr("Screens"),
+                               tr("State")});
+    m_videos->setRootIsDecorated(false);
+    m_videos->setUniformRowHeights(true);
+    m_videos->setAlternatingRowColors(true);
+    m_videos->header()->setStretchLastSection(true);
+    m_videos->setColumnWidth(VideoFile, 220);
+    m_videos->setColumnWidth(VideoSource, 165);
+    m_videos->setColumnWidth(VideoResult, 165);
+    m_videos->setColumnWidth(VideoScreens, 65);
     m_progress = new QProgressBar(this);
     m_progress->setVisible(false);
     m_log = new QPlainTextEdit(this);
@@ -552,12 +584,17 @@ PupConvertDialog::PupConvertDialog(QWidget* parent)
     m_log->setMaximumHeight(180);
 
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(scroll, 1);
+    m_tabs = new QTabWidget(this);
+    m_tabs->setDocumentMode(true);
+    m_tabs->addTab(scroll, tr("Pack and Machine"));
+    m_tabs->addTab(m_videos, tr("Videos"));
+    layout->addWidget(m_tabs, 1);
     layout->addWidget(m_progress);
     layout->addWidget(m_log);
     layout->addWidget(buttons);
     // As tall as the content wants, at most what the screen has room for.
-    int height = content->sizeHint().height() + buttons->sizeHint().height() + 40;
+    int height = content->sizeHint().height() + buttons->sizeHint().height() +
+                 m_tabs->tabBar()->sizeHint().height() + 40;
     if (const QScreen* screen = parentWidget() ? parentWidget()->screen() : this->screen()) {
         height = std::min(height, screen->availableGeometry().height() - 60);
     }
@@ -976,7 +1013,7 @@ QString PupConvertDialog::dmdIniText() const
     lines << QStringLiteral("[PUP]") << QStringLiteral("Enabled = 1")
           << QStringLiteral("Triggers = %1").arg(triggers);
     if (!m_sound->isChecked()) {
-        lines << QString() << QStringLiteral("[Sound]") << QStringLiteral("Enabled = 0");
+        lines << QStringLiteral("Sound = 0");
     }
     return lines.join(QLatin1Char('\n'));
 }
@@ -989,12 +1026,14 @@ void PupConvertDialog::updatePlan()
     if (m_source->text().trimmed().isEmpty()) {
         m_plan->setText(tr("Choose the PUP pack: its folder or the downloaded zip."));
         m_preview->show({}, {});
+        fillVideos({}, runtime::PupCodec::Hevc);
         m_convert->setEnabled(false);
         return;
     }
     if (!m_pack || !m_pack->usable()) {
         m_plan->setText(tr("This is no PUP pack: no folder in it has a screens.pup."));
         m_preview->show({}, {});
+        fillVideos({}, runtime::PupCodec::Hevc);
         m_convert->setEnabled(false);
         return;
     }
@@ -1048,6 +1087,7 @@ void PupConvertDialog::updatePlan()
         }
     }
     m_preview->show(layout, plan.placements, std::move(overlays));
+    fillVideos(plan, layout.codec);
     int convert = 0;
     int copy = 0;
     int leaveOut = 0;
@@ -1108,6 +1148,128 @@ void PupConvertDialog::updatePlan()
                           !m_thread);
 }
 
+void PupConvertDialog::fillVideos(const runtime::PupConversionPlan& plan, runtime::PupCodec codec)
+{
+    // The same videos at the same sizes for the same folder keep what a run said of them.
+    QString made = m_readSource + QLatin1Char('\n') + m_target->text().trimmed();
+    QList<QTreeWidgetItem*> rows;
+    std::map<std::string, QTreeWidgetItem*> byFile;
+    for (const runtime::PupFilePlan& item : plan.files) {
+        if (item.action == runtime::PupFileAction::LeaveOut || !runtime::isPupVideo(item.file)) {
+            continue;
+        }
+        const QString file = QString::fromStdString(item.file);
+        const QString planned =
+            item.action == runtime::PupFileAction::Convert
+                ? videoText(runtime::describePupVideo(codec, item.width, item.height), 0)
+                : tr("as it is");
+        QStringList screens;
+        for (const std::string& screen : item.screens) {
+            screens << QString::fromStdString(screen);
+        }
+        auto* row = new QTreeWidgetItem;
+        row->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+        row->setText(VideoFile, file);
+        row->setToolTip(VideoFile, file);
+        row->setData(VideoResult, kVideoPlanned, planned);
+        row->setText(VideoScreens, screens.join(QStringLiteral(", ")));
+        rows << row;
+        byFile[item.file] = row;
+        made += QLatin1Char('\n') + file + QLatin1Char('|') + planned + QLatin1Char('|') +
+                row->text(VideoScreens);
+    }
+    if (made == m_videosFor) {
+        qDeleteAll(rows);
+        return;
+    }
+    m_videosFor = made;
+    m_videos->clear();
+    m_videos->addTopLevelItems(rows);
+    m_videoRows = std::move(byFile);
+    resetVideos();
+    m_tabs->setTabText(1, rows.isEmpty() ? tr("Videos") : tr("Videos (%1)").arg(rows.size()));
+}
+
+void PupConvertDialog::resetVideos()
+{
+    for (const auto& [file, row] : m_videoRows) {
+        row->setCheckState(VideoFile, Qt::Unchecked);
+        row->setText(VideoSource, QString());
+        row->setText(VideoResult, row->data(VideoResult, kVideoPlanned).toString());
+        row->setText(VideoState, tr("to do"));
+        row->setToolTip(VideoState, QString());
+    }
+}
+
+void PupConvertDialog::showProgress(const runtime::PupConvertProgress& progress)
+{
+    const int total = static_cast<int>(progress.total);
+    const QString file = QString::fromStdString(progress.file);
+    m_progress->setRange(0, std::max(1, total));
+    m_progress->setValue(static_cast<int>(progress.done));
+    m_progress->setFormat(file.isEmpty() ? QStringLiteral("%p%")
+                                         : file + QStringLiteral(" (%p%)"));
+    const auto found = m_videoRows.find(progress.file);
+    if (found == m_videoRows.end()) {
+        return;
+    }
+    QTreeWidgetItem* row = found->second;
+    if (progress.state == runtime::PupFileState::Running) {
+        row->setText(VideoState, tr("running..."));
+        m_videos->setCurrentItem(row);
+        m_videos->scrollToItem(row);
+        return;
+    }
+    if (progress.source) {
+        row->setText(VideoSource,
+                     videoText(runtime::describePupVideo(*progress.source), progress.sourceBytes));
+    }
+    const QString planned = row->data(VideoResult, kVideoPlanned).toString();
+    if (progress.state == runtime::PupFileState::Failed) {
+        row->setText(VideoState, tr("failed: %1").arg(QString::fromStdString(progress.message)));
+        row->setToolTip(VideoState, row->text(VideoState));
+        row->setText(VideoResult, QString());
+        return;
+    }
+    row->setCheckState(VideoFile, Qt::Checked);
+    QString result = planned;
+    if (progress.state == runtime::PupFileState::Copied && progress.source) {
+        // Right already, or with transparency: what went in is what came out.
+        result = videoText(runtime::describePupVideo(*progress.source), 0);
+    }
+    const QString bytes = videoText({}, progress.resultBytes);
+    row->setText(VideoResult, bytes.isEmpty() ? result : result + QStringLiteral(", ") + bytes);
+    switch (progress.state) {
+    case runtime::PupFileState::Converted:
+        row->setText(VideoState, tr("converted"));
+        break;
+    case runtime::PupFileState::Copied:
+        row->setText(VideoState, progress.source && progress.source->alpha
+                                     ? tr("copied, has transparency")
+                                     : tr("copied"));
+        break;
+    default:
+        row->setText(VideoState, tr("unchanged"));
+        break;
+    }
+}
+
+QStringList PupConvertDialog::videoRows() const
+{
+    QStringList rows;
+    for (int i = 0; i < m_videos->topLevelItemCount(); ++i) {
+        const QTreeWidgetItem* row = m_videos->topLevelItem(i);
+        QStringList cells;
+        for (int column = 0; column < VideoColumns; ++column) {
+            cells << row->text(column);
+        }
+        rows << (row->checkState(VideoFile) == Qt::Checked ? QStringLiteral("[x] ")
+                                                           : QStringLiteral("[ ] ")) +
+                    cells.join(QStringLiteral(" | "));
+    }
+    return rows;
+}
+
 void PupConvertDialog::setBusy(bool busy)
 {
     m_convert->setEnabled(!busy);
@@ -1119,7 +1281,10 @@ void PupConvertDialog::setBusy(bool busy)
     }
     for (WindowRow& line : m_rows) {
         line.shown->setEnabled(!busy);
-        line.overlay->setEnabled(!busy && line.shown->isChecked());
+        for (QWidget* widget : std::initializer_list<QWidget*>{line.preset, line.width,
+                                                               line.height, line.overlay}) {
+            widget->setEnabled(!busy && line.shown->isChecked());
+        }
     }
     if (!busy) {
         m_fit->setEnabled(m_fullscreen->isChecked());
@@ -1157,22 +1322,14 @@ void PupConvertDialog::convert()
         *report = runtime::convertPupPackAssets(
             assets, "pack/", target, layout, tools,
             [this](const runtime::PupConvertProgress& progress) {
-                const QString file = QString::fromStdString(progress.file);
-                const int done = static_cast<int>(progress.done);
-                const int total = static_cast<int>(progress.total);
                 QMetaObject::invokeMethod(
-                    this,
-                    [this, file, done, total] {
-                        m_progress->setRange(0, std::max(1, total));
-                        m_progress->setValue(done);
-                        m_progress->setFormat(file.isEmpty() ? QStringLiteral("%p%")
-                                                             : file + QStringLiteral(" (%p%)"));
-                    },
-                    Qt::QueuedConnection);
+                    this, [this, progress] { showProgress(progress); }, Qt::QueuedConnection);
             },
             &m_cancel);
     });
     connect(m_thread, &QThread::finished, this, &PupConvertDialog::conversionFinished);
+    resetVideos();
+    m_tabs->setCurrentIndex(1);
     setBusy(true);
     m_thread->start();
 }
