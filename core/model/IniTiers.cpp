@@ -74,6 +74,7 @@ const std::vector<TierEntry>& tiers()
         {"Runtime", "SerumSkipFrames", E},
         {"Runtime", "SerumResolution", E},
         {"Runtime", "PUP", A},
+        {"Runtime", "PUPSound", O},
         {"Runtime", "AltSound", A},
         {"Runtime", "AltSoundMode", O},
         {"Runtime", "PluginDir", E},

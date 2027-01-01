@@ -73,7 +73,7 @@ bool isVariantIniKey(std::string_view section, std::string_view key)
         static const std::vector<std::string_view> keys = {
             "Rules",         "AltColor",   "SerumTimeout", "SerumSkipFrames",
             "SerumResolution", "PUP",      "AltSound",     "AltSoundMode",
-            "AltSoundFolder", "PUPFolder", "B2S",          "B2SSegmentAngleDegrees",
+            "AltSoundFolder", "PUPFolder", "PUPSound",     "B2S", "B2SSegmentAngleDegrees",
             "B2SSegmentGlow", "B2SSegmentSmoothing", "Scorbit",  "NvramSave"};
         return std::find(keys.begin(), keys.end(), key) != keys.end();
     }

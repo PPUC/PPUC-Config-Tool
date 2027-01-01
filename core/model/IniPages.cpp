@@ -89,7 +89,7 @@ std::string_view iniPage(std::string_view section, std::string_view key)
     if (section == "Runtime") {
         static const std::vector<std::string_view> packs = {
             "Rules", "AltColor", "SerumTimeout", "SerumSkipFrames", "SerumResolution", "PUP",
-            "AltSound", "AltSoundMode", "B2S",
+            "PUPSound", "AltSound", "AltSoundMode", "B2S",
             "B2SSegmentAngleDegrees", "B2SSegmentGlow", "B2SSegmentSmoothing", "Scorbit", "NvramSave"};
         if (std::find(packs.begin(), packs.end(), key) != packs.end()) {
             return "packs";

@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- **PUP packs without their sound:** the setting `PUPSound` of `ppuc.ini`, on the page of the packs.
+  Needs a ppuc from the same day or later.
 - *Convert PUP Pack for a Machine* gives a video the size of the screens that play it. In a pack
   whose `playlists.pup` names the topper for every playlist, videos of other screens got the
   topper's size. A new run into the same folder encodes only the videos whose size changes.
